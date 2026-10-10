@@ -73,6 +73,9 @@ export const WidgetWrapper = ({
   // header. The type caption only helps while arranging, so outside edit mode
   // it's dropped, and an untitled widget gets no header at all.
   const title = configTitle(instance.config);
+  // Preserve the editing controls when the table hides its card header.
+  const hideHeader =
+    !editMode && (instance.config as { hideWidgetHeader?: unknown }).hideWidgetHeader === true;
 
   const typeName = descriptor?.name ?? instance.type;
   const paperRef = useRef<HTMLDivElement>(null);
@@ -132,7 +135,7 @@ export const WidgetWrapper = ({
         <div className="print-doc-title">{printHeader.title}</div>
         <div className="print-doc-meta">Printed {printHeader.at}</div>
       </div>
-      {(editMode || title) && (
+      {!hideHeader && (editMode || title) && (
         <Group
           className="widget-drag-handle screen-only"
           justify="space-between"
