@@ -37,6 +37,7 @@ node_modules/
 .eslintcache
 .prettier_cache
 .stylelintcache
+.playwright-mcp/
 
 # dotenv environment variable files
 .env

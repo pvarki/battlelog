@@ -29,12 +29,21 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
-        // Chat needs the network anyway; don't make every install download the Matrix SDK.
-        globIgnores: ["**/matrix-*.js"],
+        // Keep the large, lazy-loaded chat and spreadsheet editors out of the app shell.
+        globIgnores: ["**/matrix-*.js", "assets/univer-*.{js,css}"],
         navigateFallbackDenylist: [/^\/(api|uploads|rmapi|healthz|openapi\.json)/],
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          return id.includes("/node_modules/@univerjs/") ? "univer" : undefined;
+        },
+      },
+    },
+  },
   // Pre-bundling moves the package into .vite/deps and breaks its
   // `new URL("./pkg/…wasm", import.meta.url)` lookup in dev.
   optimizeDeps: { exclude: ["@matrix-org/matrix-sdk-crypto-wasm"] },
