@@ -15,7 +15,6 @@ const TableConfigForm = ({ config, onChange }: WidgetConfigProps<TableConfig>) =
         value={config.eventId}
         onChange={(eventId) => onChange({ ...config, eventId })}
       />
-
       <Group grow align="flex-start">
         <NumberInput
           label="Columns"
