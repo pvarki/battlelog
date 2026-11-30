@@ -2,6 +2,7 @@ import "varlock/auto-load";
 import { ENV } from "varlock/env";
 import { expect, test, vi } from "vitest";
 import { createApp } from "./app.ts";
+import { checkDbUp } from "./db/test-helpers.ts";
 import { eventRoutes } from "./routes/events/events.routes.ts";
 
 vi.mock("./services/events/events.service.ts", async (importOriginal) => ({
@@ -48,10 +49,14 @@ test("rmapi routes are gated by RM_API_ENABLED", async () => {
   const app = createApp();
   const res = await app.request("/rmapi/api/v1/healthcheck");
   if (ENV.RM_API_ENABLED) {
-    expect(res.status).toBe(200);
+    expect(res.status).toBe((await checkDbUp("RM readiness")) ? 200 : 503);
   } else {
-    // Disabled rmapi paths fall through to the SPA fallback (or 404 when no
-    // web build exists) — either way they must not answer as the API.
-    expect(res.headers.get("content-type") ?? "").not.toContain("application/json");
+    expect(res.status).toBe(404);
   }
+});
+
+test("unknown RM routes return a JSON 404 even with a built SPA", async () => {
+  const res = await createApp().request("/rmapi/api/v1/missing");
+  expect(res.status).toBe(404);
+  expect(await res.json()).toEqual({ error: "Not found" });
 });

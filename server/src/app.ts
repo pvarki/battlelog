@@ -6,7 +6,10 @@ import { cors } from "hono/cors";
 import { pinoLogger } from "hono-pino";
 import { ENV } from "varlock/env";
 import pkg from "../package.json" with { type: "json" };
+import { productHealth } from "./db/health.ts";
+import { getOpenDefenceManifest } from "./lib/kraftwerk.ts";
 import { logger } from "./lib/logger.ts";
+import { openDefenceUser } from "./middleware/user-identity.ts";
 import { dashboardRoutes } from "./routes/dashboards/dashboards.routes.ts";
 import { eventRoutes } from "./routes/events/events.routes.ts";
 import { rmRoutes } from "./routes/rmapi/rmapi.routes.ts";
@@ -24,7 +27,20 @@ export const createApp = () => {
     return c.json({ error: "Internal server error" }, 500);
   });
 
-  app.use("*", pinoLogger({ pino: logger }));
+  app.use(
+    "*",
+    pinoLogger({
+      pino: logger,
+      // The ingress forwards user certificate material. Log the request path
+      // and outcome without copying request or response headers into pod logs.
+      http: ENV.OPENDEFENCE_MODE
+        ? {
+            onReqBindings: (c) => ({ req: { method: c.req.method, url: c.req.path } }),
+            onResBindings: (c) => ({ res: { status: c.res.status } }),
+          }
+        : undefined,
+    }),
+  );
   app.use(
     "*",
     cors({
@@ -34,22 +50,29 @@ export const createApp = () => {
     }),
   );
 
-  // serveStatic root is cwd-relative. Container WORKDIR is /usr/src/app, so './uploads' resolves to /usr/src/app/uploads.
+  app.get("/healthz", (c) => c.json({ ok: true }));
+  if (ENV.RM_API_ENABLED) {
+    app.route(joinBase("/rmapi"), rmRoutes);
+    app.get(joinBase("/api/v1/healthcheck"), productHealth);
+  }
+  app.all(joinBase("/rmapi/*"), (c) => c.json({ error: "Not found" }, 404));
+
+  if (ENV.OPENDEFENCE_MODE) {
+    if (!ENV.RM_API_ENABLED) throw new Error("OpenDefence requires RM_API_ENABLED");
+    getOpenDefenceManifest();
+    app.use("*", openDefenceUser);
+  }
+
+  // Paths are relative to the server's working directory.
   app.use(
     "/uploads/*",
     serveStatic({ root: "./uploads", rewriteRequestPath: (p) => p.replace(/^\/uploads\//, "/") }),
   );
 
-  app.get("/healthz", (c) => c.json({ ok: true }));
-
   for (const versioned of ["/api", "/api/v1"]) {
     const base = joinBase(versioned);
     app.route(base, eventRoutes);
     app.route(base, dashboardRoutes);
-  }
-
-  if (ENV.RM_API_ENABLED) {
-    app.route(joinBase("/rmapi"), rmRoutes);
   }
 
   if (ENV.USE_SWAGGER) {

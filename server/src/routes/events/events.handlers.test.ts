@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createApp } from "../../app.ts";
 import type { EventRow } from "../../db/schema.ts";
+import { makeEventRow } from "../../db/test-helpers.ts";
 import { eventsEmitter } from "../../services/events/events.emitter.ts";
 import {
   ConcurrentUpdateError,
@@ -20,27 +21,6 @@ const app = createApp();
 
 // Valid, string-ordered UUIDs (UUIDv7 ordering is what the stream relies on).
 const uid = (n: number) => `018f0000-0000-7000-8000-${String(n).padStart(12, "0")}`;
-
-const makeRow = (id: string): EventRow => ({
-  id,
-  eventId: id,
-  updateFor: null,
-  createdBy: "handlers-test",
-  updatedBy: null,
-  createdAt: new Date(0),
-  eventTime: null,
-  header: `row ${id}`,
-  tags: null,
-  hcoeDomains: null,
-  admiraltyReliability: null,
-  admiraltyAccuracy: null,
-  location: null,
-  locationPoint: null,
-  inputSource: null,
-  sourceUri: null,
-  type: null,
-  data: null,
-});
 
 const readerOf = (res: Response) => {
   if (!res.body) throw new Error("SSE response has no body");
@@ -74,7 +54,7 @@ beforeEach(() => {
 
 describe("GET /events/stream", () => {
   test("replays missed rows, dedupes live overlap, flushes buffered rows in order, unsubscribes on abort", async () => {
-    const [r1, r2, r3] = [makeRow(uid(2)), makeRow(uid(3)), makeRow(uid(4))];
+    const [r1, r2, r3] = [makeEventRow(uid(2)), makeEventRow(uid(3)), makeEventRow(uid(4))];
     let release!: (rows: EventRow[]) => void;
     vi.mocked(listEventsSince).mockReturnValue(new Promise((r) => (release = r)));
 
@@ -114,7 +94,7 @@ describe("GET /events/stream", () => {
   });
 
   test("closes after a full replay page so the client pages through a large gap", async () => {
-    const rows = Array.from({ length: REPLAY_LIMIT }, (_, i) => makeRow(uid(i + 10)));
+    const rows = Array.from({ length: REPLAY_LIMIT }, (_, i) => makeEventRow(uid(i + 10)));
     vi.mocked(listEventsSince).mockResolvedValue(rows);
 
     const res = await app.request("/api/v1/events/stream", {
@@ -126,7 +106,7 @@ describe("GET /events/stream", () => {
   });
 
   test("accepts the cursor as ?since= when the Last-Event-ID header is absent", async () => {
-    const row = makeRow(uid(2));
+    const row = makeEventRow(uid(2));
     vi.mocked(listEventsSince).mockResolvedValue([row]);
 
     const res = await app.request(`/api/v1/events/stream?since=${uid(1)}`);
@@ -147,7 +127,7 @@ describe("GET /events/stream", () => {
     // The client repages a large gap by reconnecting with the header while the
     // stale ?since= still sits in the URL; header precedence is what stops it
     // re-requesting the same page forever.
-    vi.mocked(listEventsSince).mockResolvedValue([makeRow(uid(3))]);
+    vi.mocked(listEventsSince).mockResolvedValue([makeEventRow(uid(3))]);
 
     const res = await app.request(`/api/v1/events/stream?since=${uid(1)}`, {
       headers: { "last-event-id": uid(2) },

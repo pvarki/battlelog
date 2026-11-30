@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, gt, lt, sql } from "drizzle-orm";
-import { v7 as uuidv7 } from "uuid";
+import { NIL, v7 as uuidv7 } from "uuid";
 import { db } from "../../db/client.ts";
 import type { EventInsert, EventRow } from "../../db/schema.ts";
 import { events } from "../../db/schema.ts";
@@ -93,6 +93,12 @@ export const getEvent = async (eventId: string): Promise<EventRow | null> => {
 
 /** Max rows per SSE replay; a full page makes the stream close so the client reconnects for the next page. */
 export const REPLAY_LIMIT = 500;
+
+/** Initial replay position, including for a database that has no rows yet. */
+export const latestEventId = async (): Promise<string> => {
+  const [last] = await db.select({ id: events.id }).from(events).orderBy(desc(events.id)).limit(1);
+  return last?.id ?? NIL;
+};
 
 /**
  * Rows inserted after `sinceId` that match `filter`, oldest first — used to

@@ -8,11 +8,22 @@ import { logger } from "./lib/logger.ts";
 import { startEventsListener } from "./services/events/events.listener.ts";
 
 const main = async () => {
+  const app = createApp();
+  if (ENV.OPENDEFENCE_MODE) {
+    // Admission may start the pod without injecting Linkerd. Only a meshed
+    // process can authenticate the forwarded identities on the application port.
+    const ready = await fetch("http://127.0.0.1:4191/ready", {
+      redirect: "error",
+      signal: AbortSignal.timeout(3000),
+    }).catch((cause: unknown) => {
+      throw new Error("OpenDefence requires a ready local Linkerd proxy", { cause });
+    });
+    if (ready.status !== 200) throw new Error("OpenDefence requires a ready local Linkerd proxy");
+  }
   await runMigrations();
   await seedTemplates();
   const stopListener = startEventsListener();
 
-  const app = createApp();
   const server = serve({ fetch: app.fetch, port: ENV.PORT }, ({ port }) => {
     logger.info({ port }, "Server listening");
   });

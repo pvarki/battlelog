@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { z } from "zod";
 import { logger } from "./logger.ts";
 
 /** Deployment manifest dropped into the container by the RM/kraftwerk provisioning. */
@@ -34,3 +35,15 @@ export const getManifestProductUri = () =>
 
 export const getManifestRmCertCn = () =>
   manifestString((m) => (m.rasenmaeher as Record<string, unknown> | undefined)?.certcn);
+
+const openDefenceSchema = z.object({
+  product: z.object({ uri: z.string().url().startsWith("https://") }),
+  rasenmaeher: z.object({ certcn: z.string().trim().min(1) }),
+});
+
+// Kubernetes restarts the server when its mounted product configuration changes.
+let openDefenceManifest: z.infer<typeof openDefenceSchema> | undefined;
+export const getOpenDefenceManifest = () => {
+  openDefenceManifest ??= openDefenceSchema.parse(readManifest());
+  return openDefenceManifest;
+};

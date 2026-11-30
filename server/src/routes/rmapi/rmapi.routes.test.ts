@@ -1,13 +1,18 @@
 import "varlock/auto-load";
 import { Hono } from "hono";
-import { expect, test } from "vitest";
+import type { PoolClient } from "pg";
+import { expect, test, vi } from "vitest";
+import { pool } from "../../db/client.ts";
+import { checkDbUp } from "../../db/test-helpers.ts";
+import * as kraftwerk from "../../lib/kraftwerk.ts";
 import { userIdentity } from "../../middleware/user-identity.ts";
 import { requireRmCaller, rmRoutes } from "./rmapi.routes.ts";
 
-test("healthcheck responds without auth", async () => {
+test("healthcheck reports database readiness without app credentials", async () => {
+  const healthy = await checkDbUp("RM readiness");
   const res = await rmRoutes.request("/api/v1/healthcheck");
-  expect(res.status).toBe(200);
-  expect(await res.json()).toMatchObject({ healthy: true });
+  expect(res.status).toBe(healthy ? 200 : 503);
+  expect(await res.json()).toEqual({ healthy });
 });
 
 test("v2 description carries the home-grid card", async () => {
@@ -18,6 +23,35 @@ test("v2 description carries the home-grid card", async () => {
   expect(body.component.type).toBe("link");
   expect(body.docs).toBeTruthy();
 });
+
+test.each([
+  ["https://bl.example.test/path", "https://mtls.bl.example.test/path"],
+  ["https://mtls.bl.example.test/", "https://mtls.bl.example.test/"],
+  ["https://localhost:3000/", "https://localhost:3000/"],
+  ["https://[::1]:3000/", "https://[::1]:3000/"],
+  ["http://bl.example.test/", "http://bl.example.test/"],
+])("standalone launch URL for %s", async (manifestUri, expected) => {
+  const uri = vi.spyOn(kraftwerk, "getManifestProductUri").mockReturnValue(manifestUri);
+  try {
+    const res = await rmRoutes.request("/api/v2/description/en");
+    expect((await res.json()).component.ref).toBe(expected);
+  } finally {
+    uri.mockRestore();
+  }
+});
+
+test("standalone readiness returns 503 when all pool clients are occupied", async () => {
+  if (!(await checkDbUp("pool acquisition timeout"))) return;
+  const held: PoolClient[] = [];
+  try {
+    for (let i = 0; i < (pool.options.max ?? 10); i++) held.push(await pool.connect());
+    const res = await rmRoutes.request("/api/v1/healthcheck");
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ healthy: false });
+  } finally {
+    for (const client of held) client.release();
+  }
+}, 10_000);
 
 // RM's v1 ProductDescription model is extra="forbid": any extra key makes RM
 // drop the product from the list entirely, so v1 must stay trimmed.
@@ -46,11 +80,40 @@ test("unknown language falls back to en", async () => {
   expect((await res.json()).language).toBe("en");
 });
 
-test("user lifecycle webhooks acknowledge", async () => {
-  const res = await rmRoutes.request("/api/v1/users/created", { method: "POST" });
-  expect(res.status).toBe(200);
-  expect(await res.json()).toEqual({ success: true });
+const user = { uuid: "3ede23ae-eff2-4aa8-b7ef-7fac68c39988", callsign: "TEST", x509cert: "test" };
+test.each([
+  ["/api/v1/instructions/en", 200],
+  ["/api/v1/clients/fragment", 200],
+  ["/api/v2/clients/data", 200],
+  ["/api/v2/admin/clients/data", 400],
+  ["/api/v1/users/created", 400],
+] as const)("handles RM's empty proxy certificate at %s", async (path, status) => {
+  const res = await rmRoutes.request(path, {
+    method: "POST",
+    body: JSON.stringify({ ...user, x509cert: "" }),
+  });
+  expect(res.status).toBe(status);
 });
+test.each(["created", "revoked", "promoted", "demoted", "updated"])(
+  "acknowledges repeated %s",
+  async (action) => {
+    const method = action === "updated" ? "PUT" : "POST";
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await rmRoutes.request(`/api/v1/users/${action}`, {
+        method,
+        body: JSON.stringify(user),
+      });
+      expect(await res.json()).toEqual({ success: true });
+    }
+  },
+);
+
+test.each(["/api/v1/users/created", "/api/v1/instructions/en"])(
+  "rejects malformed RM input at %s",
+  async (path) => {
+    expect((await rmRoutes.request(path, { method: "POST", body: "{}" })).status).toBe(400);
+  },
+);
 
 const enforced = requireRmCaller({
   enforce: true,

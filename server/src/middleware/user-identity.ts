@@ -5,20 +5,32 @@ import { cnFromDn } from "../lib/client-cert.ts";
 
 declare module "hono" {
   interface ContextVariableMap {
-    /** CN of the caller's mTLS client cert, injected by the Deploy App proxy. */
+    /** Verified user callsign used for server-side attribution. */
     userCn: string | undefined;
   }
 }
 
-/**
- * Resolves the caller's identity from the proxy-injected client-cert DN header
- * (each user has their own device cert; the CN identifies them). With
- * `required` (writes, when RM_MTLS_USER_ENFORCE=true) requests without a valid
- * CN are rejected — the proxy is the trust boundary, so a missing header means
- * the request did not come through it.
- */
+// Linkerd authorizes the ingress route and supplies the immediate peer identity.
+// Only that peer may forward the callsign established by RM's certificate check.
+export const openDefenceUser = createMiddleware(async (c, next) => {
+  if (c.req.header("l5d-client-id") !== ENV.OPENDEFENCE_INGRESS_IDENTITY) {
+    return c.json({ error: "Trusted ingress required" }, 403);
+  }
+  const callsign = c.req.header("Callsign")?.trim();
+  if (c.req.header("Callsign-Valid") !== "true" || !callsign || callsign.includes(",")) {
+    return c.json({ error: "Verified callsign required" }, 401);
+  }
+  c.set("userCn", callsign);
+  return next();
+});
+
 export const userIdentity = (opts?: { header?: string; required?: boolean }) =>
   createMiddleware(async (c, next) => {
+    if (ENV.OPENDEFENCE_MODE) {
+      // The application-wide gate also protects reads, downloads and streams.
+      if (!c.get("userCn")) return c.json({ error: "Verified callsign required" }, 401);
+      return next();
+    }
     const header = opts?.header ?? ENV.RM_MTLS_HEADER;
     const required = opts?.required ?? ENV.RM_MTLS_USER_ENFORCE;
     const cn = cnFromDn(c.req.header(header));
