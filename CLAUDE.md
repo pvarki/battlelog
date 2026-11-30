@@ -14,7 +14,7 @@ pnpm test         # Vitest in every package
 
 ## DB changes
 
-Edit the feature's `*.dbSchema.ts` → `pnpm -C server db:generate` → `pnpm -C server db:migrate`. Never hand-edit generated migrations.
+Edit `server/src/db/schema.ts` → `pnpm -C server db:generate` → `pnpm -C server db:migrate`. Never hand-write migrations: drizzle orders them by journal timestamp and skips any older than the newest applied (`migrations.test.ts` guards this).
 
 ## Invariants
 
