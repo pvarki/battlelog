@@ -28,6 +28,39 @@ jobs:
         run: pnpm -C server exec varlock typegen
       - uses: j178/prek-action@v2
 
+  tests:
+    name: Run tests
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres # pragma: allowlist secret
+          POSTGRES_DB: battlelog
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d battlelog"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NODE_ENV: development
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/battlelog # pragma: allowlist secret
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - uses: pvarki/config-ci-library/.github/actions/setup-typescript@main
+        with:
+          node-version: "24"
+          pnpm-version: ""
+      - name: Migrate database
+        run: pnpm -C server db:migrate
+      - name: Test
+        run: pnpm test
+
   snyk:
     name: Run Snyk test
     runs-on: ubuntu-latest
@@ -63,7 +96,7 @@ jobs:
 
   publish:
     name: Publish Docker image
-    needs: [versiontag, pre_commit, snyk, docker_builds]
+    needs: [versiontag, pre_commit, tests, snyk, docker_builds]
     runs-on: arc-runner-set
     permissions:
       contents: read
