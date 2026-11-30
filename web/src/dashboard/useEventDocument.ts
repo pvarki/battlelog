@@ -58,6 +58,12 @@ export const useEventDocument = <T>(opts: Options<T>) => {
   const selfCaptured = useRef<string | undefined>(undefined);
   const pending = useRef<T | null>(null);
   const tags = useRef<string[] | null>(null);
+  // Version the shown document came from. Saves send it as `baseId`, so an
+  // edit of a superseded version gets a 409 instead of overwriting the newer one.
+  const baseId = useRef<string | undefined>(undefined);
+  // Bumped on every re-point, so a response for an earlier follow (even of
+  // the same eventId, A→B→A) can't land on the current document.
+  const followGeneration = useRef(0);
   // Guards update(): editing before the followed head has loaded would save
   // an empty doc over the real remote content.
   const loaded = useRef(!opts.eventId);
@@ -69,6 +75,7 @@ export const useEventDocument = <T>(opts: Options<T>) => {
   // Follow opts.eventId: initial load, and config changes re-point the
   // document at another chain (dropping any unsent edits to the old one).
   const followedId = opts.eventId;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: adoptVersion only touches refs
   useEffect(() => {
     if (followedId && followedId === selfCaptured.current) return;
     selfCaptured.current = undefined;
@@ -78,6 +85,8 @@ export const useEventDocument = <T>(opts: Options<T>) => {
       eventId.current = followedId;
     }
     loaded.current = !followedId;
+    baseId.current = undefined;
+    followGeneration.current++;
     if (!followedId) {
       tags.current = null;
       setValue(optsRef.current.empty);
@@ -103,9 +112,9 @@ export const useEventDocument = <T>(opts: Options<T>) => {
         }
         if (res.status !== 200) throw new Error(`load failed (${res.status})`);
         const row = await res.json();
+        if (cancelled) return;
         void cacheEvents([row]);
-        tags.current = row.tags;
-        setValue(optsRef.current.parse(row.data));
+        if (adoptVersion(row)) setValue(optsRef.current.parse(row.data));
         loaded.current = true;
         setStatus("idle");
       } catch {
@@ -132,16 +141,25 @@ export const useEventDocument = <T>(opts: Options<T>) => {
 
   // Live remote versions (another screen saved). Skipped while local edits
   // are unsaved — if ours turn out stale, the 409 path reloads the head.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: adoptVersion only touches refs
   useEffect(
     () =>
       subscribeToEvents((row) => {
         if (!eventId.current || row.eventId !== eventId.current) return;
         if (pending.current !== null || saving.current) return;
-        tags.current = row.tags;
-        setValue(optsRef.current.parse(row.data));
+        if (adoptVersion(row)) setValue(optsRef.current.parse(row.data));
       }),
     [],
   );
+
+  // Only ever moves forward: a late GET or SSE echo of an older version must
+  // not rewind `baseId` (UUIDv7 ids sort by time).
+  const adoptVersion = (row: { id: string; tags: string[] | null }) => {
+    if (baseId.current && row.id <= baseId.current) return false;
+    baseId.current = row.id;
+    tags.current = row.tags;
+    return true;
+  };
 
   // Unmount with an unsent edit: flush keepalive. (A first-ever save can't
   // persist its captured eventId after unmount; that narrow case is lost.)
@@ -154,7 +172,7 @@ export const useEventDocument = <T>(opts: Options<T>) => {
           method: "PATCH",
           headers: { "content-type": "application/json" },
           keepalive: true,
-          body: JSON.stringify(eventPayload(pending.current)),
+          body: JSON.stringify({ ...eventPayload(pending.current), baseId: baseId.current }),
         }).catch(() => {});
       }
     },
@@ -186,6 +204,8 @@ export const useEventDocument = <T>(opts: Options<T>) => {
       while (pending.current !== null) {
         const doc = pending.current;
         pending.current = null;
+        const savedGeneration = followGeneration.current;
+        const followsAnotherDocument = () => followGeneration.current !== savedGeneration;
         setStatus("saving");
         try {
           if (!eventId.current) {
@@ -198,36 +218,48 @@ export const useEventDocument = <T>(opts: Options<T>) => {
             // Non-201 falls through to the catch: keep the edit, retry.
             if (res.status !== 201) throw new Error(`create failed (${res.status})`);
             const created = await res.json();
+            if (followsAnotherDocument()) continue;
             tags.current = created.tags;
+            baseId.current = created.id;
             eventId.current = created.eventId;
             selfCaptured.current = created.eventId;
             optsRef.current.onEventIdCaptured(created.eventId);
             setStatus("saved");
           } else {
+            const savedEventId = eventId.current;
             const res = await api.events[":eventId"].$patch({
-              param: { eventId: eventId.current },
-              json: eventPayload(doc),
+              param: { eventId: savedEventId },
+              json: { ...eventPayload(doc), baseId: baseId.current },
             });
             if (res.status === 200) {
-              tags.current = (await res.json()).tags;
+              const row = await res.json();
+              if (followsAnotherDocument()) continue;
+              adoptVersion(row);
               setStatus("saved");
             } else if (res.status === 409) {
-              // Lost a concurrent-edit race: take the remote head.
-              const head = await api.events[":eventId"].$get({
-                param: { eventId: eventId.current },
-              });
-              if (head.status === 200) {
-                const row = await head.json();
-                tags.current = row.tags;
-                setValue(optsRef.current.parse(row.data));
-              }
+              // Someone else saved first: show theirs; this edit is dropped,
+              // with any typed during this save (same superseded version).
+              if (followsAnotherDocument()) continue;
+              pending.current = null;
+              clearTimeout(timer.current);
               setStatus("stale");
+              loaded.current = false;
+              // A failed reload must not reach the catch, which would resurrect
+              // the edit; baseId stays stale, so the next edit 409s and retries this.
+              const row = await api.events[":eventId"]
+                .$get({ param: { eventId: savedEventId } })
+                .then((head) => (head.status === 200 ? head.json() : undefined))
+                .catch(() => undefined);
+              if (followsAnotherDocument()) continue;
+              loaded.current = true;
+              if (row && adoptVersion(row)) setValue(optsRef.current.parse(row.data));
             } else {
               // Non-2xx falls through to the catch: keep the edit, retry.
               throw new Error(`save failed (${res.status})`);
             }
           }
         } catch {
+          if (followsAnotherDocument()) continue;
           // Network blip or server error: keep the newest unsaved value and
           // retry shortly. ponytail: retries forever, even on a permanent 4xx.
           pending.current ??= doc;
