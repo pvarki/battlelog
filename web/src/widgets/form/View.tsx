@@ -18,11 +18,11 @@ import { useEffect, useRef, useState } from "react";
 import { CREDIBILITY, RELIABILITY } from "../../admiralty.ts";
 import { api, type EventResponse } from "../../api.ts";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
+import { matchesEventFilter, queryFor } from "../../event-binding/filter.ts";
 import { eventLabel } from "../../event-binding/paths.ts";
 import { queryFilter } from "../../event-binding/query.ts";
 import { useLiveEvents } from "../../live-events.ts";
 import { Placeholder } from "../../Placeholder.tsx";
-import { matchesFeed, queryFor } from "../feed/widget.ts";
 import { FormPrint } from "./Print.tsx";
 import {
   buildEvent,
@@ -559,7 +559,7 @@ const LiveEventSelect = ({
   const { events } = useLiveEvents({
     limit: 100,
     query: queryFor(filter),
-    match: (event) => matchesFeed(event, filter),
+    match: (event) => matchesEventFilter(event, filter),
   });
   const options = (events ?? [])
     .map((e) => ({ value: e.eventId, label: eventLabel(e, select.labelField) }))

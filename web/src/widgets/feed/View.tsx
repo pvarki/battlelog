@@ -10,20 +10,18 @@ import {
 } from "react";
 import type { EventResponse } from "../../api.ts";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
+import { dataValue, matchesEventFilter, queryFor } from "../../event-binding/filter.ts";
 import { useLiveEvents } from "../../live-events.ts";
 import { StaleNotice } from "../../StaleNotice.tsx";
 import { formatShortDateTime } from "../../time.ts";
 import {
   columnWidth,
-  dataValue,
   type FeedColumn,
   type FeedConfig,
   type Field,
   labelFor,
   MAX_COLUMN_WIDTH,
   MIN_COLUMN_WIDTH,
-  matchesFeed,
-  queryFor,
 } from "./widget.ts";
 
 const RESIZE_HIT_WIDTH = 9;
@@ -164,7 +162,7 @@ const FeedView = ({ config, updateConfig }: WidgetViewProps<FeedConfig>) => {
   // Mounted once and kept: unmounting on close would skip the exit transition.
   const [everOpened, setEverOpened] = useState(false);
   const query = queryFor(config);
-  const match = (row: EventResponse) => matchesFeed(row, config);
+  const match = (row: EventResponse) => matchesEventFilter(row, config);
   const { events, failed, arrived } = useLiveEvents({ limit: config.rows, query, match });
   const navigate = dashboardRoute.useNavigate();
 
