@@ -14,8 +14,7 @@ test("createApp returns a Hono app that responds 200 on /healthz", async () => {
   const app = createApp();
   const res = await app.request("/healthz");
   expect(res.status).toBe(200);
-  const body = await res.json();
-  expect(body.ok).toBe(true);
+  expect(await res.json()).toMatchObject({ ok: true });
 });
 
 test("createApp sets permissive CORS headers", async () => {

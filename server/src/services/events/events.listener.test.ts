@@ -39,40 +39,49 @@ describe.runIf(dbUp)("events listener", () => {
     }
   });
 
-  test("live delivery and replay include a lower UUID committed after the cursor", {
-    timeout: 15_000,
-  }, async () => {
-    const stop = await startEventsListener();
-    const received: string[] = [];
-    const unsubscribe = eventsEmitter.onNew((row) => {
-      if (row.createdBy === runId) received.push(row.id);
-    });
-    const slowId = uuidv7();
-    const fastId = uuidv7();
-    expect(slowId < fastId).toBe(true);
-    const values = (id: string) => ({ id, eventId: id, createdBy: runId, header: "commit order" });
-    try {
-      const baseline = await db.transaction(async (slow) => {
-        await slow.insert(events).values(values(slowId));
-        // A separate writer can finish while the lower UUID is still uncommitted.
-        await db.transaction(async (fast) => {
-          await fast.execute(sql`SET LOCAL lock_timeout = '4s'`);
-          await fast.insert(events).values(values(fastId));
-        });
-        const head = await getStreamCursor();
-        expect(head.position).toBeGreaterThanOrEqual((await getStreamCursor(fastId)).position);
-        return head;
+  test(
+    "live delivery and replay include a lower UUID committed after the cursor",
+    {
+      timeout: 15_000,
+    },
+    async () => {
+      const stop = await startEventsListener();
+      const received: string[] = [];
+      const unsubscribe = eventsEmitter.onNew((row) => {
+        if (row.createdBy === runId) received.push(row.id);
       });
+      const slowId = uuidv7();
+      const fastId = uuidv7();
+      expect(slowId < fastId).toBe(true);
+      const values = (id: string) => ({
+        id,
+        eventId: id,
+        createdBy: runId,
+        header: "commit order",
+      });
+      try {
+        const baseline = await db.transaction(async (slow) => {
+          await slow.insert(events).values(values(slowId));
+          // A separate writer can finish while the lower UUID is still uncommitted.
+          await db.transaction(async (fast) => {
+            await fast.execute(sql`SET LOCAL lock_timeout = '4s'`);
+            await fast.insert(events).values(values(fastId));
+          });
+          const head = await getStreamCursor();
+          expect(head.position).toBeGreaterThanOrEqual((await getStreamCursor(fastId)).position);
+          return head;
+        });
 
-      const rows = await listEventsSince(
-        baseline.position,
-        eventsFilterSchema.parse({ createdBy: runId }),
-      );
-      expect(rows.map((row) => row.id)).toEqual([slowId]);
-      await vi.waitFor(() => expect(received).toEqual([fastId, slowId]), { timeout: 5000 });
-    } finally {
-      unsubscribe();
-      await stop();
-    }
-  });
+        const rows = await listEventsSince(
+          baseline.position,
+          eventsFilterSchema.parse({ createdBy: runId }),
+        );
+        expect(rows.map((row) => row.id)).toEqual([slowId]);
+        await vi.waitFor(() => expect(received).toEqual([fastId, slowId]), { timeout: 5000 });
+      } finally {
+        unsubscribe();
+        await stop();
+      }
+    },
+  );
 });

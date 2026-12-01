@@ -7,14 +7,14 @@ const { entries } = JSON.parse(
   readFileSync(new URL("../../drizzle/meta/_journal.json", import.meta.url), "utf8"),
 ) as { entries: JournalEntry[] };
 
-// Shipped with a timestamp older than 0010, so DBs already at 0010 skipped it; 0012 repairs that.
-const SHIPPED_OUT_OF_ORDER = new Set(["0011_dashboard-template-events"]);
+// 0011 predates 0010 in the journal. Migration 0012 repairs databases that already recorded 0010.
+const OUT_OF_ORDER = new Set(["0011_dashboard-template-events"]);
 
 describe("migration journal", () => {
   it("timestamps increase, or drizzle's migrator silently skips the older migration", () => {
     let newest = 0;
     for (const { tag, when } of entries) {
-      if (SHIPPED_OUT_OF_ORDER.has(tag)) continue;
+      if (OUT_OF_ORDER.has(tag)) continue;
       expect(when, tag).toBeGreaterThan(newest);
       newest = when;
     }

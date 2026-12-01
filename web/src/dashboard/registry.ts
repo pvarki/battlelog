@@ -40,7 +40,7 @@ export interface WidgetDocumentDescriptor<TConfig, TDoc> {
  * View (and ConfigForm) are React.lazy, so widget code stays out of the
  * initial bundle and only loads when an instance renders.
  */
-export interface WidgetDescriptor<TConfig = unknown> {
+export interface WidgetDescriptor<TConfig = unknown, TDoc = unknown> {
   type: string;
   name: string;
   description?: string;
@@ -62,7 +62,7 @@ export interface WidgetDescriptor<TConfig = unknown> {
    * config. The config still stores `eventId`; this is the explicit registry
    * contract that tells shared code how to load/save that document.
    */
-  document?: WidgetDocumentDescriptor<TConfig, any>;
+  document?: WidgetDocumentDescriptor<TConfig, TDoc>;
   /**
    * Offers "Print" in the widget menu. Off by default: a printable View must
    * render a `.print-only` layout beside its `.screen-only` UI, marked
@@ -80,9 +80,9 @@ export interface WidgetDescriptor<TConfig = unknown> {
   ConfigForm?: LazyExoticComponent<ComponentType<WidgetConfigProps<TConfig>>>;
 }
 
-// `any` for descriptor variance: View's config param makes WidgetDescriptor<T>
-// not assignable to WidgetDescriptor<unknown>.
-const modules = import.meta.glob<{ default: WidgetDescriptor<any> }>("../widgets/*/widget.ts", {
+// Each widget declares its config and document types at the export site.
+// At discovery time its config is unknown until checked by its own schema.
+const modules = import.meta.glob<{ default: WidgetDescriptor }>("../widgets/*/widget.ts", {
   eager: true,
 });
 

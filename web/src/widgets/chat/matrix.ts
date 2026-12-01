@@ -89,7 +89,9 @@ const takeLoginToken = (): string | undefined => {
   try {
     expectedState = sessionStorage.getItem(SSO_STATE_KEY);
     sessionStorage.removeItem(SSO_STATE_KEY);
-  } catch {}
+  } catch {
+    // Storage can be unavailable. A missing saved state rejects the callback.
+  }
   const token = ssoLoginToken(url, expectedState);
   history.replaceState(history.state, "", url);
   return token;

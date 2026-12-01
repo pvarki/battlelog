@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { api, type EventResponse } from "../api.ts";
 import { subscribeToEvents } from "../live-events.ts";
 import { type BoundState, type BoundValue, resolveBound, setPath } from "./paths.ts";
@@ -59,7 +59,6 @@ export const useBoundEvents = (eventIds: string[], seed: EventResponse[] = []) =
 
   const ids = [...new Set(eventIds)].sort().join(",");
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: putHead only touches a ref and a state setter
   useEffect(() => {
     const wanted = new Set(ids ? ids.split(",") : []);
     let cancelled = false;
@@ -184,13 +183,10 @@ export const useBoundEvents = (eventIds: string[], seed: EventResponse[] = []) =
   };
 
   // Leaving the page within the debounce window must not drop the last edits.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: flush only reads refs and state setters
-  useEffect(
-    () => () => {
-      for (const eventId of pending.current.keys()) void flush(eventId);
-    },
-    [],
-  );
+  const flushPending = useEffectEvent(() => {
+    for (const eventId of pending.current.keys()) void flush(eventId);
+  });
+  useEffect(() => () => flushPending(), []);
 
   /** The value to show: an unsaved edit over the head's. */
   const resolve = (eventId: string, field: string): BoundState => {

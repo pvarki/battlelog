@@ -14,7 +14,7 @@ import {
 } from "@mantine/core";
 import { DateTimePicker } from "@mantine/dates";
 import { getRouteApi } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { CREDIBILITY, RELIABILITY } from "../../admiralty.ts";
 import { api, type EventResponse } from "../../api.ts";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
@@ -31,10 +31,10 @@ import {
   type EventReference,
   type EventSelect,
   eventToValues,
-  type FormConfig,
-  type FormValues,
   fieldLabel,
+  type FormConfig,
   formEventType,
+  type FormValues,
   isReference,
   missingRequired,
   type PendingWriteBack,
@@ -105,8 +105,8 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
     dirty.current = false;
   };
 
+  const loadSelection = useEffectEvent(startOver);
   const eventType = formEventType(config);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: startOver is new every render; only a new selection should refetch
   useEffect(() => {
     setOffered(null);
     if (!config.allowEdit || !selectedId || selectedId === editingId.current) return;
@@ -118,7 +118,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
         const event = await res.json();
         if (!alive || event.type !== eventType) return;
         if (dirty.current) setOffered(event);
-        else startOver(event);
+        else loadSelection(event);
       } catch {
         if (!alive) return;
         setStatus("error");

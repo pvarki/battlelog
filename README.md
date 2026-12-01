@@ -12,7 +12,8 @@ For standalone development, set `OPENDEFENCE_MODE=false` in `server/.env`.
 
 ```bash
 mise install                    # or: asdf install
-pnpm install
+pnpm install --frozen-lockfile
+pnpm -C server exec varlock codegen
 prek install                    # register git hooks
 docker compose up -d db         # local Postgres + PostGIS
 pnpm -C server db:migrate
@@ -38,23 +39,24 @@ docker compose up --build       # app + db
 
 Root scripts fan out to both packages; run package-specific ones with `pnpm -C server <script>` / `pnpm -C web <script>`.
 
-| Command | Purpose |
-|---|---|
-| `pnpm dev` | Both watch-mode servers (Hono :3000, Vite :5173) |
-| `pnpm build` | Compile server to `server/dist`, bundle UI to `web/dist` |
-| `pnpm test` | Vitest (server) |
-| `pnpm check` / `pnpm check:fix` | Biome lint + format (whole repo) |
-| `pnpm typecheck` | `tsc --noEmit` in every package |
-| `pnpm -C server start` | Run the compiled server |
-| `pnpm -C server db:generate` | Generate migration from schema diff |
-| `pnpm -C server db:migrate` | Apply migrations (ensures `postgis` extension) |
-| `pnpm -C server db:seed` / `db:fake` | Seed / insert fake dev data |
-| `pnpm -C server db:studio` | Drizzle Studio |
-| `pnpm -C server perf` | Load-test suite (see `server/scripts/perf.ts`) |
+| Command                              | Purpose                                                      |
+| ------------------------------------ | ------------------------------------------------------------ |
+| `pnpm dev`                           | Both watch-mode servers (Hono :3000, Vite :5173)             |
+| `pnpm build`                         | Compile server to `server/dist`, bundle UI to `web/dist`     |
+| `pnpm test`                          | Vitest for the server and web app (start the database first) |
+| `pnpm check` / `pnpm check:fix`      | ESLint and Prettier across the workspace                     |
+| `pnpm typecheck`                     | Strict server and browser type checks, including tests       |
+| `prek run --all-files`               | Run the PVARKI TypeScript pre-commit checks used by CI       |
+| `pnpm -C server start`               | Run the compiled server                                      |
+| `pnpm -C server db:generate`         | Generate migration from schema diff                          |
+| `pnpm -C server db:migrate`          | Apply migrations (ensures `postgis` extension)               |
+| `pnpm -C server db:seed` / `db:fake` | Seed / insert fake dev data                                  |
+| `pnpm -C server db:studio`           | Drizzle Studio                                               |
+| `pnpm -C server perf`                | Load-test suite (see `server/scripts/perf.ts`)               |
 
 ## Configuration
 
-All runtime config flows through [varlock](https://varlock.dev/) and is declared in [`server/.env.schema`](./server/.env.schema). Schema changes regenerate `server/src/env.d.ts` via `pnpm -C server exec varlock typegen`. Notable knobs:
+All runtime config flows through [varlock](https://varlock.dev/) and is declared in [`server/.env.schema`](./server/.env.schema). Schema changes regenerate `server/src/env.d.ts` via `pnpm -C server exec varlock codegen`. Notable knobs:
 
 - `DATABASE_URL` — Postgres connection (defaults to the local compose DB in dev)
 - `USE_SWAGGER` — Swagger UI exposure (on by default in dev)
@@ -66,7 +68,7 @@ The web app has one build-time knob, for local dev only: `VITE_PVARKI_DEPLOYMENT
 
 ## Tech stack
 
-Hono · `@hono/zod-openapi` · Drizzle · Postgres + PostGIS · Zod · pino · OpenTelemetry · varlock · Biome · Vitest · React · Vite · TanStack Router · Mantine
+Hono · `@hono/zod-openapi` · Drizzle · Postgres + PostGIS · Zod · Pino (ECS JSON on stdout) · OpenTelemetry · varlock · ESLint · Prettier · Vitest · React · Vite · TanStack Router · Mantine
 
 ## Docs
 

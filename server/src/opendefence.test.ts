@@ -25,7 +25,7 @@ test("only RM receives product metadata, with the exact configured URL", async (
   const app = createApp();
   const path = "/rmapi/api/v2/description/en";
   const good = await app.request(path, { headers: { "l5d-client-id": rm } });
-  expect((await good.json()).component).toEqual({ type: "link", ref: uri });
+  expect(await good.json()).toHaveProperty("component", { type: "link", ref: uri });
   const other = await app.request(path, {
     headers: { "l5d-client-id": ingress, "Callsign-Valid": "true", Callsign: "TEST" },
   });

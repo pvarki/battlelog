@@ -2,7 +2,7 @@ import { Checkbox, Group, NumberInput, Stack } from "@mantine/core";
 import { EventPicker } from "../../dashboard/EventPicker.tsx";
 import type { WidgetConfigProps } from "../../dashboard/registry.ts";
 import { TitleInput } from "../../dashboard/TitleInput.tsx";
-import { type TableConfig, tableColumnCount, tableColumns, tableRowCount } from "./widget.ts";
+import { tableColumnCount, tableColumns, type TableConfig, tableRowCount } from "./widget.ts";
 
 const TableConfigForm = ({ config, onChange }: WidgetConfigProps<TableConfig>) => {
   return (

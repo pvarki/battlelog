@@ -13,9 +13,9 @@ import { DOC_STATUS_LABEL, useWidgetDocument } from "../../dashboard/useEventDoc
 import { evaluateFormula } from "./formula.ts";
 import {
   type TableColumn,
-  type TableConfig,
   tableColumnCount,
   tableColumns,
+  type TableConfig,
   tableRowCount,
   widgetDocument,
 } from "./widget.ts";
@@ -257,7 +257,7 @@ const TableView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProp
             {Array.from({ length: displayedRows }, (_, rowIndex) => {
               const row = value.rows[rowIndex] ?? {};
               return (
-                // biome-ignore lint/suspicious/noArrayIndexKey: spreadsheet rows are position-addressed
+                // Spreadsheet rows are position-addressed.
                 <tr key={rowIndex}>
                   {showRowNumbers && (
                     <th scope="row" className="print-row-number">
@@ -346,7 +346,7 @@ const TableView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProp
                 const row = value.rows[rowIndex] ?? {};
                 const height = draftRowHeights.get(rowIndex) ?? rowHeight(row);
                 return (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: spreadsheet rows are position-addressed
+                  // Spreadsheet rows are position-addressed.
                   <tr key={rowIndex}>
                     {showRowNumbers && (
                       <th

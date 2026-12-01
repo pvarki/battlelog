@@ -8,11 +8,18 @@
     "dev": "pnpm -r --parallel dev",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
-    "check": "biome check .",
-    "check:fix": "biome check --write .",
-    "typecheck": "pnpm -r exec tsc --noEmit"
+    "check": "eslint . --max-warnings 0 && prettier --check .",
+    "check:fix": "eslint . --fix --max-warnings 0 && prettier --write .",
+    "typecheck": "tsc -p . --noEmit && tsc -p web --noEmit"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.9"
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.15.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-simple-import-sort": "^14.0.0",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.73.0"
   }
 }

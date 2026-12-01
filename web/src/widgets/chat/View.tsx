@@ -15,16 +15,16 @@ import {
   RoomEvent,
   RoomMemberEvent,
 } from "matrix-js-sdk";
-import { type CSSProperties, useEffect, useReducer, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useEffectEvent, useReducer, useRef, useState } from "react";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { Placeholder } from "../../Placeholder.tsx";
 import { formatDate } from "../../time.ts";
 import { Composer, type ComposerTarget } from "./Composer.tsx";
 import { EncryptionBanner, useUnlock, VerificationDialog } from "./Encryption.tsx";
-import { Message } from "./Message.tsx";
 import { signIn, takeOverChat, useChatStatus, useRoomListChanges } from "./matrix.ts";
 import { sendAttachment } from "./media.ts";
 import { relatesToOf, relationFor, threadRootId } from "./mentions.ts";
+import { Message } from "./Message.tsx";
 import { notifyIfNeeded } from "./notify.ts";
 import { ThreadView } from "./Thread.tsx";
 import { type ChatConfig, chatDisplay } from "./widget.ts";
@@ -229,15 +229,18 @@ const RoomChat = ({
 
   // Follow new messages only while the reader is already at the bottom (or it's
   // their own message) — never yank someone out of the history they're reading.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs per newest message, not per older page
-  useEffect(() => {
+  const followNewest = useEffectEvent(() => {
     const el = viewport.current;
     if (el && (atBottom.current || newest?.getSender() === me)) {
       el.scrollTo({ top: el.scrollHeight });
       atBottom.current = true;
     }
     markRead();
-  }, [newest?.getId() ?? newest?.getTxnId()]);
+  });
+  const newestId = newest?.getId() ?? newest?.getTxnId();
+  useEffect(() => {
+    followNewest();
+  }, [newestId]);
 
   const upload = (files: File[]) => {
     for (const file of files) {

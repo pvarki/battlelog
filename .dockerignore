@@ -31,7 +31,10 @@ coverage
 # Test & tooling configs not needed at runtime
 **/*.test.ts
 **/vitest.config.ts
-biome.json
+eslint.config.js
+.prettier_cache
+.prettierrc.json
+.prettierignore
 .pre-commit-config.yaml
 .secrets.baseline
 .tool-versions

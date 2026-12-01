@@ -7,6 +7,7 @@ import { createApp } from "../../app.ts";
 import { db, pool } from "../../db/client.ts";
 import { dashboards, events } from "../../db/schema.ts";
 import { checkDbUp } from "../../db/test-helpers.ts";
+import { dashboardResponseSchema } from "./dashboards.apiSchema.ts";
 
 // Integration test: requires the local compose DB (docker compose up -d db).
 const dbUp = await checkDbUp("dashboards API round-trip test");
@@ -32,14 +33,16 @@ describe.runIf(dbUp)("dashboards HTTP contract", () => {
       body: JSON.stringify({ name: "Ops overview", widgets: [clockWidget] }),
     });
     expect(post.status).toBe(201);
-    const created = await post.json();
+    const created = dashboardResponseSchema.parse(await post.json());
     expect(created.createdBy).toBe(runId);
     expect(created.widgets).toEqual([clockWidget]);
     expect(created.version).toBeTruthy();
 
     const list = await app.request("/api/v1/dashboards");
     expect(list.status).toBe(200);
-    expect((await list.json()).some((d: { id: string }) => d.id === created.id)).toBe(true);
+    expect(await list.json()).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: created.id })]),
+    );
 
     const moved = { ...clockWidget, layout: { x: 4, y: 0, w: 6, h: 4 } };
     const patch = await app.request(`/api/v1/dashboards/${created.id}`, {
@@ -48,7 +51,7 @@ describe.runIf(dbUp)("dashboards HTTP contract", () => {
       body: JSON.stringify({ version: created.version, widgets: [moved] }),
     });
     expect(patch.status).toBe(200);
-    const patched = await patch.json();
+    const patched = dashboardResponseSchema.parse(await patch.json());
     expect(patched.widgets).toEqual([moved]);
     expect(patched.updatedBy).toBe(runId);
     expect(patched.version).not.toBe(created.version);
@@ -61,7 +64,7 @@ describe.runIf(dbUp)("dashboards HTTP contract", () => {
     });
     expect(stale.status).toBe(409);
     const after = await app.request(`/api/v1/dashboards/${created.id}`);
-    expect((await after.json()).name).toBe("Ops overview");
+    expect(await after.json()).toHaveProperty("name", "Ops overview");
 
     const del = await app.request(`/api/v1/dashboards/${created.id}`, {
       method: "DELETE",
@@ -79,7 +82,7 @@ describe.runIf(dbUp)("dashboards HTTP contract", () => {
       body: JSON.stringify({ name: "Soldier template", isTemplate: true, widgets: [clockWidget] }),
     });
     expect(post.status).toBe(201);
-    const created = await post.json();
+    const created = dashboardResponseSchema.parse(await post.json());
     expect(created.isTemplate).toBe(true);
 
     const templateEvents = [
@@ -97,7 +100,7 @@ describe.runIf(dbUp)("dashboards HTTP contract", () => {
       body: JSON.stringify({ version: created.version, templateEvents }),
     });
     expect(patch.status).toBe(200);
-    const patched = await patch.json();
+    const patched = dashboardResponseSchema.parse(await patch.json());
     expect(patched.templateEvents).toEqual(templateEvents);
     expect(patched.version).not.toBe(created.version);
 
@@ -106,7 +109,7 @@ describe.runIf(dbUp)("dashboards HTTP contract", () => {
       headers: json,
       body: JSON.stringify({ name: "Plain", widgets: [] }),
     });
-    expect((await plain.json()).isTemplate).toBe(false);
+    expect(await plain.json()).toHaveProperty("isTemplate", false);
   });
 
   test("a second template with the same name is a 409, not a 500", async () => {
@@ -127,7 +130,7 @@ describe.runIf(dbUp)("dashboards HTTP contract", () => {
       body,
     });
     expect(again.status).toBe(409);
-    expect((await again.json()).error).toContain("already exists");
+    expect(await again.json()).toMatchObject({ error: expect.stringContaining("already exists") });
 
     // The same name is fine for a plain dashboard: the index is partial.
     const plain = await app.request("/api/v1/dashboards", {
@@ -157,7 +160,7 @@ describe.runIf(dbUp)("dashboards HTTP contract", () => {
       }),
     });
     expect(post.status).toBe(201);
-    const created = await post.json();
+    const created = dashboardResponseSchema.parse(await post.json());
     const eventId = created.widgets[0]?.config.eventId;
     expect(eventId).toEqual(expect.any(String));
     expect(created.templateEvents).toEqual([]);
@@ -199,7 +202,10 @@ describe.runIf(dbUp)("dashboards HTTP contract", () => {
       }),
     });
     expect(post.status).toBe(201);
-    const [note, clock] = (await post.json()).widgets[0].config.tabs;
+    const dashboard = dashboardResponseSchema.parse(await post.json());
+    const parent = dashboard.widgets[0];
+    if (!parent) throw new Error("Missing tabs widget");
+    const [note, clock] = parent.config.tabs;
     expect(note.config.title).toBe("Brief");
     expect(note.config.eventId).toEqual(expect.any(String));
     expect(note.config.eventId).not.toBe(templateEventId);

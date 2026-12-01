@@ -88,7 +88,7 @@ export const widgetDocument: WidgetDocumentDescriptor<ScheduleConfig, ScheduleDo
   debounceMs: 500,
 };
 
-export const descriptor: WidgetDescriptor<ScheduleConfig> = {
+export const descriptor: WidgetDescriptor<ScheduleConfig, ScheduleDoc> = {
   type: "schedule",
   Icon: IconCalendarTime,
   name: "Schedule",

@@ -16,7 +16,7 @@ import { notifications } from "@mantine/notifications";
 import { IconArrowBackUp, IconArrowForwardUp } from "@tabler/icons-react";
 import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { GridLayout, getCompactor, type Layout } from "react-grid-layout";
+import { getCompactor, GridLayout, type Layout } from "react-grid-layout";
 import type { DashboardResponse, Widget } from "../api.ts";
 import { api, dashboardsApi } from "../api.ts";
 import { GRID_COLS, GRID_MARGIN, GRID_ROWS } from "../dashboard/grid.ts";
@@ -28,8 +28,8 @@ import {
   type Snapshot,
   step,
 } from "../dashboard/history.ts";
-import { MobileSwitcher } from "../dashboard/MobileSwitcher.tsx";
 import { useIsMobile } from "../dashboard/mobile.ts";
+import { MobileSwitcher } from "../dashboard/MobileSwitcher.tsx";
 import { firstFreeSlot } from "../dashboard/placement.ts";
 import { rememberOpened } from "../dashboard/recent.ts";
 import { getWidget, registry } from "../dashboard/registry.ts";

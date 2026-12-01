@@ -24,9 +24,9 @@ import {
   EVENT_FIELDS,
   type EventFieldName,
   type EventSelect,
+  fieldLabel,
   type FormConfig,
   type FormField,
-  fieldLabel,
   slugify,
   type VisibleField,
 } from "./widget.ts";

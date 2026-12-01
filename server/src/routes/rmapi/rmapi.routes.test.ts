@@ -18,10 +18,12 @@ test("healthcheck reports database readiness without app credentials", async () 
 test("v2 description carries the home-grid card", async () => {
   const res = await rmRoutes.request("/api/v2/description/fi");
   expect(res.status).toBe(200);
-  const body = await res.json();
-  expect(body).toMatchObject({ shortname: "bl", language: "fi" });
-  expect(body.component.type).toBe("link");
-  expect(body.docs).toBeTruthy();
+  expect(await res.json()).toMatchObject({
+    shortname: "bl",
+    language: "fi",
+    component: { type: "link" },
+    docs: expect.stringMatching(/\S/),
+  });
 });
 
 test.each([
@@ -34,7 +36,7 @@ test.each([
   const uri = vi.spyOn(kraftwerk, "getManifestProductUri").mockReturnValue(manifestUri);
   try {
     const res = await rmRoutes.request("/api/v2/description/en");
-    expect((await res.json()).component.ref).toBe(expected);
+    expect(await res.json()).toHaveProperty("component.ref", expected);
   } finally {
     uri.mockRestore();
   }
@@ -58,14 +60,13 @@ test("standalone readiness returns 503 when all pool clients are occupied", asyn
 test("v1 description omits the v2-only fields", async () => {
   const res = await rmRoutes.request("/api/v1/description/en");
   expect(res.status).toBe(200);
-  const body = await res.json();
-  expect(Object.keys(body).sort()).toEqual([
-    "description",
-    "icon",
-    "language",
-    "shortname",
-    "title",
-  ]);
+  expect(await res.json()).toEqual({
+    description: expect.any(String),
+    icon: null,
+    language: "en",
+    shortname: "bl",
+    title: expect.any(String),
+  });
 });
 
 // Serving this would list BattleLog under admin tools as well as the main grid.
@@ -77,7 +78,7 @@ test("v2 admin description 404s so the card is not duplicated", async () => {
 test("unknown language falls back to en", async () => {
   const res = await rmRoutes.request("/api/v2/description/xx");
   expect(res.status).toBe(200);
-  expect((await res.json()).language).toBe("en");
+  expect(await res.json()).toHaveProperty("language", "en");
 });
 
 const user = { uuid: "3ede23ae-eff2-4aa8-b7ef-7fac68c39988", callsign: "TEST", x509cert: "test" };

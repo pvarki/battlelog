@@ -24,7 +24,10 @@
 
   @bottom-left {
     content: "BattleLog";
-    font: 600 7pt "Inter Variable", Inter, sans-serif;
+    font:
+      600 7pt "Inter Variable",
+      Inter,
+      sans-serif;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: #777;
@@ -32,7 +35,10 @@
 
   @bottom-right {
     content: counter(page) " / " counter(pages);
-    font: 7pt "Inter Variable", Inter, sans-serif;
+    font:
+      7pt "Inter Variable",
+      Inter,
+      sans-serif;
     color: #777;
   }
 }

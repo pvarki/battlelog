@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { type FormConfig, fieldLabel, type VisibleField } from "./widget.ts";
+import { fieldLabel, type FormConfig, type VisibleField } from "./widget.ts";
 
 // NATO Admiralty Code meanings, so a paper form is fillable without a cheat sheet.
 const RELIABILITY_MEANINGS = [
@@ -37,7 +37,7 @@ const Comb = ({ cells, caption }: { cells: number; caption: string }) => (
   <span className="print-comb">
     <span className="print-comb-cells">
       {Array.from({ length: cells }, (_, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: identical empty cells
+        // Identical empty cells.
         <span key={i} />
       ))}
     </span>

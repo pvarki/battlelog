@@ -8,8 +8,8 @@ import { dashboardsApi } from "../api.ts";
 import { Placeholder } from "../Placeholder.tsx";
 import { mobileWidgets, withWidgetConfig } from "./mobile.ts";
 import { getWidget, type WidgetDescriptor } from "./registry.ts";
-import { WidgetWrapper } from "./WidgetWrapper.tsx";
 import { configTitle } from "./widget-base.ts";
+import { WidgetWrapper } from "./WidgetWrapper.tsx";
 
 const BAR_HEIGHT = 64;
 const MAX_BAR_BUTTONS = 5;

@@ -88,7 +88,7 @@ export const widgetDocument: WidgetDocumentDescriptor<TableConfig, TableDoc> = {
   debounceMs: 6000,
 };
 
-export const descriptor: WidgetDescriptor<TableConfig> = {
+export const descriptor: WidgetDescriptor<TableConfig, TableDoc> = {
   type: "table",
   Icon: IconTable,
   showOnMobile: false,

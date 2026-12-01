@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS "event_stream" (
-	"position" bigserial PRIMARY KEY NOT NULL,
-	"event_row_id" uuid NOT NULL,
-	CONSTRAINT "event_stream_event_row_id_unique" UNIQUE("event_row_id")
+  "position" bigserial PRIMARY KEY NOT NULL,
+  "event_row_id" uuid NOT NULL,
+  CONSTRAINT "event_stream_event_row_id_unique" UNIQUE("event_row_id")
 );
 --> statement-breakpoint
 DO $$ BEGIN

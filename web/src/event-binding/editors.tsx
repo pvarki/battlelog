@@ -28,7 +28,7 @@ export const OptionsEditor = ({
   <Stack gap={4}>
     {options.map((option, index) => (
       <OptionEditor
-        // biome-ignore lint/suspicious/noArrayIndexKey: options have no stable id and are edited in place
+        // Options have no stable id and are edited in place.
         key={index}
         option={option}
         onChange={(next) => onChange(options.map((o, i) => (i === index ? next : o)))}

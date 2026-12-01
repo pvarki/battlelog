@@ -3,8 +3,8 @@ import { IconMaximize } from "@tabler/icons-react";
 import { getRouteApi } from "@tanstack/react-router";
 import {
   lazy,
-  type ReactNode,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
   Suspense,
   useState,
 } from "react";

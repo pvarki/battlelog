@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Applied, activeChips, compact, EMPTY } from "./event-filters.ts";
+import { activeChips, type Applied, compact, EMPTY } from "./event-filters.ts";
 
 const labels = (a: Applied) => activeChips(a).map((c) => c.label);
 

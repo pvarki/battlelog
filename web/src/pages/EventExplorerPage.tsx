@@ -26,7 +26,6 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { CREDIBILITY, RELIABILITY } from "../admiralty.ts";
 import { api, type EventResponse } from "../api.ts";
 import { useIsMobile } from "../dashboard/mobile.ts";
-import { EventDetail } from "../EventDetail.tsx";
 import {
   activeChips,
   buildQuery,
@@ -37,6 +36,7 @@ import {
   isUuid,
   PAGE,
 } from "../event-filters.ts";
+import { EventDetail } from "../EventDetail.tsx";
 import { Placeholder } from "../Placeholder.tsx";
 import { formatDateTime } from "../time.ts";
 

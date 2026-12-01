@@ -33,12 +33,10 @@ export const createApp = () => {
       pino: logger,
       // The ingress forwards user certificate material. Log the request path
       // and outcome without copying request or response headers into pod logs.
-      http: ENV.OPENDEFENCE_MODE
-        ? {
-            onReqBindings: (c) => ({ req: { method: c.req.method, url: c.req.path } }),
-            onResBindings: (c) => ({ res: { status: c.res.status } }),
-          }
-        : undefined,
+      http: {
+        onReqBindings: (c) => ({ "http.request.method": c.req.method, "url.path": c.req.path }),
+        onResBindings: (c) => ({ "http.response.status_code": c.res.status }),
+      },
     }),
   );
   app.use(

@@ -236,7 +236,6 @@ export const useLiveEvents = ({
   queryRef.current = query;
   const queryKey = query === undefined ? undefined : JSON.stringify(query);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: query is read via ref, re-fetch keyed on its serialized content
   useEffect(() => {
     let alive = true;
     let current: EventResponse[] = [];

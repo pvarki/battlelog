@@ -34,7 +34,7 @@ export const widgetDocument: WidgetDocumentDescriptor<NoteConfig, NoteDoc> = {
   debounceMs: 2000,
 };
 
-export const descriptor: WidgetDescriptor<NoteConfig> = {
+export const descriptor: WidgetDescriptor<NoteConfig, NoteDoc> = {
   type: "note",
   Icon: IconNote,
   name: "Note",

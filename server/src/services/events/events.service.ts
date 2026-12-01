@@ -4,8 +4,8 @@ import { db } from "../../db/client.ts";
 import {
   type EventInsert,
   type EventRow,
-  eventStream,
   events,
+  eventStream,
   type StreamEvent,
 } from "../../db/schema.ts";
 import { buildEventsWhere, type EventsFilter } from "./events.filter.ts";

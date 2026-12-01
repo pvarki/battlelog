@@ -1,6 +1,6 @@
 import { useMediaQuery } from "@mantine/hooks";
 import type { Widget } from "../api.ts";
-import { TABS_TYPE, configSchema as tabsSchema } from "../widgets/tabs/widget.ts";
+import { configSchema as tabsSchema, TABS_TYPE } from "../widgets/tabs/widget.ts";
 import { getWidget } from "./registry.ts";
 
 /**

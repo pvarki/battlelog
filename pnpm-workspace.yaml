@@ -3,8 +3,13 @@
 packages:
   - server
   - web
+# Wait 14 days before resolving newly published dependency versions.
+minimumReleaseAge: 20160
+# Allow this security fix during the 14-day window (GHSA-ghv9-86vm-4v8m).
+minimumReleaseAgeExclude:
+  - cross-spawn@7.1.2
 allowBuilds:
   esbuild: true
   protobufjs: true
 overrides:
-  '@grpc/grpc-js': 1.14.5
+  "@grpc/grpc-js": 1.14.5
