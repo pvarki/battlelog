@@ -92,6 +92,20 @@
       "when": 1796038936863,
       "tag": "0012_repair-template-events",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796119301090,
+      "tag": "0013_event-stream",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796119304688,
+      "tag": "0014_event-stream-commit-order",
+      "breakpoints": true
     }
   ]
 }

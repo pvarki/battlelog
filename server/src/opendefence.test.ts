@@ -32,9 +32,9 @@ test("only RM receives product metadata, with the exact configured URL", async (
   expect(other.status).toBe(403);
 });
 
-test("the first heartbeat gives an idle browser a replay cursor for renewal", async () => {
-  const cursor = "00000000-0000-0000-0000-000000000000";
-  const latest = vi.spyOn(events, "latestEventId").mockResolvedValue(cursor);
+test("the first heartbeat resumes across renewal when a smaller UUID commits later", async () => {
+  const cursor = { id: "018f0000-0000-7000-8000-000000000002", position: 17n };
+  const lookup = vi.spyOn(events, "getStreamCursor").mockResolvedValue(cursor);
   const replay = vi.spyOn(events, "listEventsSince").mockResolvedValue([]);
   const app = createApp();
   const path = "/api/v1/events/stream";
@@ -52,19 +52,20 @@ test("the first heartbeat gives an idle browser a replay cursor for renewal", as
     const ping = await firstFrame(await app.request(path, { headers }));
     expect(ping).toContain("event: ping");
     const id = /^id: (.+)$/m.exec(ping)?.[1];
-    expect(id).toBe(cursor);
+    expect(id).toBe(cursor.id);
     if (!id) throw new Error("Missing heartbeat cursor");
-    const missed = makeEventRow("018f0000-0000-7000-8000-000000000001");
+    const missed = makeEventRow("018f0000-0000-7000-8000-000000000001", 18n);
     replay.mockClear().mockResolvedValueOnce([missed]);
     const frame = await firstFrame(
       await app.request(path, { headers: { ...headers, "last-event-id": id } }),
     );
     expect(frame).toContain("event: event");
     expect(frame).toContain(`id: ${missed.id}`);
-    expect(latest).toHaveBeenCalledTimes(1);
-    expect(replay).toHaveBeenCalledWith(cursor, expect.anything());
+    expect(lookup).toHaveBeenNthCalledWith(1);
+    expect(lookup).toHaveBeenNthCalledWith(2, id);
+    expect(replay).toHaveBeenCalledWith(cursor.position, expect.anything());
   } finally {
-    latest.mockRestore();
+    lookup.mockRestore();
     replay.mockRestore();
   }
 });

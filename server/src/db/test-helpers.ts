@@ -1,5 +1,5 @@
 import { pool } from "./client.ts";
-import type { EventRow } from "./schema.ts";
+import type { StreamEvent } from "./schema.ts";
 
 /**
  * True when the local compose DB answers. Integration suites skip with a
@@ -19,8 +19,9 @@ export const checkDbUp = async (suite: string): Promise<boolean> => {
   return up;
 };
 
-export const makeEventRow = (id: string): EventRow => ({
+export const makeEventRow = (id: string, streamPosition: bigint): StreamEvent => ({
   id,
+  streamPosition,
   eventId: id,
   updateFor: null,
   createdBy: "stream-test",

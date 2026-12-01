@@ -3,7 +3,7 @@ import type { Context } from "hono";
 import { streamSSE } from "hono/streaming";
 import { validate as isUuid } from "uuid";
 import { ENV } from "varlock/env";
-import type { EventRow } from "../../db/schema.ts";
+import type { StreamEvent } from "../../db/schema.ts";
 import { logger } from "../../lib/logger.ts";
 import { eventsEmitter } from "../../services/events/events.emitter.ts";
 import { matchesEventsFilter } from "../../services/events/events.filter.ts";
@@ -11,7 +11,7 @@ import {
   ConcurrentUpdateError,
   createEvent,
   getEvent,
-  latestEventId,
+  getStreamCursor,
   listEvents,
   listEventsSince,
   REPLAY_LIMIT,
@@ -85,19 +85,16 @@ export const streamNewEvents = async (c: Context) => {
   // cursor arrives as ?since= instead. Ignore anything that isn't a UUID.
   const header = c.req.header("last-event-id") ?? c.req.query("since");
   const lastEventId = header && isUuid(header) ? header : undefined;
-  // Capture the position before subscribing. The replay below covers inserts
-  // between this read and subscription, even on the first connection.
-  const cursor = lastEventId ?? (ENV.OPENDEFENCE_MODE ? await latestEventId() : undefined);
+  // Capture the committed head before subscribing. Replay covers the gap.
+  const initial = !lastEventId && ENV.OPENDEFENCE_MODE ? await getStreamCursor() : undefined;
 
   return streamSSE(
     c,
     async (stream) => {
-      // UUIDv7 hex strings sort chronologically, so a string compare dedupes
-      // replayed rows against live ones.
-      let lastSentId = cursor ?? "";
-      const sendRow = async (row: EventRow) => {
-        if (row.id <= lastSentId) return;
-        lastSentId = row.id;
+      let position = initial?.position ?? 0n;
+      const sendRow = async (row: StreamEvent) => {
+        if (row.streamPosition <= position) return;
+        position = row.streamPosition;
         await stream.writeSSE({
           event: "event",
           data: JSON.stringify(toApiEvent(row)),
@@ -106,8 +103,8 @@ export const streamNewEvents = async (c: Context) => {
       };
 
       // Buffer live rows until replay finishes so nothing is sent out of order.
-      let replaying = cursor !== undefined;
-      const buffer: EventRow[] = [];
+      let replaying = initial !== undefined || lastEventId !== undefined;
+      const buffer: StreamEvent[] = [];
       const unsubscribe = eventsEmitter.onNew((row) => {
         if (!matchesEventsFilter(row, filter)) return;
         if (replaying) {
@@ -123,14 +120,15 @@ export const streamNewEvents = async (c: Context) => {
       const reconnect = ENV.OPENDEFENCE_MODE ? setTimeout(() => stream.abort(), 60_000) : undefined;
 
       try {
-        if (cursor) {
-          if (!lastEventId) {
+        if (replaying) {
+          if (initial) {
             // EventSource retains this id across renewal even before its first row.
-            await stream.writeSSE({ event: "ping", data: "", id: cursor });
+            await stream.writeSSE({ event: "ping", data: "", id: initial.id });
           }
-          let missed: EventRow[];
+          let missed: StreamEvent[];
           try {
-            missed = await listEventsSince(cursor, filter);
+            if (lastEventId) position = (await getStreamCursor(lastEventId)).position;
+            missed = await listEventsSince(position, filter);
           } catch (err) {
             // Close instead of continuing live-only: new events would advance
             // the client's Last-Event-ID past the gap, making it unrecoverable.

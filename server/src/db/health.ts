@@ -3,6 +3,7 @@ import { pool } from "./client.ts";
 
 const healthQuery = {
   text: `SELECT to_regclass('public.events') IS NOT NULL
+               AND to_regclass('public.event_stream') IS NOT NULL
                AND to_regclass('public.dashboards') IS NOT NULL
                AND EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'postgis') AS healthy`,
   query_timeout: 3000,

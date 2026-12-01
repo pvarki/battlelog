@@ -64,8 +64,8 @@ const flushRows = () => {
   const batch = pendingRows;
   pendingRows = [];
   if (batch.length === 0) return;
-  // Rows arrive in ascending id order per connection, so the batch's last row
-  // is its newest. (Two tabs share the key and may interleave; a rewind only
+  // Rows arrive in commit order, so the last row's UUID resumes after this
+  // batch. (Two tabs share the key and may interleave; a rewind only
   // costs a re-replay that mergeEvents dedupes.)
   const newest = batch.at(-1);
   void cacheEvents(batch).then((stored) => {

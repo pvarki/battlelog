@@ -133,8 +133,18 @@ const evictStale = async (now: number): Promise<void> => {
 /** Resume point for the SSE stream. Absent or expired means start live-only. */
 export const loadCursor = (): string | undefined => {
   try {
-    const id = globalThis.localStorage?.getItem(CURSOR_KEY);
-    return isCursorFresh(id, Date.now()) ? id : undefined;
+    const stored = globalThis.localStorage?.getItem(CURSOR_KEY);
+    const now = Date.now();
+    if (!stored?.startsWith("{")) {
+      // Earlier clients stored the UUID alone.
+      return isCursorFresh(stored, now) ? stored : undefined;
+    }
+    const { id, savedAt } = JSON.parse(stored);
+    return typeof id === "string" &&
+      typeof savedAt === "number" &&
+      savedAt >= now - CURSOR_MAX_AGE_MS
+      ? id
+      : undefined;
   } catch {
     return undefined;
   }
@@ -142,7 +152,8 @@ export const loadCursor = (): string | undefined => {
 
 export const saveCursor = (id: string): void => {
   try {
-    globalThis.localStorage?.setItem(CURSOR_KEY, id);
+    // A transaction can commit long after its event UUID was allocated.
+    globalThis.localStorage?.setItem(CURSOR_KEY, JSON.stringify({ id, savedAt: Date.now() }));
   } catch {
     // storage denied: the next load just replays more
   }

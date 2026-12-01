@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigserial,
   boolean,
   check,
   foreignKey,
@@ -139,6 +140,17 @@ export const events = pgTable(
 
 export type EventRow = typeof events.$inferSelect;
 export type EventInsert = typeof events.$inferInsert;
+
+/** One durable replay position per committed event version. */
+export const eventStream = pgTable("event_stream", {
+  position: bigserial("position", { mode: "bigint" }).primaryKey(),
+  eventRowId: uuid("event_row_id")
+    .notNull()
+    .unique()
+    .references(() => events.id, { onDelete: "cascade" }),
+});
+
+export type StreamEvent = EventRow & { streamPosition: bigint };
 
 /**
  * A widget instance on a dashboard: grid placement plus a type discriminator

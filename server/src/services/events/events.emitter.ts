@@ -1,11 +1,11 @@
 import { EventEmitter } from "node:events";
-import type { EventRow } from "../../db/schema.ts";
+import type { StreamEvent } from "../../db/schema.ts";
 import { logger } from "../../lib/logger.ts";
 
-type EventsListener = (row: EventRow) => void;
+type EventsListener = (row: StreamEvent) => void;
 
 class EventsEmitter extends EventEmitter {
-  emitNew(row: EventRow): void {
+  emitNew(row: StreamEvent): void {
     this.emit("new", row);
   }
 

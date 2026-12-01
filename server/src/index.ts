@@ -22,7 +22,7 @@ const main = async () => {
   }
   await runMigrations();
   await seedTemplates();
-  const stopListener = startEventsListener();
+  const stopListener = await startEventsListener();
 
   const server = serve({ fetch: app.fetch, port: ENV.PORT }, ({ port }) => {
     logger.info({ port }, "Server listening");

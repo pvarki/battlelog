@@ -1,10 +1,12 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { EventResponse } from "./api.ts";
 import {
   CURSOR_MAX_AGE_MS,
   idCutoff,
   isCursorFresh,
+  loadCursor,
   newestVersion,
+  saveCursor,
   staleKeys,
 } from "./events-cache.ts";
 
@@ -46,6 +48,29 @@ describe("isCursorFresh", () => {
     expect(isCursorFresh(null, now)).toBe(false);
     expect(isCursorFresh(undefined, now)).toBe(false);
     expect(isCursorFresh("", now)).toBe(false);
+  });
+
+  test("expires a saved cursor by receipt time and reads older UUID-only entries", () => {
+    const oldId = uuidAt(now - 2 * CURSOR_MAX_AGE_MS);
+    const freshId = uuidAt(now);
+    let stored = freshId;
+    vi.stubGlobal("localStorage", {
+      getItem: () => stored,
+      setItem: (_key: string, value: string) => {
+        stored = value;
+      },
+    });
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    try {
+      expect(loadCursor()).toBe(freshId);
+      saveCursor(oldId);
+      expect(loadCursor()).toBe(oldId);
+      clock.mockReturnValue(now + CURSOR_MAX_AGE_MS + 1);
+      expect(loadCursor()).toBeUndefined();
+    } finally {
+      clock.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 });
 
