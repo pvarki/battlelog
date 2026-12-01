@@ -19,3 +19,4 @@ React Compiler is enabled (`babel-plugin-react-compiler` in `vite.config.ts`): d
 ## Tests
 
 `pnpm -C web test` — pure Vitest, no DB needed. Widget logic tests live next to the widget as `widget.test.ts`.
+Hook tests opt into a DOM per file with `// @vitest-environment jsdom` and mock `api.ts` / `live-events.ts`; copy `dashboard/useEventDocument.test.ts`.
