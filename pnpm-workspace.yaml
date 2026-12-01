@@ -8,3 +8,6 @@ allowBuilds:
   protobufjs: true
 overrides:
   '@grpc/grpc-js': 1.14.5
+  # SNYK-JS-CROSSSPAWN-23184491/-23184493 (Windows cmd.exe injection); drop once
+  # glob/foreground-child resolve >=7.1.2 on their own
+  cross-spawn: ^7.1.2
