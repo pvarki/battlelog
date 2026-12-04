@@ -22,6 +22,7 @@ import {
   type SourceSheet,
   sourceSheetId,
   type TableDoc,
+  withoutFormulaResults,
 } from "./workbook.ts";
 
 // Start downloading the spreadsheet engine with this view, in parallel with
@@ -182,18 +183,22 @@ const Spreadsheet = ({
       };
       // A source may have changed while the engine was still loading.
       applySources.current(latestSources.current);
-      let lastSaved = documentSignature(currentDocument());
+      // Only an edit is saved: a recalculated formula value alone is not,
+      // whether it comes from the first calculation or a source update.
+      const editSignature = (document: ReturnType<typeof currentDocument>) =>
+        documentSignature(withoutFormulaResults(document));
+      let lastSaved = editSignature(currentDocument());
       const readyFrame = requestAnimationFrame(() => {
         // Formula and layout plugins can issue setup commands just after mount.
         // They must not create an empty event before the user changes a cell.
-        lastSaved = documentSignature(currentDocument());
+        lastSaved = editSignature(currentDocument());
         ready = true;
       });
       const persistWorkbook = (force = false) => {
         saveFrame = undefined;
         if ((disposed && !force) || !ready) return;
         const next = currentDocument();
-        const nextSignature = documentSignature(next);
+        const nextSignature = editSignature(next);
         if (nextSignature === lastSaved) return;
         lastSaved = nextSignature;
         // Normal edits use the document hook's short debounce. The one

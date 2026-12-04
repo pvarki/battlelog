@@ -22,7 +22,17 @@ import { makeTextReadable, TABLE_TEXT_COLOR } from "./text-color.ts";
 
 export const TABLE_DOCUMENT_VERSION = "battlelog-univer/v1";
 export const TABLE_SHEET_ID = "main";
+/** The workbook id stored in every table document. */
 export const TABLE_WORKBOOK_ID = "battlelog-table";
+
+let runtimeWorkbooks = 0;
+/**
+ * A workbook id unique to one mounted table. Univer's formula engine keeps
+ * module-level caches keyed by workbook and sheet id, shared by every Univer
+ * instance on the page. With the stored id, which is the same in every table,
+ * a formula in one table read the cells of another.
+ */
+export const runtimeWorkbookId = (): string => `${TABLE_WORKBOOK_ID}-${++runtimeWorkbooks}`;
 const TABLE_DEFAULT_TEXT_COLOR = TABLE_TEXT_COLOR;
 
 type JsonRecord = Record<string, unknown>;
@@ -522,10 +532,38 @@ export const documentFromWorkbookSnapshot = (
   externalSources: string[] = [],
 ): UniverTableDoc => {
   const compacted = structuredClone(compactWorkbookSnapshot(snapshot));
+  // The running workbook has a per-mount id (`runtimeWorkbookId`); the
+  // document keeps the stored one, so a remount alone changes nothing.
+  compacted.id = TABLE_WORKBOOK_ID;
   makeTextReadable(compacted);
   return {
     version: TABLE_DOCUMENT_VERSION,
     snapshot: compacted,
     ...(externalSources.length ? { externalSources: [...new Set(externalSources)].sort() } : {}),
   };
+};
+
+/**
+ * The document without the values its formulas computed: what a save has to
+ * keep. Univer calculates asynchronously and recalculates whenever a source
+ * table changes, so comparing whole documents saved a new version on every
+ * open and every source update, with no edit in this table. Each of those
+ * saves reached the tables reading this one, which then recalculated and
+ * saved in turn.
+ */
+export const withoutFormulaResults = (document: UniverTableDoc): UniverTableDoc => {
+  const copy = structuredClone(document);
+  const sheets = isRecord(copy.snapshot.sheets) ? copy.snapshot.sheets : {};
+  for (const sheet of Object.values(sheets)) {
+    if (!isRecord(sheet)) continue;
+    for (const [, cells] of indexedEntries(sheet.cellData)) {
+      for (const [, cell] of indexedEntries(cells)) {
+        if (nonEmptyString(cell.f) || nonEmptyString(cell.si)) {
+          delete cell.v;
+          delete cell.t;
+        }
+      }
+    }
+  }
+  return copy;
 };
