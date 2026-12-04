@@ -16,5 +16,7 @@ overrides:
   # SNYK-JS-CROSSSPAWN-23184491/-23184493 (Windows cmd.exe injection); drop once
   # glob/foreground-child resolve >=7.1.2 on their own
   cross-spawn: ^7.1.2
+  # pmtiles pins 0.8.2; 0.8.3 fixes the malformed-ZIP64 hang (GHSA-px8p-9vwx-vf98).
+  fflate: 0.8.3
 patchedDependencies:
   "@univerjs/sheets-ui@1.0.4": patches/@univerjs__sheets-ui@1.0.4.patch
