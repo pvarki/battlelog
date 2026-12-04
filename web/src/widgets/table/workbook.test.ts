@@ -223,3 +223,22 @@ describe("Univer table document", () => {
     });
   });
 });
+
+describe("documentFromWorkbookSnapshot text color", () => {
+  test("never stores dark text, and leaves the given snapshot untouched", () => {
+    const snapshot = {
+      sheetOrder: ["main"],
+      styles: { dark: { cl: { rgb: "#000000" } } },
+      sheets: {
+        main: {
+          id: "main",
+          cellData: { 0: { 0: { v: "x", s: { cl: { rgb: "#222" } } }, 1: { v: "y", s: "dark" } } },
+        },
+      },
+    };
+    const before = structuredClone(snapshot);
+    const document = documentFromWorkbookSnapshot(snapshot);
+    expect(snapshot).toEqual(before);
+    expect(JSON.stringify(document)).not.toMatch(/#000000|#222/);
+  });
+});
