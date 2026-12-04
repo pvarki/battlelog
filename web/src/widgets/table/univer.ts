@@ -1,13 +1,18 @@
 import "@univerjs/preset-sheets-core/lib/index.css";
 import "./univer.css";
-
-import {
-  type ICellDataWithSpanInfo,
-  ISheetClipboardService,
-  UniverSheetsCorePreset,
-} from "@univerjs/preset-sheets-core";
+import { ISheetClipboardService, UniverSheetsCorePreset } from "@univerjs/preset-sheets-core";
 import UniverPresetSheetsCoreEnUS from "@univerjs/preset-sheets-core/locales/en-US";
-import { createUniver, darkBlueTheme, LocaleType, mergeLocales } from "@univerjs/presets";
+import {
+  createUniver,
+  darkBlueTheme,
+  type DocumentDataModel,
+  IUniverInstanceService,
+  LocaleType,
+  mergeLocales,
+  UniverInstanceType,
+} from "@univerjs/presets";
+import { colorUncoloredEditorText, REPLACE_TEXT_RUNS_COMMAND } from "./editor-text-color.ts";
+import { ensureReadableDocumentText, makeTextReadable, TABLE_TEXT_COLOR } from "./text-color.ts";
 
 /**
  * Univer otherwise starts with a bright office-sheet palette. Keep its color
@@ -105,42 +110,20 @@ const TABLE_THEME = {
   },
 } as const;
 
-const TABLE_DEFAULT_TEXT_COLOR = "#f6f7f9";
+const TABLE_DEFAULT_TEXT_COLOR = TABLE_TEXT_COLOR;
 const SET_DOC_INPUT_STYLE_COMMAND = "doc.command.set-input-style";
 
-// The system clipboard commonly serializes ordinary text as explicit black
-// text. In a dark table that explicit color wins over the sheet's white
-// default, including when the pasted cell is subsequently edited. Limit the
-// replacement to the office default black so any deliberately chosen non-black
-// text color and all other pasted formatting remain intact.
-const isOfficeBlack = (color: unknown): color is string => {
-  if (typeof color !== "string") return false;
-  const normalized = color.replaceAll(" ", "").toLowerCase();
-  return (
-    normalized === "#000" ||
-    normalized === "#000000" ||
-    normalized === "#000000ff" ||
-    normalized === "rgb(0,0,0)" ||
-    normalized === "rgba(0,0,0,1)"
-  );
-};
-
-const replacePastedBlackTextColor = (cell: ICellDataWithSpanInfo): void => {
-  if (cell.s && typeof cell.s !== "string" && isOfficeBlack(cell.s.cl?.rgb)) {
-    cell.s = {
-      ...cell.s,
-      cl: { ...cell.s.cl, rgb: TABLE_DEFAULT_TEXT_COLOR },
-    };
-  }
-
-  for (const textRun of cell.p?.body?.textRuns ?? []) {
-    if (!isOfficeBlack(textRun.ts?.cl?.rgb)) continue;
-    textRun.ts = {
-      ...textRun.ts,
-      cl: { ...textRun.ts.cl, rgb: TABLE_DEFAULT_TEXT_COLOR },
-    };
-  }
-};
+/**
+ * Commands whose payload can carry a text color into a cell or an editor.
+ * Every cell write, including paste, undo, redo and the hidden source tables,
+ * reaches the sheet as a `sheet.mutation.*`; every editor change as a
+ * `doc.mutation.*`.
+ */
+const carriesTextColor = (id: string): boolean =>
+  id.startsWith("sheet.mutation.") ||
+  id.startsWith("doc.mutation.") ||
+  id === REPLACE_TEXT_RUNS_COMMAND ||
+  id === SET_DOC_INPUT_STYLE_COMMAND;
 
 // The core preset does not include pictures or charts. These entries remove
 // structural spreadsheet actions from the remaining contextual UI. Clipboard
@@ -315,6 +298,39 @@ export const createTableUniver = (
     });
   });
 
+  // The formula highlighter leaves the leading `=` uncolored, so the editor
+  // drew it black on the dark canvas. Color it here, in our own code, rather
+  // than in a dependency patch that silently stops applying.
+  univerAPI.addEvent(univerAPI.Event.BeforeCommandExecute, ({ id, params }) => {
+    if (id === REPLACE_TEXT_RUNS_COMMAND)
+      colorUncoloredEditorText(params, TABLE_DEFAULT_TEXT_COLOR);
+    // The one gate every text color passes before it reaches a cell or an
+    // editor: whatever its source, a color that would not read on the dark
+    // table becomes the table's text color.
+    if (carriesTextColor(id)) makeTextReadable(params);
+  });
+
+  // Every editor of this table (the cell editor, the formula bar) is a Univer
+  // document. Text in it without a color of its own, such as a formula the
+  // highlighter cannot parse, falls back to the document default and then to
+  // black. Hold that default at the table's text color whenever the renderer
+  // reads the document, whichever way its content was last replaced.
+  const instances = univer.__getInjector().get(IUniverInstanceService);
+  const keepDocumentTextReadable = (document: DocumentDataModel) => {
+    const readSnapshot = document.getSnapshot.bind(document);
+    document.getSnapshot = () => {
+      const snapshot = readSnapshot();
+      ensureReadableDocumentText(snapshot);
+      return snapshot;
+    };
+  };
+  instances
+    .getAllUnitsForType<DocumentDataModel>(UniverInstanceType.UNIVER_DOC)
+    .forEach(keepDocumentTextReadable);
+  instances
+    .getTypeOfUnitAdded$<DocumentDataModel>(UniverInstanceType.UNIVER_DOC)
+    .subscribe(({ unit }) => keepDocumentTextReadable(unit));
+
   // Univer registers this sheet-scoped service while the workbook is being
   // created. Registering the hook before that point made every table fail to
   // mount with a missing `sheet.clipboard-service` dependency.
@@ -325,7 +341,7 @@ export const createTableUniver = (
       id: "battlelog.table.clipboard-text-color",
       priority: -1_000,
       onPasteCells: (_pasteFrom, _pasteTo, cells) => {
-        cells.forValue((_row, _column, cell) => replacePastedBlackTextColor(cell));
+        cells.forValue((_row, _column, cell) => makeTextReadable(cell));
         return { undos: [], redos: [] };
       },
     });

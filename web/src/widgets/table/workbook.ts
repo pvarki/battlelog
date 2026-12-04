@@ -16,11 +16,12 @@ import {
   parseExternalCellKey,
   parseExternalFormula,
 } from "./external-reference.ts";
+import { makeTextReadable, TABLE_TEXT_COLOR } from "./text-color.ts";
 
 export const TABLE_DOCUMENT_VERSION = "battlelog-univer/v1";
 export const TABLE_SHEET_ID = "main";
 export const TABLE_WORKBOOK_ID = "battlelog-table";
-const TABLE_DEFAULT_TEXT_COLOR = "#f6f7f9";
+const TABLE_DEFAULT_TEXT_COLOR = TABLE_TEXT_COLOR;
 
 type JsonRecord = Record<string, unknown>;
 
@@ -436,8 +437,12 @@ export const hydrateWorkbookSnapshot = (
 export const documentFromWorkbookSnapshot = (
   snapshot: unknown,
   externalSources: string[] = [],
-): UniverTableDoc => ({
-  version: TABLE_DOCUMENT_VERSION,
-  snapshot: compactWorkbookSnapshot(snapshot),
-  ...(externalSources.length ? { externalSources: [...new Set(externalSources)].sort() } : {}),
-});
+): UniverTableDoc => {
+  const compacted = structuredClone(compactWorkbookSnapshot(snapshot));
+  makeTextReadable(compacted);
+  return {
+    version: TABLE_DOCUMENT_VERSION,
+    snapshot: compacted,
+    ...(externalSources.length ? { externalSources: [...new Set(externalSources)].sort() } : {}),
+  };
+};
