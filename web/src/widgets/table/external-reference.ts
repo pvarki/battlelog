@@ -68,3 +68,24 @@ export const externalFormulaSourceIds = (formulas: ExternalFormulaMap): string[]
       }),
     ),
   ].sort();
+
+/** How a formula must spell a sheet name. */
+export const formulaSheetName = (name: string): string =>
+  /^[\p{L}_][\p{L}\p{N}_.]*$/u.test(name) && !/^[A-Za-z]{1,3}\d+$/.test(name)
+    ? name
+    : `'${name.replaceAll("'", "''")}'`;
+
+// `'quoted name'!` or `bare_name!`. String literals are removed first so that
+// text such as `="Stock!"` is not mistaken for a reference.
+const SHEET_REFERENCE = /(?:'((?:[^']|'')+)'|([^\s'!"=+\-*/^&,;:()<>{}[\]%]+))!/g;
+const STRING_LITERAL = /"(?:[^"]|"")*"/g;
+
+/** Every sheet name a formula refers to, as written. */
+export const formulaSheetNames = (formula: string): string[] => {
+  const names: string[] = [];
+  for (const match of formula.replace(STRING_LITERAL, '""').matchAll(SHEET_REFERENCE)) {
+    const name = match[1]?.replaceAll("''", "'") ?? match[2];
+    if (name) names.push(name);
+  }
+  return names;
+};

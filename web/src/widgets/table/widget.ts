@@ -65,6 +65,11 @@ const configSchema = z
     hideColumnHeaders: z.boolean().default(false),
     /** Hides Univer's toolbar and formula bar, leaving the widget header and sheet. */
     hideWidgetHeader: z.boolean().default(false),
+    /**
+     * The name other tables' formulas use for this one (`=Stock!B3`). Falls
+     * back to the title; see `references.ts`.
+     */
+    referenceName: z.string().max(64).optional(),
     /** Row values live in the event log as a type:"table" event chain. */
     eventId: z.string().uuid().optional(),
   })

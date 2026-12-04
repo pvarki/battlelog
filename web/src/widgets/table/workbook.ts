@@ -12,6 +12,8 @@
 import {
   type ExternalFormulaMap,
   externalFormulaSourceIds,
+  formulaSheetName,
+  formulaSheetNames,
   normalizeExternalFormulas,
   parseExternalCellKey,
   parseExternalFormula,
@@ -49,10 +51,18 @@ export type TableSnapshotOptions = {
   hideRowNumbers: boolean;
   hideColumnHeaders: boolean;
   columns: { id: string }[];
+  /** The name other tables use for this one; it names the visible sheet. */
+  sheetName?: string;
 };
 
-/** Loaded source documents, keyed by their event id. */
-export type ExternalTableSources = Record<string, TableDoc | null | undefined>;
+/** A referenced table, loaded into this workbook as a very-hidden sheet. */
+export type SourceSheet = { sheetName: string; eventId: string; document: TableDoc };
+
+/**
+ * For each event-id reference written by an earlier version of this feature,
+ * the sheet name it now uses (see `resolveSources` in `references.ts`).
+ */
+export type LegacySheetNames = Record<string, string>;
 
 const isRecord = (value: unknown): value is JsonRecord =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -219,17 +229,38 @@ export const externalSourceIdsForDocument = (document: TableDoc): string[] => {
 export const externalSourceSheetName = (eventId: string): string =>
   `source_${eventId.replaceAll("-", "").slice(0, 24)}`;
 
-const nativeFormulaForExternalFormula = (formula: string): string | null => {
+const legacySheetName = (eventId: string, names: LegacySheetNames): string =>
+  names[eventId] || externalSourceSheetName(eventId);
+
+const nativeFormulaForExternalFormula = (
+  formula: string,
+  names: LegacySheetNames,
+): string | null => {
   const parsed = parseExternalFormula(formula);
   if (!parsed) return null;
-  const sourceSheet = externalSourceSheetName(parsed.eventId);
-  // Prefix each A1 reference or range with the hidden source sheet. The
-  // original expression supports simple scalar references and aggregates.
+  const sourceSheet = formulaSheetName(legacySheetName(parsed.eventId, names));
+  // Prefix each A1 reference or range with the source sheet. The original
+  // expression supports simple scalar references and aggregates.
   const expression = parsed.expression.replace(
     /\$?[A-Z]+\$?[1-9]\d*(?::\$?[A-Z]+\$?[1-9]\d*)?/gi,
     (reference) => `${sourceSheet}!${reference}`,
   );
   return `=${expression}`;
+};
+
+/** Point `source_<hash>!` references of the previous version at their current sheet name. */
+const renameLegacySheets = (formula: string, names: LegacySheetNames): string => {
+  let renamed = formula;
+  for (const [eventId, name] of Object.entries(names)) {
+    const legacy = externalSourceSheetName(eventId);
+    if (name === legacy) continue;
+    // `legacy` is only [a-z0-9_], so it needs no escaping.
+    renamed = renamed.replace(
+      new RegExp(`(?<![\\p{L}\\p{N}_.'])${legacy}!`, "giu"),
+      `${formulaSheetName(name)}!`,
+    );
+  }
+  return renamed;
 };
 
 /** Read current snapshots defensively, otherwise preserve the old table payload. */
@@ -286,9 +317,8 @@ const withDefaultTextColor = (cell: JsonRecord): JsonRecord => {
   return styled;
 };
 
-const referencesExternalSource = (formula: unknown, sourceIds: string[]): boolean =>
-  typeof formula === "string" &&
-  sourceIds.some((eventId) => formula.includes(`${externalSourceSheetName(eventId)}!`));
+const referencesAnotherSheet = (formula: unknown): boolean =>
+  typeof formula === "string" && formulaSheetNames(formula).length > 0;
 
 const legacySnapshot = (rows: Record<string, string>[], columns: { id: string }[]): JsonRecord => {
   const cellData: JsonRecord = {};
@@ -313,6 +343,83 @@ const sourceWorkbookSnapshot = (document: TableDoc, columns: { id: string }[]): 
   );
 
 /**
+ * The first sheet's cell data, with references from earlier versions of this
+ * feature migrated: `=!event-id:…` formulas become native formulas, and the
+ * old hash-named hidden sheets take the referenced table's name.
+ */
+const migratedCellData = (
+  document: TableDoc,
+  columns: { id: string }[],
+  names: LegacySheetNames,
+): JsonRecord => {
+  const snapshot = sourceWorkbookSnapshot(document, columns);
+  const sheet = (snapshot.sheets as JsonRecord)[firstSheetId(snapshot)];
+  const cellData = isRecord(sheet) && isRecord(sheet.cellData) ? sheet.cellData : {};
+  for (const [key, formula] of Object.entries(externalFormulasForDocument(document))) {
+    const coordinate = parseExternalCellKey(key);
+    const nativeFormula = nativeFormulaForExternalFormula(formula, names);
+    if (!coordinate || !nativeFormula) continue;
+    const converted = clone(cellAt(cellData, coordinate.row, coordinate.column) ?? {});
+    converted.f = nativeFormula;
+    delete converted.v;
+    setCell(cellData, coordinate.row, coordinate.column, converted);
+  }
+  if (Object.keys(names).length) {
+    for (const [, cells] of indexedEntries(cellData)) {
+      for (const [, cell] of indexedEntries(cells)) {
+        if (typeof cell.f === "string") cell.f = renameLegacySheets(cell.f, names);
+      }
+    }
+  }
+  return cellData;
+};
+
+/** The hidden sheet's id. Its name is the one formulas use. */
+export const sourceSheetId = (eventId: string): string => `source:${eventId}`;
+
+/** Cell data for a source table's hidden runtime sheet. */
+export const externalSourceCellData = (
+  document: TableDoc,
+  columns: { id: string }[],
+  names: LegacySheetNames = {},
+): JsonRecord => migratedCellData(document, columns, names);
+
+/** A sparse `row -> column -> cell` matrix; `null` deletes a cell. */
+export type CellMatrix = Record<string, Record<string, JsonRecord | null>>;
+
+/**
+ * The cell writes that turn one hidden source sheet into a newer revision.
+ * Univer merges written cells into existing ones, so a changed cell is first
+ * cleared: otherwise a formula or rich text left on it would survive. Style
+ * ids belong to the source workbook and are irrelevant to formula values.
+ */
+export const diffSourceCellData = (
+  previous: JsonRecord,
+  next: JsonRecord,
+): { clear: CellMatrix; write: CellMatrix } => {
+  const clear: CellMatrix = {};
+  const write: CellMatrix = {};
+  const put = (matrix: CellMatrix, row: string, column: string, cell: JsonRecord | null) => {
+    matrix[row] = { ...matrix[row], [column]: cell };
+  };
+  const withoutStyle = (cell: JsonRecord | undefined): JsonRecord | undefined =>
+    cell ? Object.fromEntries(Object.entries(cell).filter(([key]) => key !== "s")) : undefined;
+  const rows = new Set([...Object.keys(previous), ...Object.keys(next)]);
+  for (const row of rows) {
+    const before = isRecord(previous[row]) ? previous[row] : {};
+    const after = isRecord(next[row]) ? next[row] : {};
+    for (const column of new Set([...Object.keys(before), ...Object.keys(after)])) {
+      const oldCell = withoutStyle(isRecord(before[column]) ? before[column] : undefined);
+      const newCell = withoutStyle(isRecord(after[column]) ? after[column] : undefined);
+      if (JSON.stringify(oldCell) === JSON.stringify(newCell)) continue;
+      if (oldCell) put(clear, row, column, null);
+      if (newCell) put(write, row, column, newCell);
+    }
+  }
+  return { clear, write };
+};
+
+/**
  * Univer's formula engine operates within one workbook. A referenced table
  * is therefore represented by an ordinary, very-hidden worksheet while this
  * widget is mounted. Only the visible sheet is persisted, so the source data
@@ -320,36 +427,31 @@ const sourceWorkbookSnapshot = (document: TableDoc, columns: { id: string }[]): 
  */
 const withExternalSourceSheets = (
   workbook: JsonRecord,
-  sourceIds: string[],
-  sources: ExternalTableSources,
+  sources: SourceSheet[],
   columns: { id: string }[],
+  names: LegacySheetNames,
 ): JsonRecord => {
   const mainSheetId = firstSheetId(workbook);
   const sheets = workbook.sheets as JsonRecord;
   const nextSheets: JsonRecord = { [mainSheetId]: sheets[mainSheetId] };
   const sheetOrder = [mainSheetId];
 
-  for (const eventId of sourceIds) {
-    const source = sources[eventId];
-    // Do not create a placeholder sheet while the event is loading. Univer
-    // will surface a normal #REF! briefly, then recalculate on the keyed
-    // remount when the source sheet becomes available.
-    if (!source) continue;
-    const sourceSnapshot = sourceWorkbookSnapshot(source, columns);
-    const sourceSheetId = firstSheetId(sourceSnapshot);
+  for (const { sheetName, eventId, document } of sources) {
+    const sourceSnapshot = sourceWorkbookSnapshot(document, columns);
     const sourceSheets = sourceSnapshot.sheets as JsonRecord;
-    const sourceSheet = clone(sourceSheets[sourceSheetId]) as JsonRecord;
-    const sheetName = externalSourceSheetName(eventId);
+    const sourceSheet = clone(sourceSheets[firstSheetId(sourceSnapshot)]) as JsonRecord;
+    const sheetId = sourceSheetId(eventId);
 
-    sourceSheet.id = sheetName;
+    sourceSheet.id = sheetId;
     sourceSheet.name = sheetName;
+    sourceSheet.cellData = migratedCellData(document, columns, names);
     sourceSheet.hidden = 2; // WorksheetHiddenState.VERY_HIDDEN
     // Runtime-only source docs deliberately have no widget config. Their
     // maximum legal dimensions cover all table settings and formula ranges.
     sourceSheet.rowCount = 500;
     sourceSheet.columnCount = 26;
-    nextSheets[sheetName] = sourceSheet;
-    sheetOrder.push(sheetName);
+    nextSheets[sheetId] = sourceSheet;
+    sheetOrder.push(sheetId);
   }
 
   return { ...workbook, sheetOrder, sheets: nextSheets };
@@ -363,7 +465,8 @@ const withExternalSourceSheets = (
 export const hydrateWorkbookSnapshot = (
   document: TableDoc,
   options: TableSnapshotOptions,
-  externalSources: ExternalTableSources = {},
+  sources: SourceSheet[] = [],
+  legacyNames: LegacySheetNames = {},
 ): JsonRecord => {
   const compacted = compactWorkbookSnapshot(
     isUniverTableDoc(document) ? document.snapshot : legacySnapshot(document.rows, options.columns),
@@ -374,7 +477,9 @@ export const hydrateWorkbookSnapshot = (
   const title = options.title?.trim() || "Table";
 
   sheet.id = sheetId;
-  sheet.name = title;
+  // The visible sheet carries this table's reference name, so a formula that
+  // names its own table means the same here as in tables that load it.
+  sheet.name = options.sheetName || title;
   sheet.rowCount = options.rowCount;
   sheet.columnCount = options.columnCount;
   sheet.rowHeader = { width: 46, hidden: options.hideRowNumbers ? 1 : 0 };
@@ -387,37 +492,17 @@ export const hydrateWorkbookSnapshot = (
     cl: { rgb: TABLE_DEFAULT_TEXT_COLOR },
   };
 
-  const externalFormulas = externalFormulasForDocument(document);
-  const externalSourceIds = externalSourceIdsForDocument(document);
-  if (Object.keys(externalFormulas).length) {
-    const cellData = isRecord(sheet.cellData) ? sheet.cellData : {};
-    for (const [key, formula] of Object.entries(externalFormulas)) {
-      const coordinate = parseExternalCellKey(key);
-      if (!coordinate) continue;
-      const current = cellAt(cellData, coordinate.row, coordinate.column) ?? {};
-      const nativeFormula = nativeFormulaForExternalFormula(formula);
-      if (!nativeFormula) continue;
-      const converted = withDefaultTextColor(current);
-      converted.f = nativeFormula;
-      delete converted.v;
-      setCell(cellData, coordinate.row, coordinate.column, converted);
+  // A cross-table formula cell gets an explicit white text style, because the
+  // formula editor otherwise reopens it with Univer's black default. This
+  // affects the runtime snapshot; the event payload receives it on next save.
+  const cellData = migratedCellData(document, options.columns, legacyNames);
+  for (const [rowText, cells] of indexedEntries(cellData)) {
+    for (const [columnText, cell] of indexedEntries(cells)) {
+      if (!referencesAnotherSheet(cell.f)) continue;
+      setCell(cellData, Number(rowText), Number(columnText), withDefaultTextColor(cell));
     }
-    sheet.cellData = cellData;
   }
-
-  // This also covers references already saved in native form before this
-  // style fix was introduced. It affects the runtime snapshot immediately;
-  // the compact event payload receives it on the next normal save.
-  if (externalSourceIds.length) {
-    const cellData = isRecord(sheet.cellData) ? sheet.cellData : {};
-    for (const [rowText, cells] of indexedEntries(cellData)) {
-      for (const [columnText, cell] of indexedEntries(cells)) {
-        if (!referencesExternalSource(cell.f, externalSourceIds)) continue;
-        setCell(cellData, Number(rowText), Number(columnText), withDefaultTextColor(cell));
-      }
-    }
-    sheet.cellData = cellData;
-  }
+  sheet.cellData = cellData;
 
   const visibleWorkbook = {
     ...compacted,
@@ -425,15 +510,13 @@ export const hydrateWorkbookSnapshot = (
     sheetOrder: [sheetId],
     sheets: { [sheetId]: sheet },
   };
-  return withExternalSourceSheets(
-    visibleWorkbook,
-    externalSourceIds,
-    externalSources,
-    options.columns,
-  );
+  return withExternalSourceSheets(visibleWorkbook, sources, options.columns, legacyNames);
 };
 
-/** Turn Univer's save result into the compact event payload. */
+/**
+ * Turn Univer's save result into the compact event payload. No dark text is
+ * ever stored: the copy is fixed, never Univer's own model.
+ */
 export const documentFromWorkbookSnapshot = (
   snapshot: unknown,
   externalSources: string[] = [],

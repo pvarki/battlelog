@@ -1,6 +1,11 @@
 import "@univerjs/preset-sheets-core/lib/index.css";
 import "./univer.css";
-import { ISheetClipboardService, UniverSheetsCorePreset } from "@univerjs/preset-sheets-core";
+import {
+  type ISetRangeValuesMutationParams,
+  ISheetClipboardService,
+  SetRangeValuesMutation,
+  UniverSheetsCorePreset,
+} from "@univerjs/preset-sheets-core";
 import UniverPresetSheetsCoreEnUS from "@univerjs/preset-sheets-core/locales/en-US";
 import {
   createUniver,
@@ -278,8 +283,13 @@ export const createTableUniver = (
   // from the toolbar rather than merely inheriting a disabled state.
   univerAPI.updateMenuConfig(TABLE_MENU);
 
+  // A stored document or a source table may carry dark text from before this
+  // guard existed. Fix a copy: parts of the snapshot are shared with cached
+  // source documents.
+  const readableSnapshot = structuredClone(snapshot);
+  makeTextReadable(readableSnapshot);
   const workbook = univerAPI.createWorkbook(
-    snapshot as Parameters<typeof univerAPI.createWorkbook>[0],
+    readableSnapshot as Parameters<typeof univerAPI.createWorkbook>[0],
   );
 
   // A cross-table source arrives as a fresh, very-hidden sheet whenever this
@@ -347,4 +357,26 @@ export const createTableUniver = (
     });
 
   return { univer, univerAPI, workbook };
+};
+
+type TableUniverAPI = ReturnType<typeof createTableUniver>["univerAPI"];
+
+/**
+ * Write a newer revision of a source table into its very-hidden runtime sheet.
+ * A mutation, unlike a command, does not enter the undo stack, so Ctrl+Z
+ * cannot roll back another table's data. The formula engine treats the
+ * written ranges as dirty and recalculates only the dependent cells, which
+ * is much cheaper than recreating the whole Univer instance.
+ */
+export const writeExternalSourceCells = (
+  univerAPI: TableUniverAPI,
+  unitId: string,
+  sheetId: string,
+  cellValue: ISetRangeValuesMutationParams["cellValue"],
+): void => {
+  univerAPI.syncExecuteCommand<ISetRangeValuesMutationParams>(SetRangeValuesMutation.id, {
+    unitId,
+    subUnitId: sheetId,
+    cellValue,
+  });
 };

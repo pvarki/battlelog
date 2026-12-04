@@ -1,13 +1,44 @@
-import { Checkbox, Group, NumberInput, Stack } from "@mantine/core";
+import { Checkbox, Group, NumberInput, Stack, TextInput } from "@mantine/core";
+import { useDashboardWidgets } from "../../dashboard/DashboardWidgetsContext.ts";
 import { EventPicker } from "../../dashboard/EventPicker.tsx";
 import type { WidgetConfigProps } from "../../dashboard/registry.ts";
 import { TitleInput } from "../../dashboard/TitleInput.tsx";
+import { formulaSheetName } from "./external-reference.ts";
+import { referenceDirectory, tableReferenceName } from "./references.ts";
 import { tableColumnCount, tableColumns, type TableConfig, tableRowCount } from "./widget.ts";
 
 const TableConfigForm = ({ config, onChange }: WidgetConfigProps<TableConfig>) => {
+  const widgets = useDashboardWidgets();
+  const referenceName = tableReferenceName(config);
+  // This form's config is already part of the dashboard's widgets, so a name
+  // that resolves as ambiguous is shared with at least one other table.
+  const duplicate =
+    referenceName !== "" &&
+    referenceDirectory(widgets).byName.get(referenceName.toLocaleLowerCase()) === "ambiguous";
+  const referenceHelp = referenceName
+    ? `Other tables on this view refer to this one as =${formulaSheetName(referenceName)}!A1`
+    : "Give the table a title or a reference name to use its cells in other tables.";
+
   return (
     <Stack>
       <TitleInput value={config.title} onChange={(title) => onChange({ ...config, title })} />
+
+      <TextInput
+        label="Reference name"
+        placeholder={tableReferenceName({ title: config.title }) || "Same as the title"}
+        description={referenceHelp}
+        value={config.referenceName ?? ""}
+        maxLength={64}
+        error={
+          duplicate
+            ? "Another table on this view has the same name; formulas cannot tell them apart."
+            : undefined
+        }
+        onChange={(event) => {
+          const value = event.currentTarget.value;
+          onChange({ ...config, referenceName: value === "" ? undefined : value });
+        }}
+      />
 
       <EventPicker
         eventType="table"

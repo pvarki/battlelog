@@ -2,26 +2,37 @@ import { Box, Text } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { DOC_STATUS_LABEL, useWidgetDocument } from "../../dashboard/useEventDocument.ts";
-import { useExternalTableSources } from "./useExternalTableValues.ts";
+import { tableReferenceName } from "./references.ts";
+import { type ExternalTableSources, useExternalTableSources } from "./useExternalTableSources.ts";
 import {
-  type TableConfig,
   tableColumnCount,
   tableColumns,
+  type TableConfig,
   tableRowCount,
   widgetDocument,
 } from "./widget.ts";
 import {
+  diffSourceCellData,
   documentFromWorkbookSnapshot,
+  externalSourceCellData,
   externalSourceIdsForDocument,
+  externalSourceSheetName,
   hydrateWorkbookSnapshot,
-  type ExternalTableSources,
+  type SourceSheet,
+  sourceSheetId,
   type TableDoc,
 } from "./workbook.ts";
+
+// Start downloading the spreadsheet engine with this view, in parallel with
+// the event document and any source tables, rather than after they arrive.
+const univerModule = import("./univer.ts");
 
 type SpreadsheetProps = {
   document: TableDoc;
   config: TableConfig;
-  externalSources: ExternalTableSources;
+  /** This table's reference name, which names its visible sheet. */
+  sheetName: string;
+  externalSources: Pick<ExternalTableSources, "sources" | "legacyNames">;
   /** `final` is only used while unmounting, when the debounce can no longer run. */
   onDocumentChange: (document: TableDoc, final?: boolean) => void;
 };
@@ -50,7 +61,13 @@ const documentSignature = (document: unknown): string => {
  * from another editor or a display setting changes; local edits retain the
  * native selection and undo stack.
  */
-const Spreadsheet = ({ document, config, externalSources, onDocumentChange }: SpreadsheetProps) => {
+const Spreadsheet = ({
+  document,
+  config,
+  sheetName,
+  externalSources,
+  onDocumentChange,
+}: SpreadsheetProps) => {
   const hostRef = useRef<HTMLDivElement>(null);
   const changeRef = useRef(onDocumentChange);
   changeRef.current = onDocumentChange;
@@ -59,28 +76,34 @@ const Spreadsheet = ({ document, config, externalSources, onDocumentChange }: Sp
   // saves do not reset the cursor or undo stack.
   const initialDocument = useRef(document).current;
   const initialExternalSources = useRef(externalSources).current;
+  // Later source revisions are written into the running workbook in place.
+  const latestSources = useRef(externalSources.sources);
+  latestSources.current = externalSources.sources;
+  const applySources = useRef<((sources: SourceSheet[]) => void) | undefined>(undefined);
 
   // This component is keyed by display settings and remote revisions below.
   // Keeping the initial snapshot in a ref means a local event-log update does
   // not tear down the editor that just produced it.
   const initialSnapshot = useRef<ReturnType<typeof hydrateWorkbookSnapshot> | null>(null);
+  const columnCount = tableColumnCount(config.columnCount);
+  const legacyColumns = useRef([
+    ...config.columns.slice(0, columnCount),
+    ...tableColumns(columnCount).slice(config.columns.length),
+  ]).current;
   if (!initialSnapshot.current) {
-    const columnCount = tableColumnCount(config.columnCount);
-    const legacyColumns = [
-      ...config.columns.slice(0, columnCount),
-      ...tableColumns(columnCount).slice(config.columns.length),
-    ];
     initialSnapshot.current = hydrateWorkbookSnapshot(
       initialDocument,
       {
         title: config.title,
+        sheetName,
         rowCount: tableRowCount(config.rowCount),
         columnCount,
         hideRowNumbers: config.hideRowNumbers,
         hideColumnHeaders: config.hideColumnHeaders,
         columns: legacyColumns,
       },
-      initialExternalSources,
+      initialExternalSources.sources,
+      initialExternalSources.legacyNames,
     );
   }
 
@@ -99,7 +122,7 @@ const Spreadsheet = ({ document, config, externalSources, onDocumentChange }: Sp
     host.append(container);
 
     let disposeUniver: (() => void) | undefined;
-    void import("./univer.ts").then(({ createTableUniver }) => {
+    void univerModule.then(({ createTableUniver, writeExternalSourceCells }) => {
       if (disposed) return;
       const { univer, univerAPI, workbook } = createTableUniver(
         container,
@@ -119,11 +142,40 @@ const Spreadsheet = ({ document, config, externalSources, onDocumentChange }: Sp
       let cellEditActive = false;
       // Cross-table formulas are normal Univer formulas whose source sheets
       // were included in this runtime workbook as very-hidden worksheets.
+      // Event-id references from an earlier version of this feature keep
+      // their old hidden sheet, and so their saved event ids, until the
+      // referenced table is on this dashboard and can be named instead.
+      const { legacyNames } = initialExternalSources;
+      const unnamedLegacySources = externalSourceIdsForDocument(initialDocument).filter(
+        (eventId) => (legacyNames[eventId] ?? "") === externalSourceSheetName(eventId),
+      );
       const currentDocument = () =>
-        documentFromWorkbookSnapshot(
-          workbook.save(),
-          externalSourceIdsForDocument(initialDocument),
-        );
+        documentFromWorkbookSnapshot(workbook.save(), unnamedLegacySources);
+      // Source sheets that exist in this workbook, with the cells last written
+      // to them. Adding or removing a source sheet remounts the table instead.
+      const sourceCells = new Map<string, ReturnType<typeof externalSourceCellData>>();
+      for (const { eventId, document: source } of initialExternalSources.sources) {
+        sourceCells.set(eventId, externalSourceCellData(source, legacyColumns, legacyNames));
+      }
+      applySources.current = (sources) => {
+        if (disposed) return;
+        for (const { eventId, document: source } of sources) {
+          const previous = sourceCells.get(eventId);
+          if (!previous) continue;
+          const next = externalSourceCellData(source, legacyColumns, legacyNames);
+          const { clear, write } = diffSourceCellData(previous, next);
+          sourceCells.set(eventId, next);
+          const sheetId = sourceSheetId(eventId);
+          if (Object.keys(clear).length) {
+            writeExternalSourceCells(univerAPI, workbook.getId(), sheetId, clear);
+          }
+          if (Object.keys(write).length) {
+            writeExternalSourceCells(univerAPI, workbook.getId(), sheetId, write);
+          }
+        }
+      };
+      // A source may have changed while the engine was still loading.
+      applySources.current(latestSources.current);
       let lastSaved = documentSignature(currentDocument());
       const readyFrame = requestAnimationFrame(() => {
         // Formula and layout plugins can issue setup commands just after mount.
@@ -164,7 +216,7 @@ const Spreadsheet = ({ document, config, externalSources, onDocumentChange }: Sp
           })
           .then(queuePersistence);
       };
-      const onFormulaBarInput = (_event: Event) => {
+      const onFormulaBarInput = () => {
         // Univer portals the editable formula field outside the workbook DOM
         // tree. A document-level listener is therefore required. The flag is
         // armed only by this workbook's visual formula bar, so a second table
@@ -228,7 +280,11 @@ const Spreadsheet = ({ document, config, externalSources, onDocumentChange }: Sp
           if (disposed) return;
           const sheet = workbook.getActiveSheet();
           const activeCell = sheet?.getActiveCell();
-          if (sheet && activeCell) sheet.setActiveSelection(activeCell);
+          // `getActiveCell()` returns a range without its unit and sheet ids,
+          // which `setActiveSelection` rejects. Address the same cell anew.
+          if (sheet && activeCell) {
+            sheet.setActiveSelection(sheet.getRange(activeCell.getRow(), activeCell.getColumn()));
+          }
         });
       };
       container.addEventListener("pointerdown", trackFormulaBarFocus, true);
@@ -248,6 +304,7 @@ const Spreadsheet = ({ document, config, externalSources, onDocumentChange }: Sp
       });
       const changes = workbook.onCommandExecuted(() => queuePersistence());
       disposeUniver = () => {
+        applySources.current = undefined;
         changes.dispose();
         edits.dispose();
         valueChanges.dispose();
@@ -279,7 +336,11 @@ const Spreadsheet = ({ document, config, externalSources, onDocumentChange }: Sp
       disposeUniver?.();
       if (!disposeUniver) container.remove();
     };
-  }, [config.hideWidgetHeader, initialDocument, initialExternalSources]);
+  }, [config.hideWidgetHeader, initialDocument, initialExternalSources, legacyColumns]);
+
+  useEffect(() => {
+    applySources.current?.(externalSources.sources);
+  }, [externalSources.sources]);
 
   return <Box ref={hostRef} h="100%" style={{ minHeight: 0, overflow: "hidden" }} />;
 };
@@ -298,8 +359,18 @@ const TableView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProp
   const initialDocumentPending = useRef(Boolean(config.eventId));
   const [remoteRevision, setRemoteRevision] = useState(0);
   const valueSignature = documentSignature(value);
-  const externalSources = useExternalTableSources(value);
-  const externalSourceSignature = documentSignature(externalSources);
+  const sheetName = tableReferenceName(config) || "Table";
+  const externalSources = useExternalTableSources(value, {
+    name: sheetName,
+    eventId: config.eventId,
+  });
+  // Mount once, with every source sheet present: mounting before the sources
+  // arrive meant building the whole Univer instance twice on every load. A
+  // source named later, by a new formula, remounts once it has loaded.
+  const documentBlocked = status === "loading" || status === "unavailable";
+  const sourcesSettled = useRef(false);
+  if (!documentBlocked && !externalSources.loading) sourcesSettled.current = true;
+  const sourcesLoading = externalSources.loading && !sourcesSettled.current;
 
   // `useEventDocument` reflects local saves and SSE updates through the same
   // value. Do not recreate Univer after our own save, but do reload when an
@@ -325,7 +396,7 @@ const TableView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProp
     if (final) flush();
   };
 
-  const blocked = status === "loading" || status === "unavailable";
+  const blocked = documentBlocked || sourcesLoading;
   const tableKey = [
     remoteRevision,
     tableColumnCount(config.columnCount),
@@ -334,18 +405,20 @@ const TableView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProp
     config.hideColumnHeaders,
     config.hideWidgetHeader,
     config.title ?? "",
-    externalSourceSignature,
+    sheetName,
+    // Only a hidden sheet being added, removed or renamed needs a new
+    // workbook. A new revision of a source is written into the running one.
+    externalSources.layoutKey,
   ].join(":");
 
   return (
-    <Box
-      h="100%"
-      style={{ position: "relative", minHeight: 0, isolation: "isolate" }}
-    >
+    <Box h="100%" style={{ position: "relative", minHeight: 0, isolation: "isolate" }}>
       {blocked ? (
         <Box p="sm">
           <Text c="dimmed" fz="sm">
-            {DOC_STATUS_LABEL[status]}
+            {sourcesLoading && status !== "unavailable"
+              ? DOC_STATUS_LABEL.loading
+              : DOC_STATUS_LABEL[status]}
           </Text>
         </Box>
       ) : (
@@ -353,6 +426,7 @@ const TableView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProp
           key={tableKey}
           document={value}
           config={config}
+          sheetName={sheetName}
           externalSources={externalSources}
           onDocumentChange={onDocumentChange}
         />
