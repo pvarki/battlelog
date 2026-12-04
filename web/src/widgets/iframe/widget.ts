@@ -7,10 +7,15 @@ import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
 export const SANDBOX_LEVELS = ["strict", "standard"] as const;
 export type SandboxLevel = (typeof SANDBOX_LEVELS)[number];
 
-/** Never `allow-same-origin`: with `allow-scripts` it would let the page lift its own sandbox. */
+/**
+ * Standard grants `allow-same-origin` because many sites break under an opaque origin (their
+ * same-origin XHRs turn into failing CORS preflights). That is only safe for other origins:
+ * on BattleLog's own origin the frame could lift its sandbox, so `isAppOrigin` URLs never render.
+ */
 const SANDBOX: Record<SandboxLevel, string> = {
   strict: "",
-  standard: "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox",
+  standard:
+    "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox",
 };
 
 export const sandboxFor = (level: SandboxLevel): string => SANDBOX[level];
@@ -37,6 +42,8 @@ export const embeddableUrl = (raw: string): URL | null => {
   const url = new URL(raw.trim());
   return url.protocol === "http:" || url.protocol === "https:" ? url : null;
 };
+
+export const isAppOrigin = (url: URL, appOrigin: string): boolean => url.origin === appOrigin;
 
 const descriptor: WidgetDescriptor<IframeConfig> = {
   type: "iframe",

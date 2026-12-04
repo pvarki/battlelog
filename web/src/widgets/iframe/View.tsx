@@ -3,7 +3,7 @@ import { IconExternalLink, IconRefresh } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { Placeholder } from "../../Placeholder.tsx";
-import { embeddableUrl, type IframeConfig, sandboxFor } from "./widget.ts";
+import { embeddableUrl, type IframeConfig, isAppOrigin, sandboxFor } from "./widget.ts";
 
 const IframeView = ({ config, editMode, onConfigure }: WidgetViewProps<IframeConfig>) => {
   const [reloads, setReloads] = useState(0);
@@ -30,6 +30,16 @@ const IframeView = ({ config, editMode, onConfigure }: WidgetViewProps<IframeCon
       <Placeholder
         title="This address can't be embedded"
         detail="Only absolute http:// or https:// URLs are shown."
+        action={{ label: "Fix URL", onClick: onConfigure }}
+      />
+    );
+  }
+
+  if (isAppOrigin(url, window.location.origin)) {
+    return (
+      <Placeholder
+        title="BattleLog can't embed itself"
+        detail="Pages from BattleLog's own address are blocked so they can't act as you."
         action={{ label: "Fix URL", onClick: onConfigure }}
       />
     );

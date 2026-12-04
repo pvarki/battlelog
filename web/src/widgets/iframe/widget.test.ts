@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import descriptor, { embeddableUrl, sandboxFor } from "./widget.ts";
+import descriptor, { embeddableUrl, isAppOrigin, sandboxFor } from "./widget.ts";
 
 const parse = (config: unknown) => descriptor.configSchema.safeParse(config);
 
@@ -27,12 +27,25 @@ test("only absolute http(s) URLs are embeddable", () => {
   }
 });
 
-test("sandbox levels map to attributes and never allow same-origin", () => {
+test("sandbox levels map to attributes", () => {
   expect(sandboxFor("strict")).toBe("");
   expect(sandboxFor("standard")).toBe(
-    "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox",
+    "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox",
   );
-  expect(sandboxFor("standard")).not.toContain("allow-same-origin");
+});
+
+test("only BattleLog's exact origin counts as its own", () => {
+  const app = "https://battlelog.example.com";
+  const own = (raw: string) => isAppOrigin(new URL(raw), app);
+  expect(own("https://battlelog.example.com/")).toBe(true);
+  expect(own("https://battlelog.example.com/api/v1/events?x=1#y")).toBe(true);
+  expect(own("https://BATTLELOG.example.com:443/")).toBe(true);
+  expect(own("https://battlelog.example.com:8443/")).toBe(false);
+  expect(own("http://battlelog.example.com/")).toBe(false);
+  expect(own("https://sub.battlelog.example.com/")).toBe(false);
+  expect(own("https://example.com/")).toBe(false);
+  expect(isAppOrigin(new URL("http://localhost:5173/x"), "http://localhost:5173")).toBe(true);
+  expect(isAppOrigin(new URL("http://localhost:3000/x"), "http://localhost:5173")).toBe(false);
 });
 
 test("schema rejects unknown sandbox values and unknown keys", () => {
