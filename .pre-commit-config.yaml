@@ -127,4 +127,6 @@ repos:
 
 # Drizzle owns the snapshot format. Preserve checksums of SQL inherited from main
 # (0000 through 0012). Every new SQL migration goes through the full hook set.
-exclude: ^server/drizzle/(?:meta/(?:[0-9]+_snapshot|_journal)\.json|(?:000[0-9]|001[0-2])_[^/]+\.sql)$
+# pnpm patches must match the upstream files byte for byte: remove-tabs once
+# turned their tabs into spaces and pnpm then installed the package unpatched.
+exclude: ^(?:server/drizzle/(?:meta/(?:[0-9]+_snapshot|_journal)\.json|(?:000[0-9]|001[0-2])_[^/]+\.sql)|patches/[^/]+\.patch)$

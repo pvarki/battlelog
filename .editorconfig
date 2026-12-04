@@ -13,3 +13,9 @@ trim_trailing_whitespace = false
 
 [Makefile]
 indent_style = tab
+
+# pnpm patches mirror upstream files byte for byte (tabs, trailing spaces).
+[patches/*.patch]
+indent_style = unset
+indent_size = unset
+trim_trailing_whitespace = false
