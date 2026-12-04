@@ -4,7 +4,7 @@ import descriptor from "./widget.ts";
 
 test("the dashboard discovers Drone weather and preserves standard widget options", () => {
   expect(getWidget("drone-weather")).toBe(descriptor);
-  expect(descriptor.configSchema.parse({})).toEqual({ windLevel: "10m" });
+  expect(descriptor.configSchema.parse({})).toEqual({});
   const config = { title: "Weather", showOnMobile: true, geoid: "-10015897", windLevel: "100m" };
   expect(descriptor.configSchema.parse(config)).toEqual(config);
 });

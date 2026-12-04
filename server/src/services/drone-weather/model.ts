@@ -35,6 +35,8 @@ export const sourcePage = (geoid: string) =>
 const hourSchema = z.object({
   time: z.string().datetime(),
   levels: z.record(z.record(z.union([z.number(), z.string()]))),
+  // Only present where FMI displays a number differently from its stored numeric value.
+  sourceText: z.record(z.string()).optional(),
 });
 
 export const forecastSchema = z.object({
@@ -42,6 +44,8 @@ export const forecastSchema = z.object({
   forecastId: z.string(),
   generatedAt: z.string().datetime(),
   modifiedAt: z.string().datetime().nullable(),
+  // The next raw pressure height lets the client calculate the last displayed interval.
+  followingPressureHeight: z.number().optional(),
   hours: z.array(hourSchema).min(1).max(36),
 });
 

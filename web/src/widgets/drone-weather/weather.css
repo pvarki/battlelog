@@ -1,13 +1,138 @@
+.drone-weather-scroll {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+}
+
+.drone-weather-scroll:focus-visible {
+  outline: 2px solid var(--mantine-color-anchor);
+  outline-offset: -2px;
+}
+
 .drone-weather-table {
-  white-space: nowrap;
+  width: max-content;
+  min-width: 100%;
+  border-spacing: 0;
+  border-top: 1px solid #e1e1e3;
+  border-left: 1px solid #e1e1e3;
+  background: white;
+  color: black;
+  font: 12px/1.5 Arial, sans-serif;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.drone-weather-table :is(th, td):not(:first-child) {
-  text-align: right;
+
+.drone-weather-table :is(th, td) {
+  min-width: 32px;
+  padding: 6px 10px;
+  border-right: 1px solid #e1e1e3;
+  border-bottom: 1px solid #e1e1e3;
+  text-align: center;
 }
-.drone-weather-table th:first-child {
+
+.drone-weather-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #63b9e9;
+  color: white;
+}
+
+.drone-weather-table thead th:first-child {
+  left: 0;
+  z-index: 3;
+}
+
+.drone-weather-table .drone-weather-label {
   position: sticky;
   left: 0;
-  background: var(--mantine-color-body);
-  border-right: 1px solid var(--mantine-color-default-border);
+  z-index: 1;
+  background: #f8f8f8;
+  font-weight: normal;
+  text-align: left;
+}
+
+.drone-weather-level th {
+  text-align: left;
+}
+
+.drone-weather-level th span {
+  position: sticky;
+  left: 10px;
+}
+
+.drone-weather-short {
+  display: none;
+}
+
+.drone-weather-table :is([data-fmi-color="red"], [data-hour-color="red"]) {
+  --fmi-fill: #d00017;
+}
+.drone-weather-table :is([data-fmi-color="yellow"], [data-hour-color="yellow"]) {
+  --fmi-fill: #fcaf17;
+}
+.drone-weather-table :is([data-fmi-color="green"], [data-hour-color="green"]) {
+  --fmi-fill: #1da13a;
+}
+.drone-weather-table td[data-fmi-color] {
+  background: var(--fmi-fill);
+  color: white;
+}
+
+/* FMI turns the table on its side on tablets, then abbreviates the measurements on phones. */
+@media screen and (max-width: 992px) {
+  .drone-weather-table,
+  .drone-weather-table tbody {
+    display: flex;
+    align-items: flex-start;
+  }
+  .drone-weather-table thead {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+  }
+  .drone-weather-table tr {
+    display: flex;
+    flex-direction: column;
+  }
+  .drone-weather-table :is(th, td) {
+    height: 31px;
+    flex: none;
+  }
+  .drone-weather-table thead th {
+    position: static;
+  }
+  .drone-weather-table .drone-weather-label {
+    position: sticky;
+    top: 0;
+    left: auto;
+  }
+}
+
+@media screen and (width < 800px) {
+  .drone-weather-short {
+    display: inline;
+  }
+  .drone-weather-long,
+  .drone-weather-table .drone-weather-level {
+    display: none;
+  }
+  .drone-weather-table thead th:first-child,
+  .drone-weather-table .drone-weather-label {
+    height: 50px;
+  }
+  .drone-weather-table th[data-hour-color] {
+    background: var(--fmi-fill);
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .drone-weather-table :is(th, td) {
+    height: 26px;
+    padding: 3px;
+  }
+  .drone-weather-table thead th:first-child,
+  .drone-weather-table .drone-weather-label {
+    height: 44px;
+  }
 }

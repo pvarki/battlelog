@@ -1,10 +1,9 @@
-import { Anchor, Box, Button, Center, Group, Loader, Stack, Table, Text } from "@mantine/core";
+import { Anchor, Button, Center, Group, Loader, Stack, Text } from "@mantine/core";
 import { useEffect, useState } from "react";
 import { locations } from "../../../../server/src/services/drone-weather/locations.ts";
 import {
   DRONE_WEATHER,
   FMI_SOURCE,
-  type ForecastHour,
   forecastSchema,
   sourcePage,
   stationTag,
@@ -12,54 +11,15 @@ import {
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { useLiveEvents } from "../../live-events.ts";
 import { StaleNotice } from "../../StaleNotice.tsx";
+import { ForecastTable } from "./ForecastTable.tsx";
 import type { DroneWeatherConfig } from "./widget.ts";
 import "./weather.css";
 
-const surfaceRows = [
-  ["Temperature", "Temperature (°C)"],
-  ["FeelsLike", "Feels like (°C)"],
-  ["DewPoint", "Dew point (°C)"],
-  ["PrecipitationRate", "Rain (mm/h)"],
-  ["Weather", "Weather code"],
-  ["Visibility", "Visibility (m)"],
-  ["CloudCeiling", "Cloud ceiling (m)"],
-  ["WindGustMS", "Surface gust (m/s)"],
-] as const;
-const windRows = [
-  ["WindSpeedMS", "Wind speed (m/s)"],
-  ["WindDirection", "Wind direction (°)"],
-  ["Temperature", "Temperature (°C)"],
-] as const;
-const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-const displayTime = (time: string) => `${day.format(new Date(time))} ${time.slice(11, 16)}`;
+const displayTime = (time: string) =>
+  `${time.slice(8, 10)}.${time.slice(5, 7)}.${time.slice(0, 4)} ${time.slice(11, 19)} UTC`;
 const hourMs = 60 * 60_000;
 
-function WeatherRows({
-  hours,
-  level,
-  rows,
-}: {
-  hours: ForecastHour[];
-  level: string;
-  rows: ReadonlyArray<readonly [string, string]>;
-}) {
-  return rows.map(([parameter, label]) => (
-    <Table.Tr key={parameter}>
-      <Table.Th scope="row">{label}</Table.Th>
-      {hours.map(({ time, levels }) => (
-        <Table.Td key={time}>{levels[level]?.[parameter] ?? "—"}</Table.Td>
-      ))}
-    </Table.Tr>
-  ));
-}
-
-function LocationForecast({
-  geoid,
-  windLevel,
-}: {
-  geoid: string;
-  windLevel: DroneWeatherConfig["windLevel"];
-}) {
+function LocationForecast({ geoid }: { geoid: string }) {
   const tag = stationTag(geoid);
   const { events, failed } = useLiveEvents({
     limit: 1,
@@ -82,9 +42,7 @@ function LocationForecast({
   const latest = events[0];
   const result = latest && forecastSchema.safeParse(latest.data);
   const forecast = result?.success && result.data.geoid === geoid ? result.data : undefined;
-  const current = forecast?.hours.filter((hour) => Date.parse(hour.time) + hourMs > now) ?? [];
-  const expired = !!forecast && current.length === 0;
-  const hours = expired && forecast ? forecast.hours : current;
+  const expired = forecast?.hours.every((hour) => Date.parse(hour.time) + hourMs <= now);
   return (
     <Stack h="100%" gap="xs" p="xs" style={{ minHeight: 0 }}>
       <Group justify="space-between" gap="xs">
@@ -99,39 +57,9 @@ function LocationForecast({
       {forecast ? (
         <>
           <Text size="xs" c={expired ? "orange" : "dimmed"}>
-            {expired && "Forecast expired · "}Issued {displayTime(forecast.generatedAt)} UTC
+            {expired && "Forecast expired · "}Generated at {displayTime(forecast.generatedAt)}
           </Text>
-          <Box style={{ minHeight: 0, overflow: "auto" }}>
-            <Table
-              aria-label={`Hourly forecast for ${locations.get(geoid)} in UTC`}
-              className="drone-weather-table"
-              fz="xs"
-              verticalSpacing={3}
-              horizontalSpacing="xs"
-              stickyHeader
-              withRowBorders
-            >
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th scope="col">UTC</Table.Th>
-                  {hours.map(({ time }) => (
-                    <Table.Th scope="col" key={time}>
-                      <time dateTime={time}>{displayTime(time)}</time>
-                    </Table.Th>
-                  ))}
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                <WeatherRows hours={hours} rows={surfaceRows} level="surface" />
-                <Table.Tr>
-                  <Table.Th scope="row" colSpan={hours.length + 1}>
-                    At {windLevel.replace("m", " m")}
-                  </Table.Th>
-                </Table.Tr>
-                <WeatherRows hours={hours} rows={windRows} level={windLevel} />
-              </Table.Tbody>
-            </Table>
-          </Box>
+          <ForecastTable forecast={forecast} location={locations.get(geoid) ?? geoid} />
         </>
       ) : (
         <Text c="dimmed" size="sm" role="status">
@@ -168,5 +96,5 @@ export default function DroneWeatherView({
         </Text>
       </Center>
     );
-  return <LocationForecast key={config.geoid} geoid={config.geoid} windLevel={config.windLevel} />;
+  return <LocationForecast key={config.geoid} geoid={config.geoid} />;
 }
