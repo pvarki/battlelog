@@ -51,6 +51,8 @@ export type ExternalTableSources = {
 export const useExternalTableSources = (
   document: TableDoc,
   self: { name: string; eventId?: string },
+  /** References turned off: no table is loaded, so other-table formulas show `#REF!`. */
+  disabled = false,
 ): ExternalTableSources => {
   const widgets = useDashboardWidgets();
   // The closure of referenced tables grows as their documents arrive, so the
@@ -68,12 +70,16 @@ export const useExternalTableSources = (
   }
   for (const eventId of failed) documents[eventId] = null;
 
-  const resolution = resolveSources({
+  const resolved = resolveSources({
     document,
     self,
-    directory: referenceDirectory(widgets),
+    // Turned off, nothing resolves by name. Event-id references of the earlier
+    // version still report their hidden sheet name, so a save keeps their ids
+    // and turning references back on restores them.
+    directory: referenceDirectory(disabled ? [] : widgets),
     documents,
   });
+  const resolution = disabled ? { ...resolved, sources: [], missing: [] } : resolved;
 
   const referenced = resolution.sources
     .map(({ eventId }) => eventId)

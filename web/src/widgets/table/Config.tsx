@@ -10,21 +10,35 @@ import { tableColumnCount, tableColumns, type TableConfig, tableRowCount } from 
 const TableConfigForm = ({ config, onChange }: WidgetConfigProps<TableConfig>) => {
   const widgets = useDashboardWidgets();
   const referenceName = tableReferenceName(config);
+  const referencesOn = !config.disableReferences;
   // This form's config is already part of the dashboard's widgets, so a name
   // that resolves as ambiguous is shared with at least one other table.
   const duplicate =
+    referencesOn &&
     referenceName !== "" &&
     referenceDirectory(widgets).byName.get(referenceName.toLocaleLowerCase()) === "ambiguous";
-  const referenceHelp = referenceName
-    ? `Other tables on this view refer to this one as =${formulaSheetName(referenceName)}!A1`
-    : "Give the table a title or a reference name to use its cells in other tables.";
+  const referenceHelp = !referencesOn
+    ? "References are off for this table."
+    : referenceName
+      ? `Other tables on this view refer to this one as =${formulaSheetName(referenceName)}!A1`
+      : "Give the table a title or a reference name to use its cells in other tables.";
 
   return (
     <Stack>
       <TitleInput value={config.title} onChange={(title) => onChange({ ...config, title })} />
 
+      <Checkbox
+        label="References between tables"
+        description="Formulas in this table can read other tables on this view, and other tables can read this one."
+        checked={referencesOn}
+        onChange={(event) =>
+          onChange({ ...config, disableReferences: !event.currentTarget.checked })
+        }
+      />
+
       <TextInput
         label="Reference name"
+        disabled={!referencesOn}
         placeholder={tableReferenceName({ title: config.title }) || "Same as the title"}
         description={referenceHelp}
         value={config.referenceName ?? ""}

@@ -367,10 +367,11 @@ const TableView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProp
   const [referenceHelpOpen, setReferenceHelpOpen] = useState(false);
   const valueSignature = documentSignature(value);
   const sheetName = tableReferenceName(config) || "Table";
-  const externalSources = useExternalTableSources(value, {
-    name: sheetName,
-    eventId: config.eventId,
-  });
+  const externalSources = useExternalTableSources(
+    value,
+    { name: sheetName, eventId: config.eventId },
+    config.disableReferences,
+  );
   // Mount once, with every source sheet present: mounting before the sources
   // arrive meant building the whole Univer instance twice on every load. A
   // source named later, by a new formula, remounts once it has loaded.
@@ -443,6 +444,7 @@ const TableView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProp
         opened={referenceHelpOpen}
         onClose={() => setReferenceHelpOpen(false)}
         sheetName={tableReferenceName(config)}
+        referencesDisabled={config.disableReferences}
       />
       {!blocked && (
         <Text

@@ -72,6 +72,16 @@ describe("table reference names", () => {
     expect(directory.byName.get("dup")).toBe("ambiguous");
     expect(directory.byName.has("stock 2")).toBe(false);
   });
+
+  test("leave out a table with references turned off", () => {
+    const directory = referenceDirectory([
+      widget("a", { title: "Stock", eventId: STOCK, disableReferences: true }),
+      widget("b", { title: "Fuel", eventId: FUEL, disableReferences: false }),
+    ]);
+    expect(directory.byName.has("stock")).toBe(false);
+    expect(directory.byEventId.has(STOCK)).toBe(false);
+    expect(directory.byName.get("fuel")).toMatchObject({ widgetId: "b" });
+  });
 });
 
 describe("source resolution", () => {

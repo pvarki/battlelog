@@ -107,6 +107,8 @@ export const referenceDirectory = (widgets: readonly WidgetLike[]): ReferenceDir
   const byEventId: ReferenceDirectory["byEventId"] = new Map();
   for (const widget of widgets.flatMap((w) => [w, ...childWidgets(w)])) {
     if (widget.type !== "table" || !isRecord(widget.config)) continue;
+    // A table with references turned off cannot be named by another table.
+    if (widget.config.disableReferences === true) continue;
     const name = tableReferenceName({
       referenceName: optionalString(widget.config.referenceName),
       title: optionalString(widget.config.title),

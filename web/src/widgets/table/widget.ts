@@ -70,6 +70,11 @@ const configSchema = z
      * back to the title; see `references.ts`.
      */
     referenceName: z.string().max(64).optional(),
+    /**
+     * Turns cross-table references off for this table, both ways: its
+     * formulas read no other table, and no other table can read it.
+     */
+    disableReferences: z.boolean().default(false),
     /** Row values live in the event log as a type:"table" event chain. */
     eventId: z.string().uuid().optional(),
   })
@@ -111,6 +116,7 @@ export const descriptor: WidgetDescriptor<TableConfig, TableDoc> = {
   defaultConfig: {
     columnCount: DEFAULT_COLUMN_COUNT,
     columns: PRESET_TABLE_COLUMNS,
+    disableReferences: false,
     hideColumnHeaders: false,
     hideRowNumbers: false,
     hideWidgetHeader: false,
