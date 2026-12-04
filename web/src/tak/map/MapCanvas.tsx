@@ -10,10 +10,10 @@ import {
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useRef, useState } from "react";
 import { useNow } from "../../use-now.ts";
-import type { Position, TakItem } from "../cot.ts";
+import type { Position, TakItem } from "../core/cot.ts";
+import { labelOf } from "../core/items.ts";
+import type { MapView } from "../core/view-param.ts";
 import type { EventFeature } from "../event-layers/layers.ts";
-import { labelOf } from "../items.ts";
-import type { MapView } from "../tools.ts";
 import type { MapSource } from "./basemaps.ts";
 import type { Cursor } from "./cursor.ts";
 import { addEventLayers, eventsAt, useEventFeatures } from "./event-layers.ts";

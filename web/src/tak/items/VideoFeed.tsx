@@ -3,7 +3,7 @@ import { IconCheck, IconCopy, IconPlayerPlay, IconPlayerStop } from "@tabler/ico
 import { useState } from "react";
 import { Player } from "../../media/Player.tsx";
 import { detectSourceType, isBrowserPlayable } from "../../media/source.ts";
-import type { TakItem } from "../cot.ts";
+import type { TakItem } from "../core/cot.ts";
 
 /** The URL as shown on screen; copying still gives the real one. */
 export const maskCredentials = (url: string) =>

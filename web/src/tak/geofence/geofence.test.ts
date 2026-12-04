@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
-import { editEvent, setGeofence } from "../commands.ts";
-import { type CotEvent, type Geofence, type TakItem, toChange } from "../cot.ts";
+import { type CotEvent, type Geofence, type TakItem, toChange } from "../core/cot.ts";
+import { editEvent, setGeofence } from "../core/cot-edit.ts";
 import { editGeometryEvent } from "../drawing/edit-geometry.ts";
 import {
   breachEvent,

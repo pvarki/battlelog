@@ -1,6 +1,6 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { formatDateTime } from "../../time.ts";
-import { type CoordFormat, formatCoord } from "../coords.ts";
+import { type CoordFormat, formatCoord } from "../geo/coords.ts";
 
 /**
  * The map as an image to print or hand on: what's on screen, with a header

@@ -1,5 +1,5 @@
-import type { CotEvent } from "../cot.ts";
-import type { Sender } from "../identity.ts";
+import type { CotEvent } from "../core/cot.ts";
+import type { Sender } from "../core/identity.ts";
 import { childNamed } from "../protocol/cot-event.ts";
 import { escapeXml } from "../protocol/cot-xml.ts";
 

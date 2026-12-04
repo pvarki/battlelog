@@ -5,8 +5,9 @@
  * such as chat received while a dashboard map was the only page open.
  */
 import "./chat/store.ts";
+import "./core/presence.ts";
 import "./checklists/api.ts";
 import "./inbox/store.ts";
 import "./missions/store.ts";
 
-export { useTakSession } from "./session.ts";
+export { useTakSession } from "./core/session.ts";

@@ -4,9 +4,9 @@ import { IconChevronDown, IconChevronRight, IconTrash, IconX } from "@tabler/ico
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { formatClockTime, formatDateTime } from "../../time.ts";
-import { useCallsign } from "../identity.ts";
-import { notifyFailure } from "../notify.ts";
-import { takBaseUrl, takPublicUrl } from "../rest.ts";
+import { useCallsign } from "../core/identity.ts";
+import { takBaseUrl, takPublicUrl } from "../core/rest.ts";
+import { notifyFailure } from "../ui/notify.ts";
 import { isOnTak, type PackageRef } from "./fileshare.ts";
 import {
   deleteTakPackage,

@@ -1,17 +1,11 @@
 // @vitest-environment happy-dom
 import { unzipSync, zipSync } from "fflate";
 import { expect, test } from "vitest";
-import type { CotEvent } from "../cot.ts";
+import type { CotEvent } from "../core/cot.ts";
 import { parseCotXml, serializeCot } from "../protocol/cot-xml.ts";
-import {
-  addToPlan,
-  createPlan,
-  draftOf,
-  editPlan,
-  exportPlan,
-  importPlan,
-  missionChanges,
-} from "./plans.ts";
+import { exportPlan, importPlan } from "./plan-files.ts";
+import { addToPlan, createPlan, draftOf, editPlan } from "./plans.ts";
+import { missionChanges } from "./publish.ts";
 
 const sender = { uid: "BattleLog-Eversti", callsign: "Eversti" };
 

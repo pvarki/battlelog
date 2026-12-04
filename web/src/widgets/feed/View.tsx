@@ -14,7 +14,7 @@ import { StaleNotice } from "../../components/StaleNotice.tsx";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { dataValue, matchesEventFilter, queryFor } from "../../event-binding/filter.ts";
 import { useLiveEvents } from "../../events/live-events.ts";
-import { linkedTo } from "../../tak/links.ts";
+import { linkedTo } from "../../tak/core/links.ts";
 import { formatAge, formatDateTime, formatShortDateTime } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
 import { TakSelectionPill } from "./TakSelectionPill.tsx";

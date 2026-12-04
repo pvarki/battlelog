@@ -1,8 +1,8 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useRef } from "react";
-import type { Position, TakItem } from "../cot.ts";
-import { hasPosition } from "../items.ts";
-import { groupOf, isHidden } from "../overlays.ts";
+import type { Position, TakItem } from "../core/cot.ts";
+import { hasPosition } from "../core/items.ts";
+import { groupOf, isHidden } from "../core/overlays.ts";
 
 /** What a map keeps in view: items by callsign, a mission's items, overlay groups. */
 export type Follow = { callsigns?: string[]; mission?: string; groups?: string[] };

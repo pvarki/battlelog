@@ -1,4 +1,4 @@
-import type { Bounds } from "../geo.ts";
+import type { Bounds } from "../geo/geo.ts";
 import type { MapSource } from "./basemaps.ts";
 
 /**

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { TakItem } from "../cot.ts";
+import type { TakItem } from "../core/cot.ts";
 import { allInView, boundsOf, followedItems, positionsOf } from "./follow.ts";
 
 const item = (uid: string, extra: Partial<TakItem> = {}): TakItem => ({

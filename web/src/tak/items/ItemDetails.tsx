@@ -1,12 +1,7 @@
 import { Badge, CloseButton, Group, ScrollArea, Stack, Switch, Text, Title } from "@mantine/core";
 import { useState } from "react";
 import { useNow } from "../../use-now.ts";
-import { useWrites, type WriteState } from "../commands.ts";
-import type { RecipientGroup } from "../contacts/SendTo.tsx";
-import type { CoordFormat } from "../coords.ts";
-import type { CotEvent, TakItem } from "../cot.ts";
-import { canBeFence } from "../geofence/geofence.ts";
-import { GeofenceSection } from "../geofence/GeofenceSection.tsx";
+import type { CotEvent, TakItem } from "../core/cot.ts";
 import {
   describeType,
   labelOf,
@@ -14,8 +9,13 @@ import {
   statusOf,
   teamColor,
   type UnitStatus,
-} from "../items.ts";
+} from "../core/items.ts";
+import { useWrites, type WriteState } from "../core/writes.ts";
+import type { CoordFormat } from "../geo/coords.ts";
+import { canBeFence } from "../geofence/geofence.ts";
+import { GeofenceSection } from "../geofence/GeofenceSection.tsx";
 import type { Mission } from "../missions/missions.ts";
+import type { RecipientGroup } from "../ui/SendTo.tsx";
 import { EditItem } from "./EditItem.tsx";
 import { isPointItem, itemActions } from "./item-actions.ts";
 import { ItemActionBar } from "./ItemActionBar.tsx";

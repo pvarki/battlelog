@@ -1,8 +1,8 @@
 import type { Feature, FeatureCollection, LineString, Point } from "geojson";
 import { forward } from "mgrs";
-import type { Position } from "../cot.ts";
-import type { Bounds } from "../geo.ts";
-import { utm } from "../utm.ts";
+import type { Position } from "../core/cot.ts";
+import type { Bounds } from "../geo/geo.ts";
+import { utm } from "../geo/utm.ts";
 
 export type GridLevel = "gzd" | "100km" | "10km" | "1km" | "100m";
 

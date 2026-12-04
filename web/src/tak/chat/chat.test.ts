@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
-import { type CotEvent, toChange } from "../cot.ts";
+import { type CotEvent, toChange } from "../core/cot.ts";
 import {
   type ChatRoom,
   chatRooms,

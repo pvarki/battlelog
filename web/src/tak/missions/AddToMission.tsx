@@ -1,8 +1,8 @@
 import { Button, Group, Modal, Select, Stack, Text } from "@mantine/core";
 import { useEffect, useState } from "react";
-import type { TakItem } from "../cot.ts";
-import { labelOf } from "../items.ts";
-import { notifyFailure } from "../notify.ts";
+import type { TakItem } from "../core/cot.ts";
+import { labelOf } from "../core/items.ts";
+import { notifyFailure } from "../ui/notify.ts";
 import type { Mission } from "./missions.ts";
 import { addItem, canWriteAs, loadSubscription, useSubscriptions } from "./writes.ts";
 

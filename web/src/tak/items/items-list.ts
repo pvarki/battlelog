@@ -1,6 +1,6 @@
-import type { Position, TakItem } from "../cot.ts";
-import { describeType, labelOf } from "../items.ts";
-import { type Group as OverlayGroup, groupOf, groupTree, isHidden } from "../overlays.ts";
+import type { Position, TakItem } from "../core/cot.ts";
+import { describeType, labelOf } from "../core/items.ts";
+import { type Group as OverlayGroup, groupOf, groupTree, isHidden } from "../core/overlays.ts";
 import { byName, type ItemSort, sortFlat } from "./item-filters.ts";
 
 // Groups holding more items than this start collapsed: thousands of rows bury the handful that matter.

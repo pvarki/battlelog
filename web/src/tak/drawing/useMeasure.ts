@@ -1,6 +1,6 @@
 import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useState } from "react";
-import type { Position } from "../cot.ts";
+import type { Position } from "../core/cot.ts";
 import type { Cursor } from "../map/cursor.ts";
 
 const SOURCE = "tak-measure";

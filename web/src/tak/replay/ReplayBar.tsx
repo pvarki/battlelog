@@ -12,7 +12,7 @@ import {
 } from "@mantine/core";
 import { IconHistory, IconPlayerPause, IconPlayerPlay, IconX } from "@tabler/icons-react";
 import { formatClockTime, formatShortDateTime } from "../../time.ts";
-import { DAY_MS } from "../store.ts";
+import { DAY_MS } from "../core/store.ts";
 import type { ReplayControls } from "./useReplay.ts";
 
 const HOUR_MS = 60 * 60 * 1000;

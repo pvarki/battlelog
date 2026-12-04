@@ -4,8 +4,8 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import { useState } from "react";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { dashboardRoute } from "../../routes.tsx";
+import { hiddenExcept } from "../../tak/core/overlays.ts";
 import { viewOf } from "../../tak/map/MapCanvas.tsx";
-import { hiddenExcept } from "../../tak/overlays.ts";
 import { TakMapView } from "../../tak/TakMapView.tsx";
 import { effectiveMap, type MapConfig } from "./widget.ts";
 

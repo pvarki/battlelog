@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { createListeners } from "./listeners.ts";
 
 export type LngLat = [lng: number, lat: number];
 
@@ -15,11 +16,11 @@ export type PickRequest = {
  */
 let active: PickRequest | undefined;
 let pickers = 0;
-const listeners = new Set<() => void>();
+const changes = createListeners();
 
 const set = (next: PickRequest | undefined) => {
   active = next;
-  for (const listener of listeners) listener();
+  changes.notify();
 };
 
 /** Replaces any earlier request; the returned function withdraws this one without calling its `onCancel`. */
@@ -54,12 +55,7 @@ export const registerPicker = () => {
   };
 };
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
+const subscribe = changes.subscribe;
 
 /** Registers a map as able to pick while `enabled`, and returns the request it should answer. */
 export const usePickRequest = (enabled: boolean): PickRequest | undefined => {

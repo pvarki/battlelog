@@ -11,12 +11,13 @@ import {
 import { notifications } from "@mantine/notifications";
 import { IconFolderPlus } from "@tabler/icons-react";
 import { useState } from "react";
-import type { TakItem } from "../cot.ts";
-import { labelOf } from "../items.ts";
+import type { TakItem } from "../core/cot.ts";
+import { labelOf } from "../core/items.ts";
 import type { Mission } from "../missions/missions.ts";
 import { canWriteAs, createMission, useSubscriptions } from "../missions/writes.ts";
-import { notifyFailure } from "../notify.ts";
-import { type Plan, publishPlanToMission } from "./plans.ts";
+import { notifyFailure } from "../ui/notify.ts";
+import type { Plan } from "./plans.ts";
+import { publishPlanToMission } from "./publish.ts";
 
 type Props = {
   plan: Plan;

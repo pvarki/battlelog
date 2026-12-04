@@ -1,5 +1,5 @@
-import type { TakItem } from "../cot.ts";
-import { sidcOf, type UnitStatus, unitStatusOf } from "../items.ts";
+import type { TakItem } from "../core/cot.ts";
+import { sidcOf, type UnitStatus, unitStatusOf } from "../core/items.ts";
 
 /** A unit's 2525 status; undefined for people, shapes and anything else that isn't a unit. */
 export const unitStatusOfItem = (item: TakItem): UnitStatus | undefined =>

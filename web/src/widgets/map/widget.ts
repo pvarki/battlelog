@@ -3,7 +3,7 @@ import { lazy } from "react";
 import { z } from "zod";
 import type { WidgetDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
-import { GROUP_LABEL } from "../../tak/overlays.ts";
+import { GROUP_LABEL } from "../../tak/core/overlays.ts";
 import { CARD_ACTIONS, MAP_CONTROLS, type MapControl } from "../../tak/view-options.ts";
 
 const overlayGroups = z.array(

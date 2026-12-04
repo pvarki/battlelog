@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { takGetText, TakRequestError, takSend, type TakWrite, uploadFile } from "../rest.ts";
+import { createListeners } from "../../listeners.ts";
+import { takGetText, TakRequestError, takSend, type TakWrite, uploadFile } from "../core/rest.ts";
 import { fetchParent, knowParent } from "./hierarchy.ts";
 import {
   type InviteeType,
@@ -198,24 +199,16 @@ export const subscribeDeniedMessage = (mission: Mission | undefined, withPasswor
 
 /** Subscription per mission name; null when not subscribed, missing until asked. */
 let subscriptions: ReadonlyMap<string, Subscription | null> = new Map();
-const listeners = new Set<() => void>();
+const changes = createListeners();
 const inFlight = new Map<string, Promise<Subscription | null>>();
 
 const setSubscription = (name: string, subscription: Subscription | null) => {
   subscriptions = new Map(subscriptions).set(name, subscription);
-  for (const listener of listeners) listener();
+  changes.notify();
 };
 
 export const useSubscriptions = (): ReadonlyMap<string, Subscription | null> =>
-  useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    () => subscriptions,
-  );
+  useSyncExternalStore(changes.subscribe, () => subscriptions);
 
 /** Asks TAK whether this client uid is subscribed; its answer holds the token and role. */
 export const loadSubscription = (

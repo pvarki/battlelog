@@ -9,6 +9,7 @@ import {
   TileType,
 } from "pmtiles";
 import { useSyncExternalStore } from "react";
+import { createListeners } from "../../listeners.ts";
 import type { MapSource } from "./basemaps.ts";
 
 /**
@@ -57,11 +58,11 @@ let protocolAdded = false;
 
 let maps: MapSource[] = [];
 let loading: Promise<void> | undefined;
-const listeners = new Set<() => void>();
+const changes = createListeners();
 
 const publish = (next: MapSource[]) => {
   maps = next.sort((a, b) => a.label.localeCompare(b.label));
-  for (const listener of listeners) listener();
+  changes.notify();
 };
 
 const directory = async (): Promise<FileSystemDirectoryHandle | undefined> => {
@@ -130,15 +131,7 @@ const load = () => {
 
 export const useOfflineMaps = (): MapSource[] => {
   void load();
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    () => maps,
-  );
+  return useSyncExternalStore(changes.subscribe, () => maps);
 };
 
 /** The stored copy of `file`, or undefined when this browser can't keep files. */

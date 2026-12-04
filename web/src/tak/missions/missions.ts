@@ -1,13 +1,13 @@
 import { z } from "zod";
-import { type TakItem, toChange } from "../cot.ts";
+import { type TakItem, toChange } from "../core/cot.ts";
 import {
   fetchLatestCot,
   parseCotXmlInSlices,
   takBaseUrl,
   takGetText,
   TakRequestError,
-} from "../rest.ts";
-import { inSlices } from "../slices.ts";
+} from "../core/rest.ts";
+import { inSlices } from "../core/slices.ts";
 
 /** TAK missions (ATAK's Data Sync): shared folders of map items, files and a log. */
 

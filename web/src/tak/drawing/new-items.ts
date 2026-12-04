@@ -4,9 +4,9 @@ import {
   type Position,
   RANGE_RINGS_TYPE,
   type StrokeStyle,
-} from "../cot.ts";
-import { bearing, distance } from "../geo.ts";
-import type { Sender } from "../identity.ts";
+} from "../core/cot.ts";
+import type { Sender } from "../core/identity.ts";
+import { bearing, distance } from "../geo/geo.ts";
 import { ringRadii } from "../map/rings.ts";
 import { escapeXml } from "../protocol/cot-xml.ts";
 

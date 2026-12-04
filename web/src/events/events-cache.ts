@@ -1,4 +1,5 @@
 import type { EventResponse } from "../api.ts";
+import { databaseOpener, request } from "../idb.ts";
 
 // Offline read cache: rows mirrored from the SSE stream and initial fetches,
 // so the log stays readable when the link drops. Read-only fallback — writes
@@ -37,27 +38,7 @@ export const staleKeys = (keys: string[], cutoff: string, maxRows: number): stri
 export const isCursorFresh = (id: string | null | undefined, now: number): id is string =>
   !!id && id >= idCutoff(now, CURSOR_MAX_AGE_MS);
 
-const request = <T>(req: IDBRequest<T>): Promise<T> =>
-  new Promise((resolve, reject) => {
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-
-let dbPromise: Promise<IDBDatabase | undefined> | undefined;
-
-const openDb = (): Promise<IDBDatabase | undefined> => {
-  dbPromise ??= new Promise((resolve) => {
-    try {
-      const open = indexedDB.open(DB_NAME, 1);
-      open.onupgradeneeded = () => open.result.createObjectStore(STORE, { keyPath: "id" });
-      open.onsuccess = () => resolve(open.result);
-      open.onerror = () => resolve(undefined);
-    } catch {
-      resolve(undefined); // no IndexedDB (private mode etc.): cache is simply off
-    }
-  });
-  return dbPromise;
-};
+const openDb = databaseOpener(DB_NAME, 1, (db) => db.createObjectStore(STORE, { keyPath: "id" }));
 
 const store = (db: IDBDatabase, mode: IDBTransactionMode) =>
   db.transaction(STORE, mode).objectStore(STORE);

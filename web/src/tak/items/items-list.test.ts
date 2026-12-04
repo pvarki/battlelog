@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import type { TakItem } from "../cot.ts";
-import { groupTree } from "../overlays.ts";
+import type { TakItem } from "../core/cot.ts";
+import { groupTree } from "../core/overlays.ts";
 import {
   ancestorKeys,
   BIG_GROUP,

@@ -4,10 +4,10 @@ import {
   GEOFENCE_BREACH_TYPE,
   type Position,
   type TakItem,
-} from "../cot.ts";
-import { distance } from "../geo.ts";
-import type { Sender } from "../identity.ts";
-import { anchorOf, hasPosition, labelOf } from "../items.ts";
+} from "../core/cot.ts";
+import type { Sender } from "../core/identity.ts";
+import { anchorOf, hasPosition, labelOf } from "../core/items.ts";
+import { distance } from "../geo/geo.ts";
 import { escapeXml } from "../protocol/cot-xml.ts";
 
 /**

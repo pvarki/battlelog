@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import type { TakChange, TakItem } from "../cot.ts";
-import { DAY_MS } from "../store.ts";
+import type { TakChange, TakItem } from "../core/cot.ts";
+import { DAY_MS } from "../core/store.ts";
 import { spansToFetch } from "./archive.ts";
 import { archiveChunks, createReplay, mergeChanges } from "./replay.ts";
 

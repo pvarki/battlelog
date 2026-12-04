@@ -1,7 +1,7 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import ms from "milsymbol";
-import type { TakItem } from "../cot.ts";
-import { sidcOf, teamColor } from "../items.ts";
+import type { TakItem } from "../core/cot.ts";
+import { sidcOf, teamColor } from "../core/items.ts";
 import { type IconsetImage, iconsetImage } from "./iconsets.ts";
 import { oldestUnused, remember, touch } from "./lru.ts";
 

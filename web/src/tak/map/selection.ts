@@ -1,6 +1,6 @@
 import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
 import { useEffect } from "react";
-import type { Position } from "../cot.ts";
+import type { Position } from "../core/cot.ts";
 import { boundsOf } from "./follow.ts";
 import { type ScreenPoint, uidsInOutline } from "./lasso.ts";
 

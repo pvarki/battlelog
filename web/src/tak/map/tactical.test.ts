@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
-import { type CotEvent, type Position, type TakItem, toChange } from "../cot.ts";
+import { type CotEvent, type Position, type TakItem, toChange } from "../core/cot.ts";
 import { labelMinZoom, placementFor, renderGraphic, toFeatures, upright } from "./tactical.ts";
 
 const R = await import("@armyc2.c5isr.renderer/mil-sym-ts-web");

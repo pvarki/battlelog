@@ -7,7 +7,7 @@ import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
 import { setPath } from "../../event-binding/paths.ts";
 import { eventQueryShape } from "../../event-binding/query.ts";
 import type { CREDIBILITY, RELIABILITY } from "../../events/admiralty.ts";
-import type { TakLink } from "../../tak/links.ts";
+import type { TakLink } from "../../tak/core/links.ts";
 
 /** Built-in event columns the form can expose, with their input labels. */
 export const EVENT_FIELDS = {

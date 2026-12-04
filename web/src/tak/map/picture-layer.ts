@@ -1,8 +1,8 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useRef } from "react";
-import type { TakItem } from "../cot.ts";
+import type { TakItem } from "../core/cot.ts";
 import { onIconsetsChanged } from "./iconsets.ts";
-import { createPictureDrawer } from "./layers.ts";
+import { createPictureDrawer } from "./item-features.ts";
 import { onTacticalRendered } from "./tactical.ts";
 
 const sameMembers = <T>(a: readonly T[], b: readonly T[]) =>

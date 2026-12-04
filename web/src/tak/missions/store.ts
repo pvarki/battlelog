@@ -1,8 +1,9 @@
-import { useEffect, useId, useSyncExternalStore } from "react";
-import type { TakItem } from "../cot.ts";
-import { loadSavedMission, saveMission } from "../picture-cache.ts";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { createListeners } from "../../listeners.ts";
+import type { TakItem } from "../core/cot.ts";
+import { loadSavedMission, saveMission } from "../core/picture-cache.ts";
+import { addTakReceiver } from "../core/session.ts";
 import type { CotEvent } from "../protocol/cot-event.ts";
-import { addTakReceiver } from "../session.ts";
 import { MISSION_CHANGE_TYPE, parseMissionChanges } from "./changes.ts";
 import {
   fetchInvitedMissions,
@@ -18,10 +19,11 @@ import {
 /**
  * Missions from TAK while something holds them, and the items of the missions
  * somebody wants. A mission's items load once (or from the copy saved in this
- * browser) and then follow its changes: from TAK's change notices for
- * subscribed missions, and from the list's item uids, polled as a safety net.
- * Only added items are fetched, one by one; a full download happens only for
- * a mission seen for the first time or changed beyond `MAX_ITEM_FETCHES`.
+ * browser while the mission is unchanged) and then follow its changes: TAK's
+ * change notices for subscribed missions say when to look, the list's item
+ * uids (polled as a safety net) say what changed. Only added items are
+ * fetched, one by one; a full download happens for a mission seen for the
+ * first time, changed since its saved copy, or changed beyond `MAX_ITEM_FETCHES`.
  */
 
 export type MissionContents =
@@ -49,7 +51,7 @@ let state: MissionsState = {
   contents: new Map(),
   invitations: [],
 };
-const listeners = new Set<() => void>();
+const changes = createListeners();
 // Per holder (the Map page, each map widget): what it wants loaded.
 const wantedBy = new Map<string, ReadonlySet<string>>();
 const isWanted = (name: string) => [...wantedBy.values()].some((names) => names.has(name));
@@ -61,7 +63,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 
 const set = (patch: Partial<MissionsState>) => {
   state = { ...state, ...patch };
-  for (const listener of listeners) listener();
+  changes.notify();
 };
 
 const setContents = (name: string, contents: MissionContents) => {
@@ -99,22 +101,27 @@ const fetchItems = async (uids: string[]) => {
 
 /**
  * `items` brought in line with the mission's uids: removed ones dropped, added
- * ones fetched. Undefined when too many were added to fetch one by one.
+ * ones fetched, and `refetch` (ones a notice said changed) fetched again if
+ * the mission still lists them. Undefined when too many to fetch one by one.
  */
-const reconciled = async (items: TakItem[], mission: Mission) => {
+const reconciled = async (items: TakItem[], mission: Mission, refetch: Iterable<string> = []) => {
   const uids = new Set(mission.itemUids);
   const have = new Set(items.map((i) => i.uid));
-  const added = mission.itemUids.filter((uid) => !have.has(uid));
-  if (added.length > MAX_ITEM_FETCHES) return undefined;
-  const fetched = await fetchItems(added);
-  return { ...fetched, items: [...items.filter((i) => uids.has(i.uid)), ...fetched.items] };
+  const changed = [...refetch].filter((uid) => uids.has(uid) && have.has(uid));
+  const wanted = [...mission.itemUids.filter((uid) => !have.has(uid)), ...changed];
+  if (wanted.length > MAX_ITEM_FETCHES) return undefined;
+  const fetched = await fetchItems(wanted);
+  // A refetch that failed keeps the copy already here.
+  const replaced = new Set(fetched.items.map((i) => i.uid));
+  const kept = items.filter((i) => uids.has(i.uid) && !replaced.has(i.uid));
+  return { ...fetched, items: [...kept, ...fetched.items] };
 };
 
 // The latest request per mission; an older response arriving later is dropped.
 const latestRequest = new Map<string, number>();
 let requests = 0;
 
-const refreshContents = async (mission: Mission) => {
+const refreshContents = async (mission: Mission, refetch: Iterable<string> = []) => {
   const current = state.contents.get(mission.name);
   if (current?.kind === "loaded" && current.version === mission.version) return;
   if (current?.kind === "loading") return;
@@ -122,14 +129,18 @@ const refreshContents = async (mission: Mission) => {
   latestRequest.set(mission.name, request);
   if (current?.kind !== "loaded") setContents(mission.name, { kind: "loading" });
   try {
-    const known =
+    const download = async () => ({ items: await fetchMissionItems(mission.name), complete: true });
+    const saved =
       current?.kind === "loaded"
-        ? current.items
-        : (await loadSavedMission(mission.name).catch(() => undefined))?.items;
-    const result = (known && (await reconciled(known, mission))) ?? {
-      items: await fetchMissionItems(mission.name),
-      complete: true,
-    };
+        ? undefined
+        : await loadSavedMission(mission.name).catch(() => undefined);
+    // A copy from an earlier visit holds only while the mission is unchanged: anything in it may have changed since.
+    const result =
+      current?.kind === "loaded"
+        ? ((await reconciled(current.items, mission, refetch)) ?? (await download()))
+        : saved?.version === mission.version
+          ? { items: saved.items, complete: true }
+          : await download();
     if (latestRequest.get(mission.name) !== request) return;
     const version = result.complete ? mission.version : INCOMPLETE;
     setContents(mission.name, { kind: "loaded", version, items: result.items });
@@ -155,8 +166,6 @@ const unavailable = new Set<string>();
  * invited to, wanted, or named in `also`, each fetched by name.
  */
 const fetchAll = async (also: string[]) => {
-  // Adds noticed after this point are newer than the list, which may not show them yet.
-  const addsBefore = addCount;
   const [listed, invitations] = await Promise.all([
     fetchMissions(),
     clientUid ? fetchInvitedMissions(clientUid).catch(() => state.invitations) : state.invitations,
@@ -179,12 +188,10 @@ const fetchAll = async (also: string[]) => {
     }),
   );
   const missions = [...listed, ...fetched.filter((m): m is Mission => !!m)];
-  return { missions, invitations, addsBefore };
+  return { missions, invitations };
 };
 
-const applyList = ({ missions, invitations, addsBefore }: Awaited<ReturnType<typeof fetchAll>>) => {
-  // The list is newer than adds noticed before it was asked for; those it no longer lists lost.
-  for (const mission of missions) dropOvertakenAdds(mission, addsBefore);
+const applyList = ({ missions, invitations }: Awaited<ReturnType<typeof fetchAll>>) => {
   // A deleted or renamed mission takes its items off the map with it.
   const names = new Set(missions.map((m) => m.name));
   const contents = new Map([...state.contents].filter(([name]) => names.has(name)));
@@ -213,22 +220,28 @@ const poll = async () => {
   else polling = false;
 };
 
+let nextHolder = 0;
+
 /**
- * Keeps the mission list fresh while mounted and loads the contents of the
- * named missions (those shown on the map or open in the drawer). With
- * `uid`, the list includes the invite-only missions that client is invited to.
+ * Keeps the mission list fresh while held and loads the contents of the
+ * missions the holder `want`s (those shown on the map or open in the drawer).
+ * With `uid`, the list includes the invite-only missions that client is invited to.
  */
-export const useMissionsSync = (names: string[], uid?: string) => {
-  useEffect(() => {
-    if (uid) clientUid = uid;
-  }, [uid]);
-  useEffect(() => {
-    holders++;
-    if (!polling) {
-      polling = true;
-      void poll();
-    }
-    return () => {
+export const holdMissions = (uid?: string) => {
+  const holder = `holder-${++nextHolder}`;
+  if (uid) clientUid = uid;
+  holders++;
+  if (!polling) {
+    polling = true;
+    void poll();
+  }
+  return {
+    want: (names: Iterable<string>) => {
+      wantedBy.set(holder, new Set(names));
+      refreshWanted();
+    },
+    release: () => {
+      wantedBy.delete(holder);
       if (--holders > 0) return;
       // Nothing holds missions: stop the loop now, not after one more large fetch.
       if (timer) {
@@ -236,91 +249,83 @@ export const useMissionsSync = (names: string[], uid?: string) => {
         timer = undefined;
         polling = false;
       }
-    };
+    },
+  };
+};
+
+/** `holdMissions` for as long as the calling component is mounted. */
+export const useMissionsSync = (names: string[], uid?: string) => {
+  const hold = useRef<ReturnType<typeof holdMissions>>(undefined);
+  useEffect(() => {
+    if (uid) clientUid = uid;
+  }, [uid]);
+  useEffect(() => {
+    const held = holdMissions();
+    hold.current = held;
+    return held.release;
   }, []);
-  const holder = useId();
   const key = names.join("\n");
   useEffect(() => {
-    wantedBy.set(holder, new Set(key ? key.split("\n") : []));
-    refreshWanted();
-    return () => {
-      wantedBy.delete(holder);
-    };
-  }, [holder, key]);
+    hold.current?.want(key ? key.split("\n") : []);
+  }, [key]);
 };
+
+/** The missions as they are now, outside React. */
+export const getMissions = (): MissionsState => state;
 
 export const useMissions = (): MissionsState =>
-  useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    () => state,
-  );
+  useSyncExternalStore(changes.subscribe, () => state);
 
-/**
- * Applies a live change to the mission's items as they are now, so changes
- * arriving together all land. A reconcile still in flight started before this
- * change and would undo it, so its result is dropped; the next poll redoes it.
- */
-const updateItems = (name: string, update: (items: TakItem[]) => TakItem[], complete = true) => {
-  const current = state.contents.get(name);
-  if (current?.kind !== "loaded") return;
-  latestRequest.set(name, ++requests);
-  const version = complete ? current.version : INCOMPLETE;
-  setContents(name, { ...current, version, items: update(current.items) });
+const NOTICE_DELAY_MS = 1_000;
+const LIST_REFRESH_GAP_MS = 15_000;
+/** Uids named by notices, by mission, until that mission is fetched again. */
+const noticed = new Map<string, Set<string>>();
+let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+let listTimer: ReturnType<typeof setTimeout> | undefined;
+let lastListRefresh = 0;
+
+/** Each noticed mission as TAK has it now; its contents then follow that, not the notice. */
+const refreshNoticed = async () => {
+  noticeTimer = undefined;
+  const due = new Map(noticed);
+  noticed.clear();
+  const fetched = await Promise.all(
+    [...due.keys()].map((name) => fetchMission(name).catch(() => undefined)),
+  );
+  const missions = fetched.filter((m): m is Mission => !!m);
+  const byName = new Map(missions.map((m) => [m.name, m]));
+  if (state.missions) set({ missions: state.missions.map((m) => byName.get(m.name) ?? m) });
+  for (const mission of missions) void refreshContents(mission, due.get(mission.name));
 };
 
-// Item fetches started by add notices, until they land. One that a later add, removal or
-// reconciliation overtook is stale. Settled ones are dropped, so this holds only what's in flight.
-const pendingAdds = new Map<string, number>();
-let addCount = 0;
-const addKey = (mission: string, uid: string) => `${mission}\n${uid}`;
-
-/** Pending adds to `mission` started before `before` whose item the mission no longer lists. */
-const dropOvertakenAdds = (mission: Mission, before: number) => {
-  const uids = new Set(mission.itemUids);
-  for (const [key, started] of pendingAdds) {
-    const [name, uid] = key.split("\n");
-    if (name === mission.name && started <= before && uid && !uids.has(uid))
-      pendingAdds.delete(key);
-  }
+/** The list again, at most every LIST_REFRESH_GAP_MS whatever arrives meanwhile. */
+const refreshListSoon = () => {
+  if (listTimer) return;
+  const wait = Math.max(0, lastListRefresh + LIST_REFRESH_GAP_MS - Date.now());
+  listTimer = setTimeout(() => {
+    listTimer = undefined;
+    lastListRefresh = Date.now();
+    void refreshMissions().catch(() => undefined);
+  }, wait);
 };
 
 /**
  * TAK's change notice for a subscribed mission; true when `event` was one.
- * Item adds and removals apply at once; anything else (files, the mission
- * itself) refreshes the list, which reconciles the rest.
+ * Anyone on TAK can send one, so it only says where to look: the missions it
+ * names are fetched from TAK again, and other changes (files, the mission
+ * itself) refresh the list.
  */
 export const receiveMissionChange = (event: CotEvent): boolean => {
   if (event.type !== MISSION_CHANGE_TYPE) return false;
-  let refreshList = false;
   for (const { mission, type, uid } of parseMissionChanges(event)) {
-    if (type === "ADD_CONTENT" && uid) {
-      // Only missions loaded here: a notice must not make this browser fetch on a sender's say-so.
-      if (state.contents.get(mission)?.kind !== "loaded") continue;
-      const key = addKey(mission, uid);
-      const started = ++addCount;
-      pendingAdds.set(key, started);
-      void fetchItems([uid]).then(({ items: added, complete }) => {
-        if (pendingAdds.get(key) !== started) return;
-        pendingAdds.delete(key);
-        updateItems(
-          mission,
-          (items) => [...items.filter((i) => i.uid !== uid), ...added],
-          complete,
-        );
-      });
-    } else if (type === "REMOVE_CONTENT" && uid) {
-      pendingAdds.delete(addKey(mission, uid));
-      updateItems(mission, (items) => items.filter((i) => i.uid !== uid));
-    } else {
-      refreshList = true;
-    }
+    const aboutItems = (type === "ADD_CONTENT" || type === "REMOVE_CONTENT") && uid;
+    // Only missions loaded here: a notice must not make this browser fetch on a sender's say-so.
+    if (!aboutItems) refreshListSoon();
+    else if (state.contents.get(mission)?.kind === "loaded")
+      noticed.set(mission, (noticed.get(mission) ?? new Set()).add(uid));
   }
-  if (refreshList) void refreshMissions().catch(() => undefined);
+  if (noticed.size > 0 && !noticeTimer)
+    noticeTimer = setTimeout(() => void refreshNoticed(), NOTICE_DELAY_MS);
   return true;
 };
 

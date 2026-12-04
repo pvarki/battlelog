@@ -14,13 +14,13 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import { useState } from "react";
-import type { WriteState } from "../commands.ts";
-import { type RecipientGroup, SendTo } from "../contacts/SendTo.tsx";
-import type { CotEvent, TakItem } from "../cot.ts";
-import { hasPosition, labelOf } from "../items.ts";
+import { sendItem } from "../contacts/send.ts";
+import type { CotEvent, TakItem } from "../core/cot.ts";
+import { hasPosition, labelOf } from "../core/items.ts";
+import type { WriteState } from "../core/writes.ts";
 import { AddToMission } from "../missions/AddToMission.tsx";
 import type { Mission } from "../missions/missions.ts";
-import { sendItem } from "../send.ts";
+import { type RecipientGroup, SendTo } from "../ui/SendTo.tsx";
 import { AttachPhoto } from "./AttachPhoto.tsx";
 import { DeleteItem } from "./DeleteItem.tsx";
 import { exportTrack, TRACK_FORMATS } from "./ExportTrack.tsx";

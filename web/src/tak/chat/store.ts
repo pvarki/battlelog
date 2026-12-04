@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
-import type { CotEvent } from "../cot.ts";
-import { loadSavedChat, saveChatMessage } from "../picture-cache.ts";
-import { addTakReceiver } from "../session.ts";
+import { createListeners } from "../../listeners.ts";
+import type { CotEvent } from "../core/cot.ts";
+import { loadSavedChat, saveChatMessage } from "../core/picture-cache.ts";
+import { addTakReceiver } from "../core/session.ts";
 import { ALL_CHAT_ROOMS, type ChatKind, type ChatMessage, parseChat } from "./chat.ts";
 
 /**
@@ -13,14 +14,14 @@ let messages: ChatMessage[] = [];
 // Anyone on TAK can send chat; keep what a long shift needs, not everything.
 const MAX_MESSAGES = 1000;
 const MAX_TEXT = 4000;
-const listeners = new Set<() => void>();
+const changes = createListeners();
 
 const add = (added: ChatMessage[]) => {
   const known = new Set(messages.map((m) => m.id));
   const fresh = added.filter((m) => !known.has(m.id));
   if (fresh.length === 0) return;
   messages = [...messages, ...fresh].sort((a, b) => a.time - b.time).slice(-MAX_MESSAGES);
-  for (const listener of listeners) listener();
+  changes.notify();
 };
 
 /** Files a `b-t-f` event; false for anything that isn't chat. */
@@ -43,14 +44,6 @@ export const restoreChat = async () => {
 };
 
 export const useChatMessages = (): ChatMessage[] =>
-  useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    () => messages,
-  );
+  useSyncExternalStore(changes.subscribe, () => messages);
 
 addTakReceiver({ any: receiveChat, restore: () => void restoreChat() });

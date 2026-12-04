@@ -20,7 +20,7 @@ import { Placeholder } from "../../components/Placeholder.tsx";
 import { StaleNotice } from "../../components/StaleNotice.tsx";
 import { type FilterExtras, matchesEventFilter, queryFor } from "../../event-binding/filter.ts";
 import { useLiveEvents } from "../../events/live-events.ts";
-import { linkedTo } from "../../tak/links.ts";
+import { linkedTo } from "../../tak/core/links.ts";
 import { TakSelectionPill } from "./TakSelectionPill.tsx";
 import { FeedTable } from "./View.tsx";
 import { type FeedColumn, type FeedConfig, FIELD_LABEL, FIELDS, labelFor } from "./widget.ts";

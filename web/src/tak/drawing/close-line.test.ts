@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { Position } from "../cot.ts";
+import type { Position } from "../core/cot.ts";
 import { closedAtStart } from "./useDrawing.ts";
 
 // One degree is one pixel, so pixel tolerances read directly.

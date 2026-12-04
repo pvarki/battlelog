@@ -1,14 +1,14 @@
 import { Button, Group, SegmentedControl, Select, Stack, Switch, Text } from "@mantine/core";
 import { useState } from "react";
 import { SectionHeading } from "../../components/SectionHeading.tsx";
-import { editEvent, setGeofence } from "../commands.ts";
 import {
   type CotEvent,
   type Geofence,
   GEOFENCE_MONITORS,
   GEOFENCE_TRIGGERS,
   type TakItem,
-} from "../cot.ts";
+} from "../core/cot.ts";
+import { editEvent, setGeofence } from "../core/cot-edit.ts";
 import { MONITOR_LABEL } from "./geofence.ts";
 
 const NEW_FENCE: Geofence = { trigger: "Entry", monitor: "TAKUsers", tracking: true };

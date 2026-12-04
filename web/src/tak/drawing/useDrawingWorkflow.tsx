@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { type CotEvent, type Position, type TakItem, toChange } from "../cot.ts";
-import type { takSender } from "../identity.ts";
+import { type CotEvent, type Position, type TakItem, toChange } from "../core/cot.ts";
+import type { takSender } from "../core/identity.ts";
 import {
   newBullseyeEvent,
   newMarkerEvent,

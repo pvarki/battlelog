@@ -1,6 +1,6 @@
 import { mapRoute } from "../routes.tsx";
+import { parseViewParam } from "../tak/core/view-param.ts";
 import { TakWorkspace } from "../tak/TakWorkspace.tsx";
-import { parseViewParam } from "../tak/tools.ts";
 
 export const MapPage = () => {
   const { tak, event, at } = mapRoute.useSearch();

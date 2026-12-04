@@ -1,5 +1,6 @@
-import { editEvent } from "../commands.ts";
-import { type CotEvent, destination, type Position, type TakItem } from "../cot.ts";
+import type { CotEvent, Position, TakItem } from "../core/cot.ts";
+import { editEvent } from "../core/cot-edit.ts";
+import { destination } from "../geo/geo.ts";
 import { childNamed } from "../protocol/cot-event.ts";
 import type { Drawn, Tool } from "./useDrawing.ts";
 

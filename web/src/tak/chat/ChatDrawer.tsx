@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import { Placeholder } from "../../components/Placeholder.tsx";
 import { useStoredSetting } from "../../stored-setting.ts";
 import { formatClockTime } from "../../time.ts";
-import { recipientGroups, RecipientPicker } from "../contacts/SendTo.tsx";
+import { recipientGroups, RecipientPicker } from "../ui/SendTo.tsx";
 import {
   type ChatContact,
   type ChatKind,

@@ -1,15 +1,15 @@
 import { notifications } from "@mantine/notifications";
 import { type Map as MapLibreMap, Marker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
-import type { Position } from "../cot.ts";
-import { sendCot } from "../session.ts";
+import type { Position } from "../core/cot.ts";
+import { reportPosition } from "../core/presence.ts";
 import {
   type Fix,
   IDLE_INTERVAL_MS,
   isSendDue,
   newSelfSaEvent,
   type SelfIdentity,
-} from "./self-sa.ts";
+} from "../core/self-sa.ts";
 
 const FOCUS_ZOOM = 14;
 
@@ -102,7 +102,7 @@ export const useOwnPosition = (map: MapLibreMap | undefined, self: SelfIdentity 
       const battery = await batteryPercent();
       if (!current || document.hidden) return;
       const event = newSelfSaEvent(fix, self, { os: navigator.platform, battery });
-      if (sendCot(event)) lastSent.current = { position: fix.position, time: now };
+      if (reportPosition(event)) lastSent.current = { position: fix.position, time: now };
     };
     void send(false);
     const heartbeat = setInterval(() => void send(true), IDLE_INTERVAL_MS);

@@ -3,9 +3,16 @@ import { IconCurrentLocation, IconExternalLink, IconNotes } from "@tabler/icons-
 import type { ReactNode } from "react";
 import type { EventResponse } from "../../api.ts";
 import { formatAge, formatDateTime } from "../../time.ts";
-import { type CoordFormat, formatCoord } from "../coords.ts";
-import type { TakItem } from "../cot.ts";
-import { anchorOf, describeType, hasPosition, labelOf, STATUS_LABEL, statusOf } from "../items.ts";
+import type { TakItem } from "../core/cot.ts";
+import {
+  anchorOf,
+  describeType,
+  hasPosition,
+  labelOf,
+  STATUS_LABEL,
+  statusOf,
+} from "../core/items.ts";
+import { type CoordFormat, formatCoord } from "../geo/coords.ts";
 import type { CardAction } from "../view-options.ts";
 
 type Props = {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import type { TakItem } from "../cot.ts";
-import { takGetText } from "../rest.ts";
+import type { TakItem } from "../core/cot.ts";
+import { takGetText } from "../core/rest.ts";
 
 /** A TAK user the server has seen connect, from `GET /Marti/api/clientEndPoints`. */
 export type KnownClient = {

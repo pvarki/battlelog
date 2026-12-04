@@ -1,8 +1,14 @@
 import { Button, Group, Select, Stack, Textarea, TextInput } from "@mantine/core";
 import { useState } from "react";
-import { editEvent, setCallsign, setRemarks, setSymbol } from "../commands.ts";
-import type { CotEvent, TakItem } from "../cot.ts";
-import { sidcOf, UNIT_STATUSES, type UnitStatus, unitStatusOf, withUnitStatus } from "../items.ts";
+import type { CotEvent, TakItem } from "../core/cot.ts";
+import { editEvent, setCallsign, setRemarks, setSymbol } from "../core/cot-edit.ts";
+import {
+  sidcOf,
+  UNIT_STATUSES,
+  type UnitStatus,
+  unitStatusOf,
+  withUnitStatus,
+} from "../core/items.ts";
 
 type Props = {
   item: TakItem;

@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { strToU8, zipSync } from "fflate";
 import { expect, test } from "vitest";
-import { type TakItem, toChange } from "../cot.ts";
-import { importPlan } from "./plans.ts";
+import { type TakItem, toChange } from "../core/cot.ts";
+import { importPlan } from "./plan-files.ts";
 import { readShapefile } from "./shapefile.ts";
 
 const sender = { uid: "BattleLog-Eversti", callsign: "Eversti" };

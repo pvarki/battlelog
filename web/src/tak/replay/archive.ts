@@ -1,6 +1,6 @@
-import { type TakChange, toChange } from "../cot.ts";
-import { fetchArchive } from "../rest.ts";
-import { inSlices } from "../slices.ts";
+import { type TakChange, toChange } from "../core/cot.ts";
+import { fetchArchive } from "../core/rest.ts";
+import { inSlices } from "../core/slices.ts";
 import { archiveChunks, changeTime, mergeChanges, REPLAY_MAX_CHANGES } from "./replay.ts";
 
 // Events stored just before the last fetch can reach the archive a little late.

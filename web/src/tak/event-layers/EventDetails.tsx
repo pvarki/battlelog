@@ -13,7 +13,7 @@ import { IconCurrentLocation, IconExternalLink } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import type { EventResponse } from "../../api.ts";
 import { formatDateTime } from "../../time.ts";
-import { type CoordFormat, formatCoord } from "../coords.ts";
+import { type CoordFormat, formatCoord } from "../geo/coords.ts";
 
 type Props = {
   event: EventResponse;

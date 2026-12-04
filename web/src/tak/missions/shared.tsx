@@ -2,7 +2,7 @@ import { ActionIcon } from "@mantine/core";
 import { IconX } from "@tabler/icons-react";
 import { type ReactNode, useState } from "react";
 import { SectionHeading } from "../../components/SectionHeading.tsx";
-import { notifyFailure } from "../notify.ts";
+import { notifyFailure } from "../ui/notify.ts";
 import { MISSION_ROLES, ROLE_LABELS } from "./missions.ts";
 
 /** Runs one write at a time, telling the user when it fails. */

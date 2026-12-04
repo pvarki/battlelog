@@ -1,4 +1,4 @@
-import { type UnitStatus, withUnitStatus } from "../items.ts";
+import { type UnitStatus, withUnitStatus } from "../core/items.ts";
 
 /**
  * MIL-STD-2525D point symbols to place as markers, written the way ATAK's 2525
