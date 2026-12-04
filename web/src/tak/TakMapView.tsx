@@ -7,35 +7,27 @@ import {
   IconPlayerPlay,
 } from "@tabler/icons-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { answerPick, cancelPick, usePickRequest } from "../map-pick.ts";
 import { useNow } from "../use-now.ts";
-import { useTakSession } from "./connect.ts";
-import type { Position, TakItem } from "./cot.ts";
+import type { Position, TakItem } from "./core/cot.ts";
+import { hasPosition } from "./core/items.ts";
+import { trackFeatures } from "./core/tracks.ts";
+import { type MapView, viewParam } from "./core/view-param.ts";
 import { EmergencyBanner } from "./emergency/EmergencyBanner.tsx";
 import { EventLayerFeeds } from "./event-layers/EventLayerFeeds.tsx";
-import { useShownEventLayers } from "./event-layers/useShownEventLayers.ts";
-import { takSender, useCallsign } from "./identity.ts";
-import { hasPosition } from "./items.ts";
 import { LogItemDialog } from "./items/ItemLog.tsx";
-import { DEFAULT_BASEMAP, type MapSource, useMapSources } from "./map/basemaps.ts";
-import { centreOnItem, flyToPosition } from "./map/camera.ts";
-import { createCursor } from "./map/cursor.ts";
+import { DEFAULT_BASEMAP, type MapSource } from "./map/basemaps.ts";
 import { type Follow, followedItems, positionsOf, useFollow } from "./map/follow.ts";
 import { MapCanvas, viewOf } from "./map/MapCanvas.tsx";
 import { PickChooser } from "./map/PickChooser.tsx";
-import { useMissions, useMissionsSync } from "./missions/store.ts";
-import { useMissionSubscriptions } from "./missions/writes.ts";
-import { workspacePicture } from "./picture.ts";
+import { CONNECTION_TEXT } from "./map/StatusBar.tsx";
 import { useOwnPosition } from "./position/useOwnPosition.ts";
-import { SearchBox } from "./SearchBox.tsx";
-import { setTakPresence, useTakItems, useTakStatus, useTakTracks } from "./session.ts";
 import { useMapSettings } from "./settings.ts";
-import { CONNECTION_TEXT } from "./StatusBar.tsx";
-import { type MapView, viewParam } from "./tools.ts";
-import { trackFeatures } from "./tracks.ts";
-import { type Selection, useCentreWhenReady, useSelection } from "./use-selection.ts";
+import type { Selection } from "./use-selection.ts";
+import { useTakMap } from "./use-tak-map.ts";
+import { SearchBox } from "./view/SearchBox.tsx";
 import { SelectionCard } from "./view/SelectionCard.tsx";
 import { ViewLayers } from "./view/ViewLayers.tsx";
 import type { CardAction, MapControl } from "./view-options.ts";
@@ -100,27 +92,51 @@ export const TakMapView = ({
   answerPicks,
   onMap,
 }: Props) => {
-  useTakSession();
-  const picture = useTakItems();
-  const takTracks = useTakTracks();
-  const status = useTakStatus();
-  const callsign = useCallsign();
-  const selfUid = takSender(callsign).uid;
-  const liveItems = picture.filter((i) => i.uid !== selfUid);
   const settings = useMapSettings();
-  // Identity only, never a position: TAK routes Data Sync updates to whoever announces themselves.
-  useEffect(() => {
-    setTakPresence(
-      callsign ? { ...takSender(callsign), team: settings.team, role: settings.role } : undefined,
-    );
-  }, [callsign, settings.team, settings.role]);
-  const sources = useMapSources(settings.customSources, callsign ? selfUid : undefined);
-  const sourceById = (id: string | null | undefined) => sources.find((s) => s.id === id);
-
   // What a viewer changes with the layer toggles lasts until they leave the page.
   const [ownBasemap, setOwnBasemap] = useState<string>();
   const [ownHidden, setOwnHidden] = useState<ReadonlySet<string>>();
   const [ownLayers, setOwnLayers] = useState<ReadonlySet<string>>();
+  const shownMissions = new Set([
+    ...settings.shownMissions,
+    ...extraMissions,
+    ...(follow?.mission ? [follow.mission] : []),
+  ]);
+  const shownLayerIds =
+    ownLayers ?? (fixedEventLayers ? new Set(fixedEventLayers) : settings.shownEventLayers);
+  const {
+    status,
+    liveItems,
+    tracks: takTracks,
+    sources,
+    sourceById,
+    missions,
+    selectedUid,
+    selectedEventId,
+    selectedOutside,
+    selectUid,
+    selectEvent,
+    eventLayers,
+    shownLayers,
+    onLayerEvents,
+    eventFeatures,
+    selectedEvent,
+    items,
+    currentItem,
+    mapRef,
+    map,
+    setMap,
+    cursor,
+    flyTo,
+    centreOn,
+  } = useTakMap({
+    settings,
+    shownMissions,
+    selection,
+    onSelect,
+    centreOnSelection,
+    shownLayerIds,
+  });
   const basemap =
     sourceById(ownBasemap ?? basemapId) ??
     sourceById(settings.basemap) ??
@@ -128,39 +144,10 @@ export const TakMapView = ({
   const overlaySource = sourceById(overlayConfig ? overlayConfig.source : settings.overlay);
   const overlayOpacity = overlayConfig?.opacity ?? settings.overlayOpacity;
   const hidden = ownHidden ?? hiddenGroups ?? settings.hidden;
-  const shownLayerIds =
-    ownLayers ?? (fixedEventLayers ? new Set(fixedEventLayers) : settings.shownEventLayers);
-
-  const shownMissions = new Set([
-    ...settings.shownMissions,
-    ...extraMissions,
-    ...(follow?.mission ? [follow.mission] : []),
-  ]);
-  const clientUid = callsign ? selfUid : undefined;
-  useMissionsSync([...shownMissions], clientUid);
-  useMissionSubscriptions([...shownMissions], clientUid);
-  const missions = useMissions();
-
-  const { selectedUid, selectedEventId, selectedOutside, selectUid, selectEvent, pendingCentre } =
-    useSelection({ selection, onSelect, centreOnSelection });
-  const { eventLayers, shownLayers, onLayerEvents, eventFeatures, selectedEvent } =
-    useShownEventLayers({ shownLayerIds, replayAt: undefined, selectedEventId });
-  const { items, currentItem } = workspacePicture({
-    replaying: false,
-    replayItems: undefined,
-    selfUid,
-    liveItems,
-    missions,
-    shownMissions,
-    activePlan: undefined,
-  });
   const selected = selectedUid ? currentItem(selectedUid) : undefined;
 
-  const mapRef = useRef<MapLibreMap>(undefined);
-  const [map, setMap] = useState<MapLibreMap>();
   const mapControls =
     map?.getContainer().querySelector<HTMLElement>(".maplibregl-ctrl-top-right") ?? undefined;
-  const [cursor] = useState(createCursor);
   const ownPosition = useOwnPosition(map, undefined);
   const pickRequest = usePickRequest(answerPicks);
   const [chooser, setChooser] = useState<{ uids: string[]; at: { x: number; y: number } }>();
@@ -188,8 +175,6 @@ export const TakMapView = ({
     };
   }, [map, follow]);
 
-  const flyTo = (position: Position) => mapRef.current && flyToPosition(mapRef.current, position);
-  const centreOn = (item: TakItem) => mapRef.current && centreOnItem(mapRef.current, item);
   const goTo = (position: Position) => {
     if (follow) setFollowPaused(true);
     flyTo(position);
@@ -200,16 +185,6 @@ export const TakMapView = ({
     if (select) selectUid(item.uid);
     centreOn(item);
   };
-
-  useCentreWhenReady(pendingCentre, (target) => {
-    if (!mapRef.current) return false;
-    const item = target.tak ? currentItem(target.tak) : undefined;
-    const point =
-      target.event && selectedEvent?.eventId === target.event && selectedEvent?.locationPoint;
-    if (item) centreOn(item);
-    else if (point) flyTo([point.lng, point.lat]);
-    return !!(item || point);
-  });
 
   const openInMapHref = (target: Selection = {}) => {
     const params = new URLSearchParams();

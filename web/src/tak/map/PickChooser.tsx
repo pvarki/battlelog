@@ -1,7 +1,7 @@
 import { Paper, Text, UnstyledButton } from "@mantine/core";
 import { useEffect, useRef } from "react";
-import type { TakItem } from "../cot.ts";
-import { describeType, labelOf } from "../items.ts";
+import type { TakItem } from "../core/cot.ts";
+import { describeType, labelOf } from "../core/items.ts";
 
 type Props = {
   items: TakItem[];

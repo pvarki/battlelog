@@ -8,9 +8,7 @@ import { SectionHeading } from "../../components/SectionHeading.tsx";
 import { useStoredSetting } from "../../stored-setting.ts";
 import { formatAge } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
-import type { Position, TakItem } from "../cot.ts";
-import { formatBearing } from "../drawing/measure.ts";
-import { bearing, distance, formatDistance } from "../geo.ts";
+import type { Position, TakItem } from "../core/cot.ts";
 import {
   anchorOf,
   hasPosition,
@@ -18,10 +16,12 @@ import {
   shortDevice,
   statusOf,
   teamColor,
-} from "../items.ts";
-import { StatusBadge } from "../items/ItemRow.tsx";
+} from "../core/items.ts";
+import { bearing, distance, formatDistance } from "../geo/geo.ts";
+import { formatBearing } from "../geo/measure.ts";
 import { useMapView } from "../map/camera.ts";
-import { PanelActions, PanelMenu, ViewOption } from "../panel.tsx";
+import { StatusBadge } from "../ui/ItemRow.tsx";
+import { PanelActions, PanelMenu, ViewOption } from "../ui/panel.tsx";
 import { mergeContacts, useKnownClients } from "./known-clients.ts";
 
 type Props = {

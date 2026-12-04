@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
-import { fileShareEvent } from "../datapackage.ts";
+import { fileShareEvent } from "../core/datapackage.ts";
 import { isOnTak, parseFileShare, readPackage } from "./fileshare.ts";
 
 const hash = "a".repeat(64);

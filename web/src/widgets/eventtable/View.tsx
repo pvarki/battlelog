@@ -24,7 +24,7 @@ import type { BoundState } from "../../event-binding/paths.ts";
 import { type EventQuery, queryFilter } from "../../event-binding/query.ts";
 import { HEADER_FIELD, useBoundEvents } from "../../event-binding/useBoundEvents.ts";
 import { useLiveEvents } from "../../events/live-events.ts";
-import { linkedTo } from "../../tak/links.ts";
+import { linkedTo } from "../../tak/core/links.ts";
 import { formatShortDateTime } from "../../time.ts";
 import { TakSelectionPill } from "../feed/TakSelectionPill.tsx";
 import { FilterInput } from "./FilterInput.tsx";

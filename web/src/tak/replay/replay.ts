@@ -1,6 +1,6 @@
-import type { TakChange, TakItem } from "../cot.ts";
-import { createTakStore, DAY_MS } from "../store.ts";
-import type { TrackPoint } from "../tracks.ts";
+import type { TakChange, TakItem } from "../core/cot.ts";
+import { createTakStore, DAY_MS } from "../core/store.ts";
+import type { TrackPoint } from "../core/tracks.ts";
 
 /** Past changes to the TAK picture, and the picture as it stood at any moment of them. */
 

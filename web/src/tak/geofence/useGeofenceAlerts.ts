@@ -1,7 +1,7 @@
 import { notifications } from "@mantine/notifications";
 import { useEffect, useRef, useState } from "react";
-import type { TakItem } from "../cot.ts";
-import { takSender } from "../identity.ts";
+import type { TakItem } from "../core/cot.ts";
+import { takSender } from "../core/identity.ts";
 import { checkFences, type Crossing, describeCrossing, type FenceState } from "./geofence.ts";
 
 export type FenceAlert = Crossing & { id: string };

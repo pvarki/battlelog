@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { hiddenExcept, isHidden } from "../overlays.ts";
+import { hiddenExcept, isHidden } from "../core/overlays.ts";
 import { toggledGroup } from "./ViewLayers.tsx";
 
 const shown = (key: string, hidden: ReadonlySet<string>) => !isHidden(key.split("/"), hidden);

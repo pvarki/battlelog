@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { takGetText } from "../rest.ts";
+import { createListeners } from "../../listeners.ts";
+import { takGetText } from "../core/rest.ts";
 import { type Mission, missionPath } from "./missions.ts";
 
 /**
@@ -22,7 +23,7 @@ export const fetchParent = async (name: string): Promise<string | undefined> => 
 
 /** Parent per mission name; null when it has none, missing until known. */
 let parents: ReadonlyMap<string, string | null> = new Map();
-const listeners = new Set<() => void>();
+const changes = createListeners();
 // Per name: only the newest request may answer, so an older one can't undo a newer write.
 const generation = new Map<string, number>();
 const RETRY_MS = 10_000;
@@ -34,7 +35,7 @@ export const knownParents = () => parents;
 export const knowParent = (name: string, parent: string | null) => {
   generation.set(name, (generation.get(name) ?? 0) + 1);
   parents = new Map(parents).set(name, parent);
-  for (const listener of listeners) listener();
+  changes.notify();
 };
 
 /** Asks TAK again; a failed read is retried a few times before it's left unknown. */
@@ -62,12 +63,7 @@ export const useMissionParents = (names: string[], enabled: boolean) => {
     if (!enabled || !key) return;
     for (const name of key.split("\n")) void refreshParent(name);
   }, [key, enabled]);
-  return useSyncExternalStore((listener) => {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  }, knownParents);
+  return useSyncExternalStore(changes.subscribe, knownParents);
 };
 
 export type TreeRow = { mission: Mission; depth: number };

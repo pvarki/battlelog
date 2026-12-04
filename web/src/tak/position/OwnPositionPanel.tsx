@@ -1,8 +1,8 @@
 import { Alert, Group, Select, Stack, Switch, Text } from "@mantine/core";
 import { IconAlertTriangle } from "@tabler/icons-react";
-import { TEAMS } from "../items.ts";
+import { TEAMS } from "../core/items.ts";
+import { ROLES } from "../core/self-sa.ts";
 import type { MapSettings } from "../settings.ts";
-import { ROLES } from "./self-sa.ts";
 
 type Props = {
   settings: MapSettings;

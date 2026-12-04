@@ -1,8 +1,8 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useState } from "react";
-import type { Position, TakItem } from "../cot.ts";
-import type { Bounds } from "../geo.ts";
-import { anchorOf, extentOf, hasPosition } from "../items.ts";
+import type { Position, TakItem } from "../core/cot.ts";
+import { anchorOf, extentOf, hasPosition } from "../core/items.ts";
+import type { Bounds } from "../geo/geo.ts";
 
 const FOCUS_ZOOM = 14;
 const FIT_PADDING_PX = 60;

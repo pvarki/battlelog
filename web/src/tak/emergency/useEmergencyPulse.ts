@@ -1,7 +1,7 @@
 import { type Map as MapLibreMap, Marker } from "maplibre-gl";
 import { useEffect, useRef } from "react";
-import type { TakItem } from "../cot.ts";
-import { anchorOf } from "../items.ts";
+import type { TakItem } from "../core/cot.ts";
+import { anchorOf } from "../core/items.ts";
 
 /**
  * A pulsing red ring on the map under each active emergency. DOM markers

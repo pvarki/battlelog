@@ -18,7 +18,8 @@ import { Placeholder } from "../../components/Placeholder.tsx";
 import { SectionHeading } from "../../components/SectionHeading.tsx";
 import { StaleNotice } from "../../components/StaleNotice.tsx";
 import { formatClockTime, formatShortDateTime } from "../../time.ts";
-import type { Sender } from "../identity.ts";
+import type { Sender } from "../core/identity.ts";
+import { noCallsign } from "../core/identity.ts";
 import { useWrite } from "../missions/shared.tsx";
 import { ensureSubscribed } from "../missions/writes.ts";
 import { fetchChecklist, onChecklistChange, setTaskComplete, stopChecklist } from "./api.ts";
@@ -34,7 +35,7 @@ import {
 // A fallback: a subscribed checklist streams its changes.
 const POLL_MS = 30_000;
 
-export const NO_CALLSIGN = "No callsign: open BattleLog from the deploy app to change checklists";
+export const NO_CALLSIGN = noCallsign("change checklists");
 
 /** Why checklists can't be changed when there's no writer: no callsign, or history replaying. */
 export const ReadOnlyReason = createContext(NO_CALLSIGN);

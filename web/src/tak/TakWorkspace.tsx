@@ -2,23 +2,24 @@ import "./tak.css";
 import { Button, Drawer, UnstyledButton } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconPencil } from "@tabler/icons-react";
-import { type Map as MapLibreMap, Marker } from "maplibre-gl";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { useStoredSetting } from "../stored-setting.ts";
-import { ACCENT } from "../theme.ts";
 import { useIsMobile } from "../viewport.ts";
 import { type ChatRoom, directRoom, isUnread, newChatEvent, READ_AT_KEY } from "./chat/chat.ts";
 import { ChatDrawer } from "./chat/ChatDrawer.tsx";
 import { useChatMessages } from "./chat/store.ts";
 import { NO_CALLSIGN } from "./checklists/ChecklistDetail.tsx";
 import { ChecklistsDrawer } from "./checklists/ChecklistsDrawer.tsx";
-import { deleteEvent } from "./commands.ts";
 import { CommandBar, openCommandBar } from "./commands/CommandBar.tsx";
-import { useTakSession } from "./connect.ts";
 import { ContactsDrawer } from "./contacts/ContactsDrawer.tsx";
-import { recipientGroups } from "./contacts/SendTo.tsx";
-import { type Position, type TakItem, toChange } from "./cot.ts";
-import { sendTestMarker } from "./dev-test-write.ts";
+import { type Position, type TakItem, toChange } from "./core/cot.ts";
+import { deleteEvent } from "./core/cot-edit.ts";
+import { noCallsign } from "./core/identity.ts";
+import { labelOf } from "./core/items.ts";
+import { holdPositionSharing } from "./core/presence.ts";
+import { loadTrack, sendCot } from "./core/session.ts";
+import { trackFeatures } from "./core/tracks.ts";
+import type { MapView } from "./core/view-param.ts";
 import { DrawToolbar, UndoButton } from "./drawing/DrawToolbar.tsx";
 import { editGeometryEvent, editTarget } from "./drawing/edit-geometry.ts";
 import { MeasurePanel } from "./drawing/MeasurePanel.tsx";
@@ -31,62 +32,50 @@ import { useMeasure } from "./drawing/useMeasure.ts";
 import { EmergencyBanner } from "./emergency/EmergencyBanner.tsx";
 import { EventDetails } from "./event-layers/EventDetails.tsx";
 import { EventLayerFeeds } from "./event-layers/EventLayerFeeds.tsx";
-import { useShownEventLayers } from "./event-layers/useShownEventLayers.ts";
 import { breachEvent } from "./geofence/geofence.ts";
 import { GeofenceBanner } from "./geofence/GeofenceBanner.tsx";
 import { useGeofenceAlerts } from "./geofence/useGeofenceAlerts.ts";
-import { takSender, useCallsign } from "./identity.ts";
+import { InboxSection } from "./inbox/InboxSection.tsx";
 import { useInbox } from "./inbox/store.ts";
-import { labelOf } from "./items.ts";
 import { ItemDetails } from "./items/ItemDetails.tsx";
 import { ItemsDrawer } from "./items/ItemsDrawer.tsx";
 import { useKeymap } from "./keys/useKeymap.ts";
 import { LayersDrawer } from "./layers/LayersDrawer.tsx";
-import { DEFAULT_BASEMAP, type MapSource, useMapSources } from "./map/basemaps.ts";
-import { centreOnItem, flyToPosition } from "./map/camera.ts";
-import { createCursor } from "./map/cursor.ts";
+import { DEFAULT_BASEMAP, type MapSource } from "./map/basemaps.ts";
+import { useGoToPin } from "./map/go-to-pin.ts";
 import { MapCanvas } from "./map/MapCanvas.tsx";
 import { PickChooser } from "./map/PickChooser.tsx";
-import { ConnectionBanner, MapButtons } from "./MapButtons.tsx";
+import { StatusBar } from "./map/StatusBar.tsx";
 import { MissionsDrawer } from "./missions/MissionsDrawer.tsx";
-import { feedItemUids, useMissions, useMissionsSync } from "./missions/store.ts";
-import { useMissionSubscriptions } from "./missions/writes.ts";
-import { DETAILS_WIDTH, DRAWER_WIDTH, Panel, ResizeHandle } from "./panel.tsx";
-import { draftItems, workspacePicture } from "./picture.ts";
+import { feedItemUids } from "./missions/store.ts";
+import { draftItems } from "./picture.ts";
 import { usePlans } from "./plans/plans.ts";
 import { PlansDrawer } from "./plans/PlansDrawer.tsx";
 import { OwnPositionPanel } from "./position/OwnPositionPanel.tsx";
 import { useOwnPosition } from "./position/useOwnPosition.ts";
 import { ReplayBanner, ReplayBar } from "./replay/ReplayBar.tsx";
 import { DEFAULT_REPLAY_WINDOW_MS, useReplay } from "./replay/useReplay.ts";
-import {
-  holdPositionSharing,
-  loadTrack,
-  sendCot,
-  setTakPresence,
-  useTakItems,
-  useTakStatus,
-  useTakTracks,
-} from "./session.ts";
 import { useMapSettings } from "./settings.ts";
-import { SettingsDrawer, type SettingsPage } from "./SettingsDrawer.tsx";
-import { ShortcutsDialog } from "./ShortcutsDialog.tsx";
-import { StatusBar } from "./StatusBar.tsx";
-import type { MapView } from "./tools.ts";
-import { trackFeatures } from "./tracks.ts";
-import { describeStep } from "./undo.ts";
-import { useMapTools } from "./use-map-tools.ts";
-import { type Selection, useCentreWhenReady, useSelection } from "./use-selection.ts";
-import { useTakWrites } from "./use-tak-writes.ts";
-import { useWorkspaceKeys } from "./use-workspace-keys.ts";
-import { workspaceCommands } from "./workspace-commands.tsx";
+import { DETAILS_WIDTH, DRAWER_WIDTH, Panel, ResizeHandle } from "./ui/panel.tsx";
+import { recipientGroups } from "./ui/SendTo.tsx";
+import type { Selection } from "./use-selection.ts";
+import { useTakMap } from "./use-tak-map.ts";
+import { sendTestMarker } from "./workspace/dev-test-write.ts";
+import { ConnectionBanner, MapButtons } from "./workspace/MapButtons.tsx";
+import { SettingsDrawer, type SettingsPage } from "./workspace/SettingsDrawer.tsx";
+import { ShortcutsDialog } from "./workspace/ShortcutsDialog.tsx";
+import { describeStep } from "./workspace/undo.ts";
+import { useMapTools } from "./workspace/use-map-tools.ts";
+import { useTakWrites } from "./workspace/use-tak-writes.ts";
+import { useWorkspaceKeys } from "./workspace/use-workspace-keys.ts";
+import { workspaceCommands } from "./workspace/workspace-commands.tsx";
 import {
   DRAWER_IDS,
   type DrawerId,
   DRAWERS,
   focusRailButton,
   WorkspaceRail,
-} from "./WorkspaceRail.tsx";
+} from "./workspace/WorkspaceRail.tsx";
 
 type Props = {
   /** Where the map opens, e.g. from an "Open in Map" link; absent = where this browser left it. */
@@ -101,22 +90,9 @@ type Props = {
  * details around one shared TAK session. Dashboards show `TakMapView` instead.
  */
 export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
-  useTakSession();
-  const picture = useTakItems();
-  const tracks = useTakTracks();
-  const [trackedUids, setTrackedUids] = useState<ReadonlySet<string>>(new Set());
-  const status = useTakStatus();
-  const callsign = useCallsign();
-  // Other tabs announce this same user; BattleLog never lists itself.
-  const liveItems = picture.filter((i) => i.uid !== takSender(callsign).uid);
   const settings = useMapSettings();
-  const clientUid = callsign ? takSender(callsign).uid : undefined;
-  const mapSources = useMapSources(settings.customSources, clientUid);
-  const sourceById = (id: string | null) => mapSources.find((s) => s.id === id);
-  const basemap = sourceById(settings.basemap) ?? (sourceById(DEFAULT_BASEMAP) as MapSource);
-  const overlaySource = sourceById(settings.overlay);
-  const hidden = settings.hidden;
   const shownMissions = new Set(settings.shownMissions);
+  const [trackedUids, setTrackedUids] = useState<ReadonlySet<string>>(new Set());
   const isMobile = useIsMobile();
   const [drawer, setDrawer] = useState<DrawerId | null>(isMobile ? null : "items");
   const [drawerWidth, setDrawerWidth] = useStoredSetting({
@@ -127,21 +103,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     key: "battlelog.tak.detailsWidth",
     defaultValue: DETAILS_WIDTH,
   });
-  const {
-    selectedUid,
-    selectedEventId,
-    selectUid: setSelectedUid,
-    selectEvent,
-    pendingCentre,
-  } = useSelection({ selection, onSelect });
   const [chooser, setChooser] = useState<{ uids: string[]; at: { x: number; y: number } }>();
   const [openMission, setOpenMission] = useState<string>();
   const [openPlan, setOpenPlan] = useState<string>();
   const [settingsPage, setSettingsPage] = useState<SettingsPage>();
   const browsedMission = drawer === "missions" ? openMission : undefined;
-  useMissionsSync([...shownMissions, ...(browsedMission ? [browsedMission] : [])], clientUid);
-  useMissionSubscriptions([...shownMissions], clientUid);
-  const missions = useMissions();
   const plans = usePlans();
   const activePlan = plans.plans.find((p) => p.id === plans.activeId);
   const replay = useReplay();
@@ -155,8 +121,19 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         : "Opening the active plan…"
       : undefined;
   const blockedReason = replaying ? "Replaying history: go back to live to change TAK" : planReason;
-  const shownLayerIds = settings.shownEventLayers;
   const {
+    status,
+    callsign,
+    sender,
+    liveItems,
+    tracks,
+    sources: mapSources,
+    sourceById,
+    missions,
+    selectedUid,
+    selectedEventId,
+    selectUid: setSelectedUid,
+    selectEvent,
     eventLayers,
     shownLayers,
     layerEvents,
@@ -164,16 +141,28 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     eventFeatures,
     selectedEvent,
     truncatedLayers,
-  } = useShownEventLayers({ shownLayerIds, replayAt: replayFrame?.at, selectedEventId });
-  const { items, missionItem, currentItem } = workspacePicture({
-    replaying,
-    replayItems: replayFrame?.items,
-    selfUid: takSender(callsign).uid,
-    liveItems,
-    missions,
+    items,
+    missionItem,
+    currentItem,
+    mapRef,
+    map,
+    setMap,
+    cursor,
+    flyTo,
+    centreOn,
+  } = useTakMap({
+    settings,
     shownMissions,
+    browsedMissions: browsedMission ? [browsedMission] : [],
+    selection,
+    onSelect,
+    shownLayerIds: settings.shownEventLayers,
+    replay: replaying ? { frame: replayFrame } : undefined,
     activePlan,
   });
+  const basemap = sourceById(settings.basemap) ?? (sourceById(DEFAULT_BASEMAP) as MapSource);
+  const overlaySource = sourceById(settings.overlay);
+  const hidden = settings.hidden;
   const { submitAll, submit, readOnlyReason, canChange, latestStep, undoReason, undo } =
     useTakWrites({
       activePlan,
@@ -184,10 +173,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       connection: status.connection,
     });
   const submitLabel = activePlan ? `Add to ${activePlan.name}` : "Save to TAK";
-  const mapRef = useRef<MapLibreMap>(undefined);
-  const [map, setMap] = useState<MapLibreMap>();
   const drawing = useDrawing(map);
-  const [cursor] = useState(createCursor);
   const measure = useMeasure(map, cursor);
   const selected = selectedUid ? currentItem(selectedUid) : undefined;
   const { keymap, shortcutOf } = useKeymap();
@@ -196,13 +182,12 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     liveItems.filter((i) => i.team && i.callsign && i.callsign !== callsign),
   );
   const sendReason = !callsign
-    ? "No callsign: open BattleLog from the deploy app to draw on TAK"
+    ? noCallsign("draw on TAK")
     : status.connection !== "live"
       ? "Not connected to TAK"
       : undefined;
   const drawReason = blockedReason ?? sendReason;
   const fenceAlerts = useGeofenceAlerts(liveItems, callsign);
-  const sender = takSender(callsign);
   // Mission, plan and group controls write to TAK directly: none of them while replaying.
   const writerUid = callsign && !replaying ? sender.uid : undefined;
   const chatMessages = useChatMessages();
@@ -214,10 +199,6 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     drawer === "chat" ? 0 : chatMessages.filter((m) => isUnread(m, chatReadAt, sender.uid)).length;
   const [chatWith, setChatWith] = useState<ChatRoom>();
   const sharing = settings.sharePosition && !!callsign;
-  useEffect(() => {
-    const self = takSender(callsign);
-    setTakPresence(callsign ? { ...self, team: settings.team, role: settings.role } : undefined);
-  }, [callsign, settings.team, settings.role]);
   useEffect(() => (sharing ? holdPositionSharing() : undefined), [sharing]);
   const ownPosition = useOwnPosition(
     map,
@@ -275,36 +256,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const missionsOf = (uid: string) =>
     (missions.missions ?? []).filter((m) => m.itemUids.includes(uid)).map((m) => m.name);
 
-  const flyTo = (position: Position) => mapRef.current && flyToPosition(mapRef.current, position);
-
-  // A searched coordinate keeps a pin until the next search, Esc, or a click on it.
-  const goToPin = useRef<Marker>(undefined);
-  const clearGoToPin = () => {
-    goToPin.current?.remove();
-    goToPin.current = undefined;
-  };
-  const goTo = (position: Position) => {
-    flyTo(position);
-    clearGoToPin();
-    const map = mapRef.current;
-    if (!map) return;
-    const pin = new Marker({ color: ACCENT }).setLngLat(position).addTo(map);
-    pin.getElement().title = "Searched coordinate: click to remove";
-    pin.getElement().addEventListener("click", clearGoToPin);
-    goToPin.current = pin;
-  };
-
-  const centreOn = (item: TakItem) => mapRef.current && centreOnItem(mapRef.current, item);
-
-  useCentreWhenReady(pendingCentre, (target) => {
-    if (!mapRef.current) return false;
-    const item = target.tak ? currentItem(target.tak) : undefined;
-    const point =
-      target.event && selectedEvent?.eventId === target.event && selectedEvent?.locationPoint;
-    if (item) centreOn(item);
-    else if (point) flyTo([point.lng, point.lat]);
-    return !!(item || point);
-  });
+  const { goTo, clear: clearGoToPin, pinned } = useGoToPin(mapRef);
 
   const pick = (item: TakItem) => {
     clearGroup();
@@ -390,7 +342,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     actions: keyActions,
     onEscape: () => {
       if (chooser) setChooser(undefined);
-      else if (goToPin.current) clearGoToPin();
+      else if (pinned()) clearGoToPin();
       else if (tools.laser) tools.stopMode();
       else if (measure.active) measure.stop();
       else if (drawing.editing) drawing.clear();
@@ -469,8 +421,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         : undefined,
   });
 
-  const drawerContent = (id: DrawerId) =>
-    id === "chat" ? (
+  // Every drawer must have its content here: a new DrawerId without an entry fails to compile.
+  const drawerContent: Record<DrawerId, () => ReactNode> = {
+    chat: () => (
       <ChatDrawer
         messages={chatMessages}
         selfUid={sender.uid}
@@ -480,7 +433,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         onSend={(text, room) => sendCot(newChatEvent(text, room, sender))}
         initialRoom={chatWith}
       />
-    ) : id === "contacts" ? (
+    ),
+    contacts: () => (
       <ContactsDrawer
         contacts={liveItems.filter((i) => i.team && i.uid !== sender.uid)}
         selfUid={sender.uid}
@@ -491,16 +445,15 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       >
         <OwnPositionPanel
           settings={settings}
-          shareReason={
-            callsign ? undefined : "No callsign: open BattleLog from the deploy app to share"
-          }
+          shareReason={callsign ? undefined : noCallsign("share")}
           error={ownPosition.error}
         />
       </ContactsDrawer>
-    ) : id === "plans" ? (
+    ),
+    plans: () => (
       <PlansDrawer
         state={plans}
-        draftsOf={(plan) => draftItems(plan, liveItems)}
+        draftsOf={(plan) => draftItems(plan, liveItems, { missionItem })}
         selectedUid={selectedUid}
         onPick={pick}
         publishReason={drawReason}
@@ -510,13 +463,16 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         clientUid={writerUid}
         open={openPlan}
         onOpen={setOpenPlan}
+        inbox={<InboxSection onOpenPlan={setOpenPlan} clientUid={writerUid} />}
       />
-    ) : id === "checklists" ? (
+    ),
+    checklists: () => (
       <ChecklistsDrawer
         writer={writerUid ? sender : undefined}
         readOnlyReason={blockedReason ?? NO_CALLSIGN}
       />
-    ) : id === "missions" ? (
+    ),
+    missions: () => (
       <MissionsDrawer
         state={missions}
         shown={settings.shownMissions}
@@ -528,7 +484,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         callsignOf={callsignOf}
         clientUid={writerUid}
       />
-    ) : id === "items" ? (
+    ),
+    items: () => (
       <ItemsDrawer
         items={items}
         selectedUid={selectedUid}
@@ -541,7 +498,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         ownPosition={ownPosition.fix?.position}
         feeds={feedItemUids(missions)}
       />
-    ) : id === "layers" ? (
+    ),
+    layers: () => (
       <LayersDrawer
         settings={settings}
         sources={mapSources}
@@ -550,7 +508,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         eventLayers={eventLayers}
         truncated={truncatedLayers}
       />
-    ) : (
+    ),
+    settings: () => (
       <SettingsDrawer
         settings={settings}
         clientUid={writerUid}
@@ -570,7 +529,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           </Button>
         )}
       </SettingsDrawer>
-    );
+    ),
+  };
 
   const undoButton = (
     <UndoButton
@@ -641,7 +601,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           style={{ "--tak-panel-width": `${drawerWidth}px` } as CSSProperties}
         >
           <Panel title={DRAWERS[drawer].label} onClose={closeDrawer}>
-            {drawerContent(drawer)}
+            {drawerContent[drawer]()}
           </Panel>
           <ResizeHandle
             width={drawerWidth}
@@ -893,7 +853,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           >
             {drawer && (
               <Panel title={DRAWERS[drawer].label} onClose={() => setDrawer(null)}>
-                {drawerContent(drawer)}
+                {drawerContent[drawer]()}
               </Panel>
             )}
           </Drawer>

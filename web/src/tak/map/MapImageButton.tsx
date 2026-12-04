@@ -2,8 +2,8 @@ import { ActionIcon, Menu } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconCamera, IconPhoto, IconPrinter } from "@tabler/icons-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
-import type { CoordFormat } from "../coords.ts";
-import { download } from "../download.ts";
+import type { CoordFormat } from "../geo/coords.ts";
+import { download } from "../ui/download.ts";
 import { mapImageBlob, printImage } from "./map-image.ts";
 
 const fileStamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");

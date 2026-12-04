@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
-import { type CotEvent, type TakItem, toChange } from "../cot.ts";
+import { type CotEvent, type TakItem, toChange } from "../core/cot.ts";
 import { centreOfItems, movedEvent, offsetBetween } from "./move-items.ts";
 
 const base: Omit<CotEvent, "type" | "detail"> = {

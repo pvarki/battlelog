@@ -30,8 +30,8 @@ import type { EventLayer } from "../event-layers/layers.ts";
 import { DEFAULT_BASEMAP, type MapSource } from "../map/basemaps.ts";
 import { canSaveArea } from "../map/offline-area.ts";
 import { removeOfflineMap } from "../map/offline-maps.ts";
-import { PanelActions, PanelFooter, PanelMenu, ToggleRow, ViewOption } from "../panel.tsx";
 import type { MapSettings } from "../settings.ts";
+import { PanelActions, PanelFooter, PanelMenu, ToggleRow, ViewOption } from "../ui/panel.tsx";
 import { AddMapDialog } from "./AddMapDialog.tsx";
 import { useSaveArea } from "./save-area.ts";
 

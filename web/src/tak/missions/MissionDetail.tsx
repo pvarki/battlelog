@@ -20,9 +20,10 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { Placeholder } from "../../components/Placeholder.tsx";
 import { formatAge, formatDate } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
-import { download } from "../download.ts";
-import { labelOf } from "../items.ts";
-import { ItemRow } from "../items/ItemRow.tsx";
+import { noCallsign } from "../core/identity.ts";
+import { labelOf } from "../core/items.ts";
+import { download } from "../ui/download.ts";
+import { ItemRow } from "../ui/ItemRow.tsx";
 import { CopyMission } from "./CopyMission.tsx";
 import { MissionFamily } from "./MissionFamily.tsx";
 import { MissionLayers } from "./MissionLayers.tsx";
@@ -234,7 +235,7 @@ export const MissionDetail = ({
             </Group>
           ) : (
             <Text fz="xs" c="dimmed">
-              No callsign: open BattleLog from the deploy app to change feeds.
+              {noCallsign("change feeds")}.
             </Text>
           )}
           <Group gap="xs">

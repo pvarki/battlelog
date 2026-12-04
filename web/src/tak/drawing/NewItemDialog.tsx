@@ -13,8 +13,8 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { useEffect, useEffectEvent, useState } from "react";
-import type { StrokeStyle } from "../cot.ts";
-import { formatDistance } from "../geo.ts";
+import type { StrokeStyle } from "../core/cot.ts";
+import { formatDistance } from "../geo/geo.ts";
 import { useIconsets } from "../map/iconsets.ts";
 import { IconsetPicker } from "./IconsetPicker.tsx";
 import {

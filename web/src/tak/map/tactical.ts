@@ -1,7 +1,8 @@
 import type { Feature, Geometry, LineString, Polygon } from "geojson";
 import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
-import type { Position, TakItem } from "../cot.ts";
-import { distance } from "../geo.ts";
+import { createListeners } from "../../listeners.ts";
+import type { Position, TakItem } from "../core/cot.ts";
+import { distance } from "../geo/geo.ts";
 import { boundsOf } from "./follow.ts";
 import { labelImage } from "./symbols.ts";
 
@@ -181,7 +182,7 @@ let renderer: Promise<Renderer> | undefined;
 const graphics = new Map<string, Feature[] | null>();
 const drawn = new Set<string>();
 const pending = new Set<string>();
-const listeners = new Set<() => void>();
+const changes = createListeners();
 // ponytail: decoded images are never evicted; renderer patterns and icons are a small fixed set.
 const imageIds = new Map<string, Promise<string>>();
 const decoded = new Map<string, HTMLImageElement>();
@@ -261,7 +262,7 @@ const NOTIFY_DELAY_MS = 250;
 let notifyTimer: ReturnType<typeof setTimeout> | undefined;
 const notify = () => {
   notifyTimer = undefined;
-  for (const listener of listeners) listener();
+  changes.notify();
 };
 
 const prepare = async (key: string, item: TakItem) => {
@@ -286,12 +287,7 @@ const prepare = async (key: string, item: TakItem) => {
 };
 
 /** Calls back whenever a graphic finished rendering, so the map can redraw. */
-export const onTacticalRendered = (listener: () => void): (() => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
+export const onTacticalRendered = changes.subscribe;
 
 /** Registers the images a feature needs with this map; labels are drawn once on screen. */
 const register = (map: MapLibreMap, p: Properties): Properties => {

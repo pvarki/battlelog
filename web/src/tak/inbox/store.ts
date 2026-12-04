@@ -1,7 +1,8 @@
 import { notifications } from "@mantine/notifications";
 import { useSyncExternalStore } from "react";
-import type { CotEvent } from "../cot.ts";
-import { addTakReceiver } from "../session.ts";
+import { createListeners } from "../../listeners.ts";
+import type { CotEvent } from "../core/cot.ts";
+import { addTakReceiver } from "../core/session.ts";
 import { type FileShare, parseFileShare } from "./fileshare.ts";
 
 /**
@@ -12,11 +13,11 @@ import { type FileShare, parseFileShare } from "./fileshare.ts";
 let inbox: FileShare[] = [];
 const seen = new Set<string>();
 const MAX_SHARES = 100;
-const listeners = new Set<() => void>();
+const changes = createListeners();
 
 const set = (next: FileShare[]) => {
   inbox = next;
-  for (const listener of listeners) listener();
+  changes.notify();
 };
 
 /** Files a `b-f-t-r` announcement; false for anything that isn't one. */
@@ -35,15 +36,6 @@ export const receiveFileShare = (event: CotEvent): boolean => {
 
 export const dismissShare = (id: string) => set(inbox.filter((s) => s.id !== id));
 
-export const useInbox = (): FileShare[] =>
-  useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    () => inbox,
-  );
+export const useInbox = (): FileShare[] => useSyncExternalStore(changes.subscribe, () => inbox);
 
 addTakReceiver({ live: receiveFileShare });

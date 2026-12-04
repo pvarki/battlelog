@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { TakItem } from "../cot.ts";
+import type { TakItem } from "../core/cot.ts";
 import { type ActionContext, isPointItem, itemActions, unitStatusOfItem } from "./item-actions.ts";
 
 const item = (type: string, extra: Partial<TakItem> = {}): TakItem => ({

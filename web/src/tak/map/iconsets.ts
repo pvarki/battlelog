@@ -1,7 +1,9 @@
 import { strFromU8 } from "fflate";
 import { useSyncExternalStore } from "react";
-import { readCapped, takBaseUrl, TakRequestError } from "../rest.ts";
-import { unzipCapped, ZipLimitError } from "../zip.ts";
+import { databaseOpener, request } from "../../idb.ts";
+import { createListeners } from "../../listeners.ts";
+import { readCapped, takBaseUrl, TakRequestError } from "../core/rest.ts";
+import { unzipCapped, ZipLimitError } from "../core/zip.ts";
 import { canAdmit, remember, touch } from "./lru.ts";
 
 /**
@@ -119,7 +121,7 @@ const DB_NAME = "battlelog-tak-iconsets";
 const STORE = "iconsets";
 
 let state: IconsetsState = { sets: [], loaded: false };
-const listeners = new Set<() => void>();
+const changes = createListeners();
 
 /** Bumped whenever a set or a decoded icon changes, so drawings cached with the old look are redone. */
 let version = 0;
@@ -129,7 +131,7 @@ let index: Map<string, { set: Iconset; icons: Map<string, IconsetIcon> }> | unde
 
 const notify = () => {
   version++;
-  for (const listener of listeners) listener();
+  changes.notify();
 };
 
 const set = (sets: Iconset[]) => {
@@ -146,27 +148,7 @@ const set = (sets: Iconset[]) => {
   notify();
 };
 
-const request = <T>(req: IDBRequest<T>): Promise<T> =>
-  new Promise((resolve, reject) => {
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-
-let dbPromise: Promise<IDBDatabase | undefined> | undefined;
-
-const openDb = (): Promise<IDBDatabase | undefined> => {
-  dbPromise ??= new Promise((resolve) => {
-    try {
-      const open = indexedDB.open(DB_NAME, 1);
-      open.onupgradeneeded = () => open.result.createObjectStore(STORE, { keyPath: "uid" });
-      open.onsuccess = () => resolve(open.result);
-      open.onerror = () => resolve(undefined);
-    } catch {
-      resolve(undefined); // no IndexedDB (private mode): sets last until the page closes
-    }
-  });
-  return dbPromise;
-};
+const openDb = databaseOpener(DB_NAME, 1, (db) => db.createObjectStore(STORE, { keyPath: "uid" }));
 
 let loading: Promise<void> | undefined;
 
@@ -182,15 +164,7 @@ const load = () => {
 
 export const useIconsets = (): IconsetsState => {
   void load();
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    () => state,
-  );
+  return useSyncExternalStore(changes.subscribe, () => state);
 };
 
 /** Imports or, like ATAK, replaces the set with the same uid. */
@@ -346,9 +320,4 @@ export const iconsetImage = (path: string): IconsetImage | undefined => {
 };
 
 /** Calls back when imported sets or decoded icons change, so the map can redraw. */
-export const onIconsetsChanged = (listener: () => void): (() => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
+export const onIconsetsChanged = changes.subscribe;

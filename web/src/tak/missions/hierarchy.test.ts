@@ -71,7 +71,7 @@ describe("parent cache", () => {
   test("an older read still in flight can't undo a parent this client just confirmed", async () => {
     vi.resetModules();
     let answer: (text: string) => void = () => undefined;
-    vi.doMock("../rest.ts", () => ({
+    vi.doMock("../core/rest.ts", () => ({
       takGetText: () => new Promise<string>((resolve) => (answer = resolve)),
     }));
     const { knowParent, knownParents, refreshParent } = await import("./hierarchy.ts");
@@ -80,6 +80,6 @@ describe("parent cache", () => {
     answer(JSON.stringify({ data: { name: "old" } }));
     await stale;
     expect(knownParents().get("north")).toBe("op");
-    vi.doUnmock("../rest.ts");
+    vi.doUnmock("../core/rest.ts");
   });
 });

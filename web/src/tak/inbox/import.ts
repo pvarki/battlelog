@@ -1,8 +1,8 @@
 import { strFromU8 } from "fflate";
 import { useSyncExternalStore } from "react";
-import { toChange } from "../cot.ts";
-import { MAX_PACKAGE_BYTES, planFromEvents, unzipLimited } from "../plans/plans.ts";
-import { parseCotXml } from "../protocol/cot-xml.ts";
+import { createListeners } from "../../listeners.ts";
+import { toChange } from "../core/cot.ts";
+import { sha256Hex } from "../core/datapackage.ts";
 import {
   contentUrl,
   readCapped,
@@ -10,8 +10,11 @@ import {
   TakRequestError,
   takSend,
   type TakWrite,
-} from "../rest.ts";
-import { type PackageRef, readPackage, sha256Hex } from "./fileshare.ts";
+} from "../core/rest.ts";
+import { MAX_PACKAGE_BYTES, unzipLimited } from "../core/zip.ts";
+import { planFromEvents } from "../plans/plan-files.ts";
+import { parseCotXml } from "../protocol/cot-xml.ts";
+import { type PackageRef, readPackage } from "./fileshare.ts";
 
 /** A received file, kept as a blob URL for this tab's lifetime. */
 export type ReceivedFile = { name: string; url: string };
@@ -22,18 +25,13 @@ export type Imported = { planId?: string; attached: number; files: ReceivedFile[
 /** Memory only: files tied to map items (by uid) and what each package (by hash) gave. */
 let attachments = new Map<string, ReceivedFile[]>();
 let imported = new Map<string, Imported>();
-const listeners = new Set<() => void>();
+const changes = createListeners();
 
 const notify = () => {
-  for (const listener of listeners) listener();
+  changes.notify();
 };
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
+const subscribe = changes.subscribe;
 
 const NONE: ReceivedFile[] = [];
 

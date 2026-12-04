@@ -1,9 +1,9 @@
 import { useStoredSetting } from "../stored-setting.ts";
-import type { CoordFormat } from "./coords.ts";
+import { SAVING_KEY } from "./core/picture-cache.ts";
+import { DEFAULT_ROLE, DEFAULT_TEAM } from "./core/self-sa.ts";
+import type { CoordFormat } from "./geo/coords.ts";
 import { DEFAULT_BASEMAP } from "./map/basemaps.ts";
 import type { CustomSource } from "./map/custom-sources.ts";
-import { SAVING_KEY } from "./picture-cache.ts";
-import { DEFAULT_ROLE, DEFAULT_TEAM } from "./position/self-sa.ts";
 
 /** Per-viewer map preferences, remembered in this browser only. */
 export const useMapSettings = () => {

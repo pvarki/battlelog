@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { TakItem } from "../cot.ts";
-import { hasPosition, statusOf } from "../items.ts";
+import type { TakItem } from "../core/cot.ts";
+import { hasPosition, statusOf } from "../core/items.ts";
 import { type KnownClient, mergeContacts, parseClients } from "./known-clients.ts";
 
 const NOW = Date.parse("2026-10-14T12:00:00Z");

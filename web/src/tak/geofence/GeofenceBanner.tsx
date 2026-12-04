@@ -3,8 +3,8 @@ import { IconFence } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { formatAge } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
-import type { TakItem } from "../cot.ts";
-import { activeBreachAlerts } from "../items.ts";
+import type { TakItem } from "../core/cot.ts";
+import { activeBreachAlerts } from "../core/items.ts";
 import { describeCrossing, MAX_WATCHED_FENCES } from "./geofence.ts";
 import type { FenceAlert } from "./useGeofenceAlerts.ts";
 

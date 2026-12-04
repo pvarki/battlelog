@@ -1,6 +1,6 @@
-import { editEvent } from "../commands.ts";
-import type { CotEvent, Position, TakItem } from "../cot.ts";
-import { anchorOf } from "../items.ts";
+import type { CotEvent, Position, TakItem } from "../core/cot.ts";
+import { editEvent } from "../core/cot-edit.ts";
+import { anchorOf } from "../core/items.ts";
 
 /**
  * Moving several items together: every point of each item shifts by the same

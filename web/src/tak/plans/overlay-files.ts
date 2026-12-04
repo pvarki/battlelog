@@ -1,5 +1,5 @@
-import { TM35FIN } from "../coords.ts";
-import { type CotEvent, destination, type Position, type TakColor, type TakItem } from "../cot.ts";
+import type { CotEvent, Position, TakColor, TakItem } from "../core/cot.ts";
+import type { Sender } from "../core/identity.ts";
 import {
   defaultWaypointNames,
   newMarkerEvent,
@@ -7,7 +7,8 @@ import {
   newShapeEvent,
   type ShapeStyle,
 } from "../drawing/new-items.ts";
-import type { Sender } from "../identity.ts";
+import { TM35FIN } from "../geo/coords.ts";
+import { destination } from "../geo/geo.ts";
 import { escapeXml } from "../protocol/cot-xml.ts";
 
 /**

@@ -1,5 +1,6 @@
-import { type Bullseye, destination, type Position } from "../cot.ts";
-import { formatMils } from "../drawing/measure.ts";
+import type { Bullseye, Position } from "../core/cot.ts";
+import { destination } from "../geo/geo.ts";
+import { formatMils } from "../geo/measure.ts";
 
 /** A bullseye has a labelled spoke every 30° and a tick every 10° between them. */
 const SPOKE_EVERY = 30;

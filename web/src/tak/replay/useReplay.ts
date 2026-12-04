@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { takStore } from "../session.ts";
+import { takStore } from "../core/session.ts";
 import { loadReplayChanges } from "./archive.ts";
 import { createReplay, type Replay, type ReplayFrame } from "./replay.ts";
 

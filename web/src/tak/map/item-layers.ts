@@ -1,6 +1,6 @@
 import type { ExpressionSpecification, Map as MapLibreMap } from "maplibre-gl";
 import { ACCENT, WARNING_COLOR } from "../../theme.ts";
-import { LABEL_ZOOM_FILTER } from "./layers.ts";
+import { LABEL_ZOOM_FILTER } from "./item-features.ts";
 import { EMPTY_COLLECTION, SOURCE_NAMES } from "./sources.ts";
 import { addTacticalLayers } from "./tactical.ts";
 import { addTrackLayers } from "./tracks.ts";

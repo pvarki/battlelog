@@ -17,7 +17,7 @@ import {
 import { IconSearch, IconShield } from "@tabler/icons-react";
 import ms from "milsymbol";
 import { useState } from "react";
-import { UNIT_STATUSES } from "../items.ts";
+import { UNIT_STATUSES } from "../core/items.ts";
 import {
   type Affiliation,
   AFFILIATIONS,

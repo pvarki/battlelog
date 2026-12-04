@@ -30,16 +30,16 @@ import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import { Placeholder } from "../../components/Placeholder.tsx";
 import { useStoredSetting } from "../../stored-setting.ts";
 import { useNow } from "../../use-now.ts";
-import type { Position, TakItem } from "../cot.ts";
-import { download } from "../download.ts";
-import { teamColor } from "../items.ts";
+import type { Position, TakItem } from "../core/cot.ts";
+import { teamColor } from "../core/items.ts";
+import { groupOf, groupTree, isHidden } from "../core/overlays.ts";
 import { useMapView } from "../map/camera.ts";
-import { groupOf, groupTree, isHidden } from "../overlays.ts";
-import { PanelActions, PanelFooter, PanelMenu, ViewOption } from "../panel.tsx";
 import { kmlBlob } from "../plans/overlay-files.ts";
+import { download } from "../ui/download.ts";
+import { ItemRow } from "../ui/ItemRow.tsx";
+import { PanelActions, PanelFooter, PanelMenu, ViewOption } from "../ui/panel.tsx";
 import { FilterPills, FiltersMenu, SortMenu, useItemListSettings } from "./FilterControls.tsx";
 import { filterSources, matchesFilters } from "./item-filters.ts";
-import { ItemRow } from "./ItemRow.tsx";
 import {
   ancestorKeys,
   groupKeys,

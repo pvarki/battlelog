@@ -3,8 +3,8 @@ import { IconUrgent } from "@tabler/icons-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { formatAge } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
-import type { TakItem } from "../cot.ts";
-import { activeEmergencies } from "../items.ts";
+import type { TakItem } from "../core/cot.ts";
+import { activeEmergencies } from "../core/items.ts";
 import { useEmergencyPulse } from "./useEmergencyPulse.ts";
 
 const AGE_REFRESH_MS = 10_000;

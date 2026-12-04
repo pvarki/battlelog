@@ -19,10 +19,10 @@ import { useContext, useEffect, useState } from "react";
 import { Placeholder } from "../../components/Placeholder.tsx";
 import { formatAge } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
-import type { Sender } from "../identity.ts";
+import type { Sender } from "../core/identity.ts";
 import type { MissionFile } from "../missions/missions.ts";
 import { useWrite } from "../missions/shared.tsx";
-import { PanelActions, PanelFooter, PanelMenu } from "../panel.tsx";
+import { PanelActions, PanelFooter, PanelMenu } from "../ui/panel.tsx";
 import {
   createTemplate,
   fetchActiveChecklists,

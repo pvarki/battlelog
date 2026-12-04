@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
-import { type CotEvent, type TakItem, toChange } from "../cot.ts";
+import { type CotEvent, type TakItem, toChange } from "../core/cot.ts";
 import { geojsonToEvents, gpxToEvents, itemsToKml, kmlToEvents } from "./overlay-files.ts";
 
 const sender = { uid: "BattleLog-Eversti", callsign: "Eversti" };

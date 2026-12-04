@@ -1,4 +1,5 @@
-import type { CotEvent } from "../cot.ts";
+import type { CotEvent } from "../core/cot.ts";
+import { FILE_SHARE_TYPE } from "../core/datapackage.ts";
 import { childNamed } from "../protocol/cot-event.ts";
 
 /**
@@ -7,8 +8,6 @@ import { childNamed } from "../protocol/cot-event.ts";
  * `MANIFEST/manifest.xml` listing its contents, each optionally tied to a
  * map item by uid.
  */
-
-export const FILE_SHARE_TYPE = "b-f-t-r";
 
 /** A package on TAK Server, by the hash TAK stores it under. */
 export type PackageRef = { hash: string; name: string; size: number };
@@ -61,11 +60,6 @@ export const isOnTak = (senderUrl: string, takUrls: string[]): boolean => {
     return false;
   }
 };
-
-export const sha256Hex = async (bytes: Uint8Array<ArrayBuffer>) =>
-  Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
 
 export type PackageFile = { path: string; name: string; bytes: Uint8Array };
 

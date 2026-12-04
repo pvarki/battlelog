@@ -1,7 +1,7 @@
-import { type CotEvent, type TakItem, toChange } from "./cot.ts";
+import { type CotEvent, type TakItem, toChange } from "./core/cot.ts";
+import { takStore } from "./core/session.ts";
 import type { MissionsState } from "./missions/store.ts";
 import type { Plan } from "./plans/plans.ts";
-import { takStore } from "./session.ts";
 
 /**
  * The live picture plus the items of missions shown on the map. A mission
@@ -52,13 +52,28 @@ const draftChangeOf = (event: CotEvent) => {
   return draftChangeCache.get(event) ?? null;
 };
 
-export const draftItems = (plan: Plan, live: TakItem[]): Draft[] => {
+/**
+ * The plan's drafts, each flagged when TAK changed its item after it was
+ * drafted: edited live or in a mission, or deleted, which publishing would undo.
+ */
+export const draftItems = (
+  plan: Plan,
+  live: TakItem[],
+  {
+    deletedAt = takStore.deletedAt,
+    missionItem = () => undefined,
+  }: {
+    deletedAt?: (uid: string) => number | undefined;
+    missionItem?: (uid: string) => TakItem | undefined;
+  } = {},
+): Draft[] => {
   const liveByUid = new Map(live.map((i) => [i.uid, i]));
   return plan.entries.flatMap(({ event, basedOn }): Draft[] => {
     const change = draftChangeOf(event);
     if (!change || change.kind === "offline") return [];
-    const current = liveByUid.get(event.uid);
-    const conflict = basedOn !== undefined && !!current && current.time > basedOn;
+    const current = liveByUid.get(event.uid) ?? missionItem(event.uid);
+    const changedSince = Math.max(current?.time ?? 0, deletedAt(event.uid) ?? 0);
+    const conflict = basedOn !== undefined && changedSince > basedOn;
     if (change.kind === "upsert")
       return [{ item: draftItemOf(event, change.item), conflict, deleted: false }];
     const item: TakItem = current ?? {
@@ -101,19 +116,19 @@ export const workspacePicture = ({
   shownMissions: ReadonlySet<string>;
   activePlan: Plan | undefined;
 }) => {
-  // The rest of the workspace (contacts, chat, emergencies) stays live while replaying.
-  const items = replaying
-    ? (replayItems ?? []).filter((i) => i.uid !== selfUid)
-    : withDrafts(
-        withMissionItems(liveItems, missions, shownMissions, takStore.deletedAt),
-        activePlan ? draftItems(activePlan, liveItems) : [],
-      );
   const missionItem = (uid: string) => {
     for (const contents of missions.contents.values()) {
       const found = contents.kind === "loaded" && contents.items.find((i) => i.uid === uid);
       if (found && (takStore.deletedAt(uid) ?? -1) < found.time) return found;
     }
   };
+  // The rest of the workspace (contacts, chat, emergencies) stays live while replaying.
+  const items = replaying
+    ? (replayItems ?? []).filter((i) => i.uid !== selfUid)
+    : withDrafts(
+        withMissionItems(liveItems, missions, shownMissions, takStore.deletedAt),
+        activePlan ? draftItems(activePlan, liveItems, { missionItem }) : [],
+      );
   const currentItem = (uid: string) => items.find((i) => i.uid === uid) ?? missionItem(uid);
   return { items, missionItem, currentItem };
 };

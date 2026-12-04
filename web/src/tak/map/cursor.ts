@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
-import type { Position } from "../cot.ts";
+import { createListeners } from "../../listeners.ts";
+import type { Position } from "../core/cot.ts";
 
 /**
  * Where the pointer is on one map. A store, not React state, so a mouse move
@@ -13,17 +14,14 @@ export type Cursor = {
 
 export const createCursor = (): Cursor => {
   let position: Position | undefined;
-  const listeners = new Set<() => void>();
+  const changes = createListeners();
   return {
     get: () => position,
     set: (next) => {
       position = next;
-      for (const listener of listeners) listener();
+      changes.notify();
     },
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    subscribe: changes.subscribe,
   };
 };
 

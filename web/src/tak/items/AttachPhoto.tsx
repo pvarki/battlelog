@@ -1,11 +1,12 @@
 import { Button, Checkbox, Group, Image, Modal, Radio, Stack } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useEffect, useState } from "react";
-import { attachPhotoLink } from "../commands.ts";
-import { type RecipientGroup, RecipientPicker } from "../contacts/SendTo.tsx";
-import type { TakItem } from "../cot.ts";
-import { sendPhotoPackage } from "../datapackage.ts";
-import { labelOf } from "../items.ts";
+import type { TakItem } from "../core/cot.ts";
+import { sendPhotoPackage } from "../core/datapackage.ts";
+import { labelOf } from "../core/items.ts";
+import { attachPhotoLink } from "../core/writes.ts";
+import { notifyWrite } from "../ui/notify.ts";
+import { type RecipientGroup, RecipientPicker } from "../ui/SendTo.tsx";
 
 type Props = {
   item: TakItem;
@@ -48,7 +49,7 @@ export const AttachPhoto = ({ item, callsign, contacts, photo, onClose }: Props)
         title: `Photo not ${what}`,
         message: err instanceof Error ? err.message : String(err),
       });
-    if (link) await attachPhotoLink(item, photo, callsign).catch(failed("linked"));
+    if (link) await attachPhotoLink(item, photo, callsign).then(notifyWrite, failed("linked"));
     if (toAtak) {
       await sendPhotoPackage(item, photo, callsign, recipients).then(
         () =>

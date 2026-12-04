@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import type { Bullseye, Position } from "../cot.ts";
-import { distance } from "../geo.ts";
+import type { Bullseye, Position } from "../core/cot.ts";
+import { distance } from "../geo/geo.ts";
 import { bullseyeMarks, bullseyeRadii, circleLine } from "./rings.ts";
 
 const centre: Position = [25, 60];

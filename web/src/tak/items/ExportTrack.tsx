@@ -1,10 +1,10 @@
-import type { TakItem } from "../cot.ts";
-import { download } from "../download.ts";
-import { labelOf } from "../items.ts";
-import { fetchHistory } from "../rest.ts";
-import { DAY_MS } from "../store.ts";
-import { historyTrack, trackToGpx, trackToKml } from "../track-export.ts";
-import type { TrackPoint } from "../tracks.ts";
+import type { TakItem } from "../core/cot.ts";
+import { labelOf } from "../core/items.ts";
+import { fetchHistory } from "../core/rest.ts";
+import { DAY_MS } from "../core/store.ts";
+import type { TrackPoint } from "../core/tracks.ts";
+import { download } from "../ui/download.ts";
+import { historyTrack, trackToGpx, trackToKml } from "./track-export.ts";
 
 // ponytail: one request for the whole span; a fast reporter over a week is a large download.
 const HISTORY_MS = 7 * DAY_MS;

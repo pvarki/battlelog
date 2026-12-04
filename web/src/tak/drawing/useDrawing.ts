@@ -2,9 +2,10 @@ import { notifications } from "@mantine/notifications";
 import type { Map as MapLibreMap, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import type { TerraDraw, TerraDrawSelectMode } from "terra-draw";
+import { createListeners } from "../../listeners.ts";
 import { ACCENT } from "../../theme.ts";
-import type { Position, TakItem } from "../cot.ts";
-import { distance } from "../geo.ts";
+import type { Position, TakItem } from "../core/cot.ts";
+import { distance } from "../geo/geo.ts";
 import { editTarget } from "./edit-geometry.ts";
 import type { NewShape } from "./new-items.ts";
 import type { SymbolChoice } from "./symbol-catalogue.ts";
@@ -121,17 +122,14 @@ export type Sketch = {
 
 const createSketch = (): Sketch => {
   let shape: Drawn | undefined;
-  const listeners = new Set<() => void>();
+  const changes = createListeners();
   return {
     get: () => shape,
     set: (next) => {
       shape = next;
-      for (const listener of listeners) listener();
+      changes.notify();
     },
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    subscribe: changes.subscribe,
   };
 };
 

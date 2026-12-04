@@ -15,35 +15,31 @@ import {
 import { useFileDialog } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { IconArrowLeft, IconDownload, IconPlus, IconTrash, IconUpload } from "@tabler/icons-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { Placeholder } from "../../components/Placeholder.tsx";
 import { formatAge } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
-import { type RecipientGroup, SendTo } from "../contacts/SendTo.tsx";
-import type { TakItem } from "../cot.ts";
-import { download } from "../download.ts";
-import type { Sender } from "../identity.ts";
-import { InboxSection } from "../inbox/InboxSection.tsx";
-import { count } from "../items.ts";
-import { ItemRow } from "../items/ItemRow.tsx";
+import type { TakItem } from "../core/cot.ts";
+import type { Sender } from "../core/identity.ts";
+import { count } from "../core/items.ts";
 import type { Mission } from "../missions/missions.ts";
-import { PanelActions, PanelFooter, PanelMenu } from "../panel.tsx";
-import { sendPlan } from "../send.ts";
+import { download } from "../ui/download.ts";
+import { ItemRow } from "../ui/ItemRow.tsx";
+import { PanelActions, PanelFooter, PanelMenu } from "../ui/panel.tsx";
+import { type RecipientGroup, SendTo } from "../ui/SendTo.tsx";
 import { kmlBlob } from "./overlay-files.ts";
+import { exportPlan, IMPORT_ACCEPT, importPlan } from "./plan-files.ts";
 import {
   createPlan,
   deletePlan,
-  exportPlan,
-  IMPORT_ACCEPT,
-  importPlan,
   type Plan,
   type PlansState,
-  publishPlan,
   removeFromPlan,
   renamePlan,
   setActivePlan,
 } from "./plans.ts";
+import { publishPlan, sendPlan } from "./publish.ts";
 import { PublishToMission } from "./PublishToMission.tsx";
 
 type Props = {
@@ -64,6 +60,8 @@ type Props = {
   /** The plan shown in full, or undefined for the list. */
   open: string | undefined;
   onOpen: (id: string | undefined) => void;
+  /** Packages received from TAK, listed under the plans since importing one makes a plan. */
+  inbox?: ReactNode;
 };
 
 const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: () => void }) => {
@@ -342,7 +340,7 @@ export const PlansDrawer = (props: Props) => {
             </UnstyledButton>
           ))
         )}
-        <InboxSection onOpenPlan={props.onOpen} clientUid={props.clientUid} />
+        {props.inbox}
       </ScrollArea>
       <PanelFooter>
         <Button

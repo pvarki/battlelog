@@ -1,8 +1,8 @@
 import { Button, Group, Switch, Table, Text, Tooltip } from "@mantine/core";
-import type { Position } from "../cot.ts";
-import { area, formatDistance } from "../geo.ts";
+import type { Position } from "../core/cot.ts";
+import { area, formatDistance } from "../geo/geo.ts";
+import { formatArea, formatBearing, legsOf, perimeter, totalDistance } from "../geo/measure.ts";
 import { type Cursor, useCursor } from "../map/cursor.ts";
-import { formatArea, formatBearing, legsOf, perimeter, totalDistance } from "./measure.ts";
 
 type Props = {
   points: Position[];

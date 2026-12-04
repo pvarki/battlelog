@@ -1,7 +1,7 @@
 import { Pill } from "@mantine/core";
 import { getRouteApi } from "@tanstack/react-router";
 import type { EventResponse } from "../../api.ts";
-import { linkOfEvent } from "../../tak/links.ts";
+import { linkOfEvent } from "../../tak/core/links.ts";
 
 const dashboardRoute = getRouteApi("/d/$dashboardId");
 

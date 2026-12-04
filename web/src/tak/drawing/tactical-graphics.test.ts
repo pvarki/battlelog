@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
-import { type CotEvent, type Position, type TakItem, toChange } from "../cot.ts";
+import { type CotEvent, type Position, type TakItem, toChange } from "../core/cot.ts";
 import { placementFor, renderGraphic } from "../map/tactical.ts";
 import {
   controlPoints,

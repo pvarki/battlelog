@@ -13,6 +13,7 @@ import {
 } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
 import { useState } from "react";
+import { noCallsign } from "../core/identity.ts";
 import type { MissionRole } from "./missions.ts";
 import { roleOptions, useWrite } from "./shared.tsx";
 import { createMission } from "./writes.ts";
@@ -52,11 +53,7 @@ export const NewMission = ({
   };
   return (
     <>
-      <Tooltip
-        label="No callsign: open BattleLog from the deploy app to create feeds"
-        disabled={!!clientUid}
-        withArrow
-      >
+      <Tooltip label={noCallsign("create feeds")} disabled={!!clientUid} withArrow>
         <Button
           size="xs"
           variant="default"

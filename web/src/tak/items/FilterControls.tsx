@@ -14,7 +14,7 @@ import {
 import { IconArrowsSort, IconCheck, IconFilter } from "@tabler/icons-react";
 import { SectionHeading } from "../../components/SectionHeading.tsx";
 import { useStoredSetting } from "../../stored-setting.ts";
-import { type ItemStatus, STATUS_LABEL } from "../items.ts";
+import { type ItemStatus, STATUS_LABEL } from "../core/items.ts";
 import {
   activeFilters,
   type Affiliation,

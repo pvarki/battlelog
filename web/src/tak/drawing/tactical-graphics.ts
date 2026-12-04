@@ -1,5 +1,5 @@
-import type { CotEvent, Position } from "../cot.ts";
-import type { Sender } from "../identity.ts";
+import type { CotEvent, Position } from "../core/cot.ts";
+import type { Sender } from "../core/identity.ts";
 import { newShapeEvent } from "./new-items.ts";
 
 /**

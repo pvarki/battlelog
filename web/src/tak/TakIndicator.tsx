@@ -2,8 +2,8 @@ import { Group, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconLoader2, IconPlugConnectedX, IconPointFilled } from "@tabler/icons-react";
 import { useEffect, useRef } from "react";
-import { useCallsign } from "./identity.ts";
-import { type TakConnection, useTakStatus } from "./session.ts";
+import { useCallsign } from "./core/identity.ts";
+import { type TakConnection, useTakStatus } from "./core/session.ts";
 
 const LOOK = {
   live: { Icon: IconPointFilled, c: "success.4", label: "TAK live" },

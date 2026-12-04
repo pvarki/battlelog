@@ -18,9 +18,9 @@ import { api } from "../../api.ts";
 import { CREDIBILITY, RELIABILITY } from "../../events/admiralty.ts";
 import { useLiveEvents } from "../../events/live-events.ts";
 import { formatDateTime, formatShortDateTime } from "../../time.ts";
-import type { TakItem } from "../cot.ts";
-import { anchorOf, hasPosition, labelOf } from "../items.ts";
-import { linkedTo, takLinkOf } from "../links.ts";
+import type { TakItem } from "../core/cot.ts";
+import { anchorOf, hasPosition, labelOf } from "../core/items.ts";
+import { linkedTo, takLinkOf } from "../core/links.ts";
 
 /** Logs `item` to BattleLog as it was at `at`; talks only to BattleLog, so it works without TAK. */
 export const LogItemDialog = ({

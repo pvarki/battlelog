@@ -1,7 +1,7 @@
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
-import { deleteEvent } from "../commands.ts";
-import type { CotEvent, TakItem } from "../cot.ts";
-import { labelOf } from "../items.ts";
+import type { CotEvent, TakItem } from "../core/cot.ts";
+import { deleteEvent } from "../core/cot-edit.ts";
+import { labelOf } from "../core/items.ts";
 
 type Props = {
   item: TakItem;

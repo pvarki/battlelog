@@ -1,9 +1,9 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import type { Position, TakItem } from "../cot.ts";
+import type { Position, TakItem } from "../core/cot.ts";
 import type { Drawn, Sketch } from "../drawing/useDrawing.ts";
 import { type Cursor, useCursor } from "./cursor.ts";
-import { toSources } from "./layers.ts";
+import { toSources } from "./item-features.ts";
 import { geoJsonSource, SOURCE_NAMES } from "./sources.ts";
 import { onTacticalRendered } from "./tactical.ts";
 

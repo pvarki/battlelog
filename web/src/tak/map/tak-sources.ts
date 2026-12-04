@@ -1,8 +1,9 @@
 import { strFromU8 } from "fflate";
 import { useEffect, useSyncExternalStore } from "react";
-import { MAX_PACKAGE_BYTES, unzipLimited } from "../plans/plans.ts";
-import { readCapped, takBaseUrl, takGetText, TakRequestError } from "../rest.ts";
-import { useTakStatus } from "../session.ts";
+import { createListeners } from "../../listeners.ts";
+import { readCapped, takBaseUrl, takGetText, TakRequestError } from "../core/rest.ts";
+import { useTakStatus } from "../core/session.ts";
+import { MAX_PACKAGE_BYTES, unzipLimited } from "../core/zip.ts";
 import type { MapSource } from "./basemaps.ts";
 import { parseAtakMapSource, sourceFromFields, toMapSource } from "./custom-sources.ts";
 
@@ -71,7 +72,7 @@ const fetchProfileSources = async (clientUid: string): Promise<MapSource[]> => {
 };
 
 let sources: MapSource[] = [];
-const listeners = new Set<() => void>();
+const changes = createListeners();
 
 let refreshing = false;
 
@@ -87,7 +88,7 @@ const refresh = async (clientUid: string) => {
     fetchProfileSources(clientUid).catch(lastGood("tak:profile:")),
   ]);
   sources = [...layers, ...profile].sort((a, b) => a.label.localeCompare(b.label));
-  for (const listener of listeners) listener();
+  changes.notify();
 };
 
 /** Every map on screen asks on connect; one fetch answers them all. */
@@ -105,13 +106,5 @@ export const useTakMapSources = (clientUid: string | undefined): MapSource[] => 
   useEffect(() => {
     if (live && clientUid) refreshOnce(clientUid);
   }, [live, clientUid]);
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    () => sources,
-  );
+  return useSyncExternalStore(changes.subscribe, () => sources);
 };

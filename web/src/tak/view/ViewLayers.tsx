@@ -1,8 +1,8 @@
 import { ActionIcon, Checkbox, Popover, Radio, Stack, Text } from "@mantine/core";
 import { IconStack2 } from "@tabler/icons-react";
+import { GROUP_LABEL, hiddenExcept, isHidden } from "../core/overlays.ts";
 import type { EventLayer } from "../event-layers/layers.ts";
 import type { MapSource } from "../map/basemaps.ts";
-import { GROUP_LABEL, hiddenExcept, isHidden } from "../overlays.ts";
 import { TOGGLED_GROUPS } from "../view-options.ts";
 
 type Props = {

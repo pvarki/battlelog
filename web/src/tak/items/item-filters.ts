@@ -1,7 +1,14 @@
-import type { Position, TakItem } from "../cot.ts";
-import { type Bounds, distance } from "../geo.ts";
-import { anchorOf, extentOf, hasPosition, type ItemStatus, labelOf, statusOf } from "../items.ts";
-import { groupOf } from "../overlays.ts";
+import type { Position, TakItem } from "../core/cot.ts";
+import {
+  anchorOf,
+  extentOf,
+  hasPosition,
+  type ItemStatus,
+  labelOf,
+  statusOf,
+} from "../core/items.ts";
+import { groupOf } from "../core/overlays.ts";
+import { type Bounds, distance } from "../geo/geo.ts";
 
 export type Affiliation = "friendly" | "hostile" | "neutral" | "unknown";
 export type ItemKind = "people" | "markers" | "shapes" | "routes";

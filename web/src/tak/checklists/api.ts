@@ -1,10 +1,10 @@
-import type { Sender } from "../identity.ts";
+import type { Sender } from "../core/identity.ts";
+import { takGetText, takSend } from "../core/rest.ts";
+import { addTakReceiver } from "../core/session.ts";
 import { MISSION_CHANGE_TYPE, parseMissionChanges } from "../missions/changes.ts";
 import type { MissionFile } from "../missions/missions.ts";
 import { fetchMission } from "../missions/missions.ts";
 import type { CotEvent } from "../protocol/cot-event.ts";
-import { takGetText, takSend } from "../rest.ts";
-import { addTakReceiver } from "../session.ts";
 import {
   type Checklist,
   type ChecklistTask,
