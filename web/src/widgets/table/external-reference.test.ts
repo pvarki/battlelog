@@ -1,8 +1,5 @@
 import { describe, expect, test } from "vitest";
-import {
-  externalFormulaSourceIds,
-  parseExternalFormula,
-} from "./external-reference.ts";
+import { externalFormulaSourceIds, parseExternalFormula } from "./external-reference.ts";
 
 const sourceId = "01a1282b-36b7-74f2-83fc-cedfbc75465b";
 
