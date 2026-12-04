@@ -21,6 +21,7 @@ import {
 import { createElement } from "react";
 import { colorUncoloredEditorText, REPLACE_TEXT_RUNS_COMMAND } from "./editor-text-color.ts";
 import { ensureReadableDocumentText, makeTextReadable, TABLE_TEXT_COLOR } from "./text-color.ts";
+import { runtimeWorkbookId } from "./workbook.ts";
 
 /**
  * Univer otherwise starts with a bright office-sheet palette. Keep its color
@@ -317,8 +318,10 @@ export const createTableUniver = (
   // A stored document or a source table may carry dark text from before this
   // guard existed. Fix a copy: parts of the snapshot are shared with cached
   // source documents.
-  const readableSnapshot = structuredClone(snapshot);
+  const readableSnapshot = structuredClone(snapshot) as Record<string, unknown>;
   makeTextReadable(readableSnapshot);
+  // Every table stores the same workbook id; see `runtimeWorkbookId`.
+  readableSnapshot.id = runtimeWorkbookId();
   const workbook = univerAPI.createWorkbook(
     readableSnapshot as Parameters<typeof univerAPI.createWorkbook>[0],
   );

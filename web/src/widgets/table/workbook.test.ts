@@ -9,9 +9,13 @@ import {
   externalSourceSheetName,
   hydrateWorkbookSnapshot,
   parseTableDocument,
+  runtimeWorkbookId,
   sourceSheetId,
   TABLE_DOCUMENT_VERSION,
   TABLE_SHEET_ID,
+  TABLE_WORKBOOK_ID,
+  type UniverTableDoc,
+  withoutFormulaResults,
 } from "./workbook.ts";
 
 const options = {
@@ -306,5 +310,47 @@ describe("documentFromWorkbookSnapshot text color", () => {
     const document = documentFromWorkbookSnapshot(snapshot);
     expect(snapshot).toEqual(before);
     expect(JSON.stringify(document)).not.toMatch(/#000000|#222/);
+  });
+});
+
+describe("workbook ids", () => {
+  test("every mounted table gets its own runtime id", () => {
+    const ids = new Set(Array.from({ length: 5 }, () => runtimeWorkbookId()));
+    expect(ids.size).toBe(5);
+    expect(ids.has(TABLE_WORKBOOK_ID)).toBe(false);
+  });
+
+  test("a document keeps the stored id whatever the running workbook was called", () => {
+    const document = documentFromWorkbookSnapshot({
+      ...emptyTableDocument().snapshot,
+      id: runtimeWorkbookId(),
+    });
+    expect(document.snapshot.id).toBe(TABLE_WORKBOOK_ID);
+  });
+});
+
+describe("withoutFormulaResults", () => {
+  const document = (cellData: Record<string, unknown>): UniverTableDoc => ({
+    version: TABLE_DOCUMENT_VERSION,
+    snapshot: { sheetOrder: ["main"], sheets: { main: { id: "main", cellData } } },
+  });
+
+  test("ignores a recalculated formula value, not an edit", () => {
+    const before = document({ 0: { 0: { v: 1 }, 1: { f: "=A1", t: 2, v: 1 } } });
+    const recalculated = document({ 0: { 0: { v: 1 }, 1: { f: "=A1", t: 2, v: 2 } } });
+    const edited = document({ 0: { 0: { v: 5 }, 1: { f: "=A1", t: 2, v: 1 } } });
+    const newFormula = document({ 0: { 0: { v: 1 }, 1: { f: "=A1*2", t: 2, v: 1 } } });
+    expect(withoutFormulaResults(recalculated)).toEqual(withoutFormulaResults(before));
+    expect(withoutFormulaResults(edited)).not.toEqual(withoutFormulaResults(before));
+    expect(withoutFormulaResults(newFormula)).not.toEqual(withoutFormulaResults(before));
+  });
+
+  test("covers shared formulas and leaves the given document untouched", () => {
+    const shared = document({ 0: { 0: { si: "x", v: 3 } } });
+    const copy = structuredClone(shared);
+    expect(withoutFormulaResults(shared).snapshot).toEqual(
+      document({ 0: { 0: { si: "x" } } }).snapshot,
+    );
+    expect(shared).toEqual(copy);
   });
 });
