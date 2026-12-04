@@ -1,7 +1,7 @@
 import { SegmentedControl, Select, Stack, Text, TextInput } from "@mantine/core";
 import type { WidgetConfigProps } from "../../dashboard/registry.ts";
 import { TitleInput } from "../../dashboard/TitleInput.tsx";
-import { embeddableUrl, type IframeConfig, type SandboxLevel } from "./widget.ts";
+import { embeddableUrl, type IframeConfig, isAppOrigin, type SandboxLevel } from "./widget.ts";
 
 const REFRESH_OPTIONS = [
   { value: "off", label: "Off" },
@@ -14,11 +14,19 @@ const REFRESH_OPTIONS = [
 
 const SANDBOX_HELP: Record<SandboxLevel, string> = {
   strict: "No scripts, forms or popups — static pages only.",
-  standard: "Scripts, forms and popups run, isolated from BattleLog.",
+  standard:
+    "Scripts, forms and popups run. The page keeps its own origin but can't reach BattleLog.",
+};
+
+const urlError = (raw: string): string | undefined => {
+  if (!raw.trim()) return undefined;
+  const url = embeddableUrl(raw);
+  if (!url) return "Only http:// and https:// addresses can be embedded";
+  if (isAppOrigin(url, window.location.origin)) return "BattleLog's own pages can't be embedded";
+  return undefined;
 };
 
 const IframeConfigForm = ({ config, onChange }: WidgetConfigProps<IframeConfig>) => {
-  const url = config.url.trim();
   return (
     <Stack>
       <TitleInput value={config.title} onChange={(title) => onChange({ ...config, title })} />
@@ -26,11 +34,7 @@ const IframeConfigForm = ({ config, onChange }: WidgetConfigProps<IframeConfig>)
         label="Page URL"
         placeholder="https://example.com"
         description="Any http or https address. Many sites refuse to be embedded; those can still be opened in a new tab."
-        error={
-          url && !embeddableUrl(url)
-            ? "Only http:// and https:// addresses can be embedded"
-            : undefined
-        }
+        error={urlError(config.url)}
         value={config.url}
         onChange={(e) => onChange({ ...config, url: e.currentTarget.value })}
       />
