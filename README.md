@@ -62,6 +62,16 @@ All runtime config flows through [varlock](https://varlock.dev/) and is declared
 
 The web app has one build-time knob, for local dev only: `VITE_PVARKI_DEPLOYMENT` in `web/.env.local` names the PVARKI deployment to talk to (e.g. `diverse-labrador.solution.dev.pvarki.fi`; the chat widget then uses `https://synapse.<deployment>`). Deployed, it's derived from BattleLog's own hostname. See `web/.env.example`.
 
+## Drone weather
+
+Add **Drone weather** to a dashboard, choose an FMI forecast location in the widget settings, and save the dashboard. The server checks the selected locations every five minutes, including when the dashboard is closed. Widgets inside Tabs work the same way. Removing the last widget for a location stops future imports. Dashboard templates start collecting when someone creates a dashboard from them.
+
+The widget displays up to 36 hourly forecasts in UTC. Choose a height between 10 and 1,000 metres for wind and temperature. Dashboards share one `drone-weather` event per location. BattleLog appends a version when the forecast changes and skips repeat imports. In Event Explorer, filter by type `drone-weather` and a tag such as `fmi-geoid:658225` for Helsinki. Each version records the upstream URL, issue time and hourly measurements. A failed fetch preserves the last forecast.
+
+The importer reads the JSON endpoint used by FMI’s Drone Forecast website. It accepts a location’s GeoID without an API key. [Helsinki JSON](https://drone.weatherproof.fi/interfaces/forecast.php?geoid=658225) · [FMI service description](https://en.ilmatieteenlaitos.fi/news/1gfxRDnS9RWuP4nAQaWAKd)
+
+FMI’s website terms restrict copying updated forecasts into other applications. Its open-data licence covers designated datasets. Confirm that this particular feed is covered before distributing forecasts in a shared deployment. [FMI website terms](https://en.ilmatieteenlaitos.fi/site-information) · [FMI open-data licence](https://en.ilmatieteenlaitos.fi/open-data-licence)
+
 ## Tech stack
 
 Hono · `@hono/zod-openapi` · Drizzle · Postgres + PostGIS · Zod · pino · OpenTelemetry · varlock · Biome · Vitest · React · Vite · TanStack Router · Mantine
