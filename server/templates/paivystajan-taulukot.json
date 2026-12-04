@@ -1,38 +1,182 @@
 {
   "name": "Päivystäjän taulukot",
-  "description": "Sisältää neljä kirjattavaa taulua: Tilanneilmoitus, Hälytystaulukko, Toimivaltuustaulukko ja Heti ilmoitettavat asiat. Taulujen nimiä voi muokata.",
+  "description": "Sisältää neljä kirjattavaa taulukkoa: Tilanneilmoitus, Hälytystaulukko, Toimivaltuustaulukko ja Heti ilmoitettavat asiat. Taulukoiden nimiä ja sarakkeita voi muokata.",
   "widgets": [
     {
       "id": "56722eb6-10f7-4d72-8183-a9350d1a0612",
-      "type": "note",
+      "type": "table",
       "config": {
-        "title": "Tilanneilmoitus"
+        "title": "Tilanneilmoitus",
+        "columns": [
+          { "id": "A", "kind": "text", "label": "A" },
+          { "id": "B", "kind": "text", "label": "B" },
+          { "id": "C", "kind": "text", "label": "C" },
+          { "id": "D", "kind": "text", "label": "D" },
+          { "id": "E", "kind": "text", "label": "E" },
+          { "id": "F", "kind": "text", "label": "F" }
+        ],
+        "rowCount": 20,
+        "columnCount": 6,
+        "hideRowNumbers": true,
+        "hideColumnHeaders": true
       },
-      "layout": { "h": 24, "w": 12, "x": 0, "y": 0 }
+      "layout": { "h": 12, "w": 24, "x": 0, "y": 0 }
     },
     {
       "id": "fec3fb83-c179-4c7f-9f3c-30daf5a0bb37",
-      "type": "note",
+      "type": "table",
       "config": {
-        "title": "Hälytystaulukko"
+        "title": "Hälytystaulukko",
+        "columns": [
+          { "id": "A", "kind": "text", "label": "A" },
+          { "id": "B", "kind": "text", "label": "B" },
+          { "id": "C", "kind": "text", "label": "C" },
+          { "id": "D", "kind": "text", "label": "D" },
+          { "id": "E", "kind": "text", "label": "E" }
+        ],
+        "rowCount": 20,
+        "columnCount": 5,
+        "hideRowNumbers": true,
+        "hideColumnHeaders": true
       },
-      "layout": { "h": 24, "w": 12, "x": 12, "y": 0 }
+      "layout": { "h": 12, "w": 24, "x": 24, "y": 0 }
     },
     {
       "id": "1d72bb62-1a28-4f88-97af-1bb5b5e0c205",
-      "type": "note",
+      "type": "table",
       "config": {
-        "title": "Toimivaltuustaulukko"
+        "title": "Toimivaltuustaulukko",
+        "columns": [
+          { "id": "A", "kind": "text", "label": "A" },
+          { "id": "B", "kind": "text", "label": "B" },
+          { "id": "C", "kind": "text", "label": "C" },
+          { "id": "D", "kind": "text", "label": "D" }
+        ],
+        "rowCount": 20,
+        "columnCount": 4,
+        "hideRowNumbers": true,
+        "hideColumnHeaders": true
       },
-      "layout": { "h": 24, "w": 12, "x": 24, "y": 0 }
+      "layout": { "h": 12, "w": 24, "x": 0, "y": 12 }
     },
     {
       "id": "d5d9ecde-9af5-464c-8acc-df1f981fe5f4",
-      "type": "note",
+      "type": "table",
       "config": {
-        "title": "Heti ilmoitettavat asiat"
+        "title": "Heti ilmoitettavat asiat",
+        "columns": [
+          { "id": "A", "kind": "text", "label": "A" },
+          { "id": "B", "kind": "text", "label": "B" },
+          { "id": "C", "kind": "text", "label": "C" },
+          { "id": "D", "kind": "text", "label": "D" }
+        ],
+        "rowCount": 20,
+        "columnCount": 4,
+        "hideRowNumbers": true,
+        "hideColumnHeaders": true
       },
-      "layout": { "h": 24, "w": 12, "x": 36, "y": 0 }
+      "layout": { "h": 12, "w": 24, "x": 24, "y": 12 }
+    }
+  ],
+  "templateEvents": [
+    {
+      "widgetId": "56722eb6-10f7-4d72-8183-a9350d1a0612",
+      "header": "Tilanneilmoitus",
+      "type": "table",
+      "data": {
+        "version": "battlelog-univer/v1",
+        "snapshot": {
+          "sheetOrder": ["main"],
+          "sheets": {
+            "main": {
+              "id": "main",
+              "cellData": {
+                "0": {
+                  "0": { "v": "Aika" },
+                  "1": { "v": "Joukko" },
+                  "2": { "v": "Sijainti" },
+                  "3": { "v": "Tilanne" },
+                  "4": { "v": "Vihollinen" },
+                  "5": { "v": "Toimenpiteet" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "widgetId": "fec3fb83-c179-4c7f-9f3c-30daf5a0bb37",
+      "header": "Hälytystaulukko",
+      "type": "table",
+      "data": {
+        "version": "battlelog-univer/v1",
+        "snapshot": {
+          "sheetOrder": ["main"],
+          "sheets": {
+            "main": {
+              "id": "main",
+              "cellData": {
+                "0": {
+                  "0": { "v": "Hälytys" },
+                  "1": { "v": "Tunnus" },
+                  "2": { "v": "Toimenpiteet" },
+                  "3": { "v": "Vastuuhenkilö" },
+                  "4": { "v": "Yhteystieto" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "widgetId": "1d72bb62-1a28-4f88-97af-1bb5b5e0c205",
+      "header": "Toimivaltuustaulukko",
+      "type": "table",
+      "data": {
+        "version": "battlelog-univer/v1",
+        "snapshot": {
+          "sheetOrder": ["main"],
+          "sheets": {
+            "main": {
+              "id": "main",
+              "cellData": {
+                "0": {
+                  "0": { "v": "Asia" },
+                  "1": { "v": "Päättää" },
+                  "2": { "v": "Varalla" },
+                  "3": { "v": "Huomiot" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "widgetId": "d5d9ecde-9af5-464c-8acc-df1f981fe5f4",
+      "header": "Heti ilmoitettavat asiat",
+      "type": "table",
+      "data": {
+        "version": "battlelog-univer/v1",
+        "snapshot": {
+          "sheetOrder": ["main"],
+          "sheets": {
+            "main": {
+              "id": "main",
+              "cellData": {
+                "0": {
+                  "0": { "v": "Asia" },
+                  "1": { "v": "Kenelle" },
+                  "2": { "v": "Miten" },
+                  "3": { "v": "Huomiot" }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

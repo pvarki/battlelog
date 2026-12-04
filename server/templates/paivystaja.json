@@ -1,12 +1,13 @@
 {
   "name": "Päivystäjä",
-  "description": "Sisältää päiväkirjan syöttölomakkeen ja lokin, taistelurytmin, tilannetaulukon, huoltotaulukon sekä muistiinpanokentän.",
+  "description": "Sisältää päiväkirjan syöttölomakkeen ja lokin, taistelurytmin, tilannetaulukon, huoltotaulukon sekä muistiinpanokentän. Huoltotaulukon joukot luetaan tilannetaulukosta.",
   "widgets": [
     {
       "id": "37f18a71-f563-4dd6-88fa-ed41407c36b4",
       "type": "table",
       "config": {
         "title": "Tilanne taulukko",
+        "referenceName": "Tilanne",
         "columns": [
           { "id": "A", "kind": "text", "label": "A" },
           { "id": "B", "kind": "text", "label": "B" },
@@ -211,13 +212,13 @@
               "cellData": {
                 "0": {
                   "0": { "v": "Joukko" },
-                  "1": { "v": "Tila " },
+                  "1": { "v": "Tila" },
                   "2": { "v": "Tehtävä" },
                   "3": { "v": "Vihollinen" }
                 },
-                "1": { "0": { "v": "1 jk\n\n\n\n" }, "2": { "v": "\n" } },
+                "1": { "0": { "v": "1 jk." } },
                 "2": { "0": { "v": "2 jk." } },
-                "3": { "0": { "v": "3 jk.\n\n\n\n\n\n" } },
+                "3": { "0": { "v": "3 jk." } },
                 "4": { "0": { "v": "4 jk." } }
               },
               "rowData": {
@@ -259,10 +260,10 @@
                   "4": { "v": "Vesi" },
                   "5": { "v": "Vahvuus" }
                 },
-                "1": { "0": { "v": "1 jk." } },
-                "2": { "0": { "v": "2 jk." } },
-                "3": { "0": { "v": "3 jk." } },
-                "4": { "0": { "v": "4 jk." } },
+                "1": { "0": { "f": "=Tilanne!A2" } },
+                "2": { "0": { "f": "=Tilanne!A3" } },
+                "3": { "0": { "f": "=Tilanne!A4" } },
+                "4": { "0": { "f": "=Tilanne!A5" } },
                 "6": { "0": { "v": "0=musta" } },
                 "7": { "0": { "v": "1=punanen" } },
                 "8": { "0": { "v": "2=keltanen" } },
