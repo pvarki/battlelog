@@ -1,16 +1,14 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { api, type EventResponse } from "../api.ts";
-import { subscribeToEvents } from "../live-events.ts";
 import { type BoundState, type BoundValue, resolveBound, setPath } from "./paths.ts";
+import { type EventHead, isNewerHead, useEventHeads } from "./useEventHeads.ts";
 
 export const WRITE_DEBOUNCE_MS = 600;
 const RETRY_MS = 3000;
+const LOAD_RETRY_MS = 5000;
 
 /** Reserved field key for the event's own `header` (a NUL can't occur in a data path). */
 export const HEADER_FIELD = "\0header";
-
-/** undefined while loading, null when the event does not exist. */
-type Head = EventResponse | null;
 
 type Pending = {
   /** The version the edits started from: a newer foreign version makes the save a 409. */
@@ -26,10 +24,10 @@ type Pending = {
  * (dropping the edits) instead of being overwritten.
  */
 export const useBoundEvents = (eventIds: string[], seed: EventResponse[] = []) => {
-  const [fetched, setFetched] = useState<Record<string, Head>>({});
+  const { heads: fetched, put } = useEventHeads(eventIds, { retryMs: LOAD_RETRY_MS });
   // `seed` rows (a query's live events) win over fetched ones only when newer:
   // a write's response must not be overwritten by an older seed row.
-  const heads: Record<string, Head> = { ...fetched };
+  const heads: Record<string, EventHead> = { ...fetched };
   for (const row of seed) {
     const current = heads[row.eventId];
     if (!current || row.id > current.id) heads[row.eventId] = row;
@@ -38,16 +36,13 @@ export const useBoundEvents = (eventIds: string[], seed: EventResponse[] = []) =
   headsRef.current = heads;
 
   /**
-   * Installs a version unless a newer one is known: GETs, the stream and
-   * PATCH responses arrive out of order (UUIDv7 ids sort by time). The ref is
-   * updated synchronously so a queued save after unmount sees our own write.
+   * Installs a version unless a newer one is known. The ref is updated
+   * synchronously so a queued save after unmount sees our own write.
    */
-  const putHead = (eventId: string, row: Head) => {
-    const isNewer = (current: Head | undefined) =>
-      row === null ? current === undefined : !current || row.id > current.id;
-    if (!isNewer(headsRef.current[eventId])) return;
+  const putHead = (eventId: string, row: EventHead) => {
+    if (!isNewerHead(row, headsRef.current[eventId])) return;
     headsRef.current = { ...headsRef.current, [eventId]: row };
-    setFetched((h) => (isNewer(h[eventId]) ? { ...h, [eventId]: row } : h));
+    put(eventId, row);
   };
 
   /** eventId → field → value not yet confirmed by the server; shown over the head. */
@@ -56,38 +51,6 @@ export const useBoundEvents = (eventIds: string[], seed: EventResponse[] = []) =
   const inFlight = useRef(new Set<string>());
   /** Versions this hook wrote: a base superseded only by our own save is rebased, not a conflict. */
   const ownVersions = useRef(new Set<string>());
-
-  const ids = [...new Set(eventIds)].sort().join(",");
-
-  useEffect(() => {
-    const wanted = new Set(ids ? ids.split(",") : []);
-    let cancelled = false;
-    const timers = new Set<ReturnType<typeof setTimeout>>();
-
-    const load = async (eventId: string) => {
-      try {
-        const res = await api.events[":eventId"].$get({ param: { eventId } });
-        if (cancelled) return;
-        if (res.status === 404) return putHead(eventId, null);
-        if (res.status !== 200) throw new Error(`load failed (${res.status})`);
-        const row = await res.json();
-        if (!cancelled) putHead(eventId, row);
-      } catch {
-        // ponytail: blanket retry on transport/5xx errors — back off if it matters.
-        if (!cancelled) timers.add(setTimeout(() => load(eventId), 5000));
-      }
-    };
-    for (const eventId of wanted) void load(eventId);
-
-    const unsubscribe = subscribeToEvents((row) => {
-      if (wanted.has(row.eventId)) putHead(row.eventId, row);
-    });
-    return () => {
-      cancelled = true;
-      for (const t of timers) clearTimeout(t);
-      unsubscribe();
-    };
-  }, [ids]);
 
   const reload = async (eventId: string) => {
     const res = await api.events[":eventId"].$get({ param: { eventId } });
