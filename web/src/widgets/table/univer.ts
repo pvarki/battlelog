@@ -1,6 +1,8 @@
 import "@univerjs/preset-sheets-core/lib/index.css";
 import "./univer.css";
+import { IconInfoCircle } from "@tabler/icons-react";
 import {
+  IconManager,
   type ISetRangeValuesMutationParams,
   ISheetClipboardService,
   SetRangeValuesMutation,
@@ -16,6 +18,7 @@ import {
   mergeLocales,
   UniverInstanceType,
 } from "@univerjs/presets";
+import { createElement } from "react";
 import { colorUncoloredEditorText, REPLACE_TEXT_RUNS_COMMAND } from "./editor-text-color.ts";
 import { ensureReadableDocumentText, makeTextReadable, TABLE_TEXT_COLOR } from "./text-color.ts";
 
@@ -240,6 +243,9 @@ const availableTableFonts = () => {
   return fonts.map((value) => ({ value, label: value }));
 };
 
+const REFERENCE_HELP_ICON = "battlelog-table-reference-help-icon";
+const ReferenceHelpIcon = () => createElement(IconInfoCircle, { size: 16, stroke: 1.75 });
+
 /**
  * Kept in its own dynamic module so the full spreadsheet editor is not part
  * of the normal dashboard payload or its service-worker app shell.
@@ -248,6 +254,7 @@ export const createTableUniver = (
   container: HTMLElement,
   snapshot: unknown,
   hideControls = false,
+  onShowReferenceHelp?: () => void,
 ) => {
   // Scope table-specific Univer adjustments so they cannot affect another
   // spreadsheet instance added elsewhere in the application.
@@ -282,6 +289,30 @@ export const createTableUniver = (
   // overrides once more after that registration so these items are removed
   // from the toolbar rather than merely inheriting a disabled state.
   univerAPI.updateMenuConfig(TABLE_MENU);
+
+  // How to name another table in a formula. The toolbar is optional, so the
+  // same entry is also in the cell context menu, which is always available.
+  if (onShowReferenceHelp) {
+    // Toolbar and menu icons resolve through the icon registry; a component
+    // registered under the same name is not used for them.
+    univer.__getInjector().get(IconManager).register(REFERENCE_HELP_ICON, ReferenceHelpIcon);
+    // An array path names one nested position, so each place needs its own
+    // item. A narrow toolbar folds its right end into a "more" menu, so the
+    // button sits in the leading undo/redo group, which always stays visible.
+    const places = [["ribbon.start.history"], ["contextMenu.mainArea", "contextMenu.others"]];
+    places.forEach((path, index) => {
+      univerAPI
+        .createMenu({
+          id: `battlelog.table.reference-help.${index}`,
+          icon: REFERENCE_HELP_ICON,
+          title: "Formula help",
+          tooltip: "Common functions and how to use cells of other tables in a formula",
+          action: onShowReferenceHelp,
+          order: 10,
+        })
+        .appendTo(path);
+    });
+  }
 
   // A stored document or a source table may carry dark text from before this
   // guard existed. Fix a copy: parts of the snapshot are shared with cached
