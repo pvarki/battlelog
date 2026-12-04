@@ -2,6 +2,7 @@ import { Box, Text } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { DOC_STATUS_LABEL, useWidgetDocument } from "../../dashboard/useEventDocument.ts";
+import { ReferenceHelp } from "./ReferenceHelp.tsx";
 import { tableReferenceName } from "./references.ts";
 import { type ExternalTableSources, useExternalTableSources } from "./useExternalTableSources.ts";
 import {
@@ -35,6 +36,7 @@ type SpreadsheetProps = {
   externalSources: Pick<ExternalTableSources, "sources" | "legacyNames">;
   /** `final` is only used while unmounting, when the debounce can no longer run. */
   onDocumentChange: (document: TableDoc, final?: boolean) => void;
+  onShowReferenceHelp: () => void;
 };
 
 // Univer and JSON transport may enumerate otherwise identical object keys in
@@ -67,10 +69,13 @@ const Spreadsheet = ({
   sheetName,
   externalSources,
   onDocumentChange,
+  onShowReferenceHelp,
 }: SpreadsheetProps) => {
   const hostRef = useRef<HTMLDivElement>(null);
   const changeRef = useRef(onDocumentChange);
   changeRef.current = onDocumentChange;
+  const referenceHelpRef = useRef(onShowReferenceHelp);
+  referenceHelpRef.current = onShowReferenceHelp;
   // The component key below owns when a document/source update recreates the
   // sheet. Keep this instance's persistence context fixed so ordinary local
   // saves do not reset the cursor or undo stack.
@@ -128,6 +133,7 @@ const Spreadsheet = ({
         container,
         snapshot,
         config.hideWidgetHeader,
+        () => referenceHelpRef.current(),
       );
       if (disposed) {
         univer.dispose();
@@ -358,6 +364,7 @@ const TableView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProp
   // not a remote edit and must not cause a second, destructive mount.
   const initialDocumentPending = useRef(Boolean(config.eventId));
   const [remoteRevision, setRemoteRevision] = useState(0);
+  const [referenceHelpOpen, setReferenceHelpOpen] = useState(false);
   const valueSignature = documentSignature(value);
   const sheetName = tableReferenceName(config) || "Table";
   const externalSources = useExternalTableSources(value, {
@@ -429,8 +436,14 @@ const TableView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProp
           sheetName={sheetName}
           externalSources={externalSources}
           onDocumentChange={onDocumentChange}
+          onShowReferenceHelp={() => setReferenceHelpOpen(true)}
         />
       )}
+      <ReferenceHelp
+        opened={referenceHelpOpen}
+        onClose={() => setReferenceHelpOpen(false)}
+        sheetName={tableReferenceName(config)}
+      />
       {!blocked && (
         <Text
           c="dimmed"
