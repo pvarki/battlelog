@@ -1,0 +1,13 @@
+.drone-weather-table {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.drone-weather-table :is(th, td):not(:first-child) {
+  text-align: right;
+}
+.drone-weather-table th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--mantine-color-body);
+  border-right: 1px solid var(--mantine-color-default-border);
+}
