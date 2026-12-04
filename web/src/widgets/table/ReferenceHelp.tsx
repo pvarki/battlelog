@@ -1,4 +1,4 @@
-import { Code, List, Modal, Stack, Table, Text, Title } from "@mantine/core";
+import { Alert, Code, List, Modal, Stack, Table, Text, Title } from "@mantine/core";
 import { useDashboardWidgets } from "../../dashboard/DashboardWidgetsContext.ts";
 import { formulaSheetName } from "./external-reference.ts";
 import { MAX_REFERENCED_TABLES, referenceDirectory } from "./references.ts";
@@ -8,6 +8,8 @@ type ReferenceHelpProps = {
   onClose: () => void;
   /** This table's reference name; "" when it has neither title nor name. */
   sheetName: string;
+  /** References are turned off in this table's settings. */
+  referencesDisabled?: boolean;
 };
 
 /** Common spreadsheet functions, each with an example and what it gives. */
@@ -32,7 +34,12 @@ const BASIC_FUNCTIONS: ReadonlyArray<{ example: string; description: string }> =
 ];
 
 /** How to write formulas, and how one reads cells from another table on the view. */
-export const ReferenceHelp = ({ opened, onClose, sheetName }: ReferenceHelpProps) => {
+export const ReferenceHelp = ({
+  opened,
+  onClose,
+  sheetName,
+  referencesDisabled = false,
+}: ReferenceHelpProps) => {
   const widgets = useDashboardWidgets();
   const directory = referenceDirectory(widgets);
   const self = sheetName.toLocaleLowerCase();
@@ -77,6 +84,14 @@ export const ReferenceHelp = ({ opened, onClose, sheetName }: ReferenceHelpProps
         <Title order={5} mt="xs">
           Referring to other tables
         </Title>
+        {referencesDisabled && (
+          <Alert color="warning" variant="light" p="xs">
+            <Text fz="sm">
+              Turned off for this table in its settings: its formulas do not read other tables, and
+              other tables cannot read this one. A formula that names a table shows an error.
+            </Text>
+          </Alert>
+        )}
         <Text fz="sm">
           A formula can read cells from another table on this view, the way a spreadsheet reads
           another sheet: write the table's name, an exclamation mark, then the cell or range.
@@ -143,7 +158,7 @@ export const ReferenceHelp = ({ opened, onClose, sheetName }: ReferenceHelpProps
           <Title order={6} mb={4}>
             Tables on this view
           </Title>
-          {sheetName && (
+          {sheetName && !referencesDisabled && (
             <Text fz="sm" mb={4}>
               Others refer to this table as <Code>={formulaSheetName(sheetName)}!A1</Code>.
             </Text>

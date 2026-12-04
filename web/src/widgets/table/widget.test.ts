@@ -20,6 +20,10 @@ test("table chrome settings default to visible", () => {
   expect(result.hideColumnHeaders).toBe(false);
 });
 
+test("references between tables default to on", () => {
+  expect(descriptor.configSchema.parse({}).disableReferences).toBe(false);
+});
+
 test("empty legacy config resolves to preset spreadsheet columns", () => {
   expect(tableColumns(DEFAULT_COLUMN_COUNT).map((column) => column.label)).toEqual(["A", "B", "C"]);
 });
