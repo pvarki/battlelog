@@ -13,7 +13,8 @@ const configSchema = z
       .string()
       .refine((id) => locations.has(id), "Choose a location from FMI's list")
       .optional(),
-    windLevel: z.enum(windLevels).default("10m"),
+    // Older dashboards saved a single height. All heights are now displayed together.
+    windLevel: z.enum(windLevels).optional(),
   })
   .strict();
 
@@ -25,8 +26,8 @@ const descriptor: WidgetDescriptor<DroneWeatherConfig> = {
   description: "Hourly weather forecasts from the Finnish Meteorological Institute",
   Icon: IconCloud,
   configSchema,
-  defaultConfig: { windLevel: "10m" },
-  defaultSize: { w: 24, h: 12 },
+  defaultConfig: {},
+  defaultSize: { w: 36, h: 20 },
   minSize: { w: 8, h: 5 },
   View: lazy(() => import("./View.tsx")),
   ConfigForm: lazy(() => import("./Config.tsx")),

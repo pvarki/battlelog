@@ -51,15 +51,32 @@ export function parseFmiForecast(input: unknown, geoid: string): Forecast {
     hour.levels[level] ??= {};
     // FMI also sends "-0". JSONB stores it as 0, so normalize before comparing imports.
     hour.levels[level][parameter] = value === 0 ? 0 : value;
+    const key = `${level}-${parameter}`;
+    if (
+      typeof value === "number" &&
+      typeof original === "string" &&
+      original.trim() !== String(value)
+    ) {
+      hour.sourceText ??= {};
+      hour.sourceText[key] = original.trim();
+    } else if (hour.sourceText) {
+      delete hour.sourceText[key];
+    }
     byTime.set(time, hour);
   }
-  const hours = [...byTime.values()].sort((a, b) => a.time.localeCompare(b.time)).slice(0, 36);
+  const ordered = [...byTime.values()].sort((a, b) => a.time.localeCompare(b.time));
+  const hours = ordered.slice(0, 36);
   if (!hours.length) throw new Error("FMI forecast contained no usable measurements");
+  const followingPressureHeight = ordered
+    .slice(hours.length)
+    .map((hour) => hour.levels.surface?.["1000hpaHeight"])
+    .find((height): height is number => typeof height === "number");
   return {
     geoid,
     forecastId: metadata.id,
     generatedAt: metadata.generated,
     modifiedAt: metadata.modified ?? null,
+    ...(followingPressureHeight !== undefined && { followingPressureHeight }),
     hours,
   };
 }

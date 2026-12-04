@@ -33,9 +33,14 @@ test("expired cached forecasts stay readable with explicit status and distinct z
   const html = view([{ data } as EventResponse], true);
   expect(html).toContain("Forecast expired");
   expect(html).toContain("showing last known events");
-  expect(html).toContain("1 Mar 11:00</time>");
+  expect(html).toContain("Generated at 01.03.2020 10:00:00 UTC");
+  expect(html).toContain(">11</time>");
   expect(html).toContain(">0</td>");
-  expect(html).toContain(">—</td>");
+  expect(html).toContain('aria-label="No forecast value"');
+  // The saved single-height configuration also renders all ten levels.
+  expect(html).toContain('data-metric="1000m-WindSpeedMS"');
+  expect(html.match(/data-metric=/g)).toHaveLength(39);
+  expect(html.match(/class="drone-weather-level"/g)).toHaveLength(10);
 });
 
 test("distinguishes an empty event history, a failed request and an unreadable event", () => {

@@ -41,6 +41,7 @@ describe("FMI website feed", () => {
           "40m": { WindSpeedMS: 6.2 },
           surface: { Weather: "BR", FeelsLike: 0 },
         },
+        sourceText: { "surface-FeelsLike": "-0" },
       },
       { time: "2026-03-29T03:00:00Z", levels: { surface: { Temperature: -2.4 } } },
     ]);
@@ -72,8 +73,13 @@ describe("FMI website feed", () => {
         String(i),
       ),
     ).reverse();
-    const forecast = parseFmiForecast({ status: "ok", metadata, forecast: rows }, geoid);
+    const additionalPressure = sample("2026-12-06 13:00:00", "surface", "1000hpaHeight", "240");
+    const forecast = parseFmiForecast(
+      { status: "ok", metadata, forecast: [...rows, additionalPressure] },
+      geoid,
+    );
     expect(forecast.hours).toHaveLength(36);
     expect(forecast.hours.at(-1)?.time).toBe("2026-12-06T11:00:00Z");
+    expect(forecast.followingPressureHeight).toBe(240);
   });
 });
