@@ -24,10 +24,10 @@ test("a file-share announcement as ATAK writes it reads back as the package it o
 });
 
 test("only downloads on our TAK Server count as available", () => {
-  expect(isOnTak(`${takUrl}/Marti/sync/content?hash=${hash}`, [takUrl])).toBe(true);
-  expect(isOnTak(`http://10.0.0.5:8080/getfile?file=x`, [takUrl])).toBe(false);
-  expect(isOnTak(`https://evil.example/Marti/sync/content?hash=${hash}`, [takUrl])).toBe(false);
-  expect(isOnTak("not a url", [takUrl])).toBe(false);
+  expect(isOnTak(`${takUrl}/Marti/sync/content?hash=${hash}`, takUrl)).toBe(true);
+  expect(isOnTak(`http://10.0.0.5:8080/getfile?file=x`, takUrl)).toBe(false);
+  expect(isOnTak(`https://evil.example/Marti/sync/content?hash=${hash}`, takUrl)).toBe(false);
+  expect(isOnTak("not a url", takUrl)).toBe(false);
 });
 
 const encode = (s: string) => new TextEncoder().encode(s);

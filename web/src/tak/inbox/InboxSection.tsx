@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { formatClockTime, formatDateTime } from "../../time.ts";
 import { useCallsign } from "../core/identity.ts";
-import { takBaseUrl, takPublicUrl } from "../core/rest.ts";
+import { takBaseUrl } from "../core/rest.ts";
 import { notifyFailure } from "../ui/notify.ts";
 import { isOnTak, type PackageRef } from "./fileshare.ts";
 import {
@@ -129,7 +129,7 @@ export const InboxSection = ({
   const callsign = useCallsign();
   const [onTak, setOnTak] = useState<TakPackage[] | "loading" | "failed">();
   const [deleting, setDeleting] = useState<TakPackage>();
-  const takUrls = [takBaseUrl(), takPublicUrl()];
+  const takUrl = takBaseUrl();
 
   const deletePackage = (pkg: TakPackage) =>
     deleteTakPackage(pkg.hash).then(setOnTak, notifyFailure("Data package not deleted"));
@@ -156,7 +156,7 @@ export const InboxSection = ({
           pkg={share}
           detail={`From ${share.senderCallsign || "unknown"} · ${formatSize(share.size)} · ${formatClockTime(share.time)}`}
           unavailable={
-            isOnTak(share.senderUrl, takUrls)
+            isOnTak(share.senderUrl, takUrl)
               ? undefined
               : "Offered from the sender's device, not through TAK Server"
           }

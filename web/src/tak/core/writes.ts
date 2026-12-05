@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { createListeners } from "../../listeners.ts";
 import { type CotEvent, type TakItem, toChange } from "./cot.ts";
 import { editEvent, isStoredAs, setRemarks } from "./cot-edit.ts";
-import { fetchLatestCot, publicContentUrl, uploadFile } from "./rest.ts";
+import { contentUrl, fetchLatestCot, uploadFile } from "./rest.ts";
 import { sendCot, takStore } from "./session.ts";
 import type { StoredUid } from "./store.ts";
 
@@ -108,7 +108,7 @@ export const attachPhotoLink = async (
     throw new Error("The item was deleted on TAK while the photo uploaded.");
   }
   const current = change?.kind === "upsert" && change.item.time > item.time ? change.item : item;
-  const line = `Photo: ${publicContentUrl(hash)}`;
+  const line = `Photo: ${contentUrl(hash)}`;
   return publish(
     editEvent(current, (detail) =>
       setRemarks(detail, current.remarks ? `${current.remarks}\n${line}` : line),
