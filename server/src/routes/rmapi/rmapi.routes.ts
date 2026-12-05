@@ -92,8 +92,7 @@ const descriptionFor = (language: string) => {
     description: byLang[lang],
     language: lang,
     component: { type: "component", ref: "/ui/bl/remoteEntry.js" },
-    // The full external guide will be linked after its Outline collection exists.
-    docs: null,
+    docs: `https://docs.opendefence.fi/${lang}/guides/battlelog-guide`,
   };
 };
 

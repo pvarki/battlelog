@@ -1,5 +1,6 @@
 import "./guide.css";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import content from "./content.json";
 
 type Language = "en" | "fi" | "sv";
@@ -31,7 +32,7 @@ const labels: Record<
 > = {
   en: {
     intro: "Open the event log, or choose a short guide to learn the main tasks.",
-    guides: "Guides",
+    guides: "Feature guides",
     open: "Open BattleLog",
     unavailable: "BattleLog link unavailable",
     step: "Step",
@@ -45,7 +46,7 @@ const labels: Record<
   },
   fi: {
     intro: "Avaa tapahtumaloki tai valitse lyhyt ohje keskeisten toimintojen oppimiseen.",
-    guides: "Ohjeet",
+    guides: "Toiminto-ohjeet",
     open: "Avaa BattleLog",
     unavailable: "BattleLogin linkki ei ole saatavilla",
     step: "Vaihe",
@@ -59,7 +60,7 @@ const labels: Record<
   },
   sv: {
     intro: "Öppna händelseloggen eller välj en kort guide för de viktigaste uppgifterna.",
-    guides: "Guider",
+    guides: "Funktionsguider",
     open: "Öppna BattleLog",
     unavailable: "Länken till BattleLog är inte tillgänglig",
     step: "Steg",
@@ -76,21 +77,6 @@ const labels: Record<
 function supportedLanguage(value: string | null): Language | null {
   const code = value?.slice(0, 2).toLowerCase();
   return code === "en" || code === "fi" || code === "sv" ? code : null;
-}
-
-function languageFromPage(): Language {
-  let saved: string | null = null;
-  try {
-    saved = localStorage.getItem("language");
-  } catch {
-    // The host language can still come from the document or browser.
-  }
-  return (
-    supportedLanguage(saved) ??
-    supportedLanguage(document.documentElement.lang) ??
-    supportedLanguage(navigator.language) ??
-    "en"
-  );
 }
 
 function launchUrl(value: unknown): string | null {
@@ -124,7 +110,8 @@ function hasSeenGuide(key: string): boolean {
 }
 
 export default function BattlelogGuide({ data, meta }: Props) {
-  const [language, setLanguage] = useState<Language>(languageFromPage);
+  const { i18n } = useTranslation();
+  const language = supportedLanguage(i18n.resolvedLanguage ?? i18n.language) ?? "en";
   const [activeChapter, setActiveChapter] = useState<number | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
   const [imageEnlarged, setImageEnlarged] = useState(false);
@@ -135,7 +122,7 @@ export default function BattlelogGuide({ data, meta }: Props) {
   const step = chapter?.steps[stepIndex];
   const words = labels[language];
   const url = launchUrl(data?.url);
-  const seenKey = `battlelog-guide-seen:${meta?.callsign ?? "user"}`;
+  const seenKey = `battlelog-guide-seen:${location.hostname}:${meta?.callsign ?? "user"}`;
 
   useEffect(() => {
     if (meta?.autoOpenGuides !== false && !hasSeenGuide(seenKey)) {
@@ -181,49 +168,36 @@ export default function BattlelogGuide({ data, meta }: Props) {
 
   return (
     <div className="bl-guide">
-      <header className="bl-guide-header">
-        <img src="/ui/bl/battlelog.svg" alt="" className="bl-guide-logo" />
-        <div className="bl-guide-heading">
+      <div className="bl-guide-inner">
+        <header className="bl-guide-header">
           <h1>BattleLog</h1>
           <p>{words.intro}</p>
-        </div>
-        {url ? (
-          <a className="bl-guide-open" href={url} target="_blank" rel="noopener noreferrer">
-            {words.open} ↗
-          </a>
-        ) : (
-          <span className="bl-guide-unavailable">{words.unavailable}</span>
-        )}
-      </header>
+          {url ? (
+            <a className="bl-guide-open" href={url} target="_blank" rel="noopener noreferrer">
+              {words.open} ↗
+            </a>
+          ) : (
+            <span className="bl-guide-unavailable">{words.unavailable}</span>
+          )}
+        </header>
 
-      <div className="bl-guide-toolbar">
-        <h2>{words.guides}</h2>
-        <select
-          aria-label="Language / Kieli / Språk"
-          value={language}
-          onChange={(event) => setLanguage(event.target.value as Language)}
-        >
-          <option value="en">English</option>
-          <option value="fi">Suomi</option>
-          <option value="sv">Svenska</option>
-        </select>
-      </div>
-      <div className="bl-guide-grid">
-        {chapters.map((item, index) => (
-          <button
-            className="bl-guide-card"
-            key={item.slug}
-            type="button"
-            onClick={() => openGuide(index)}
-          >
-            <span className="bl-guide-card-number">{String(index + 1).padStart(2, "0")}</span>
-            <strong>{item.title}</strong>
-            <span>{formatted(item.intro)}</span>
-            <span className="bl-guide-card-action">
-              {words.step} 1 {words.of} {item.steps.length} →
-            </span>
-          </button>
-        ))}
+        <section className="bl-guide-section" aria-label={words.guides}>
+          <h2>{words.guides}</h2>
+          <div className="bl-guide-grid">
+            {chapters.map((item, index) => (
+              <button
+                className="bl-guide-card"
+                key={item.slug}
+                type="button"
+                onClick={() => openGuide(index)}
+              >
+                <span className="bl-guide-card-number">{String(index + 1).padStart(2, "0")}</span>
+                <strong>{item.title}</strong>
+                <span className="bl-guide-card-action">→</span>
+              </button>
+            ))}
+          </div>
+        </section>
       </div>
 
       <dialog
