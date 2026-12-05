@@ -86,6 +86,8 @@ export const createApp = () => {
   // only serves what no API route matched; unmatched paths fall back to
   // index.html for client-side routing.
   app.use("*", serveStatic({ root: "../web/dist" }));
+  // Deploy App serves this path on its own origin. Missing guide assets must return 404.
+  if (ENV.OPENDEFENCE_MODE) app.all("/ui/bl/*", (c) => c.notFound());
   app.get("*", serveStatic({ path: "../web/dist/index.html" }));
 
   return app;
