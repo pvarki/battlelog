@@ -88,18 +88,18 @@ const descriptionFor = (language: string) => {
   return {
     shortname: "bl",
     title: "BattleLog",
-    icon: "/ui/bl/battlelog.svg",
+    icon: null,
     description: byLang[lang],
     language: lang,
-    component: { type: "component", ref: "/ui/bl/remoteEntry.js" },
+    component: { type: "link", ref: battlelogUrl() },
     docs: `https://docs.opendefence.fi/${lang}/guides/battlelog-guide`,
   };
 };
 
 /** RM's v1 description model forbids extra keys, so drop the v2-only fields. */
 const descriptionV1For = (language: string) => {
-  const { shortname, title, description, language: resolved } = descriptionFor(language);
-  return { shortname, title, icon: null, description, language: resolved };
+  const { shortname, title, icon, description, language: resolved } = descriptionFor(language);
+  return { shortname, title, icon, description, language: resolved };
 };
 
 export const rmRoutes = new Hono();

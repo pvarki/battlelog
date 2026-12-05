@@ -21,24 +21,11 @@ vi.mock("./lib/kraftwerk.ts", () => ({
   getOpenDefenceManifest: () => ({ product: { uri }, rasenmaeher: { certcn: rm } }),
 }));
 
-test("only RM receives product metadata and the exact configured launch URL", async () => {
+test("only RM receives product metadata, with the exact configured URL", async () => {
   const app = createApp();
   const path = "/rmapi/api/v2/description/en";
   const good = await app.request(path, { headers: { "l5d-client-id": rm } });
-  expect(await good.json()).toHaveProperty("component", {
-    type: "component",
-    ref: "/ui/bl/remoteEntry.js",
-  });
-  const data = await app.request("/rmapi/api/v2/clients/data", {
-    method: "POST",
-    headers: { "l5d-client-id": rm },
-    body: JSON.stringify({
-      uuid: "3ede23ae-eff2-4aa8-b7ef-7fac68c39988",
-      callsign: "TEST",
-      x509cert: "",
-    }),
-  });
-  expect(await data.json()).toHaveProperty("data.url", uri);
+  expect(await good.json()).toHaveProperty("component", { type: "link", ref: uri });
   const other = await app.request(path, {
     headers: { "l5d-client-id": ingress, "Callsign-Valid": "true", Callsign: "TEST" },
   });

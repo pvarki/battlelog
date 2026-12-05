@@ -21,8 +21,7 @@ test("v2 description carries the home-grid card", async () => {
   expect(await res.json()).toMatchObject({
     shortname: "bl",
     language: "fi",
-    icon: "/ui/bl/battlelog.svg",
-    component: { type: "component", ref: "/ui/bl/remoteEntry.js" },
+    component: { type: "link" },
     docs: "https://docs.opendefence.fi/fi/guides/battlelog-guide",
   });
 });
@@ -36,15 +35,8 @@ test.each([
 ])("standalone launch URL for %s", async (manifestUri, expected) => {
   const uri = vi.spyOn(kraftwerk, "getManifestProductUri").mockReturnValue(manifestUri);
   try {
-    const res = await rmRoutes.request("/api/v2/clients/data", {
-      method: "POST",
-      body: JSON.stringify({
-        uuid: "3ede23ae-eff2-4aa8-b7ef-7fac68c39988",
-        callsign: "TEST",
-        x509cert: "",
-      }),
-    });
-    expect(await res.json()).toHaveProperty("data.url", expected);
+    const res = await rmRoutes.request("/api/v2/description/en");
+    expect(await res.json()).toHaveProperty("component.ref", expected);
   } finally {
     uri.mockRestore();
   }

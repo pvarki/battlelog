@@ -5,7 +5,6 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY patches patches/
 COPY server/package.json server/
 COPY web/package.json web/
-COPY rm-guide/package.json rm-guide/
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm -C server exec varlock codegen
@@ -22,7 +21,6 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY patches patches/
 COPY server/package.json server/
 COPY web/package.json web/
-COPY rm-guide/package.json rm-guide/
 RUN pnpm install --prod --frozen-lockfile --filter server
 
 COPY --from=build /usr/src/app/server/dist ./server/dist
@@ -30,7 +28,6 @@ COPY --from=build /usr/src/app/server/drizzle ./server/drizzle
 COPY --from=build /usr/src/app/server/.env.schema ./server/.env.schema
 COPY --from=build /usr/src/app/server/templates ./server/templates
 COPY --from=build /usr/src/app/web/dist ./web/dist
-COPY --from=build /usr/src/app/rm-guide/dist ./web/dist/ui/bl
 
 RUN mkdir -p server/uploads && chown -R node:node /usr/src/app
 
