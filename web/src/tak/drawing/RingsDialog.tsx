@@ -124,26 +124,27 @@ export const RingsDialog = ({ kind, value, onChange, onCancel, onSave, saveLabel
             />
           </>
         )}
-        {hasRings && (
-          <Group grow>
-            <NumberInput
-              size="xs"
-              label="Rings"
-              min={1}
-              max={MAX_RINGS}
-              allowDecimal={false}
-              value={value.count}
-              onChange={(v) => set({ count: Math.min(MAX_RINGS, numberOf(v)) })}
-            />
-            <NumberInput
-              size="xs"
-              label="Spacing (m)"
-              min={1}
-              value={value.spacing}
-              onChange={(v) => set({ spacing: numberOf(v) })}
-            />
-          </Group>
-        )}
+        {/* Kept when the bullseye's rings are off, only disabled, so the switch doesn't resize the dialog. */}
+        <Group grow>
+          <NumberInput
+            size="xs"
+            label="Rings"
+            min={1}
+            max={MAX_RINGS}
+            allowDecimal={false}
+            value={value.count}
+            onChange={(v) => set({ count: Math.min(MAX_RINGS, numberOf(v)) })}
+            disabled={!hasRings}
+          />
+          <NumberInput
+            size="xs"
+            label="Spacing (m)"
+            min={1}
+            value={value.spacing}
+            onChange={(v) => set({ spacing: numberOf(v) })}
+            disabled={!hasRings}
+          />
+        </Group>
         <Textarea
           size="xs"
           label="Remarks"

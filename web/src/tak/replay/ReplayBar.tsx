@@ -81,46 +81,52 @@ export const ReplayBar = ({ replay }: { replay: ReplayControls }) => {
           Back to live
         </Button>
       </Group>
-      {replay.error ? (
-        <Group gap="xs" mt="xs">
-          <Text fz="xs" c="warning.4">
-            TAK's history couldn't be loaded.
-          </Text>
-          <Button size="compact-xs" variant="default" onClick={replay.retry}>
-            Retry
-          </Button>
-        </Group>
-      ) : span && frame ? (
-        <>
-          <Slider
-            mt="xs"
-            mx="xs"
-            size="sm"
-            min={span.start}
-            max={span.end}
-            step={1000}
-            value={frame.at}
-            onChange={replay.seek}
-            label={(at) => formatMoment(at, withDate)}
-            aria-label="Replay time"
-          />
-          <Group justify="space-between" mt={4}>
-            <Text fz="xs" c="dimmed">
-              {formatMoment(span.start, withDate)}
+      <div className="tak-replay-body">
+        {replay.error ? (
+          <Group gap="xs">
+            <Text fz="xs" c="warning.4">
+              TAK's history couldn't be loaded.
             </Text>
-            {cut && (
-              <Text fz="xs" c="warning.4">
-                Too much history: replay starts later than asked
-              </Text>
-            )}
-            <Text fz="xs" c="dimmed">
-              {formatMoment(span.end, withDate)}
-            </Text>
+            <Button size="compact-xs" variant="default" onClick={replay.retry}>
+              Retry
+            </Button>
           </Group>
-        </>
-      ) : (
-        <Progress mt="xs" size="sm" value={replay.progress * 100} animated />
-      )}
+        ) : span && frame ? (
+          <>
+            <Slider
+              mx="xs"
+              size="sm"
+              min={span.start}
+              max={span.end}
+              step={1000}
+              value={frame.at}
+              onChange={replay.seek}
+              label={(at) => formatMoment(at, withDate)}
+              aria-label="Replay time"
+            />
+            <Group justify="space-between" mt={4} wrap="nowrap">
+              <Text fz="xs" c="dimmed">
+                {formatMoment(span.start, withDate)}
+              </Text>
+              {cut && (
+                <Text
+                  fz="xs"
+                  c="warning.4"
+                  truncate
+                  title="Too much history: replay starts later than asked"
+                >
+                  Too much history: replay starts later than asked
+                </Text>
+              )}
+              <Text fz="xs" c="dimmed">
+                {formatMoment(span.end, withDate)}
+              </Text>
+            </Group>
+          </>
+        ) : (
+          <Progress size="sm" value={replay.progress * 100} animated />
+        )}
+      </div>
     </Paper>
   );
 };

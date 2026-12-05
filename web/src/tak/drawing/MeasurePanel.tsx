@@ -46,7 +46,8 @@ export const MeasurePanel = ({
   if (points.length === 0)
     return (
       <Group gap={4} justify="space-between" wrap="nowrap" px={6} pt={2}>
-        <Text fz="xs" c="dimmed">
+        {/* Two lines kept, so turning Area on or off doesn't change the panel's height. */}
+        <Text fz="xs" c="dimmed" className="tak-two-lines">
           {closed
             ? "Click the corners of an area to measure it."
             : "Click points on the map to measure distance and bearing."}

@@ -25,10 +25,12 @@ export const RecipientPicker = ({
   contacts,
   value,
   onChange,
+  disabled,
 }: {
   contacts: RecipientGroup[];
   value: string[];
   onChange: (callsigns: string[]) => void;
+  disabled?: boolean;
 }) => (
   <MultiSelect
     size="xs"
@@ -38,6 +40,7 @@ export const RecipientPicker = ({
     value={value}
     onChange={onChange}
     searchable
+    disabled={disabled}
     comboboxProps={{ withinPortal: true }}
   />
 );

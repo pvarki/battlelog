@@ -924,3 +924,39 @@
 .tak-orb-dial[data-rotated] .tak-orb-ring {
   stroke: var(--mantine-color-accent-4);
 }
+
+/*
+ * Text that changes with what is chosen (the tool's hint, the selection's note,
+ * a symbol's name) keeps one height, so the panel round it doesn't jump. The
+ * hint has a set width too: its length would otherwise widen the toolbar and
+ * change how many lines the next one wraps to.
+ */
+.tak-hint {
+  width: min(460px, 100cqw - 10px);
+  min-height: calc(2lh + 2px);
+}
+
+/* A phone-width map wraps the longest hints to three lines. */
+@container (max-width: 470px) {
+  .tak-hint {
+    min-height: calc(3lh + 2px);
+  }
+}
+
+.tak-two-lines {
+  min-height: 2lh;
+}
+
+/* Results, a hint or nothing found: the same box, so the picker keeps its size while searching. */
+.tak-symbol-results {
+  height: 180px;
+}
+
+/* Loading, the slider or a failure: one height, so changing the window doesn't move the bar. */
+.tak-replay-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: var(--mantine-spacing-xs);
+}

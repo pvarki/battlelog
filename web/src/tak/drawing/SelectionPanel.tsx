@@ -76,7 +76,7 @@ export const SelectionPanel = (props: Props) => {
           {props.children}
         </Group>
       </Group>
-      <Text fz="xs" c="dimmed" px={6} pt={2}>
+      <Text fz="xs" c="dimmed" px={6} pt={2} className="tak-hint">
         {hintFor(props)}
       </Text>
       <ConfirmDialog

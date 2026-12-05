@@ -171,7 +171,7 @@ export const DrawToolbar = ({
             </Button>
           </Group>
         </Group>
-        <Text fz="xs" c="dimmed" px={6} pt={2}>
+        <Text fz="xs" c="dimmed" px={6} pt={2} className="tak-hint">
           {EDIT_HINT}
         </Text>
       </>
@@ -363,12 +363,12 @@ const ToolButtons = ({
       )}
     </Group>
     {lassoing && (
-      <Text fz="xs" c="dimmed" px={6} pt={2}>
+      <Text fz="xs" c="dimmed" px={6} pt={2} className="tak-hint">
         {LASSO_HINT}
       </Text>
     )}
     {tool && (
-      <Text fz="xs" c="dimmed" px={6} pt={2}>
+      <Text fz="xs" c="dimmed" px={6} pt={2} className="tak-hint">
         {(graphic && hintFor(graphic)) ?? (symbol ? SYMBOL_HINT : HINT[tool])}
       </Text>
     )}

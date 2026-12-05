@@ -48,7 +48,14 @@ const Card = ({
           <Text fz="xs" c="dimmed" tt="uppercase" fw={600} truncate>
             {kicker}
           </Text>
-          <Text fw={600} style={{ overflowWrap: "anywhere" }}>
+          {/* Two lines for every title, so picking another item doesn't resize the card. */}
+          <Text
+            fw={600}
+            lineClamp={2}
+            className="tak-two-lines"
+            title={title}
+            style={{ overflowWrap: "anywhere" }}
+          >
             {title}
           </Text>
         </div>

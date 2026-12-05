@@ -101,7 +101,8 @@ export const NewMission = ({
             checked={inviteOnly}
             onChange={(e) => setInviteOnly(e.currentTarget.checked)}
           />
-          <Text fz="xs" c="dimmed">
+          {/* Two lines kept for either sentence, so the switch doesn't resize the dialog. */}
+          <Text fz="xs" c="dimmed" className="tak-two-lines">
             {inviteOnly
               ? "Only the users you invite can see and join it"
               : "Everyone on TAK can see it"}

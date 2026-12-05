@@ -137,8 +137,9 @@ export const SymbolPicker = ({ value, onChange, name }: Props) => {
           value={query}
           onChange={(e) => setQuery(e.currentTarget.value)}
         />
-        {query.trim() && (
-          <ScrollArea.Autosize mah={220} type="auto">
+        {/* Always there and one height, so typing a search doesn't resize the dialog. */}
+        <ScrollArea className="tak-symbol-results" type="auto">
+          {query.trim() ? (
             <Stack gap={2}>
               {results.slice(0, MAX_RESULTS).map((symbol) => (
                 <UnstyledButton
@@ -186,14 +187,20 @@ export const SymbolPicker = ({ value, onChange, name }: Props) => {
                 </Text>
               )}
             </Stack>
-          </ScrollArea.Autosize>
-        )}
+          ) : (
+            <Text fz="xs" c="dimmed" px={4}>
+              The rest of the catalogue is a search away.
+            </Text>
+          )}
+        </ScrollArea>
       </Stack>
       <Stack gap="xs" w={170}>
-        <Center mih={90}>
+        {/* A set height: an echelon or headquarters staff makes the symbol taller. */}
+        <Center h={90}>
           <SymbolImage choice={value} size={32} name={name} />
         </Center>
-        <Text fz="xs" ta="center" lineClamp={2}>
+        {/* Two lines kept for every name, so a long one doesn't push the controls down. */}
+        <Text fz="xs" ta="center" lineClamp={2} className="tak-two-lines" title={value.symbol.name}>
           {value.symbol.name}
         </Text>
         <SegmentedControl

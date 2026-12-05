@@ -1,4 +1,4 @@
-import { Button, Checkbox, Group, Image, Modal, Radio, Stack } from "@mantine/core";
+import { Box, Button, Checkbox, Group, Image, Modal, Radio, Stack } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useEffect, useState } from "react";
 import type { TakItem } from "../core/cot.ts";
@@ -65,9 +65,12 @@ export const AttachPhoto = ({ item, callsign, contacts, photo, onClose }: Props)
   return (
     <Modal opened={!!photo} onClose={onClose} title={`Attach photo to ${labelOf(item)}`} centered>
       <Stack gap="sm">
-        {preview && (
-          <Image src={preview} alt="Photo to attach" radius="sm" mah={280} fit="contain" />
-        )}
+        {/* A set height whatever the photo's shape, and before it has loaded. */}
+        <Box h={280}>
+          {preview && (
+            <Image src={preview} alt="Photo to attach" radius="sm" h="100%" fit="contain" />
+          )}
+        </Box>
         <Checkbox
           size="xs"
           label="Link it in the remarks"
@@ -82,19 +85,21 @@ export const AttachPhoto = ({ item, callsign, contacts, photo, onClose }: Props)
           checked={toAtak}
           onChange={(e) => setToAtak(e.currentTarget.checked)}
         />
-        {toAtak && (
-          <Stack gap="xs" pl="lg">
-            <Radio.Group value={audience} onChange={(v) => setAudience(v as typeof audience)}>
-              <Group gap="md">
-                <Radio size="xs" value="everyone" label="Everyone" />
-                <Radio size="xs" value="chosen" label="Chosen users" />
-              </Group>
-            </Radio.Group>
-            {audience === "chosen" && (
-              <RecipientPicker contacts={contacts} value={chosen} onChange={setChosen} />
-            )}
-          </Stack>
-        )}
+        {/* Disabled rather than hidden, so the choices don't resize the dialog. */}
+        <Stack gap="xs" pl="lg">
+          <Radio.Group value={audience} onChange={(v) => setAudience(v as typeof audience)}>
+            <Group gap="md">
+              <Radio size="xs" value="everyone" label="Everyone" disabled={!toAtak} />
+              <Radio size="xs" value="chosen" label="Chosen users" disabled={!toAtak} />
+            </Group>
+          </Radio.Group>
+          <RecipientPicker
+            contacts={contacts}
+            value={chosen}
+            onChange={setChosen}
+            disabled={!toAtak || audience !== "chosen"}
+          />
+        </Stack>
         <Group justify="flex-end" gap="xs">
           <Button size="xs" variant="default" onClick={onClose}>
             Cancel
