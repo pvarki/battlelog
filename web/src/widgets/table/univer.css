@@ -67,3 +67,29 @@
 .table-univer [data-u-comp="workbench-skeleton-footer"] {
   display: none;
 }
+
+/*
+ * Univer's function help (signature, example, parameters) follows the cell
+ * editor and covers the cells around it, including the ones the formula is
+ * pointing at. Pin it to the bottom-right corner of the dashboard instead.
+ * Univer writes the popup's top/left inline on every relayout, hence
+ * `!important`. Only the help box has this class pair; the function
+ * autocomplete list and the collapsed "?" tip stay next to the editor.
+ */
+.table-univer [data-u-comp="rect-popup"]:has(> .univer-select-none.univer-w-\[250px\]) {
+  top: auto !important;
+  left: auto !important;
+  right: 16px;
+  bottom: 16px;
+}
+
+/*
+ * The table widget isolates Univer's z-indexes, so its popups would paint
+ * under any widget later on the canvas. Lift the widget that has the pinned
+ * help open above the others while it is shown.
+ */
+.react-grid-item:has(
+  .table-univer [data-u-comp="rect-popup"] > .univer-select-none.univer-w-\[250px\]
+) {
+  z-index: 4;
+}
