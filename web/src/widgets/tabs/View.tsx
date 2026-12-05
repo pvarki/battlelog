@@ -1,7 +1,8 @@
 import { Tabs } from "@mantine/core";
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { getWidget, type WidgetViewProps } from "../../dashboard/registry.ts";
 import { configTitle } from "../../dashboard/widget-base.ts";
+import { WidgetHeaderSlotContext } from "../../dashboard/WidgetHeaderSlot.tsx";
 import { WidgetBody } from "../../dashboard/WidgetWrapper.tsx";
 import { Placeholder } from "../../Placeholder.tsx";
 import type { Tab, TabsConfig } from "./widget.ts";
@@ -21,6 +22,8 @@ const TabsView = ({
   // changed; its callback must write against the current tabs, not its render's.
   const latest = useRef({ config, updateConfig });
   latest.current = { config, updateConfig };
+  // Every tab stays mounted: only the one on show may put buttons in the header.
+  const headerSlot = useContext(WidgetHeaderSlotContext);
 
   if (config.tabs.length === 0) {
     return (
@@ -69,17 +72,19 @@ const TabsView = ({
           mih={0}
           data-active-child={tab.id === active?.id ? tab.id : undefined}
         >
-          <WidgetBody
-            instance={tab}
-            editMode={editMode}
-            dashboardIsTemplate={dashboardIsTemplate}
-            onConfigure={onConfigure}
-            onRemove={() => replaceTab(tab.id, null)}
-            onResetConfig={() =>
-              replaceTab(tab.id, { ...tab, config: getWidget(tab.type)?.defaultConfig })
-            }
-            onUpdateConfig={(next) => replaceTab(tab.id, { ...tab, config: next })}
-          />
+          <WidgetHeaderSlotContext.Provider value={tab.id === active?.id ? headerSlot : null}>
+            <WidgetBody
+              instance={tab}
+              editMode={editMode}
+              dashboardIsTemplate={dashboardIsTemplate}
+              onConfigure={onConfigure}
+              onRemove={() => replaceTab(tab.id, null)}
+              onResetConfig={() =>
+                replaceTab(tab.id, { ...tab, config: getWidget(tab.type)?.defaultConfig })
+              }
+              onUpdateConfig={(next) => replaceTab(tab.id, { ...tab, config: next })}
+            />
+          </WidgetHeaderSlotContext.Provider>
         </Tabs.Panel>
       ))}
     </Tabs>
