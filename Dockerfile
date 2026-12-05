@@ -1,12 +1,13 @@
 FROM node:24-slim AS build
 WORKDIR /usr/src/app
 RUN corepack enable
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches patches/
 COPY server/package.json server/
 COPY web/package.json web/
 RUN pnpm install --frozen-lockfile
 COPY . .
-RUN pnpm -C server exec varlock typegen
+RUN pnpm -C server exec varlock codegen
 RUN pnpm -r build
 
 FROM node:24-slim AS production
@@ -16,7 +17,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl \
 WORKDIR /usr/src/app
 
 RUN corepack enable
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches patches/
 COPY server/package.json server/
 COPY web/package.json web/
 RUN pnpm install --prod --frozen-lockfile --filter server
@@ -41,4 +43,4 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD curl -fsS http://localhost:3000/healthz || exit 1
 
-CMD ["pnpm", "run", "start"]
+CMD ["node", "--import", "./dist/instrumentation.js", "dist/index.js"]

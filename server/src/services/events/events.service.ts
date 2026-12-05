@@ -1,8 +1,13 @@
-import { and, asc, desc, eq, gt, lt, sql } from "drizzle-orm";
-import { v7 as uuidv7 } from "uuid";
+import { and, asc, desc, eq, getTableColumns, gt, lt, sql } from "drizzle-orm";
+import { NIL, v7 as uuidv7 } from "uuid";
 import { db } from "../../db/client.ts";
-import type { EventInsert, EventRow } from "../../db/schema.ts";
-import { events } from "../../db/schema.ts";
+import {
+  type EventInsert,
+  type EventRow,
+  events,
+  eventStream,
+  type StreamEvent,
+} from "../../db/schema.ts";
 import { buildEventsWhere, type EventsFilter } from "./events.filter.ts";
 
 export type CreateEventInput = Omit<EventInsert, "id" | "eventId" | "updateFor" | "createdAt">;
@@ -98,21 +103,30 @@ export const getEvent = async (eventId: string): Promise<EventRow | null> => {
 /** Max rows per SSE replay; a full page makes the stream close so the client reconnects for the next page. */
 export const REPLAY_LIMIT = 500;
 
-/**
- * Rows inserted after `sinceId` that match `filter`, oldest first — used to
- * replay missed events on SSE reconnect (UUIDv7 ids are time-ordered). Ignores
- * head-only semantics: the live stream emits every insert, so replay does too.
- */
+/** Resolve a browser's UUID to its commit position, or start a fresh stream at the head. */
+export const getStreamCursor = async (id?: string) => {
+  const [cursor] = await db
+    .select({ id: eventStream.eventRowId, position: eventStream.position })
+    .from(eventStream)
+    .where(id ? eq(eventStream.eventRowId, id) : undefined)
+    .orderBy(desc(eventStream.position))
+    .limit(1);
+  // An empty database or a cursor whose row is gone can safely replay from the beginning.
+  return cursor ?? { id: NIL, position: 0n };
+};
+
+/** Read the same commit-ordered log for LISTEN catch-up and browser replay. */
 export const listEventsSince = async (
-  sinceId: string,
-  filter: EventsFilter,
-): Promise<EventRow[]> => {
-  const where = buildEventsWhere({ ...filter, includeHistory: true });
+  position: bigint,
+  filter?: EventsFilter,
+): Promise<StreamEvent[]> => {
+  const where = filter && buildEventsWhere({ ...filter, includeHistory: true });
   return db
-    .select()
-    .from(events)
-    .where(and(gt(events.id, sinceId), where))
-    .orderBy(asc(events.id))
+    .select({ ...getTableColumns(events), streamPosition: eventStream.position })
+    .from(eventStream)
+    .innerJoin(events, eq(events.id, eventStream.eventRowId))
+    .where(and(gt(eventStream.position, position), where))
+    .orderBy(asc(eventStream.position))
     .limit(REPLAY_LIMIT);
 };
 

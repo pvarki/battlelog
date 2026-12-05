@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { api } from "../api.ts";
 import { cacheEvents, loadCachedEventHead } from "../events-cache.ts";
 import { subscribeToEvents } from "../live-events.ts";
@@ -6,14 +6,7 @@ import type { WidgetDocumentDescriptor } from "./registry.ts";
 import { TEMPLATE_TAG } from "./transfer.ts";
 
 export type DocStatus =
-  | "idle"
-  | "loading"
-  | "waiting"
-  | "saving"
-  | "saved"
-  | "error"
-  | "stale"
-  | "unavailable";
+  "idle" | "loading" | "waiting" | "saving" | "saved" | "error" | "stale" | "unavailable";
 
 export const DOC_STATUS_LABEL: Record<DocStatus, string> = {
   idle: "",
@@ -75,7 +68,6 @@ export const useEventDocument = <T>(opts: Options<T>) => {
   // Follow opts.eventId: initial load, and config changes re-point the
   // document at another chain (dropping any unsent edits to the old one).
   const followedId = opts.eventId;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: adoptVersion only touches refs
   useEffect(() => {
     if (followedId && followedId === selfCaptured.current) return;
     selfCaptured.current = undefined;
@@ -141,7 +133,6 @@ export const useEventDocument = <T>(opts: Options<T>) => {
 
   // Live remote versions (another screen saved). Skipped while local edits
   // are unsaved — if ours turn out stale, the 409 path reloads the head.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: adoptVersion only touches refs
   useEffect(
     () =>
       subscribeToEvents((row) => {
@@ -163,21 +154,18 @@ export const useEventDocument = <T>(opts: Options<T>) => {
 
   // Unmount with an unsent edit: flush keepalive. (A first-ever save can't
   // persist its captured eventId after unmount; that narrow case is lost.)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: latest save fields are read through refs
-  useEffect(
-    () => () => {
-      clearTimeout(timer.current);
-      if (pending.current !== null && eventId.current && !saving.current) {
-        fetch(`/api/v1/events/${eventId.current}`, {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          keepalive: true,
-          body: JSON.stringify({ ...eventPayload(pending.current), baseId: baseId.current }),
-        }).catch(() => {});
-      }
-    },
-    [],
-  );
+  const flushOnUnmount = useEffectEvent(() => {
+    clearTimeout(timer.current);
+    if (pending.current !== null && eventId.current && !saving.current) {
+      fetch(`/api/v1/events/${eventId.current}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        keepalive: true,
+        body: JSON.stringify({ ...eventPayload(pending.current), baseId: baseId.current }),
+      }).catch(() => {});
+    }
+  });
+  useEffect(() => () => flushOnUnmount(), []);
 
   // One save in flight at a time; edits made mid-save coalesce into the next.
   const tagsForSave = (): string[] | null | undefined => {

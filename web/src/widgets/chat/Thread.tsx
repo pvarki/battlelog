@@ -12,8 +12,8 @@ import {
 } from "matrix-js-sdk";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { Composer, type ComposerTarget } from "./Composer.tsx";
-import { Message } from "./Message.tsx";
 import { relatesToOf, threadRootId } from "./mentions.ts";
+import { Message } from "./Message.tsx";
 import type { ChatDisplay } from "./widget.ts";
 
 // ponytail: loads at most this many replies; paginate on scroll if threads get longer.
@@ -116,7 +116,6 @@ export const ThreadView = ({
   const replies = [...byId.values()].sort((a, b) => a.getTs() - b.getTs());
   const latest = replies.at(-1) ?? loaded?.root;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: follow the newest reply
   useEffect(() => {
     viewport.current?.scrollTo({ top: viewport.current.scrollHeight });
   }, [replies.length, loaded]);

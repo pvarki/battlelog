@@ -64,8 +64,8 @@ const flushRows = () => {
   const batch = pendingRows;
   pendingRows = [];
   if (batch.length === 0) return;
-  // Rows arrive in ascending id order per connection, so the batch's last row
-  // is its newest. (Two tabs share the key and may interleave; a rewind only
+  // Rows arrive in commit order, so the last row's UUID resumes after this
+  // batch. (Two tabs share the key and may interleave; a rewind only
   // costs a re-replay that mergeEvents dedupes.)
   const newest = batch.at(-1);
   void cacheEvents(batch).then((stored) => {
@@ -236,7 +236,6 @@ export const useLiveEvents = ({
   queryRef.current = query;
   const queryKey = query === undefined ? undefined : JSON.stringify(query);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: query is read via ref, re-fetch keyed on its serialized content
   useEffect(() => {
     let alive = true;
     let current: EventResponse[] = [];

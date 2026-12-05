@@ -7,6 +7,7 @@ import { createApp } from "../../app.ts";
 import { db, pool } from "../../db/client.ts";
 import { events } from "../../db/schema.ts";
 import { checkDbUp } from "../../db/test-helpers.ts";
+import { eventResponseSchema } from "./events.apiSchema.ts";
 
 // Integration test: requires the local compose DB (docker compose up -d db).
 // Full HTTP contract round-trip through the real app: validation shape,
@@ -38,7 +39,7 @@ describe.runIf(dbUp)("events HTTP contract", () => {
       }),
     });
     expect(post.status).toBe(201);
-    const created = await post.json();
+    const created = eventResponseSchema.parse(await post.json());
     expect(created.createdBy).toBe(runId);
     expect(created.locationPoint).toEqual({ lat: 60.17, lng: 24.94 });
 
@@ -52,7 +53,7 @@ describe.runIf(dbUp)("events HTTP contract", () => {
       body: JSON.stringify({ header: "updated report", tags: null }),
     });
     expect(patch.status).toBe(200);
-    const updated = await patch.json();
+    const updated = eventResponseSchema.parse(await patch.json());
     expect(updated.header).toBe("updated report");
     expect(updated.tags).toBeNull();
     expect(updated.locationPoint).toEqual({ lat: 60.17, lng: 24.94 }); // absent = keep
@@ -62,7 +63,7 @@ describe.runIf(dbUp)("events HTTP contract", () => {
 
     // GET now returns the new head
     const head = await app.request(`/api/v1/events/${created.eventId}`);
-    expect((await head.json()).id).toBe(updated.id);
+    expect(await head.json()).toHaveProperty("id", updated.id);
   });
 
   test("PATCH with a superseded baseId → 409, with the head → 200", async () => {
@@ -71,7 +72,7 @@ describe.runIf(dbUp)("events HTTP contract", () => {
       headers: json,
       body: JSON.stringify({ header: "presence", data: { status: "inside" } }),
     });
-    const created = await post.json();
+    const created = eventResponseSchema.parse(await post.json());
     const patch = (body: object) =>
       app.request(`/api/v1/events/${created.eventId}`, {
         method: "PATCH",
@@ -83,7 +84,10 @@ describe.runIf(dbUp)("events HTTP contract", () => {
     expect(first.status).toBe(200);
     const stale = await patch({ baseId: created.id, data: { status: "inside" } });
     expect(stale.status).toBe(409);
-    expect((await patch({ baseId: (await first.json()).id, header: "x" })).status).toBe(200);
+    expect(
+      (await patch({ baseId: eventResponseSchema.parse(await first.json()).id, header: "x" }))
+        .status,
+    ).toBe(200);
   });
 
   test("keyset pagination: cursor pages newest-first without overlap", async () => {
@@ -96,17 +100,21 @@ describe.runIf(dbUp)("events HTTP contract", () => {
         headers,
         body: JSON.stringify({ header: `page ${n}` }),
       });
-      ids.push((await res.json()).id);
+      ids.push(eventResponseSchema.parse(await res.json()).id);
     }
 
-    const list = (qs: string) =>
-      app.request(`/api/v1/events?createdBy=${who}&${qs}`).then((r) => r.json());
+    const list = async (qs: string) => {
+      const res = await app.request(`/api/v1/events?createdBy=${who}&${qs}`);
+      return eventResponseSchema.array().parse(await res.json());
+    };
 
     const page1 = await list("limit=2");
-    expect(page1.map((e: { id: string }) => e.id)).toEqual([ids[2], ids[1]]);
+    expect(page1.map((e) => e.id)).toEqual([ids[2], ids[1]]);
 
-    const page2 = await list(`limit=2&cursor=${page1[1].id}`);
-    expect(page2.map((e: { id: string }) => e.id)).toEqual([ids[0]]);
+    const last = page1.at(-1);
+    if (!last) throw new Error("Missing first page cursor");
+    const page2 = await list(`limit=2&cursor=${last.id}`);
+    expect(page2.map((e) => e.id)).toEqual([ids[0]]);
   });
 
   test("data filter: needs types, matches exact values", async () => {

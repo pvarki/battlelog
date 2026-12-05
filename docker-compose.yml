@@ -23,6 +23,7 @@ services:
       dockerfile: Dockerfile
     init: true
     environment:
+      OPENDEFENCE_MODE: "false"
       DATABASE_URL: postgres://postgres:postgres@db:5432/battlelog
       # Direct localhost access has no reverse proxy to inject the mTLS user header.
       # Keep local compose usable by default; set RM_MTLS_USER_ENFORCE=true to test proxied/RM auth.

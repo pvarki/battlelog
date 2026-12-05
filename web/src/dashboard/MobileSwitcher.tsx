@@ -6,10 +6,11 @@ import { useRef, useState } from "react";
 import type { DashboardResponse, Widget } from "../api.ts";
 import { dashboardsApi } from "../api.ts";
 import { Placeholder } from "../Placeholder.tsx";
+import { DashboardWidgetsContext } from "./DashboardWidgetsContext.ts";
 import { mobileWidgets, withWidgetConfig } from "./mobile.ts";
 import { getWidget, type WidgetDescriptor } from "./registry.ts";
-import { WidgetWrapper } from "./WidgetWrapper.tsx";
 import { configTitle } from "./widget-base.ts";
+import { WidgetWrapper } from "./WidgetWrapper.tsx";
 
 const BAR_HEIGHT = 64;
 const MAX_BAR_BUTTONS = 5;
@@ -104,78 +105,80 @@ export const MobileSwitcher = ({ dashboard }: { dashboard: DashboardResponse }) 
   const activeInOverflow = overflowing && !barWidgets.some((w) => w.id === active.id);
 
   return (
-    <Box h="calc(100dvh - 48px)" style={{ display: "flex", flexDirection: "column" }}>
-      <Box flex={1} mih={0} p="xs">
-        <WidgetWrapper
-          key={active.id}
-          instance={active}
-          editMode={false}
-          onConfigure={explainConfigure}
-          onUpdateConfig={(config) => updateConfig(active.id, config)}
-        />
-      </Box>
-      <Group
-        h={BAR_HEIGHT}
-        gap={0}
-        wrap="nowrap"
-        style={{ borderTop: "1px solid var(--mantine-color-dark-4)", flexShrink: 0 }}
-      >
-        {barWidgets.map((w) => (
-          <BarButton
-            key={w.id}
-            widget={w}
-            active={w.id === active.id}
-            onClick={() => activate(w.id)}
+    <DashboardWidgetsContext value={allWidgets}>
+      <Box h="calc(100dvh - 48px)" style={{ display: "flex", flexDirection: "column" }}>
+        <Box flex={1} mih={0} p="xs">
+          <WidgetWrapper
+            key={active.id}
+            instance={active}
+            editMode={false}
+            onConfigure={explainConfigure}
+            onUpdateConfig={(config) => updateConfig(active.id, config)}
           />
-        ))}
-        {overflowing && (
-          <UnstyledButton
-            onClick={() => setMenuOpen(true)}
-            aria-label="All widgets"
-            aria-current={activeInOverflow || undefined}
-            c={activeInOverflow ? "accent.4" : "dimmed"}
-            style={{ flex: 1, height: "100%" }}
-          >
-            <Stack align="center" justify="center" gap={2} h="100%">
-              <IconMenu2 size={22} stroke={1.5} />
-              <Text fz={10}>More</Text>
-            </Stack>
-          </UnstyledButton>
-        )}
-      </Group>
-      <Drawer
-        opened={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        position="bottom"
-        title="Widgets"
-        size="60%"
-      >
-        <Stack gap={4}>
-          {widgets.map((w) => {
-            const descriptor = getWidget(w.type);
-            if (!descriptor) return null;
-            const Icon = descriptor.Icon;
-            const isActive = w.id === active.id;
-            return (
-              <UnstyledButton
-                key={w.id}
-                onClick={() => activate(w.id)}
-                p="sm"
-                style={{
-                  borderRadius: "var(--mantine-radius-md)",
-                  background: isActive ? "var(--mantine-color-dark-6)" : undefined,
-                }}
-              >
-                <Group gap="sm" c={isActive ? "accent.4" : undefined}>
-                  {Icon && <Icon size={20} stroke={1.5} />}
-                  <Text fw={isActive ? 600 : 400}>{widgetLabel(w, descriptor)}</Text>
-                </Group>
-              </UnstyledButton>
-            );
-          })}
-        </Stack>
-      </Drawer>
-    </Box>
+        </Box>
+        <Group
+          h={BAR_HEIGHT}
+          gap={0}
+          wrap="nowrap"
+          style={{ borderTop: "1px solid var(--mantine-color-dark-4)", flexShrink: 0 }}
+        >
+          {barWidgets.map((w) => (
+            <BarButton
+              key={w.id}
+              widget={w}
+              active={w.id === active.id}
+              onClick={() => activate(w.id)}
+            />
+          ))}
+          {overflowing && (
+            <UnstyledButton
+              onClick={() => setMenuOpen(true)}
+              aria-label="All widgets"
+              aria-current={activeInOverflow || undefined}
+              c={activeInOverflow ? "accent.4" : "dimmed"}
+              style={{ flex: 1, height: "100%" }}
+            >
+              <Stack align="center" justify="center" gap={2} h="100%">
+                <IconMenu2 size={22} stroke={1.5} />
+                <Text fz={10}>More</Text>
+              </Stack>
+            </UnstyledButton>
+          )}
+        </Group>
+        <Drawer
+          opened={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          position="bottom"
+          title="Widgets"
+          size="60%"
+        >
+          <Stack gap={4}>
+            {widgets.map((w) => {
+              const descriptor = getWidget(w.type);
+              if (!descriptor) return null;
+              const Icon = descriptor.Icon;
+              const isActive = w.id === active.id;
+              return (
+                <UnstyledButton
+                  key={w.id}
+                  onClick={() => activate(w.id)}
+                  p="sm"
+                  style={{
+                    borderRadius: "var(--mantine-radius-md)",
+                    background: isActive ? "var(--mantine-color-dark-6)" : undefined,
+                  }}
+                >
+                  <Group gap="sm" c={isActive ? "accent.4" : undefined}>
+                    {Icon && <Icon size={20} stroke={1.5} />}
+                    <Text fw={isActive ? 600 : 400}>{widgetLabel(w, descriptor)}</Text>
+                  </Group>
+                </UnstyledButton>
+              );
+            })}
+          </Stack>
+        </Drawer>
+      </Box>
+    </DashboardWidgetsContext>
   );
 };
 

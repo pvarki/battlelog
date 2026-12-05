@@ -9,7 +9,7 @@ jobs:
     name: Run Snyk monitor
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - uses: pvarki/config-ci-library/.github/actions/setup-typescript@main
@@ -18,7 +18,7 @@ jobs:
           # Empty so pnpm/action-setup defers to packageManager in package.json;
           # passing "11" conflicts with the pinned pnpm@11.3.0 and hard-errors.
           pnpm-version: ""
-      - uses: snyk/actions/setup@9adf32b1121593767fc3c057af55b55db032dc04 # master as of 2026-04-29
+      - uses: snyk/actions/setup@b075801f26076be9bb50521154cafab73f44da0c
       - name: Snyk monitor (sync to web UI)
         run: |
           snyk monitor \
@@ -34,7 +34,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - name: Publish Docker image
@@ -48,3 +48,16 @@ jobs:
           acr-repo: ${{ vars.ACR_REPO }}
           acr-username: ${{ vars.ACR_USERNAME }}
           acr-token: ${{ secrets.ACR_TOKEN }}
+
+  tag_version:
+    name: Tag the published version
+    if: github.event_name == 'push'
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pvarki/config-ci-library/.github/actions/tag-release@main

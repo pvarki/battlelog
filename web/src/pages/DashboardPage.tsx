@@ -16,9 +16,10 @@ import { notifications } from "@mantine/notifications";
 import { IconArrowBackUp, IconArrowForwardUp } from "@tabler/icons-react";
 import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { GridLayout, getCompactor, type Layout } from "react-grid-layout";
+import { getCompactor, GridLayout, type Layout } from "react-grid-layout";
 import type { DashboardResponse, Widget } from "../api.ts";
 import { api, dashboardsApi } from "../api.ts";
+import { DashboardWidgetsContext } from "../dashboard/DashboardWidgetsContext.ts";
 import { GRID_COLS, GRID_MARGIN, GRID_ROWS } from "../dashboard/grid.ts";
 import {
   canRedo as historyCanRedo,
@@ -28,8 +29,8 @@ import {
   type Snapshot,
   step,
 } from "../dashboard/history.ts";
-import { MobileSwitcher } from "../dashboard/MobileSwitcher.tsx";
 import { useIsMobile } from "../dashboard/mobile.ts";
+import { MobileSwitcher } from "../dashboard/MobileSwitcher.tsx";
 import { firstFreeSlot } from "../dashboard/placement.ts";
 import { rememberOpened } from "../dashboard/recent.ts";
 import { getWidget, registry } from "../dashboard/registry.ts";
@@ -424,171 +425,173 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
   const rowHeight = Math.max(8, (height - (GRID_ROWS - 1) * GRID_MARGIN) / GRID_ROWS);
 
   return (
-    <Box
-      px="md"
-      py="sm"
-      h="calc(100dvh - 48px)"
-      style={{ display: "flex", flexDirection: "column" }}
-    >
-      <Group justify="space-between" mb="sm">
-        <Group gap="xs">
-          {renaming ? (
-            <TextInput
-              size="xs"
-              w={260}
-              defaultValue={name}
-              autoFocus
-              onKeyDown={(e) => {
-                if (e.key === "Enter") rename(e.currentTarget.value);
-                if (e.key === "Escape") setRenaming(false);
-              }}
-              onBlur={(e) => rename(e.currentTarget.value)}
-            />
-          ) : editMode ? (
-            <UnstyledButton
-              onClick={() => setRenaming(true)}
-              title="Rename view"
-              aria-label={`Rename view ${name}`}
-              style={{ cursor: "text" }}
-            >
-              <Title order={3}>{name}</Title>
-            </UnstyledButton>
-          ) : (
-            <Title order={3}>{name}</Title>
-          )}
-          {dashboard.isTemplate && (
-            <Badge variant="light" color="accent">
-              Template
-            </Badge>
-          )}
-          <Text c={saveState === "error" ? "danger.4" : "dimmed"} fz="xs" role="status">
-            {DOC_STATUS_LABEL[saveState]}
-          </Text>
-        </Group>
-        <Group gap="xs">
-          {editMode && (
-            <>
-              <ActionIcon
-                variant="default"
-                size="input-sm"
-                aria-label="Undo"
-                title={`Undo (${MOD}Z)`}
-                disabled={!canUndo}
-                onClick={() => jump(-1)}
-              >
-                <IconArrowBackUp size={18} stroke={1.5} />
-              </ActionIcon>
-              <ActionIcon
-                variant="default"
-                size="input-sm"
-                aria-label="Redo"
-                title={`Redo (${MOD}\u21E7Z)`}
-                disabled={!canRedo}
-                onClick={() => jump(1)}
-              >
-                <IconArrowForwardUp size={18} stroke={1.5} />
-              </ActionIcon>
-            </>
-          )}
-          {editMode && (
-            // Composing a board means several picks in a row — closing after
-            // each one turns that into a round-trip per widget.
-            <Menu position="bottom-end" closeOnItemClick={false}>
-              <Menu.Target>
-                <Button variant="light">Add widget</Button>
-              </Menu.Target>
-              <Menu.Dropdown>
-                {[...registry.values()].map((d) => (
-                  <Menu.Item key={d.type} onClick={() => addWidget(d.type)}>
-                    <Text fz="sm">{d.name}</Text>
-                    {d.description && (
-                      <Text fz="xs" c="dimmed">
-                        {d.description}
-                      </Text>
-                    )}
-                  </Menu.Item>
-                ))}
-              </Menu.Dropdown>
-            </Menu>
-          )}
-          <Button
-            variant={editMode ? "filled" : "default"}
-            onClick={toggleEditMode}
-            title={`Toggle edit mode (${MOD}E)`}
-          >
-            {editMode ? "Done" : "Edit"}
-          </Button>
-        </Group>
-      </Group>
-
-      <Box ref={gridRef} flex={1} mih={0} style={{ overflow: "hidden" }}>
-        {width > 0 && height > 0 && (
-          <GridLayout
-            width={width}
-            autoSize={false}
-            layout={widgets.map((w) => ({
-              i: w.id,
-              ...w.layout,
-              minW: getWidget(w.type)?.minSize.w,
-              minH: getWidget(w.type)?.minSize.h,
-            }))}
-            gridConfig={{
-              cols: GRID_COLS,
-              rowHeight,
-              margin: [GRID_MARGIN, GRID_MARGIN],
-              containerPadding: [0, 0],
-              maxRows: GRID_ROWS,
-            }}
-            compactor={fixedCanvasCompactor}
-            dragConfig={{ enabled: editMode, handle: ".widget-drag-handle" }}
-            resizeConfig={{ enabled: editMode }}
-            onLayoutChange={onLayoutChange}
-          >
-            {widgets.map((w) => (
-              <div key={w.id}>
-                <WidgetWrapper
-                  instance={w}
-                  editMode={editMode}
-                  dashboardIsTemplate={dashboard.isTemplate}
-                  onConfigure={() => setConfiguringId(w.id)}
-                  onRemove={() => removeWidget(w.id)}
-                  onDuplicate={() => duplicateWidget(w)}
-                  onResetSize={() => resetWidgetSize(w.id)}
-                  onResetConfig={() => resetWidgetConfig(w.id)}
-                  onUpdateConfig={(config) => updateWidgetConfig(w.id, config)}
-                  entering={w.id === enteringId}
-                />
-              </div>
-            ))}
-          </GridLayout>
-        )}
-        {widgets.length === 0 && (
-          <Placeholder
-            title="Empty view"
-            detail={
-              editMode
-                ? "Use Add widget above to place your first one."
-                : "Widgets are placed in edit mode — clocks, event feeds, status boards, forms."
-            }
-            action={editMode ? undefined : { label: "Edit", onClick: () => setEditMode(true) }}
-          />
-        )}
-      </Box>
-
-      <Drawer
-        opened={!!configuring}
-        onClose={() => setConfiguringId(null)}
-        position="right"
-        title={configuring ? `${configuringDescriptor?.name ?? configuring.type} settings` : ""}
+    <DashboardWidgetsContext value={widgets}>
+      <Box
+        px="md"
+        py="sm"
+        h="calc(100dvh - 48px)"
+        style={{ display: "flex", flexDirection: "column" }}
       >
-        {configuring && configuringDescriptor && (
-          <WidgetConfigPanel
-            widget={configuring}
-            descriptor={configuringDescriptor}
-            onChange={(next) => updateWidgetConfig(configuring.id, next)}
-          />
-        )}
-      </Drawer>
-    </Box>
+        <Group justify="space-between" mb="sm">
+          <Group gap="xs">
+            {renaming ? (
+              <TextInput
+                size="xs"
+                w={260}
+                defaultValue={name}
+                autoFocus
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") rename(e.currentTarget.value);
+                  if (e.key === "Escape") setRenaming(false);
+                }}
+                onBlur={(e) => rename(e.currentTarget.value)}
+              />
+            ) : editMode ? (
+              <UnstyledButton
+                onClick={() => setRenaming(true)}
+                title="Rename view"
+                aria-label={`Rename view ${name}`}
+                style={{ cursor: "text" }}
+              >
+                <Title order={3}>{name}</Title>
+              </UnstyledButton>
+            ) : (
+              <Title order={3}>{name}</Title>
+            )}
+            {dashboard.isTemplate && (
+              <Badge variant="light" color="accent">
+                Template
+              </Badge>
+            )}
+            <Text c={saveState === "error" ? "danger.4" : "dimmed"} fz="xs" role="status">
+              {DOC_STATUS_LABEL[saveState]}
+            </Text>
+          </Group>
+          <Group gap="xs">
+            {editMode && (
+              <>
+                <ActionIcon
+                  variant="default"
+                  size="input-sm"
+                  aria-label="Undo"
+                  title={`Undo (${MOD}Z)`}
+                  disabled={!canUndo}
+                  onClick={() => jump(-1)}
+                >
+                  <IconArrowBackUp size={18} stroke={1.5} />
+                </ActionIcon>
+                <ActionIcon
+                  variant="default"
+                  size="input-sm"
+                  aria-label="Redo"
+                  title={`Redo (${MOD}\u21E7Z)`}
+                  disabled={!canRedo}
+                  onClick={() => jump(1)}
+                >
+                  <IconArrowForwardUp size={18} stroke={1.5} />
+                </ActionIcon>
+              </>
+            )}
+            {editMode && (
+              // Composing a board means several picks in a row — closing after
+              // each one turns that into a round-trip per widget.
+              <Menu position="bottom-end" closeOnItemClick={false}>
+                <Menu.Target>
+                  <Button variant="light">Add widget</Button>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  {[...registry.values()].map((d) => (
+                    <Menu.Item key={d.type} onClick={() => addWidget(d.type)}>
+                      <Text fz="sm">{d.name}</Text>
+                      {d.description && (
+                        <Text fz="xs" c="dimmed">
+                          {d.description}
+                        </Text>
+                      )}
+                    </Menu.Item>
+                  ))}
+                </Menu.Dropdown>
+              </Menu>
+            )}
+            <Button
+              variant={editMode ? "filled" : "default"}
+              onClick={toggleEditMode}
+              title={`Toggle edit mode (${MOD}E)`}
+            >
+              {editMode ? "Done" : "Edit"}
+            </Button>
+          </Group>
+        </Group>
+
+        <Box ref={gridRef} flex={1} mih={0} style={{ overflow: "hidden" }}>
+          {width > 0 && height > 0 && (
+            <GridLayout
+              width={width}
+              autoSize={false}
+              layout={widgets.map((w) => ({
+                i: w.id,
+                ...w.layout,
+                minW: getWidget(w.type)?.minSize.w,
+                minH: getWidget(w.type)?.minSize.h,
+              }))}
+              gridConfig={{
+                cols: GRID_COLS,
+                rowHeight,
+                margin: [GRID_MARGIN, GRID_MARGIN],
+                containerPadding: [0, 0],
+                maxRows: GRID_ROWS,
+              }}
+              compactor={fixedCanvasCompactor}
+              dragConfig={{ enabled: editMode, handle: ".widget-drag-handle" }}
+              resizeConfig={{ enabled: editMode }}
+              onLayoutChange={onLayoutChange}
+            >
+              {widgets.map((w) => (
+                <div key={w.id}>
+                  <WidgetWrapper
+                    instance={w}
+                    editMode={editMode}
+                    dashboardIsTemplate={dashboard.isTemplate}
+                    onConfigure={() => setConfiguringId(w.id)}
+                    onRemove={() => removeWidget(w.id)}
+                    onDuplicate={() => duplicateWidget(w)}
+                    onResetSize={() => resetWidgetSize(w.id)}
+                    onResetConfig={() => resetWidgetConfig(w.id)}
+                    onUpdateConfig={(config) => updateWidgetConfig(w.id, config)}
+                    entering={w.id === enteringId}
+                  />
+                </div>
+              ))}
+            </GridLayout>
+          )}
+          {widgets.length === 0 && (
+            <Placeholder
+              title="Empty view"
+              detail={
+                editMode
+                  ? "Use Add widget above to place your first one."
+                  : "Widgets are placed in edit mode — clocks, event feeds, status boards, forms."
+              }
+              action={editMode ? undefined : { label: "Edit", onClick: () => setEditMode(true) }}
+            />
+          )}
+        </Box>
+
+        <Drawer
+          opened={!!configuring}
+          onClose={() => setConfiguringId(null)}
+          position="right"
+          title={configuring ? `${configuringDescriptor?.name ?? configuring.type} settings` : ""}
+        >
+          {configuring && configuringDescriptor && (
+            <WidgetConfigPanel
+              widget={configuring}
+              descriptor={configuringDescriptor}
+              onChange={(next) => updateWidgetConfig(configuring.id, next)}
+            />
+          )}
+        </Drawer>
+      </Box>
+    </DashboardWidgetsContext>
   );
 };

@@ -56,7 +56,7 @@ const seedInputs = [
     eventTime: new Date(t0.getTime() + 3 * hour),
     locationPoint: [24.95, 60.18],
   },
-] as const;
+] satisfies Omit<typeof events.$inferInsert, "id" | "eventId" | "createdBy">[];
 
 let seeded: EventRow[] = [];
 

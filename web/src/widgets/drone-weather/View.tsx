@@ -1,3 +1,4 @@
+import "./weather.css";
 import { Anchor, Button, Center, Group, Loader, Stack, Text } from "@mantine/core";
 import { useEffect, useState } from "react";
 import { locations } from "../../../../server/src/services/drone-weather/locations.ts";
@@ -13,7 +14,6 @@ import { useLiveEvents } from "../../live-events.ts";
 import { StaleNotice } from "../../StaleNotice.tsx";
 import { ForecastTable } from "./ForecastTable.tsx";
 import type { DroneWeatherConfig } from "./widget.ts";
-import "./weather.css";
 
 const displayTime = (time: string) =>
   `${time.slice(8, 10)}.${time.slice(5, 7)}.${time.slice(0, 4)} ${time.slice(11, 19)} UTC`;

@@ -46,7 +46,7 @@ export const widgetDocument: WidgetDocumentDescriptor<TodoConfig, TodoDoc> = {
   debounceMs: 500,
 };
 
-export const descriptor: WidgetDescriptor<TodoConfig> = {
+export const descriptor: WidgetDescriptor<TodoConfig, TodoDoc> = {
   type: "todo",
   Icon: IconChecklist,
   name: "Todo",

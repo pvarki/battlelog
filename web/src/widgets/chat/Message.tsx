@@ -75,7 +75,7 @@ const formatBytes = (bytes: number | undefined) => {
 const Linkified = ({ text }: { text: string }) =>
   text.split(URL_PATTERN).map((part, i) =>
     i % 2 === 1 ? (
-      // biome-ignore lint/suspicious/noArrayIndexKey: parts of one immutable string
+      // Parts of one immutable string.
       <Anchor key={i} href={part} target="_blank" rel="noopener noreferrer" inherit>
         {part}
       </Anchor>
@@ -148,20 +148,15 @@ const ChatImage = ({
   const [src, setSrc] = useState<string>();
   const [failed, setFailed] = useState(false);
   const info = content.info ?? {};
-  const preview =
-    info.thumbnail_file || info.thumbnail_url
-      ? {
-          url: info.thumbnail_url,
-          file: info.thumbnail_file,
-          mimetype: info.thumbnail_info?.mimetype,
-        }
-      : { url: content.url, file: content.file, mimetype: info.mimetype };
+  const hasThumbnail = !!(info.thumbnail_file || info.thumbnail_url);
+  const mediaUrl = hasThumbnail ? info.thumbnail_url : content.url;
+  const file = hasThumbnail ? info.thumbnail_file : content.file;
+  const mimetype = hasThumbnail ? info.thumbnail_info?.mimetype : info.mimetype;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the event's media never changes once sent
   useEffect(() => {
     let url: string | undefined;
     let cancelled = false;
-    fetchAttachment(client, preview, preview.mimetype)
+    fetchAttachment(client, { url: mediaUrl, file }, mimetype)
       .then((blob) => {
         if (cancelled) return;
         url = URL.createObjectURL(blob);
@@ -172,7 +167,7 @@ const ChatImage = ({
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [client]);
+  }, [client, mediaUrl, file, mimetype]);
 
   if (failed) {
     return (
@@ -222,6 +217,7 @@ const AudioPlayer = ({ client, content }: { client: MatrixClient; content: Media
   const blob = useRef<Blob>(undefined);
   const repaired = useRef(false);
   const objectUrl = useRef<string>(undefined);
+  const { url, file } = content;
   const mimetype = content.info?.mimetype;
   // Element voice notes are Ogg/Opus, which older Safari can't play: say so
   // and offer the download instead of a player stuck at 0:00.
@@ -233,11 +229,10 @@ const AudioPlayer = ({ client, content }: { client: MatrixClient; content: Media
     setSrc(objectUrl.current);
   };
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by media URL at the call site
   useEffect(() => {
     if (!playable) return;
     let cancelled = false;
-    fetchAttachment(client, content, mimetype)
+    fetchAttachment(client, { url, file }, mimetype)
       .then((fetched) => {
         if (cancelled) return;
         blob.current = fetched;
@@ -248,7 +243,7 @@ const AudioPlayer = ({ client, content }: { client: MatrixClient; content: Media
       cancelled = true;
       if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
     };
-  }, [client]);
+  }, [client, url, file, mimetype, playable]);
 
   // Firefox rejects Ogg/Opus files whose granule positions start at 0 (a
   // recorder bug); retry once with repaired granules before giving up.
@@ -280,7 +275,7 @@ const AudioPlayer = ({ client, content }: { client: MatrixClient; content: Media
     );
   }
   return (
-    // biome-ignore lint/a11y/useMediaCaption: user voice/audio messages carry no caption track
+    // User voice/audio messages carry no caption track.
     <audio
       controls
       src={src}

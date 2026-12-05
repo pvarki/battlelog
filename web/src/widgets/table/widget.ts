@@ -3,6 +3,12 @@ import { lazy } from "react";
 import { z } from "zod";
 import type { WidgetDescriptor, WidgetDocumentDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
+import {
+  emptyTableDocument,
+  type LegacyTableDoc,
+  parseTableDocument,
+  type TableDoc,
+} from "./workbook.ts";
 
 const columnSchema = z.object({
   id: z.string().min(1).max(64),
@@ -57,6 +63,18 @@ const configSchema = z
     rowCount: z.number().int().min(1).max(500).default(DEFAULT_ROW_COUNT),
     hideRowNumbers: z.boolean().default(false),
     hideColumnHeaders: z.boolean().default(false),
+    /** Hides Univer's toolbar and formula bar, leaving the widget header and sheet. */
+    hideWidgetHeader: z.boolean().default(false),
+    /**
+     * The name other tables' formulas use for this one (`=Stock!B3`). Falls
+     * back to the title; see `references.ts`.
+     */
+    referenceName: z.string().max(64).optional(),
+    /**
+     * Turns cross-table references off for this table, both ways: its
+     * formulas read no other table, and no other table can read it.
+     */
+    disableReferences: z.boolean().default(false),
     /** Row values live in the event log as a type:"table" event chain. */
     eventId: z.string().uuid().optional(),
   })
@@ -64,14 +82,11 @@ const configSchema = z
 
 export type TableConfig = z.infer<typeof configSchema>;
 
-/** One row: cell text per column id. Formula cells are computed, never stored. */
-export type TableDoc = { rows: Record<string, string>[] };
-
 const rowSchema = z.record(z.string());
 
 /** Tolerant read: entries a raw API write could sneak in (null, arrays,
  * non-string cells) are dropped instead of crashing the render. */
-export const parseRows = (data: unknown): TableDoc => {
+export const parseRows = (data: unknown): LegacyTableDoc => {
   const rows = (data as { rows?: unknown } | null)?.rows;
   return {
     rows: Array.isArray(rows)
@@ -82,13 +97,16 @@ export const parseRows = (data: unknown): TableDoc => {
 
 export const widgetDocument: WidgetDocumentDescriptor<TableConfig, TableDoc> = {
   eventType: "table",
-  empty: { rows: [] },
-  parse: parseRows,
+  empty: emptyTableDocument(),
+  parse: parseTableDocument,
   headerFor: (config) => config.title?.trim() || "Table",
-  debounceMs: 6000,
+  // A table change normally settles shortly after the user leaves the cell.
+  // Keep the UI responsive and coalesce rapid edits without making users wait
+  // a full six seconds before the event is written.
+  debounceMs: 2000,
 };
 
-export const descriptor: WidgetDescriptor<TableConfig> = {
+export const descriptor: WidgetDescriptor<TableConfig, TableDoc> = {
   type: "table",
   Icon: IconTable,
   showOnMobile: false,
@@ -98,14 +116,15 @@ export const descriptor: WidgetDescriptor<TableConfig> = {
   defaultConfig: {
     columnCount: DEFAULT_COLUMN_COUNT,
     columns: PRESET_TABLE_COLUMNS,
+    disableReferences: false,
     hideColumnHeaders: false,
     hideRowNumbers: false,
+    hideWidgetHeader: false,
     rowCount: DEFAULT_ROW_COUNT,
   },
   defaultSize: { w: 18, h: 10 },
   minSize: { w: 6, h: 4 },
   document: widgetDocument,
-  printable: true,
   View: lazy(() => import("./View.tsx")),
   ConfigForm: lazy(() => import("./Config.tsx")),
 };

@@ -6,12 +6,12 @@ import "@fontsource-variable/inter";
 import "dayjs/locale/fi";
 import "./global.css";
 import "./print.css";
-import { registerSW } from "virtual:pwa-register";
 import { MantineProvider } from "@mantine/core";
 import { Notifications } from "@mantine/notifications";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { registerSW } from "virtual:pwa-register";
 import { routerDefaults, routeTree } from "./routes.tsx";
 import { theme } from "./theme.ts";
 

@@ -7,14 +7,15 @@ jobs:
     name: Validate version bump
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: pvarki/config-ci-library/.github/actions/validate-bumpversion@main
+      - uses: actions/checkout@v7
+      - if: github.event_name == 'pull_request'
+        uses: pvarki/config-ci-library/.github/actions/validate-bumpversion@main
 
   pre_commit:
     name: Run pre-commit checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - uses: pvarki/config-ci-library/.github/actions/setup-typescript@main
@@ -25,8 +26,11 @@ jobs:
           pnpm-version: ""
       # The tsc hook needs server/src/env.d.ts, which is generated and gitignored.
       - name: Generate env types
-        run: pnpm -C server exec varlock typegen
-      - uses: j178/prek-action@v2
+        run: pnpm -C server exec varlock codegen
+      - uses: j178/prek-action@v3.0.0
+      - uses: pvarki/config-ci-library/.github/actions/check-workflow-parity@main
+        with:
+          job_name: publish
 
   tests:
     name: Run tests
@@ -49,13 +53,15 @@ jobs:
       NODE_ENV: development
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/battlelog # pragma: allowlist secret
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - uses: pvarki/config-ci-library/.github/actions/setup-typescript@main
         with:
           node-version: "24"
           pnpm-version: ""
+      - name: Check migration snapshots
+        run: pnpm -C server exec drizzle-kit check
       - name: Migrate database
         run: pnpm -C server db:migrate
       - name: Test
@@ -65,7 +71,7 @@ jobs:
     name: Run Snyk test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - uses: pvarki/config-ci-library/.github/actions/setup-typescript@main
@@ -74,7 +80,7 @@ jobs:
           # Empty so pnpm/action-setup defers to packageManager in package.json;
           # passing "11" conflicts with the pinned pnpm@11.3.0 and hard-errors.
           pnpm-version: ""
-      - uses: snyk/actions/setup@9adf32b1121593767fc3c057af55b55db032dc04 # master as of 2026-04-29
+      - uses: snyk/actions/setup@b075801f26076be9bb50521154cafab73f44da0c
       - name: Snyk test
         run: |
           snyk test \
@@ -88,7 +94,7 @@ jobs:
     name: Build Docker images
     runs-on: arc-runner-set
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - name: Build production target
@@ -102,7 +108,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - name: Publish Docker image

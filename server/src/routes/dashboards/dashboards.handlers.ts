@@ -1,8 +1,8 @@
 import type { RouteHandler } from "@hono/zod-openapi";
 import {
   createDashboard,
-  DuplicateTemplateNameError,
   deleteDashboard,
+  DuplicateTemplateNameError,
   getDashboard,
   listDashboards,
   updateDashboard,

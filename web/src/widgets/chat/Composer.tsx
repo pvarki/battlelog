@@ -4,7 +4,7 @@
 import { ActionIcon, Box, Group, Paper, Text, Textarea, UnstyledButton } from "@mantine/core";
 import { IconPaperclip, IconSend, IconX } from "@tabler/icons-react";
 import type { MatrixClient, MatrixEvent, Room, RoomMember } from "matrix-js-sdk";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   buildEditContent,
   buildTextContent,
@@ -79,15 +79,17 @@ export const Composer = ({
   // The draft (and its mentions) from before editing started, restored after.
   const beforeEdit = useRef<{ draft: string; mentions: Mention[] }>(undefined);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the target changes, not per keystroke
-  useEffect(() => {
-    if (!target) return;
-    if (editing) {
+  const focusTarget = useEffectEvent((next: ComposerTarget) => {
+    if (next.kind === "edit") {
+      const editing = next.ev;
       beforeEdit.current ??= { draft, mentions };
       setDraft(displayBody(editing.getContent(), replyToId(relatesToOf(editing)) !== undefined));
       setMentions(mentionsOf(room, editing));
     }
     input.current?.focus();
+  });
+  useEffect(() => {
+    if (target) focusTarget(target);
   }, [target]);
 
   const restoreDraft = () => {

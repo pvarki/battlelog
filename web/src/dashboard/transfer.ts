@@ -25,7 +25,8 @@ export const TEMPLATE_TAG = "template";
 
 const forkConfig = (config: unknown): unknown => {
   if (!config || typeof config !== "object") return config;
-  const { eventId: _, ...rest } = config as Record<string, unknown>;
+  const rest = { ...(config as Record<string, unknown>) };
+  delete rest.eventId;
   if (Array.isArray(rest.tabs)) {
     rest.tabs = rest.tabs.map((tab) => ({ ...tab, config: forkConfig(tab?.config) }));
   }

@@ -4,7 +4,7 @@ import { getWidget, registry, type WidgetConfigProps } from "../../dashboard/reg
 import { TitleInput } from "../../dashboard/TitleInput.tsx";
 import { WidgetConfigPanel } from "../../dashboard/WidgetConfigPanel.tsx";
 import { tabLabel } from "./View.tsx";
-import { TABS_TYPE, type Tab, type TabsConfig } from "./widget.ts";
+import { type Tab, TABS_TYPE, type TabsConfig } from "./widget.ts";
 
 const MAX_TABS = 8;
 

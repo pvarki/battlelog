@@ -15,8 +15,7 @@ export const eventQueryShape = {
   /** Exact-value matches on `data` (dot path → text), like the feed's data filters. */
   dataFilters: z.array(dataFilterSchema).max(10).default([]),
 };
-const eventQuerySchema = z.object(eventQueryShape);
-export type EventQuery = z.infer<typeof eventQuerySchema>;
+export type EventQuery = z.infer<z.ZodObject<typeof eventQueryShape>>;
 
 const csv = (v: string): string[] =>
   v

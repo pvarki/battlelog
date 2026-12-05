@@ -16,8 +16,8 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { EventResponse } from "../../api.ts";
-import { EventDetail } from "../../EventDetail.tsx";
 import { type FilterExtras, matchesEventFilter, queryFor } from "../../event-binding/filter.ts";
+import { EventDetail } from "../../EventDetail.tsx";
 import { useLiveEvents } from "../../live-events.ts";
 import { StaleNotice } from "../../StaleNotice.tsx";
 import { FeedTable } from "./View.tsx";

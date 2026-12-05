@@ -2,8 +2,14 @@ import "varlock/auto-load";
 import { type Context, Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { ENV } from "varlock/env";
+import { z } from "zod";
+import { productHealth } from "../../db/health.ts";
 import { parseDistinguishedName } from "../../lib/client-cert.ts";
-import { getManifestProductUri, getManifestRmCertCn } from "../../lib/kraftwerk.ts";
+import {
+  getManifestProductUri,
+  getManifestRmCertCn,
+  getOpenDefenceManifest,
+} from "../../lib/kraftwerk.ts";
 import { logger } from "../../lib/logger.ts";
 
 /**
@@ -28,6 +34,12 @@ const defaultRmCallerConfig = (): RmCallerConfig => ({
 /** Only the RM instance (by mTLS cert CN) may call the gated rmapi endpoints. */
 export const requireRmCaller = (cfg?: RmCallerConfig) =>
   createMiddleware(async (c, next) => {
+    if (ENV.OPENDEFENCE_MODE) {
+      if (c.req.header("l5d-client-id") !== getOpenDefenceManifest().rasenmaeher.certcn) {
+        return c.json({ success: false, error: "RM mesh identity required" }, 403);
+      }
+      return next();
+    }
     const { enforce, header, expectedCn } = cfg ?? defaultRmCallerConfig();
     if (!enforce) return next();
 
@@ -52,18 +64,19 @@ const DOCS_URL = "https://github.com/pvarki/battlelog";
 
 /** Product URL RM hands to clients — mTLS-terminated host from the kraftwerk manifest. */
 const battlelogUrl = (): string => {
-  const productUri = getManifestProductUri();
-  if (!productUri) return `http://localhost:${ENV.PORT}`;
+  if (ENV.OPENDEFENCE_MODE) return getOpenDefenceManifest().product.uri;
+  const uri = getManifestProductUri();
+  if (!uri) return `http://localhost:${ENV.PORT}`;
   try {
-    const url = new URL(productUri);
-    const isLocal = ["localhost", "127.0.0.1", "::1"].includes(url.hostname);
-    if (url.protocol === "https:" && !url.hostname.startsWith("mtls.") && !isLocal) {
+    const url = new URL(uri);
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if (url.protocol === "https:" && !local && !url.hostname.startsWith("mtls.")) {
       url.hostname = `mtls.${url.hostname}`;
     }
     return url.toString();
   } catch {
-    logger.warn({ productUri }, "Invalid product URI in kraftwerk manifest, using raw value");
-    return productUri;
+    logger.warn("Invalid product URI in kraftwerk manifest, using raw value");
+    return uri;
   }
 };
 
@@ -71,9 +84,9 @@ const descriptionFor = (language: string) => {
   const byLang: Record<string, string> = {
     en: "Event management and tracking",
     fi: "Tapahtumien hallinta ja seuranta",
-    sv: "Handelsehantering och sparning",
+    sv: "Händelsehantering och spårning",
   };
-  const lang = byLang[language] ? language : "en";
+  const lang = Object.hasOwn(byLang, language) ? language : "en";
   return {
     shortname: "bl",
     title: "BattleLog",
@@ -93,11 +106,23 @@ const descriptionV1For = (language: string) => {
 
 export const rmRoutes = new Hono();
 const rmOnly = requireRmCaller();
-const noOp = (c: Context) => c.json({ success: true });
+const userRequest = z.object({
+  uuid: z.string().uuid(),
+  callsign: z.string().trim().min(1),
+  x509cert: z.string(),
+});
+const parseUser = (schema: typeof userRequest) =>
+  createMiddleware<{ Variables: { rmCallsign: string } }>(async (c, next) => {
+    const body = schema.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ success: false, error: "Invalid RM user request" }, 400);
+    c.set("rmCallsign", body.data.callsign);
+    return next();
+  });
+// RM omits certificate contents for end-user product proxy requests.
+const rmUser = parseUser(userRequest);
+const rmCertifiedUser = parseUser(userRequest.extend({ x509cert: z.string().min(1) }));
 
-rmRoutes.get("/api/v1/healthcheck", (c) =>
-  c.json({ healthy: true, extra: "Battlelog RM API routes available" }),
-);
+rmRoutes.get("/api/v1/healthcheck", productHealth);
 
 // RM routes the card by which endpoint answers: the Deploy App home grid reads
 // v2, the admin-tools list reads v2/admin. Serving only the user-facing pair
@@ -112,11 +137,10 @@ rmRoutes.get("/api/v2/admin/description/:language", rmOnly, (c) =>
   c.json({ error: "Not found" }, 404),
 );
 
-rmRoutes.post("/api/v1/instructions/:language", rmOnly, async (c) => {
-  const body = await c.req.json().catch(() => ({}));
+rmRoutes.post("/api/v1/instructions/:language", rmOnly, rmUser, (c) => {
   const description = descriptionFor(c.req.param("language"));
   return c.json({
-    callsign: typeof body?.callsign === "string" ? body.callsign : "unknown",
+    callsign: c.get("rmCallsign"),
     language: description.language,
     instructions: [
       { type: "paragraph", body: description.description },
@@ -125,15 +149,18 @@ rmRoutes.post("/api/v1/instructions/:language", rmOnly, async (c) => {
   });
 });
 
-rmRoutes.post("/api/v2/clients/data", rmOnly, (c) => c.json({ data: { url: battlelogUrl() } }));
-rmRoutes.post("/api/v2/admin/clients/data", rmOnly, (c) =>
+rmRoutes.post("/api/v1/clients/fragment", rmOnly, rmUser, (c) => c.json([]));
+rmRoutes.get("/api/v1/admins/fragment", rmOnly, (c) => c.json({ html: "" }));
+rmRoutes.post("/api/v2/clients/data", rmOnly, rmUser, (c) =>
+  c.json({ data: { url: battlelogUrl() } }),
+);
+rmRoutes.post("/api/v2/admin/clients/data", rmOnly, rmCertifiedUser, (c) =>
   c.json({ data: { url: battlelogUrl(), admin: true } }),
 );
 
-// User-cert lifecycle webhooks — acknowledged but not persisted (as before).
-// Wire these to a users table when callsign resolution is needed.
-rmRoutes.post("/api/v1/users/created", rmOnly, noOp);
-rmRoutes.post("/api/v1/users/revoked", rmOnly, noOp);
-rmRoutes.post("/api/v1/users/promoted", rmOnly, noOp);
-rmRoutes.post("/api/v1/users/demoted", rmOnly, noOp);
-rmRoutes.put("/api/v1/users/updated", rmOnly, noOp);
+// RM owns membership. Notifications may be retried or missed and never grant access.
+const acknowledge = (c: Context) => c.json({ success: true });
+for (const action of ["created", "revoked", "promoted", "demoted"]) {
+  rmRoutes.post(`/api/v1/users/${action}`, rmOnly, rmCertifiedUser, acknowledge);
+}
+rmRoutes.put("/api/v1/users/updated", rmOnly, rmCertifiedUser, acknowledge);

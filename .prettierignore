@@ -1,0 +1,10 @@
+.claude/worktrees/
+node_modules/
+dist/
+coverage/
+server/uploads/
+server/src/env.d.ts
+pnpm-lock.yaml
+server/drizzle/
+# Keep the upstream-generated hook block byte-for-byte replaceable.
+.pre-commit-config.yaml

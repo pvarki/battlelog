@@ -3,15 +3,10 @@ import { lazy } from "react";
 import { z } from "zod";
 import type { WidgetDescriptor, WidgetDocumentDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
-
 import { optionSchema } from "../../event-binding/options.ts";
 import { eventQueryShape } from "../../event-binding/query.ts";
 
-export {
-  STATUS_COLORS,
-  type StatusColor,
-  type StatusOption,
-} from "../../event-binding/options.ts";
+export { STATUS_COLORS, type StatusColor, type StatusOption } from "../../event-binding/options.ts";
 
 /** A line under each event of a "sections" group: same value kinds as a row, bound to one field of the event. */
 const propertySchema = z.object({
@@ -81,7 +76,7 @@ export const widgetDocument: WidgetDocumentDescriptor<StatusConfig, StatusValues
   debounceMs: 400,
 };
 
-export const descriptor: WidgetDescriptor<StatusConfig> = {
+export const descriptor: WidgetDescriptor<StatusConfig, StatusValues> = {
   type: "status",
   Icon: IconGauge,
   name: "Status board",

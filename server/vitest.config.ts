@@ -5,6 +5,7 @@ export default defineConfig({
     include: ["src/**/*.test.ts"],
     env: {
       NODE_ENV: "development",
+      OPENDEFENCE_MODE: "false",
     },
   },
 });

@@ -1,483 +1,475 @@
-import { Box, Text, Textarea } from "@mantine/core";
-import {
-  type KeyboardEvent as ReactKeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { flushSync } from "react-dom";
+import { Box, Text } from "@mantine/core";
+import { useEffect, useRef, useState } from "react";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { DOC_STATUS_LABEL, useWidgetDocument } from "../../dashboard/useEventDocument.ts";
-import { evaluateFormula } from "./formula.ts";
+import { ReferenceHelp } from "./ReferenceHelp.tsx";
+import { tableReferenceName } from "./references.ts";
+import { type ExternalTableSources, useExternalTableSources } from "./useExternalTableSources.ts";
 import {
-  type TableColumn,
-  type TableConfig,
   tableColumnCount,
   tableColumns,
+  type TableConfig,
   tableRowCount,
   widgetDocument,
 } from "./widget.ts";
+import {
+  diffSourceCellData,
+  documentFromWorkbookSnapshot,
+  externalSourceCellData,
+  externalSourceIdsForDocument,
+  externalSourceSheetName,
+  hydrateWorkbookSnapshot,
+  type SourceSheet,
+  sourceSheetId,
+  type TableDoc,
+  withoutFormulaResults,
+} from "./workbook.ts";
 
-const GRID_BORDER = "1px solid var(--mantine-color-dark-3)";
-const GRID_HEADER_BORDER = "1px solid var(--mantine-color-dark-2)";
-const ROW_NUMBER_WIDTH = 48;
-const COLUMN_WIDTH = 112;
-const HORIZONTAL_SCROLL_MIN_WIDTH_FACTOR = 0.5;
-const RESIZE_EDGE_THRESHOLD = 12;
-const RESIZE_EDGE_GROWTH_PER_FRAME = 2;
-const CELL_FONT_SIZE = 12;
-const CELL_LINE_HEIGHT = 16;
-const MAX_ROW_HEIGHT = 120;
-const CELL_TOP_PADDING = 3;
-const CELL_BOTTOM_PADDING = 0;
-const MIN_ROW_HEIGHT = CELL_LINE_HEIGHT + CELL_TOP_PADDING * 2 + 1;
-const DEFAULT_ROW_HEIGHT = MIN_ROW_HEIGHT;
-const ROW_HEIGHT_KEY = "__rowHeight";
-const ROW_RESIZE_HIT_SLOP = 3;
-const cellKey = (rowIndex: number, columnIndex: number) => `${rowIndex}:${columnIndex}`;
-const isNumericCellValue = (value: string): boolean => /^-?\d+(?:[.,]\d+)?$/.test(value.trim());
-const isMinimumSingleLineCell = (height: number, value: string): boolean =>
-  height <= MIN_ROW_HEIGHT && !value.includes("\n");
-const cellPaddingBottom = (height: number, value: string): number =>
-  isMinimumSingleLineCell(height, value) ? CELL_TOP_PADDING : CELL_BOTTOM_PADDING;
-const rowResizeHandleStyle = {
-  position: "absolute",
-  right: 0,
-  bottom: 0,
-  left: 0,
-  height: ROW_RESIZE_HIT_SLOP * 2 + 1,
-  cursor: "row-resize",
-  transform: "translateY(50%)",
-  zIndex: 2,
-} as const;
+// Start downloading the spreadsheet engine with this view, in parallel with
+// the event document and any source tables, rather than after they arrive.
+const univerModule = import("./univer.ts");
 
-const rowHasValue = (row: Record<string, string> | undefined): row is Record<string, string> =>
-  !!row &&
-  Object.entries(row).some(([key, cell]) =>
-    key === ROW_HEIGHT_KEY ? cell.trim() !== "" : !key.startsWith("__") && cell.trim() !== "",
-  );
-
-const rowHeight = (row: Record<string, string>): number => {
-  const height = Number(row[ROW_HEIGHT_KEY]);
-  return Number.isFinite(height)
-    ? Math.min(MAX_ROW_HEIGHT, Math.max(MIN_ROW_HEIGHT, height))
-    : DEFAULT_ROW_HEIGHT;
+type SpreadsheetProps = {
+  document: TableDoc;
+  config: TableConfig;
+  /** This table's reference name, which names its visible sheet. */
+  sheetName: string;
+  externalSources: Pick<ExternalTableSources, "sources" | "legacyNames">;
+  /** `final` is only used while unmounting, when the debounce can no longer run. */
+  onDocumentChange: (document: TableDoc, final?: boolean) => void;
+  onShowReferenceHelp: () => void;
 };
 
-const cellText = (col: TableColumn, row: Record<string, string>, columns: TableColumn[]) =>
-  col.kind === "formula" ? evaluateFormula(col.formula ?? "", row, columns) : (row[col.id] ?? "");
-
-const compactRows = (rows: Record<string, string>[]): Record<string, string>[] => {
-  let lastContentIndex = -1;
-  for (let i = rows.length - 1; i >= 0; i--) {
-    if (rowHasValue(rows[i])) {
-      lastContentIndex = i;
-      break;
+// Univer and JSON transport may enumerate otherwise identical object keys in
+// different orders. A canonical signature keeps our own SSE echo from looking
+// like a remote workbook revision (which would recreate the whole editor).
+const documentSignature = (document: unknown): string => {
+  const stringify = (value: unknown): string => {
+    if (Array.isArray(value)) return `[${value.map(stringify).join(",")}]`;
+    if (value && typeof value === "object") {
+      const record = value as Record<string, unknown>;
+      return `{${Object.keys(record)
+        .sort()
+        .map((key) => `${JSON.stringify(key)}:${stringify(record[key])}`)
+        .join(",")}}`;
     }
+    return JSON.stringify(value);
+  };
+  return stringify(document);
+};
+
+/**
+ * The interactive Univer instance deliberately lives behind the table widget's
+ * lazy boundary. A new instance is made only when the event document comes
+ * from another editor or a display setting changes; local edits retain the
+ * native selection and undo stack.
+ */
+const Spreadsheet = ({
+  document,
+  config,
+  sheetName,
+  externalSources,
+  onDocumentChange,
+  onShowReferenceHelp,
+}: SpreadsheetProps) => {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const changeRef = useRef(onDocumentChange);
+  changeRef.current = onDocumentChange;
+  const referenceHelpRef = useRef(onShowReferenceHelp);
+  referenceHelpRef.current = onShowReferenceHelp;
+  // The component key below owns when a document/source update recreates the
+  // sheet. Keep this instance's persistence context fixed so ordinary local
+  // saves do not reset the cursor or undo stack.
+  const initialDocument = useRef(document).current;
+  const initialExternalSources = useRef(externalSources).current;
+  // Later source revisions are written into the running workbook in place.
+  const latestSources = useRef(externalSources.sources);
+  latestSources.current = externalSources.sources;
+  const applySources = useRef<((sources: SourceSheet[]) => void) | undefined>(undefined);
+
+  // This component is keyed by display settings and remote revisions below.
+  // Keeping the initial snapshot in a ref means a local event-log update does
+  // not tear down the editor that just produced it.
+  const initialSnapshot = useRef<ReturnType<typeof hydrateWorkbookSnapshot> | null>(null);
+  const columnCount = tableColumnCount(config.columnCount);
+  const legacyColumns = useRef([
+    ...config.columns.slice(0, columnCount),
+    ...tableColumns(columnCount).slice(config.columns.length),
+  ]).current;
+  if (!initialSnapshot.current) {
+    initialSnapshot.current = hydrateWorkbookSnapshot(
+      initialDocument,
+      {
+        title: config.title,
+        sheetName,
+        rowCount: tableRowCount(config.rowCount),
+        columnCount,
+        hideRowNumbers: config.hideRowNumbers,
+        hideColumnHeaders: config.hideColumnHeaders,
+        columns: legacyColumns,
+      },
+      initialExternalSources.sources,
+      initialExternalSources.legacyNames,
+    );
   }
-  return lastContentIndex === -1 ? [] : rows.slice(0, lastContentIndex + 1);
+
+  // The screen has one sheet, no sheet bar, and no import/export or chart
+  // plugins. `documentFromWorkbookSnapshot` also enforces this on every save.
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    const snapshot = initialSnapshot.current;
+    if (!snapshot) return;
+
+    let disposed = false;
+    const container = globalThis.document.createElement("div");
+    container.style.height = "100%";
+    container.style.minHeight = "0";
+    host.append(container);
+
+    let disposeUniver: (() => void) | undefined;
+    void univerModule.then(({ createTableUniver, writeExternalSourceCells }) => {
+      if (disposed) return;
+      const { univer, univerAPI, workbook } = createTableUniver(
+        container,
+        snapshot,
+        config.hideWidgetHeader,
+        () => referenceHelpRef.current(),
+      );
+      if (disposed) {
+        univer.dispose();
+        container.remove();
+        return;
+      }
+
+      let ready = false;
+      let saveFrame: number | undefined;
+      let formulaBarTimer: ReturnType<typeof setTimeout> | undefined;
+      let formulaBarArmed = false;
+      let cellEditActive = false;
+      // Cross-table formulas are normal Univer formulas whose source sheets
+      // were included in this runtime workbook as very-hidden worksheets.
+      // Event-id references from an earlier version of this feature keep
+      // their old hidden sheet, and so their saved event ids, until the
+      // referenced table is on this dashboard and can be named instead.
+      const { legacyNames } = initialExternalSources;
+      const unnamedLegacySources = externalSourceIdsForDocument(initialDocument).filter(
+        (eventId) => (legacyNames[eventId] ?? "") === externalSourceSheetName(eventId),
+      );
+      const currentDocument = () =>
+        documentFromWorkbookSnapshot(workbook.save(), unnamedLegacySources);
+      // Source sheets that exist in this workbook, with the cells last written
+      // to them. Adding or removing a source sheet remounts the table instead.
+      const sourceCells = new Map<string, ReturnType<typeof externalSourceCellData>>();
+      for (const { eventId, document: source } of initialExternalSources.sources) {
+        sourceCells.set(eventId, externalSourceCellData(source, legacyColumns, legacyNames));
+      }
+      applySources.current = (sources) => {
+        if (disposed) return;
+        for (const { eventId, document: source } of sources) {
+          const previous = sourceCells.get(eventId);
+          if (!previous) continue;
+          const next = externalSourceCellData(source, legacyColumns, legacyNames);
+          const { clear, write } = diffSourceCellData(previous, next);
+          sourceCells.set(eventId, next);
+          const sheetId = sourceSheetId(eventId);
+          if (Object.keys(clear).length) {
+            writeExternalSourceCells(univerAPI, workbook.getId(), sheetId, clear);
+          }
+          if (Object.keys(write).length) {
+            writeExternalSourceCells(univerAPI, workbook.getId(), sheetId, write);
+          }
+        }
+      };
+      // A source may have changed while the engine was still loading.
+      applySources.current(latestSources.current);
+      // Only an edit is saved: a recalculated formula value alone is not,
+      // whether it comes from the first calculation or a source update.
+      const editSignature = (document: ReturnType<typeof currentDocument>) =>
+        documentSignature(withoutFormulaResults(document));
+      let lastSaved = editSignature(currentDocument());
+      const readyFrame = requestAnimationFrame(() => {
+        // Formula and layout plugins can issue setup commands just after mount.
+        // They must not create an empty event before the user changes a cell.
+        lastSaved = editSignature(currentDocument());
+        ready = true;
+      });
+      const persistWorkbook = (force = false) => {
+        saveFrame = undefined;
+        if ((disposed && !force) || !ready) return;
+        const next = currentDocument();
+        const nextSignature = editSignature(next);
+        if (nextSignature === lastSaved) return;
+        lastSaved = nextSignature;
+        // Normal edits use the document hook's short debounce. The one
+        // exception is unmounting: no future timer is guaranteed to run.
+        changeRef.current(next, force);
+      };
+      const queuePersistence = () => {
+        // Sheet commands are reported while Univer is applying them. Taking
+        // the snapshot in the next frame avoids reading the pre-edit cell
+        // state (which made a just-edited cell look empty after a reload).
+        if (disposed || saveFrame !== undefined) return;
+        saveFrame = requestAnimationFrame(() => persistWorkbook());
+      };
+      const commitFormulaBar = () => {
+        formulaBarTimer = undefined;
+        formulaBarArmed = false;
+        // The formula bar holds an edit in Univer's editor buffer until Enter
+        // or the tick button is used. That means `workbook.save()` still sees
+        // the old cell even though the user has finished typing. Commit an
+        // idle formula-bar edit first; its normal value-change event then
+        // follows the same debounced persistence path as an in-cell edit.
+        void univerAPI
+          .executeCommand("sheet.operation.set-cell-edit-visible", {
+            visible: false,
+            unitId: workbook.getId(),
+          })
+          .then(queuePersistence);
+      };
+      const onFormulaBarInput = () => {
+        // Univer portals the editable formula field outside the workbook DOM
+        // tree. A document-level listener is therefore required. The flag is
+        // armed only by this workbook's visual formula bar, so a second table
+        // on the same dashboard cannot react to this editor's keystrokes.
+        if (!formulaBarArmed || !globalThis.document.activeElement?.id.endsWith("FORMULA_BAR")) {
+          return;
+        }
+        clearTimeout(formulaBarTimer);
+        formulaBarTimer = setTimeout(commitFormulaBar, 2000);
+      };
+      const trackFormulaBarFocus = (event: PointerEvent) => {
+        if (!(event.target instanceof Element)) return;
+        formulaBarArmed = Boolean(event.target.closest('[data-u-comp="formula-bar"]'));
+      };
+      const startAppendingToCell = (event: KeyboardEvent) => {
+        // A click only selects. The first printable key enters edit mode at
+        // the end of the selected cell, matching the direct-entry flow needed
+        // by the dashboard rather than replacing a cell on the first key.
+        if (
+          cellEditActive ||
+          event.defaultPrevented ||
+          event.isComposing ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.altKey ||
+          event.key.length !== 1
+        ) {
+          return;
+        }
+        // Univer handles its own first-key editor transition asynchronously.
+        // Consume this native event, then insert it after its F2 path has put
+        // the selection at the end; otherwise the first character lands at
+        // offset zero before that transition completes.
+        event.preventDefault();
+        event.stopPropagation();
+        cellEditActive = true;
+        void univerAPI
+          .executeCommand("sheet.operation.set-cell-edit-visible-f2", {
+            visible: true,
+            // Univer's DeviceInputEventType.Keyboard and KeyCode.F2. Asking
+            // it to enter through its F2 path preserves the current cell and
+            // puts the caret at its end before this key is inserted.
+            eventType: 4,
+            keycode: 113,
+            unitId: workbook.getId(),
+          })
+          .then((opened) => {
+            if (!opened) {
+              cellEditActive = false;
+              return;
+            }
+            globalThis.document.execCommand("insertText", false, event.key);
+          });
+      };
+      const refreshSelectionAfterExternalClick = (event: PointerEvent) => {
+        if (!(event.target instanceof Node) || container.contains(event.target)) return;
+        // Univer fades the selection when another dashboard control receives
+        // focus. Reapplying the existing active cell redraws its outline but
+        // deliberately leaves focus with the control the user clicked.
+        requestAnimationFrame(() => {
+          if (disposed) return;
+          const sheet = workbook.getActiveSheet();
+          const activeCell = sheet?.getActiveCell();
+          // `getActiveCell()` returns a range without its unit and sheet ids,
+          // which `setActiveSelection` rejects. Address the same cell anew.
+          if (sheet && activeCell) {
+            sheet.setActiveSelection(sheet.getRange(activeCell.getRow(), activeCell.getColumn()));
+          }
+        });
+      };
+      container.addEventListener("pointerdown", trackFormulaBarFocus, true);
+      container.addEventListener("keydown", startAppendingToCell, true);
+      globalThis.document.addEventListener("pointerdown", refreshSelectionAfterExternalClick, true);
+      globalThis.document.addEventListener("input", onFormulaBarInput, true);
+      // `SheetValueChanged` is the typed-sheet event. In particular it fires
+      // for a number committed from the in-cell editor, which is not reliable
+      // to infer from the generic command stream alone.
+      const valueChanges = univerAPI.addEvent(univerAPI.Event.SheetValueChanged, queuePersistence);
+      const edits = univerAPI.addEvent(univerAPI.Event.SheetEditEnded, (event) => {
+        cellEditActive = false;
+        // Ignore Esc/cancel: only a confirmed edit can have left spreadsheet
+        // data worth serializing. The value-change event captures the final
+        // value even when Univer emits this edit-ended event slightly earlier.
+        if (event.isConfirm) queuePersistence();
+      });
+      const changes = workbook.onCommandExecuted(() => queuePersistence());
+      disposeUniver = () => {
+        applySources.current = undefined;
+        changes.dispose();
+        edits.dispose();
+        valueChanges.dispose();
+        container.removeEventListener("pointerdown", trackFormulaBarFocus, true);
+        container.removeEventListener("keydown", startAppendingToCell, true);
+        globalThis.document.removeEventListener(
+          "pointerdown",
+          refreshSelectionAfterExternalClick,
+          true,
+        );
+        globalThis.document.removeEventListener("input", onFormulaBarInput, true);
+        cancelAnimationFrame(readyFrame);
+        clearTimeout(formulaBarTimer);
+        if (saveFrame !== undefined) {
+          cancelAnimationFrame(saveFrame);
+          persistWorkbook(true);
+        }
+        // Univer renders a nested React root. Deferring disposal avoids tearing
+        // it down in the middle of React's parent cleanup phase.
+        queueMicrotask(() => {
+          univer.dispose();
+          container.remove();
+        });
+      };
+    });
+
+    return () => {
+      disposed = true;
+      disposeUniver?.();
+      if (!disposeUniver) container.remove();
+    };
+  }, [config.hideWidgetHeader, initialDocument, initialExternalSources, legacyColumns]);
+
+  useEffect(() => {
+    applySources.current?.(externalSources.sources);
+  }, [externalSources.sources]);
+
+  return <Box ref={hostRef} h="100%" style={{ minHeight: 0, overflow: "hidden" }} />;
 };
 
 const TableView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProps<TableConfig>) => {
-  const configuredRows = tableRowCount(config.rowCount);
-  const columns = useMemo(
-    () => tableColumns(tableColumnCount(config.columnCount)),
-    [config.columnCount],
-  );
-  const cellRefs = useRef(new Map<string, HTMLTextAreaElement>());
-  const scrollBoxRef = useRef<HTMLDivElement>(null);
-  const [draftRowHeights, setDraftRowHeights] = useState(new Map<number, number>());
-  const { value, update, status } = useWidgetDocument({
+  const { value, update, flush, status } = useWidgetDocument({
     config,
     updateConfig,
     dashboardIsTemplate,
     document: widgetDocument,
   });
+  const savedByThisView = useRef<string | undefined>(undefined);
+  const renderedDocument = useRef(documentSignature(value));
+  // The first event fetch supplies the document used to mount Univer. It is
+  // not a remote edit and must not cause a second, destructive mount.
+  const initialDocumentPending = useRef(Boolean(config.eventId));
+  const [remoteRevision, setRemoteRevision] = useState(0);
+  const [referenceHelpOpen, setReferenceHelpOpen] = useState(false);
+  const valueSignature = documentSignature(value);
+  const sheetName = tableReferenceName(config) || "Table";
+  const externalSources = useExternalTableSources(
+    value,
+    { name: sheetName, eventId: config.eventId },
+    config.disableReferences,
+  );
+  // Mount once, with every source sheet present: mounting before the sources
+  // arrive meant building the whole Univer instance twice on every load. A
+  // source named later, by a new formula, remounts once it has loaded.
+  const documentBlocked = status === "loading" || status === "unavailable";
+  const sourcesSettled = useRef(false);
+  if (!documentBlocked && !externalSources.loading) sourcesSettled.current = true;
+  const sourcesLoading = externalSources.loading && !sourcesSettled.current;
 
-  // ponytail: whole-doc last-writer-wins, same as the status widget — two
-  // screens editing different rows within one save window can drop each
-  // other's edit (SSE catch-up self-heals). Per-row events if tables get busy.
-  const setCell = (rowIndex: number, columnId: string, text: string) => {
-    const rows = Array.from({ length: Math.max(value.rows.length, rowIndex + 1) }, (_, i) => ({
-      ...(value.rows[i] ?? {}),
-    }));
-    const row = rows[rowIndex] ?? {};
-    row[columnId] = text;
-    rows[rowIndex] = row;
-    update({
-      rows: compactRows(rows),
-    });
-  };
-
-  const setRowHeight = (rowIndex: number, height: number) => {
-    const rows = Array.from({ length: Math.max(value.rows.length, rowIndex + 1) }, (_, i) => ({
-      ...(value.rows[i] ?? {}),
-    }));
-    const row = rows[rowIndex] ?? {};
-    const nextHeight = Math.round(Math.min(MAX_ROW_HEIGHT, Math.max(MIN_ROW_HEIGHT, height)));
-    if (nextHeight === DEFAULT_ROW_HEIGHT) {
-      delete row[ROW_HEIGHT_KEY];
-    } else {
-      row[ROW_HEIGHT_KEY] = String(nextHeight);
-    }
-    rows[rowIndex] = row;
-    update({ rows: compactRows(rows) });
-  };
-
-  const startRowResize = (rowIndex: number, height: number, event: ReactPointerEvent) => {
-    if (disabled) return;
-
-    event.preventDefault();
-    event.stopPropagation();
-    const scrollBox = scrollBoxRef.current;
-    const startY = event.clientY;
-    let currentClientY = event.clientY;
-    let edgeGrowth = 0;
-    let frame: number | undefined;
-    let nextHeight = height;
-    const clampHeight = (value: number) =>
-      Math.round(Math.min(MAX_ROW_HEIGHT, Math.max(MIN_ROW_HEIGHT, value)));
-    const updateDraft = (sync = false) => {
-      const heightBefore = nextHeight;
-      nextHeight = clampHeight(height + currentClientY - startY + edgeGrowth);
-      if (nextHeight === heightBefore) return 0;
-
-      const apply = () =>
-        setDraftRowHeights((current) => new Map(current).set(rowIndex, nextHeight));
-      if (sync) {
-        flushSync(apply);
-      } else {
-        apply();
-      }
-      return nextHeight - heightBefore;
-    };
-    const tick = () => {
-      if (
-        scrollBox &&
-        currentClientY >= scrollBox.getBoundingClientRect().bottom - RESIZE_EDGE_THRESHOLD
-      ) {
-        edgeGrowth += RESIZE_EDGE_GROWTH_PER_FRAME;
-        scrollBox.scrollTop += updateDraft(true);
-      }
-      frame = window.requestAnimationFrame(tick);
-    };
-    const onMove = (moveEvent: PointerEvent) => {
-      currentClientY = moveEvent.clientY;
-      updateDraft();
-    };
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      if (frame !== undefined) window.cancelAnimationFrame(frame);
-      setDraftRowHeights((current) => {
-        const next = new Map(current);
-        next.delete(rowIndex);
-        return next;
-      });
-      setRowHeight(rowIndex, nextHeight);
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    frame = window.requestAnimationFrame(tick);
-  };
-
-  const focusCell = (rowIndex: number, columnIndex: number) => {
-    const nextRow = Math.min(displayedRows - 1, Math.max(0, rowIndex));
-    const nextColumn = Math.min(columns.length - 1, Math.max(0, columnIndex));
-    const next = cellRefs.current.get(cellKey(nextRow, nextColumn));
-    if (!next) return;
-
-    next.focus();
-    const end = next.value.length;
-    next.setSelectionRange(end, end);
-  };
-
-  const handleCellKeyDown = (
-    rowIndex: number,
-    columnIndex: number,
-    event: ReactKeyboardEvent<HTMLTextAreaElement>,
-  ) => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-
-    const input = event.currentTarget;
-    const start = input.selectionStart;
-    const end = input.selectionEnd;
-    const value = input.value;
-    const beforeCursor = value.slice(0, start);
-    const afterCursor = value.slice(end);
-    let next: { row: number; column: number } | null = null;
-
-    if (event.key === "ArrowLeft" && start === 0) {
-      next = { row: rowIndex, column: columnIndex - 1 };
-    }
-    if (event.key === "ArrowRight" && end === value.length) {
-      next = { row: rowIndex, column: columnIndex + 1 };
-    }
-    if (event.key === "ArrowUp" && !beforeCursor.includes("\n")) {
-      next = { row: rowIndex - 1, column: columnIndex };
-    }
-    if (event.key === "ArrowDown" && !afterCursor.includes("\n")) {
-      next = { row: rowIndex + 1, column: columnIndex };
-    }
-
-    if (!next) return;
-    event.preventDefault();
-    focusCell(next.row, next.column);
-  };
-
-  const displayedRows = configuredRows;
-  const disabled = status === "loading" || status === "unavailable";
-  const showRowNumbers = !config.hideRowNumbers;
-  const showColumnHeaders = !config.hideColumnHeaders;
-  const fullTableWidth = columns.length * COLUMN_WIDTH + (showRowNumbers ? ROW_NUMBER_WIDTH : 0);
-
+  // `useEventDocument` reflects local saves and SSE updates through the same
+  // value. Do not recreate Univer after our own save, but do reload when an
+  // external editor wins the event-chain update.
   useEffect(() => {
-    if (value.rows.length > configuredRows) {
-      update({ rows: compactRows(value.rows.slice(0, configuredRows)) });
+    if (valueSignature === renderedDocument.current) return;
+    renderedDocument.current = valueSignature;
+    if (valueSignature === savedByThisView.current) {
+      initialDocumentPending.current = false;
+      return;
     }
-  }, [configuredRows, update, value.rows]);
+    if (initialDocumentPending.current) {
+      initialDocumentPending.current = false;
+      return;
+    }
+    setRemoteRevision((revision) => revision + 1);
+  }, [valueSignature]);
+
+  const onDocumentChange = (next: TableDoc, final = false) => {
+    savedByThisView.current = documentSignature(next);
+    renderedDocument.current = savedByThisView.current;
+    update(next);
+    if (final) flush();
+  };
+
+  const blocked = documentBlocked || sourcesLoading;
+  const tableKey = [
+    remoteRevision,
+    tableColumnCount(config.columnCount),
+    tableRowCount(config.rowCount),
+    config.hideRowNumbers,
+    config.hideColumnHeaders,
+    config.hideWidgetHeader,
+    config.title ?? "",
+    sheetName,
+    // Only a hidden sheet being added, removed or renamed needs a new
+    // workbook. A new revision of a source is written into the running one.
+    externalSources.layoutKey,
+  ].join(":");
 
   return (
-    <>
-      <div className="print-only" data-print-pending={disabled || undefined}>
-        <table className="print-table">
-          {showColumnHeaders && (
-            <thead>
-              <tr>
-                {showRowNumbers && <th className="print-row-number" />}
-                {columns.map((col) => (
-                  <th key={col.id}>{col.label}</th>
-                ))}
-              </tr>
-            </thead>
-          )}
-          <tbody>
-            {Array.from({ length: displayedRows }, (_, rowIndex) => {
-              const row = value.rows[rowIndex] ?? {};
-              return (
-                // biome-ignore lint/suspicious/noArrayIndexKey: spreadsheet rows are position-addressed
-                <tr key={rowIndex}>
-                  {showRowNumbers && (
-                    <th scope="row" className="print-row-number">
-                      {rowIndex + 1}
-                    </th>
-                  )}
-                  {columns.map((col) => {
-                    const text = cellText(col, row, columns);
-                    return (
-                      <td
-                        key={col.id}
-                        className={isNumericCellValue(text) ? "print-numeric" : undefined}
-                      >
-                        {text}
-                      </td>
-                    );
-                  })}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <Box
-        h="100%"
-        className="screen-only"
-        style={{ display: "grid", gridTemplateRows: "1fr auto", minHeight: 0 }}
-      >
-        <Box ref={scrollBoxRef} style={{ overflow: "auto", minHeight: 0 }}>
-          <table
-            style={{
-              borderCollapse: "separate",
-              borderSpacing: 0,
-              minWidth: fullTableWidth * HORIZONTAL_SCROLL_MIN_WIDTH_FACTOR,
-              width: "100%",
-              tableLayout: "fixed",
-            }}
-          >
-            {showColumnHeaders && (
-              <thead>
-                <tr>
-                  {showRowNumbers && (
-                    <th
-                      scope="col"
-                      style={{
-                        position: "sticky",
-                        top: 0,
-                        left: 0,
-                        zIndex: 3,
-                        width: ROW_NUMBER_WIDTH,
-                        height: 28,
-                        background: "var(--mantine-color-dark-7)",
-                        borderRight: GRID_HEADER_BORDER,
-                        borderBottom: GRID_HEADER_BORDER,
-                      }}
-                    />
-                  )}
-                  {columns.map((col, columnIndex) => (
-                    <th
-                      key={col.id}
-                      scope="col"
-                      style={{
-                        position: "sticky",
-                        top: 0,
-                        zIndex: 2,
-                        width: COLUMN_WIDTH,
-                        height: 28,
-                        background: "var(--mantine-color-dark-7)",
-                        borderRight:
-                          columnIndex === columns.length - 1 ? undefined : GRID_HEADER_BORDER,
-                        borderBottom: GRID_HEADER_BORDER,
-                        color: "var(--mantine-color-dimmed)",
-                        fontSize: CELL_FONT_SIZE,
-                        fontWeight: 600,
-                        textAlign: "center",
-                      }}
-                    >
-                      {col.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-            )}
-            <tbody>
-              {Array.from({ length: displayedRows }, (_, rowIndex) => {
-                const row = value.rows[rowIndex] ?? {};
-                const height = draftRowHeights.get(rowIndex) ?? rowHeight(row);
-                return (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: spreadsheet rows are position-addressed
-                  <tr key={rowIndex}>
-                    {showRowNumbers && (
-                      <th
-                        scope="row"
-                        style={{
-                          position: "sticky",
-                          left: 0,
-                          zIndex: 1,
-                          width: ROW_NUMBER_WIDTH,
-                          height,
-                          background: "var(--mantine-color-dark-7)",
-                          borderRight: GRID_HEADER_BORDER,
-                          borderBottom: GRID_BORDER,
-                          color: "var(--mantine-color-dimmed)",
-                          fontSize: CELL_FONT_SIZE,
-                          fontWeight: 500,
-                          textAlign: "center",
-                        }}
-                      >
-                        {rowIndex + 1}
-                        <Box
-                          aria-hidden
-                          onPointerDown={(event) => startRowResize(rowIndex, height, event)}
-                          style={rowResizeHandleStyle}
-                        />
-                      </th>
-                    )}
-                    {columns.map((col, columnIndex) => {
-                      const rawCellValue = cellText(col, row, columns);
-                      const paddingTop = CELL_TOP_PADDING;
-                      const paddingBottom = cellPaddingBottom(height, rawCellValue);
-
-                      return (
-                        <td
-                          key={col.id}
-                          style={{
-                            height,
-                            padding: 0,
-                            borderRight:
-                              columnIndex === columns.length - 1 ? undefined : GRID_BORDER,
-                            borderBottom: GRID_BORDER,
-                            background: "var(--mantine-color-dark-8)",
-                            position: "relative",
-                          }}
-                        >
-                          {col.kind === "formula" ? (
-                            <Text
-                              px={6}
-                              c="dimmed"
-                              style={{
-                                boxSizing: "border-box",
-                                display: "block",
-                                fontSize: CELL_FONT_SIZE,
-                                height: height - 1,
-                                overflow: "hidden",
-                                lineHeight: `${CELL_LINE_HEIGHT}px`,
-                                paddingTop,
-                                paddingBottom,
-                                textAlign: isNumericCellValue(rawCellValue) ? "right" : "left",
-                                whiteSpace: "pre-wrap",
-                              }}
-                            >
-                              {rawCellValue}
-                            </Text>
-                          ) : (
-                            <Textarea
-                              ref={(element) => {
-                                const key = cellKey(rowIndex, columnIndex);
-                                if (element) {
-                                  cellRefs.current.set(key, element);
-                                } else {
-                                  cellRefs.current.delete(key);
-                                }
-                              }}
-                              size="xs"
-                              variant="unstyled"
-                              value={rawCellValue}
-                              onChange={(event) => {
-                                event.currentTarget.scrollTop = 0;
-                                setCell(rowIndex, col.id, event.currentTarget.value);
-                              }}
-                              onKeyDown={(event) => handleCellKeyDown(rowIndex, columnIndex, event)}
-                              onScroll={(event) => {
-                                event.currentTarget.scrollTop = 0;
-                              }}
-                              disabled={disabled}
-                              styles={{
-                                root: {
-                                  height: height - 1,
-                                },
-                                wrapper: {
-                                  height: "100%",
-                                  overflow: "hidden",
-                                },
-                                input: {
-                                  height: height - 1,
-                                  minHeight: height - 1,
-                                  boxSizing: "border-box",
-                                  display: "block",
-                                  overflow: "hidden",
-                                  paddingInline: 6,
-                                  paddingTop,
-                                  paddingBottom,
-                                  borderRadius: 0,
-                                  fontSize: CELL_FONT_SIZE,
-                                  lineHeight: `${CELL_LINE_HEIGHT}px`,
-                                  resize: "none",
-                                  textAlign: isNumericCellValue(rawCellValue) ? "right" : "left",
-                                },
-                              }}
-                            />
-                          )}
-                          <Box
-                            aria-hidden
-                            onPointerDown={(event) => startRowResize(rowIndex, height, event)}
-                            style={rowResizeHandleStyle}
-                          />
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+    <Box h="100%" style={{ position: "relative", minHeight: 0, isolation: "isolate" }}>
+      {blocked ? (
+        <Box p="sm">
+          <Text c="dimmed" fz="sm">
+            {sourcesLoading && status !== "unavailable"
+              ? DOC_STATUS_LABEL.loading
+              : DOC_STATUS_LABEL[status]}
+          </Text>
         </Box>
-        <Text c="dimmed" fz="xs" ta="right" px="xs" py={3} mih="1.2em" role="status">
+      ) : (
+        <Spreadsheet
+          key={tableKey}
+          document={value}
+          config={config}
+          sheetName={sheetName}
+          externalSources={externalSources}
+          onDocumentChange={onDocumentChange}
+          onShowReferenceHelp={() => setReferenceHelpOpen(true)}
+        />
+      )}
+      <ReferenceHelp
+        opened={referenceHelpOpen}
+        onClose={() => setReferenceHelpOpen(false)}
+        sheetName={tableReferenceName(config)}
+        referencesDisabled={config.disableReferences}
+      />
+      {!blocked && (
+        <Text
+          c="dimmed"
+          fz="xs"
+          ta="right"
+          mih="1.2em"
+          role="status"
+          style={{
+            position: "absolute",
+            right: 6,
+            bottom: 4,
+            zIndex: 10,
+            pointerEvents: "none",
+          }}
+        >
           {DOC_STATUS_LABEL[status]}
         </Text>
-      </Box>
-    </>
+      )}
+    </Box>
   );
 };
 
