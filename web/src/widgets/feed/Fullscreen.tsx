@@ -10,16 +10,18 @@ import {
   Modal,
   SimpleGrid,
   TagsInput,
-  Text,
   TextInput,
 } from "@mantine/core";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { EventResponse } from "../../api.ts";
+import { EventDetail } from "../../components/EventDetail.tsx";
+import { Placeholder } from "../../components/Placeholder.tsx";
+import { StaleNotice } from "../../components/StaleNotice.tsx";
 import { type FilterExtras, matchesEventFilter, queryFor } from "../../event-binding/filter.ts";
-import { EventDetail } from "../../EventDetail.tsx";
-import { useLiveEvents } from "../../live-events.ts";
-import { StaleNotice } from "../../StaleNotice.tsx";
+import { useLiveEvents } from "../../events/live-events.ts";
+import { linkedTo } from "../../tak/core/links.ts";
+import { TakSelectionPill } from "./TakSelectionPill.tsx";
 import { FeedTable } from "./View.tsx";
 import { type FeedColumn, type FeedConfig, FIELD_LABEL, FIELDS, labelFor } from "./widget.ts";
 
@@ -53,10 +55,13 @@ const lockedNote = (values: string[] | undefined): string | undefined =>
 const FeedFullscreen = ({
   opened,
   config,
+  followed,
   onClose,
 }: {
   opened: boolean;
   config: FeedConfig;
+  /** The TAK item the widget is narrowed to, kept in fullscreen. */
+  followed: string | undefined;
   onClose: () => void;
 }) => {
   const navigate = useNavigate();
@@ -83,10 +88,12 @@ const FeedFullscreen = ({
   const columns = candidates.filter((c) => visible.includes(c.id));
 
   const extras = toExtras(filters);
+  const link = followed ? linkedTo(followed) : undefined;
   const { events, failed, arrived } = useLiveEvents({
     limit: LIMIT,
-    query: queryFor(config, extras),
-    match: (row: EventResponse) => matchesEventFilter(row, config, extras),
+    query: { ...queryFor(config, extras), ...link?.query },
+    match: (row: EventResponse) =>
+      matchesEventFilter(row, config, extras) && (!link || link.match(row)),
   });
 
   return (
@@ -97,6 +104,7 @@ const FeedFullscreen = ({
       title={config.title || "Event feed"}
       transitionProps={{ transition: "pop", duration: 180 }}
     >
+      {followed && <TakSelectionPill uid={followed} events={events} />}
       <Fieldset legend="Filters" mb="sm">
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }}>
           <TagsInput
@@ -151,7 +159,7 @@ const FeedFullscreen = ({
           />
         </SimpleGrid>
         <Group justify="flex-end" mt="xs">
-          <Button variant="subtle" size="xs" onClick={() => setFilters(EMPTY)}>
+          <Button variant="default" size="xs" onClick={() => setFilters(EMPTY)}>
             Reset extra filters
           </Button>
         </Group>
@@ -172,11 +180,12 @@ const FeedFullscreen = ({
           <Loader size="sm" />
         </Center>
       ) : failed && events.length === 0 ? (
-        <Center h={200}>
-          <Text c="dimmed" fz="sm">
-            Could not load events — new ones will still arrive on the live stream.
-          </Text>
-        </Center>
+        <Box h={200}>
+          <Placeholder
+            title="Couldn't load events"
+            detail="New ones will still arrive on the live stream."
+          />
+        </Box>
       ) : (
         <Box style={{ overflowX: "auto" }}>
           {failed && <StaleNotice />}
