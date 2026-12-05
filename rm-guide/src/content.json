@@ -1,0 +1,380 @@
+{
+  "en": [
+    {
+      "slug": "getting-started",
+      "title": "Open BattleLog and read a view",
+      "intro": "Open BattleLog with the button on this page, then find a view shared with your team. A view is a dashboard made of widgets. The example shows updates from a welcome desk.",
+      "steps": [
+        {
+          "title": "Find your team’s view",
+          "caption": "In the left panel, select **All** and type part of a view’s name in **Search** (1). Select the matching name (2). If your team has no views yet, follow *Build a view with an event feed*.",
+          "alt": "The views panel shows a search for Open day and a matching view.",
+          "image": "/ui/bl/assets/getting-started/03-screenshot.png"
+        },
+        {
+          "title": "Read the event feed",
+          "caption": "The **Welcome desk updates** widget lists the time, header, and type of each matching event. Select the four-corner icon to open the feed fullscreen. Other views can contain different widgets.",
+          "alt": "The Open day handover view shows two welcome desk updates and a fullscreen control.",
+          "image": "/ui/bl/assets/getting-started/04-screenshot.png"
+        }
+      ]
+    },
+    {
+      "slug": "build-an-event-feed",
+      "title": "Build a view with an event feed",
+      "intro": "On a computer, make a shared view that collects updates about one activity. This example uses a tag called **open-day**. Pick a tag already used by events in your own log if you want to see results straight away.",
+      "steps": [
+        {
+          "title": "Start an empty view",
+          "caption": "In the views panel, select **+** (1), then **Empty view…** (2). If the panel is closed, use the menu button at the top left to open it.",
+          "alt": "The plus button and Empty view menu item are marked in the views panel.",
+          "image": "/ui/bl/assets/build-an-event-feed/01-screenshot.png"
+        },
+        {
+          "title": "Give the view a name",
+          "caption": "Enter a **Name** your team will recognize, such as **Open day handover**. You can add a **Description** to explain its purpose. Select **Create** to open the view.",
+          "alt": "The New view dialog contains a name, a description and the Create button.",
+          "image": "/ui/bl/assets/build-an-event-feed/02-screenshot.png"
+        },
+        {
+          "title": "Enter edit mode",
+          "caption": "Select **Edit** in the empty view. The toolbar now includes **Add widget**.",
+          "alt": "The empty view shows an Edit button below its explanation.",
+          "image": "/ui/bl/assets/build-an-event-feed/03-screenshot.png"
+        },
+        {
+          "title": "Add an Event feed",
+          "caption": "Select **Add widget** (1), then **Event feed** (2). This widget displays events already in the log.",
+          "alt": "The Add widget menu is open with Event feed highlighted.",
+          "image": "/ui/bl/assets/build-an-event-feed/04-screenshot.png"
+        },
+        {
+          "title": "Open the widget settings",
+          "caption": "In the widget header, select the three dots (1), then **Settings** (2).",
+          "alt": "The three-dot menu in the Event feed header is open at Settings.",
+          "image": "/ui/bl/assets/build-an-event-feed/05-screenshot.png"
+        },
+        {
+          "title": "Choose the title and tag",
+          "caption": "Enter **Welcome desk updates** under **Title** (1). In **Tags** (2), type your tag and press **Enter** so it appears as a chip. Leave **Tags** empty to include all tags. Close the settings panel with **×**.",
+          "alt": "Event feed settings show Welcome desk updates as the title and open-day as a tag.",
+          "image": "/ui/bl/assets/build-an-event-feed/06-screenshot.png"
+        },
+        {
+          "title": "Make room for the headers",
+          "caption": "Drag the widget’s lower-right corner (1) until you can read the event headers. Select **Done** (2) to leave edit mode. BattleLog saves changes automatically. If the feed is empty, check that an event has the tag you entered.",
+          "alt": "The populated Event feed has a resize handle at its lower right. Done is highlighted in the view toolbar.",
+          "image": "/ui/bl/assets/build-an-event-feed/07-screenshot.png"
+        }
+      ]
+    },
+    {
+      "slug": "check-an-events-history",
+      "title": "Find an event and check its history",
+      "intro": "Look up the latest report for an event, then compare it with an earlier version. In this example, the welcome desk first requested supplies and later received them.",
+      "steps": [
+        {
+          "title": "Open Event Explorer",
+          "caption": "Select **Event Explorer** in the top bar. You can open it from Home or from any view.",
+          "alt": "Event Explorer is highlighted in the BattleLog navigation bar.",
+          "image": "/ui/bl/assets/check-an-events-history/01-screenshot.png"
+        },
+        {
+          "title": "Search the event headers",
+          "caption": "Type part of a header in **Header contains…** (1). The list updates as you type. Select a matching header (2) to open the event details.",
+          "alt": "A search for Welcome desk returns two events. The delivery header is highlighted.",
+          "image": "/ui/bl/assets/check-an-events-history/02-screenshot.png"
+        },
+        {
+          "title": "Open the versions of this event",
+          "caption": "Check **Event time** to see when it happened and **Logged** to see when this version was recorded. Select **Show all versions of this event**.",
+          "alt": "The event details show the event time, logged time, tag, location, and the Show all versions of this event button.",
+          "image": "/ui/bl/assets/check-an-events-history/03-screenshot.png"
+        },
+        {
+          "title": "Compare the earlier and later reports",
+          "caption": "With **All versions** active, these two rows belong to the same event. The earlier header says the supplies were requested. The later one records their delivery. Select a header to inspect that version, or **Clear all** in the top bar to return to the full log.",
+          "alt": "The All versions filter is active. The two headers read Welcome desk supplies delivered and Welcome desk supplies requested.",
+          "image": "/ui/bl/assets/check-an-events-history/04-screenshot.png"
+        }
+      ]
+    },
+    {
+      "slug": "read-a-view-on-a-phone",
+      "title": "Read a view on a phone",
+      "intro": "Use a phone with your Deploy App client certificate installed. Open BattleLog from Deploy App to follow a view your team has already set up. Create views and configure their layout on a computer.",
+      "steps": [
+        {
+          "title": "Tap a view on Home",
+          "caption": "On **Home**, tap the card for your view. In this example, **Open day handover** is the view for welcome desk updates.",
+          "alt": "The phone’s Home screen shows the Open day handover card and its description.",
+          "image": "/ui/bl/assets/read-a-view-on-a-phone/01-screenshot.png"
+        },
+        {
+          "title": "Read the feed on the small screen",
+          "caption": "Read the headers in the feed. A phone shows one widget at a time. To look beyond the events included in this feed, tap **Event Explorer** at the top.",
+          "alt": "The phone shows the welcome desk feed beneath the top bar. Event Explorer is highlighted.",
+          "image": "/ui/bl/assets/read-a-view-on-a-phone/02-screenshot.png"
+        },
+        {
+          "title": "Tap an event to read its details",
+          "caption": "Type part of a header in the search field (1) and tap an event card (2). This opens the full details, even when the card shortens a long header.",
+          "alt": "A phone search for Welcome desk shows a matching event card below the search field.",
+          "image": "/ui/bl/assets/read-a-view-on-a-phone/03-screenshot.png"
+        }
+      ]
+    }
+  ],
+  "fi": [
+    {
+      "slug": "getting-started",
+      "title": "Avaa BattleLog ja tarkastele näkymää",
+      "intro": "Avaa BattleLog tämän sivun painikkeella ja etsi ryhmäsi yhteinen näkymä. Näkymä koostuu pienoisohjelmista eli widgeteistä. Esimerkissä näkyy vastaanottopisteen tilannepäivityksiä.",
+      "steps": [
+        {
+          "title": "Etsi ryhmäsi näkymä",
+          "caption": "Valitse vasemmasta paneelista **All**. Kirjoita **Search**-kenttään osa näkymän nimestä (1) ja valitse hakutuloksista haluamasi näkymä (2). Jos ryhmällä ei vielä ole näkymiä, seuraa ohjetta *Luo näkymä ja lisää tapahtumasyöte*.",
+          "alt": "Sivupaneelissa hakusana Open day tuo näkyviin esimerkin näkymän.",
+          "image": "/ui/bl/assets/getting-started/03-screenshot.png"
+        },
+        {
+          "title": "Lue tapahtumasyötettä",
+          "caption": "**Welcome desk updates** näyttää kunkin syötteeseen kuuluvan tapahtuman ajan, otsikon ja tyypin. Avaa syöte koko näyttöön valitsemalla oikean yläkulman nelikulmainen kuvake. Muissa näkymissä voi olla erilaisia widgetejä.",
+          "alt": "Näkymässä on kaksi vastaanottopisteen päivitystä ja painike syötteen avaamiseksi koko näyttöön.",
+          "image": "/ui/bl/assets/getting-started/04-screenshot.png"
+        }
+      ]
+    },
+    {
+      "slug": "build-an-event-feed",
+      "title": "Luo näkymä ja lisää tapahtumasyöte",
+      "intro": "Luo tietokoneella ryhmälle yhteinen näkymä, joka kokoaa yhden toiminnan päivitykset. Esimerkissä käytetään tunnistetta **open-day**. Valitse omasta lokistasi löytyvä tunniste, jos haluat nähdä tapahtumia heti.",
+      "steps": [
+        {
+          "title": "Aloita tyhjästä näkymästä",
+          "caption": "Valitse näkymäpaneelista **+** (1) ja sitten **Empty view…** (2). Jos paneeli on kiinni, avaa se vasemman yläkulman valikkopainikkeella.",
+          "alt": "Näkymäpaneelin pluspainike ja valikon kohta Empty view on merkitty.",
+          "image": "/ui/bl/assets/build-an-event-feed/01-screenshot.png"
+        },
+        {
+          "title": "Nimeä näkymä",
+          "caption": "Kirjoita **Name**-kenttään ryhmälle tuttu nimi, esimerkiksi **Open day handover**. Voit kuvata näkymän tarkoituksen **Description**-kentässä. Avaa uusi näkymä valitsemalla **Create**.",
+          "alt": "New view -ikkunassa näkyvät nimi, kuvaus ja Create-painike.",
+          "image": "/ui/bl/assets/build-an-event-feed/02-screenshot.png"
+        },
+        {
+          "title": "Siirry muokkaustilaan",
+          "caption": "Valitse tyhjässä näkymässä **Edit**. Työkaluriville ilmestyy **Add widget**.",
+          "alt": "Tyhjän näkymän ohjetekstin alla näkyy Edit-painike.",
+          "image": "/ui/bl/assets/build-an-event-feed/03-screenshot.png"
+        },
+        {
+          "title": "Lisää tapahtumasyöte",
+          "caption": "Valitse **Add widget** (1) ja sitten **Event feed** (2). Syöte näyttää lokiin kirjattuja tapahtumia.",
+          "alt": "Add widget -valikossa on korostettu Event feed.",
+          "image": "/ui/bl/assets/build-an-event-feed/04-screenshot.png"
+        },
+        {
+          "title": "Avaa widgetin asetukset",
+          "caption": "Valitse widgetin otsikkoriviltä kolme pistettä (1) ja sitten **Settings** (2).",
+          "alt": "Event feed -widgetin kolmen pisteen valikossa on kohta Settings.",
+          "image": "/ui/bl/assets/build-an-event-feed/05-screenshot.png"
+        },
+        {
+          "title": "Anna otsikko ja tunniste",
+          "caption": "Kirjoita **Title**-kenttään esimerkiksi **Welcome desk updates** (1). Kirjoita tunniste **Tags**-kenttään (2) ja vahvista se **Enter**-näppäimellä. Tunniste näkyy nyt erillisenä merkintänä. Jätä kenttä tyhjäksi, jos haluat nähdä kaikki tunnisteet. Sulje asetukset **×**-painikkeella.",
+          "alt": "Syötteen asetuksissa otsikkona on Welcome desk updates ja tunnisteena open-day.",
+          "image": "/ui/bl/assets/build-an-event-feed/06-screenshot.png"
+        },
+        {
+          "title": "Levennä syöte sopivaksi",
+          "caption": "Vedä widgetin oikeasta alakulmasta (1), kunnes tapahtumien otsikot näkyvät kokonaan. Poistu muokkaustilasta valitsemalla **Done** (2). BattleLog tallentaa muutokset automaattisesti. Jos syöte on tyhjä, tarkista, että jossakin tapahtumassa on valitsemasi tunniste.",
+          "alt": "Syötteen oikea alakulma ja näkymän Done-painike on merkitty.",
+          "image": "/ui/bl/assets/build-an-event-feed/07-screenshot.png"
+        }
+      ]
+    },
+    {
+      "slug": "check-an-events-history",
+      "title": "Etsi tapahtuma ja tarkista sen historia",
+      "intro": "Event Explorerissa voit tarkistaa, mitä tapahtumasta tiedetään nyt ja mitä siitä kirjattiin aiemmin. Esimerkissä seurataan vastaanottopisteen tarviketilausta.",
+      "steps": [
+        {
+          "title": "Avaa tapahtumahaku",
+          "caption": "Valitse yläpalkista **Event Explorer**. Voit avata tapahtumahaun etusivulta tai mistä tahansa näkymästä.",
+          "alt": "BattleLogin yläreunassa on korostettu Event Explorer.",
+          "image": "/ui/bl/assets/check-an-events-history/01-screenshot.png"
+        },
+        {
+          "title": "Hae tapahtumaa otsikon perusteella",
+          "caption": "Kirjoita osa otsikosta **Header contains…** -kenttään (1). Luettelo päivittyy kirjoittaessasi. Avaa tapahtuman tiedot valitsemalla haluamasi otsikko (2).",
+          "alt": "Haulla Welcome desk löytyy kaksi tapahtumaa. Tarviketoimituksen otsikko on merkitty.",
+          "image": "/ui/bl/assets/check-an-events-history/02-screenshot.png"
+        },
+        {
+          "title": "Avaa tapahtuman versiot",
+          "caption": "**Event time** kertoo tapahtuma-ajan. **Logged** kertoo, milloin tämä versio kirjattiin lokiin. Valitse **Show all versions of this event**.",
+          "alt": "Tapahtuman tiedoissa näkyvät tapahtuma-aika, kirjausaika, tunniste, sijainti ja versiohistorian painike.",
+          "image": "/ui/bl/assets/check-an-events-history/03-screenshot.png"
+        },
+        {
+          "title": "Vertaa kirjauksia",
+          "caption": "Kun **All versions** on käytössä, molemmat rivit kuuluvat samaan tapahtumaan. Aiemman otsikon mukaan tarvikkeita pyydettiin. Uudempi kertoo, että ne toimitettiin. Avaa haluamasi versio valitsemalla otsikko tai palaa koko lokiin yläpalkin **Clear all** -painikkeella.",
+          "alt": "All versions -suodatin on käytössä. Kahdella rivillä näkyvät tarvikkeiden pyyntö ja toimitus.",
+          "image": "/ui/bl/assets/check-an-events-history/04-screenshot.png"
+        }
+      ]
+    },
+    {
+      "slug": "read-a-view-on-a-phone",
+      "title": "Avaa näkymä puhelimella",
+      "intro": "Käytä puhelinta, johon olet asentanut Deploy Appin käyttäjävarmenteesi. Avaa BattleLog Deploy Appista, kun haluat seurata ryhmän valmista näkymää. Luo näkymät ja muokkaa niiden asettelua tietokoneella.",
+      "steps": [
+        {
+          "title": "Valitse näkymä etusivulta",
+          "caption": "Napauta **Home**-sivulla haluamasi näkymän korttia. Esimerkissä **Open day handover** kokoaa vastaanottopisteen päivitykset.",
+          "alt": "Puhelimen Home-sivulla näkyvät Open day handover -kortti ja sen kuvaus.",
+          "image": "/ui/bl/assets/read-a-view-on-a-phone/01-screenshot.png"
+        },
+        {
+          "title": "Lue syötettä puhelimella",
+          "caption": "Lue tapahtumaotsikot syötteestä. Puhelimessa näkyy yksi widget kerrallaan. Jos haluat etsiä myös muita lokin tapahtumia, napauta yläpalkin **Event Explorer** -linkkiä.",
+          "alt": "Vastaanottopisteen syöte näkyy puhelimen yläpalkin alla. Event Explorer on merkitty.",
+          "image": "/ui/bl/assets/read-a-view-on-a-phone/02-screenshot.png"
+        },
+        {
+          "title": "Napauta tapahtuman tiedot auki",
+          "caption": "Kirjoita hakukenttään osa otsikosta (1) ja napauta tapahtumakorttia (2). Tiedoista näet otsikon kokonaan, vaikka pitkä otsikko olisi kortissa lyhennetty.",
+          "alt": "Hakusanan Welcome desk alla näkyy hakua vastaava tapahtumakortti.",
+          "image": "/ui/bl/assets/read-a-view-on-a-phone/03-screenshot.png"
+        }
+      ]
+    }
+  ],
+  "sv": [
+    {
+      "slug": "getting-started",
+      "title": "Öppna BattleLog och läs en vy",
+      "intro": "Öppna BattleLog med knappen på den här sidan och hitta en vy som delas med din grupp. En vy är en instrumentpanel med widgetar. Exemplet visar uppdateringar från en välkomstmottagning.",
+      "steps": [
+        {
+          "title": "Hitta gruppens vy",
+          "caption": "Välj **All** i den vänstra panelen. Skriv en del av vyns namn i **Search** (1) och välj rätt namn i sökresultatet (2). Om gruppen ännu saknar vyer kan du följa *Skapa en vy med ett händelseflöde*.",
+          "alt": "En sökning på Open day i sidopanelen visar den gemensamma vyn.",
+          "image": "/ui/bl/assets/getting-started/03-screenshot.png"
+        },
+        {
+          "title": "Läs händelseflödet",
+          "caption": "Widgeten **Welcome desk updates** visar tid, rubrik och typ för varje händelse som matchar flödet. Välj ikonen med fyra hörn för att öppna flödet i helskärm. Andra vyer kan innehålla andra widgetar.",
+          "alt": "Vyn visar två uppdateringar från receptionen och en knapp för helskärm.",
+          "image": "/ui/bl/assets/getting-started/04-screenshot.png"
+        }
+      ]
+    },
+    {
+      "slug": "build-an-event-feed",
+      "title": "Skapa en vy med ett händelseflöde",
+      "intro": "Skapa en gemensam vy på datorn för att samla uppdateringar om en aktivitet. I exemplet används taggen **open-day**. Välj en tagg som redan finns på händelser i er logg om du vill se resultat direkt.",
+      "steps": [
+        {
+          "title": "Börja med en tom vy",
+          "caption": "Välj **+** i vypanelen (1) och sedan **Empty view…** (2). Om panelen är stängd öppnar du den med menyknappen uppe till vänster.",
+          "alt": "Plusknappen och alternativet Empty view är markerade i vypanelen.",
+          "image": "/ui/bl/assets/build-an-event-feed/01-screenshot.png"
+        },
+        {
+          "title": "Ge vyn ett namn",
+          "caption": "Ange ett **Name** som gruppen känner igen, till exempel **Open day handover**. Du kan beskriva syftet i **Description**. Välj **Create** för att öppna vyn.",
+          "alt": "Dialogrutan New view innehåller ett namn, en beskrivning och knappen Create.",
+          "image": "/ui/bl/assets/build-an-event-feed/02-screenshot.png"
+        },
+        {
+          "title": "Öppna redigeringsläget",
+          "caption": "Välj **Edit** i den tomma vyn. Knappen **Add widget** visas i verktygsfältet.",
+          "alt": "Den tomma vyn visar knappen Edit under förklaringen.",
+          "image": "/ui/bl/assets/build-an-event-feed/03-screenshot.png"
+        },
+        {
+          "title": "Lägg till ett händelseflöde",
+          "caption": "Välj **Add widget** (1) och sedan **Event feed** (2). Widgeten visar händelser som redan finns i loggen.",
+          "alt": "Menyn Add widget är öppen med Event feed markerat.",
+          "image": "/ui/bl/assets/build-an-event-feed/04-screenshot.png"
+        },
+        {
+          "title": "Öppna widgetens inställningar",
+          "caption": "Välj de tre punkterna i widgetens rubrikrad (1) och sedan **Settings** (2).",
+          "alt": "Menyn med tre punkter i widgetens rubrikrad visar Settings.",
+          "image": "/ui/bl/assets/build-an-event-feed/05-screenshot.png"
+        },
+        {
+          "title": "Ange rubrik och tagg",
+          "caption": "Ange **Welcome desk updates** i **Title** (1). Skriv taggen i **Tags** (2) och tryck på **Enter** så att den visas som en egen etikett. Lämna fältet tomt om du vill ta med alla taggar. Stäng panelen med **×**.",
+          "alt": "Under Event feed settings står Welcome desk updates som rubrik och open-day som tagg.",
+          "image": "/ui/bl/assets/build-an-event-feed/06-screenshot.png"
+        },
+        {
+          "title": "Ge rubrikerna tillräckligt med plats",
+          "caption": "Dra i widgetens nedre högra hörn (1) tills händelsernas rubriker går att läsa. Välj **Done** (2) för att lämna redigeringsläget. BattleLog sparar ändringarna automatiskt. Om flödet är tomt, kontrollera att någon händelse har taggen du valde.",
+          "alt": "Widgetens nedre högra hörn och knappen Done är markerade.",
+          "image": "/ui/bl/assets/build-an-event-feed/07-screenshot.png"
+        }
+      ]
+    },
+    {
+      "slug": "check-an-events-history",
+      "title": "Hitta en händelse och läs dess historik",
+      "intro": "I Event Explorer kan du se vad som gäller nu och vad som stod i en tidigare version av samma händelse. Exemplet följer en beställning av material till receptionen.",
+      "steps": [
+        {
+          "title": "Öppna Event Explorer",
+          "caption": "Välj **Event Explorer** i det övre fältet. Du kan öppna det från startsidan eller från en vy.",
+          "alt": "Event Explorer är markerat i BattleLogs övre navigeringsfält.",
+          "image": "/ui/bl/assets/check-an-events-history/01-screenshot.png"
+        },
+        {
+          "title": "Sök bland händelsernas rubriker",
+          "caption": "Skriv en del av rubriken i **Header contains…** (1). Listan uppdateras medan du skriver. Välj den rubrik du söker (2) för att öppna händelsens detaljer.",
+          "alt": "Sökningen Welcome desk ger två träffar. Rubriken för leveransen är markerad.",
+          "image": "/ui/bl/assets/check-an-events-history/02-screenshot.png"
+        },
+        {
+          "title": "Visa alla versioner av händelsen",
+          "caption": "**Event time** visar när händelsen inträffade. **Logged** visar när den här versionen registrerades i loggen. Välj **Show all versions of this event**.",
+          "alt": "Detaljpanelen visar tid för händelsen och registreringen, tagg, plats och knappen för versionshistorik.",
+          "image": "/ui/bl/assets/check-an-events-history/03-screenshot.png"
+        },
+        {
+          "title": "Jämför uppgifterna",
+          "caption": "När **All versions** är aktivt gäller båda raderna samma händelse. Den tidigare rubriken visar att materialet beställdes. Den senare visar att det levererades. Välj en rubrik för att läsa den versionen eller **Clear all** i det övre fältet för att återgå till hela loggen.",
+          "alt": "Filtret All versions är aktivt. Rubrikerna visar att materialet först beställdes och sedan levererades.",
+          "image": "/ui/bl/assets/check-an-events-history/04-screenshot.png"
+        }
+      ]
+    },
+    {
+      "slug": "read-a-view-on-a-phone",
+      "title": "Läs en vy på telefonen",
+      "intro": "Använd en telefon där ditt klientcertifikat för Deploy App är installerat. Öppna BattleLog från Deploy App för att följa en vy som gruppen har förberett. Skapa vyer och ändra deras layout på en dator.",
+      "steps": [
+        {
+          "title": "Välj en vy på startsidan",
+          "caption": "Tryck på kortet för din vy på **Home**. I exemplet är **Open day handover** vyn för uppdateringar från receptionen.",
+          "alt": "På telefonens startsida visas kortet Open day handover med en beskrivning.",
+          "image": "/ui/bl/assets/read-a-view-on-a-phone/01-screenshot.png"
+        },
+        {
+          "title": "Läs flödet på telefonen",
+          "caption": "Läs rubrikerna i flödet. Telefonen visar en widget i taget. Om du vill söka även bland andra händelser i loggen, tryck på **Event Explorer** högst upp.",
+          "alt": "Receptionens flöde syns under navigeringsfältet. Event Explorer är markerat.",
+          "image": "/ui/bl/assets/read-a-view-on-a-phone/02-screenshot.png"
+        },
+        {
+          "title": "Tryck på en händelse för att läsa mer",
+          "caption": "Skriv en del av rubriken i sökfältet (1) och tryck på ett händelsekort (2). Då öppnas detaljerna och du kan läsa hela rubriken även om den är förkortad på kortet.",
+          "alt": "En sökning på Welcome desk visar ett matchande händelsekort på telefonen.",
+          "image": "/ui/bl/assets/read-a-view-on-a-phone/03-screenshot.png"
+        }
+      ]
+    }
+  ]
+}
