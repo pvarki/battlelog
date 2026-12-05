@@ -2,10 +2,10 @@ import { MantineProvider } from "@mantine/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 import type { EventResponse } from "../../api.ts";
-import { useLiveEvents } from "../../live-events.ts";
+import { useLiveEvents } from "../../events/live-events.ts";
 import DroneWeatherView from "./View.tsx";
 
-vi.mock("../../live-events.ts", () => ({ useLiveEvents: vi.fn() }));
+vi.mock("../../events/live-events.ts", () => ({ useLiveEvents: vi.fn() }));
 
 const view = (events: EventResponse[], failed = false) => {
   vi.mocked(useLiveEvents).mockReturnValue({ events, failed, arrived: new Set() });
