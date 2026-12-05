@@ -1,6 +1,6 @@
 import "varlock/auto-load";
 import { eq } from "drizzle-orm";
-import { afterAll, describe, expect, test } from "vitest";
+import { afterAll, describe, expect, test, vi } from "vitest";
 import { db, pool } from "../../db/client.ts";
 import { events } from "../../db/schema.ts";
 import { checkDbUp } from "../../db/test-helpers.ts";
@@ -22,7 +22,9 @@ describe.runIf(dbUp)("events listener", () => {
     await pool.end();
   });
 
-  test("delivers inserted rows to the emitter via NOTIFY", { timeout: 15_000 }, async () => {
+  test("delivers committed rows even when feed transactions finish out of UUID order", {
+    timeout: 15_000,
+  }, async () => {
     const stop = startEventsListener();
     const received = new Set<string>();
     const unsubscribe = eventsEmitter.onNew((row) => {
@@ -36,6 +38,20 @@ describe.runIf(dbUp)("events listener", () => {
         await new Promise((r) => setTimeout(r, 250));
       }
       expect(received.size).toBeGreaterThan(0);
+      const late = await db.transaction(async (tx) => {
+        const earlier = await createEvent(
+          { createdBy: runId, type: "rss-news", header: "First feed" },
+          tx,
+        );
+        const later = await createEvent({
+          createdBy: runId,
+          type: "rss-news",
+          header: "Second feed",
+        });
+        await vi.waitFor(() => expect(received.has(later.id)).toBe(true));
+        return earlier;
+      });
+      await vi.waitFor(() => expect(received.has(late.id)).toBe(true));
     } finally {
       unsubscribe();
       await stop();

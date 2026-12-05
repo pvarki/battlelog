@@ -95,6 +95,12 @@ describe("GET /events/stream", () => {
     const { text } = await readStream(reader, (t) => sentIds(t).length >= 3);
     expect(sentIds(text)).toEqual([r1.id, r2.id, r3.id]);
 
+    // A feed transaction can commit after replay with a UUID older than the replay cursor.
+    const late = makeRow(uid(0));
+    eventsEmitter.emitNew(late);
+    const afterReplay = await readStream(reader, (t) => sentIds(t).includes(late.id));
+    expect(sentIds(afterReplay.text)).toEqual([late.id]);
+
     // Cancelling the body is how a client disconnect reaches the stream here.
     await reader.cancel();
     await vi.waitFor(() => expect(eventsEmitter.listenerCount("new")).toBe(baseline));
