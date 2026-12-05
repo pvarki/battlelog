@@ -60,8 +60,6 @@ export const requireRmCaller = (cfg?: RmCallerConfig) =>
     return next();
   });
 
-const DOCS_URL = "https://github.com/pvarki/battlelog";
-
 /** Product URL RM hands to clients — mTLS-terminated host from the kraftwerk manifest. */
 const battlelogUrl = (): string => {
   if (ENV.OPENDEFENCE_MODE) return getOpenDefenceManifest().product.uri;
@@ -94,7 +92,7 @@ const descriptionFor = (language: string) => {
     description: byLang[lang],
     language: lang,
     component: { type: "link", ref: battlelogUrl() },
-    docs: DOCS_URL,
+    docs: `https://docs.opendefence.fi/${lang}/guides/battlelog-guide`,
   };
 };
 
