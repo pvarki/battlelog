@@ -46,6 +46,7 @@ import { useGoToPin } from "./map/go-to-pin.ts";
 import { MapCanvas } from "./map/MapCanvas.tsx";
 import { PickChooser } from "./map/PickChooser.tsx";
 import { StatusBar } from "./map/StatusBar.tsx";
+import { AddToMissionButton } from "./missions/AddToMission.tsx";
 import { MissionsDrawer } from "./missions/MissionsDrawer.tsx";
 import { feedItemUids } from "./missions/store.ts";
 import { draftItems } from "./picture.ts";
@@ -238,6 +239,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const groupItems = items.filter((i) => grouped.has(i.uid));
   const movableItems = groupItems.filter((i) => canChange(i) && editTarget(i));
   const deletableItems = groupItems.filter(canChange);
+  // Plan drafts exist only in this browser; TAK has nothing to file for them.
+  const feedableItems = groupItems.filter((i) => !i.draft);
+  const allMissions = missions.missions ?? [];
   const moveGroupTo = (target: Position) => {
     const by = offsetBetween(centreOfItems(movableItems), target);
     submitAll(movableItems.map((item) => movedEvent(item, by)));
@@ -781,6 +785,13 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                     onClear={clearGroup}
                     planName={activePlan?.name}
                   >
+                    {writerUid && feedableItems.length > 0 && allMissions.length > 0 && (
+                      <AddToMissionButton
+                        items={feedableItems}
+                        missions={allMissions}
+                        clientUid={writerUid}
+                      />
+                    )}
                     {undoButton}
                   </SelectionPanel>
                 ) : undefined

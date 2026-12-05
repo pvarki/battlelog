@@ -1,25 +1,32 @@
 import { Button, Group, Modal, Select, Stack, Text } from "@mantine/core";
+import { IconFolderPlus } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import type { TakItem } from "../core/cot.ts";
 import { labelOf } from "../core/items.ts";
 import { notifyFailure } from "../ui/notify.ts";
 import type { Mission } from "./missions.ts";
-import { addItem, canWriteAs, loadSubscription, useSubscriptions } from "./writes.ts";
+import { addItems, canWriteAs, loadSubscription, useSubscriptions } from "./writes.ts";
 
 type Props = {
-  item: TakItem;
+  /** One item from its details, or a lasso selection. */
+  items: TakItem[];
   missions: Mission[];
   clientUid: string;
   opened: boolean;
   onClose: () => void;
 };
 
-/** Adds the item to one of the missions this user is subscribed to, like ATAK's Data Sync. */
-export const AddToMission = ({ item, missions, clientUid, opened, onClose }: Props) => {
+const describe = (items: TakItem[]) =>
+  items.length === 1 && items[0] ? labelOf(items[0]) : `${items.length} items`;
+
+/** Adds the items to one of the missions this user is subscribed to, like ATAK's Data Sync. */
+export const AddToMission = ({ items, missions, clientUid, opened, onClose }: Props) => {
   const [chosen, setChosen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const subscriptions = useSubscriptions();
-  const candidates = missions.filter((m) => !m.itemUids.includes(item.uid));
+  const what = describe(items);
+  // A feed that already has some of the items still takes the rest.
+  const candidates = missions.filter((m) => items.some((i) => !m.itemUids.includes(i.uid)));
   const candidateKey = candidates.map((m) => m.name).join("\n");
   useEffect(() => {
     if (!opened) return;
@@ -42,23 +49,27 @@ export const AddToMission = ({ item, missions, clientUid, opened, onClose }: Pro
     if (!chosen) return;
     setBusy(true);
     try {
-      await addItem(chosen, item.uid, clientUid);
+      const inFeed = new Set(missions.find((m) => m.name === chosen)?.itemUids);
+      const uids = items.map((i) => i.uid).filter((uid) => !inFeed.has(uid));
+      const missed = await addItems(chosen, uids, clientUid);
+      if (missed.length) {
+        throw new Error(
+          missed.length === uids.length
+            ? "TAK didn't confirm the change."
+            : `TAK took ${uids.length - missed.length} of ${uids.length}; the rest aren't in the feed.`,
+        );
+      }
       onClose();
       setChosen(null);
     } catch (err) {
-      notifyFailure(`${labelOf(item)} not added to ${chosen}`)(err);
+      notifyFailure(`${what} not added to ${chosen}`)(err);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Modal
-      opened={opened}
-      onClose={onClose}
-      title={`Add ${labelOf(item)} to a Data Sync feed`}
-      centered
-    >
+    <Modal opened={opened} onClose={onClose} title={`Add ${what} to a Data Sync feed`} centered>
       <Stack gap="sm">
         <Select
           size="xs"
@@ -84,5 +95,25 @@ export const AddToMission = ({ item, missions, clientUid, opened, onClose }: Pro
         </Group>
       </Stack>
     </Modal>
+  );
+};
+
+type ButtonProps = Omit<Props, "opened" | "onClose">;
+
+/** The lasso selection's way into a feed, as ATAK's Data Sync adds items by lasso. */
+export const AddToMissionButton = (props: ButtonProps) => {
+  const [opened, setOpened] = useState(false);
+  return (
+    <>
+      <Button
+        size="compact-xs"
+        variant="subtle"
+        leftSection={<IconFolderPlus size={14} />}
+        onClick={() => setOpened(true)}
+      >
+        Add {props.items.length} to feed
+      </Button>
+      <AddToMission {...props} opened={opened} onClose={() => setOpened(false)} />
+    </>
   );
 };

@@ -204,7 +204,7 @@ export const ItemActionBar = ({
       )}
       {actions.addToFeed && clientUid && (
         <AddToMission
-          item={item}
+          items={[item]}
           missions={allMissions}
           clientUid={clientUid}
           opened={dialog === "feed"}
