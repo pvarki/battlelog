@@ -49,13 +49,10 @@ export const parseFileShare = (event: CotEvent): FileShare | undefined => {
  * Whether the announced download is on a TAK Server we know. A package
  * offered from the sender's own device, or another server, is never fetched.
  */
-export const isOnTak = (senderUrl: string, takUrls: string[]): boolean => {
+export const isOnTak = (senderUrl: string, takUrl: string): boolean => {
   try {
     const url = new URL(senderUrl);
-    return (
-      url.pathname === "/Marti/sync/content" &&
-      takUrls.some((tak) => new URL(tak, window.location.href).host === url.host)
-    );
+    return url.pathname === "/Marti/sync/content" && new URL(takUrl).host === url.host;
   } catch {
     return false;
   }

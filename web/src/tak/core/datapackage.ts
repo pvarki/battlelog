@@ -3,7 +3,7 @@ import { escapeXml } from "../protocol/cot-xml.ts";
 import type { CotEvent, TakItem } from "./cot.ts";
 import type { Sender } from "./identity.ts";
 import { labelOf } from "./items.ts";
-import { publicContentUrl, takBaseUrl, TakRequestError } from "./rest.ts";
+import { contentUrl, takBaseUrl, TakRequestError } from "./rest.ts";
 import { sendCot } from "./session.ts";
 import { safeZipName } from "./zip.ts";
 
@@ -65,7 +65,7 @@ export const fileShareEvent = (
     ce: UNKNOWN,
     le: UNKNOWN,
     access: "Undefined",
-    detail: `<fileshare filename="${escapeXml(share.fileName)}" senderUrl="${escapeXml(publicContentUrl(share.hash))}" sizeInBytes="${share.size}" sha256="${share.hash}" senderUid="${escapeXml(sender.uid)}" senderCallsign="${escapeXml(sender.callsign)}" name="${escapeXml(share.name)}"/>${dest ? `<marti>${dest}</marti>` : ""}`,
+    detail: `<fileshare filename="${escapeXml(share.fileName)}" senderUrl="${escapeXml(contentUrl(share.hash))}" sizeInBytes="${share.size}" sha256="${share.hash}" senderUid="${escapeXml(sender.uid)}" senderCallsign="${escapeXml(sender.callsign)}" name="${escapeXml(share.name)}"/>${dest ? `<marti>${dest}</marti>` : ""}`,
   };
 };
 

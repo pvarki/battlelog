@@ -7,8 +7,6 @@ const meApi = hc<MeApi>("/api/v1");
 let cached: Promise<string | null> | undefined;
 
 const fetchCallsign = async (): Promise<string | null> => {
-  // Local dev has no mTLS proxy in front of the server to say who we are.
-  if (import.meta.env.VITE_TAK_CALLSIGN) return import.meta.env.VITE_TAK_CALLSIGN;
   const res = await meApi.me.$get();
   if (!res.ok) throw new Error(`Failed to load identity (${res.status})`);
   return (await res.json()).callsign;

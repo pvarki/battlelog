@@ -8,8 +8,7 @@ import { SLICE_SIZE, yieldToMain } from "./slices.ts";
  * directly and TAK authenticates the user by their own client certificate,
  * so every request carries credentials.
  */
-export const takBaseUrl = (): string =>
-  import.meta.env.VITE_TAK_URL || `https://tak.${pvarkiDeployment()}:8443`;
+export const takBaseUrl = (): string => `https://tak.${pvarkiDeployment()}:8443`;
 
 export class TakRequestError extends Error {
   constructor(
@@ -151,16 +150,6 @@ export const fetchHistory = async (uid: string, seconds: number, signal?: AbortS
 /** Where this browser downloads an uploaded file. */
 export const contentUrl = (hash: string) =>
   `${takBaseUrl()}/Marti/sync/content?hash=${encodeURIComponent(hash)}`;
-
-/**
- * TAK's address as other TAK clients reach it. Same as ours in a deployment;
- * in local dev ours is the /tak proxy, which means nothing to an ATAK phone.
- */
-export const takPublicUrl = (): string => import.meta.env.VITE_TAK_PUBLIC_URL || takBaseUrl();
-
-/** A download link to write into CoT, where other clients will read it. */
-export const publicContentUrl = (hash: string) =>
-  `${takPublicUrl()}/Marti/sync/content?hash=${encodeURIComponent(hash)}`;
 
 /** Stores a file on TAK Server and returns its content hash. */
 export const uploadFile = async (file: Blob, name: string, creatorUid: string): Promise<string> => {
