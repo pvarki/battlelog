@@ -54,6 +54,9 @@ const SymbolImage = ({
   <img
     alt=""
     src={new ms.Symbol(sidcOf(choice), { size, uniqueDesignation: name ?? "" }).toDataURL()}
+    // An echelon or headquarters staff makes a symbol taller than its frame;
+    // scale it down rather than let it spill out of its button.
+    style={{ display: "block", maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
   />
 );
 
@@ -74,12 +77,16 @@ const SymbolButton = ({
       aria-pressed={selected}
       onClick={onClick}
       style={{
+        // Inside the button: an outline outside it overlapped the next symbol
+        // in the grid.
         outline: selected ? "2px solid var(--mantine-color-accent-4)" : undefined,
+        outlineOffset: -2,
         borderRadius: 4,
         height: 40,
+        overflow: "hidden",
       }}
     >
-      <Center h="100%">
+      <Center h="100%" p={4}>
         <SymbolImage choice={choice} size={16} />
       </Center>
     </UnstyledButton>
@@ -145,6 +152,9 @@ export const SymbolPicker = ({ value, onChange, name }: Props) => {
                       symbol.id === value.symbol.id
                         ? "2px solid var(--mantine-color-accent-4)"
                         : undefined,
+                    // Drawn inside the row, or the scroll area clips it.
+                    outlineOffset: -2,
+                    borderRadius: 4,
                   }}
                 >
                   <Group gap="xs" wrap="nowrap">
