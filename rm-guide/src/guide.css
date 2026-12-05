@@ -1,78 +1,71 @@
 .bl-guide {
-  max-width: 1080px;
+  max-width: 1024px;
   margin: 0 auto;
+  padding: 24px;
   color: var(--foreground, #fff);
-  font-family: var(--font-sans, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--font-sans, sans-serif);
 }
 
 .bl-guide * {
   box-sizing: border-box;
 }
 
-.bl-guide button,
-.bl-guide select {
+.bl-guide button {
   font: inherit;
 }
 
 .bl-guide button:focus-visible,
-.bl-guide a:focus-visible,
-.bl-guide select:focus-visible {
-  outline: 3px solid var(--ring, #aa4499);
-  outline-offset: 3px;
+.bl-guide a:focus-visible {
+  outline: 2px solid var(--ring, #aa4499);
+  outline-offset: 2px;
+}
+
+.bl-guide-inner {
+  max-width: 576px;
+  margin: 0 auto;
 }
 
 .bl-guide-header {
   display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 24px;
-  border: 1px solid var(--border, #333);
-  border-radius: 14px;
-  background: var(--card, #222);
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
 }
 
-.bl-guide-logo {
-  width: 58px;
-  height: 58px;
-  flex: none;
-  border-radius: 10px;
-}
-
-.bl-guide-heading {
-  min-width: 0;
-  flex: 1;
-}
-
-.bl-guide-heading h1,
-.bl-guide-toolbar h2,
+.bl-guide-header h1,
+.bl-guide-section h2,
 .bl-guide-modal h2,
 .bl-guide-modal h3 {
   margin: 0;
   color: var(--foreground, #fff);
 }
 
-.bl-guide-heading h1 {
-  font-size: 1.65rem;
-  line-height: 1.15;
+.bl-guide-header h1 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
-.bl-guide-heading p {
-  margin: 8px 0 0;
+.bl-guide-header p {
+  margin: 0;
   color: var(--muted-foreground, #999);
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 
 .bl-guide-open,
 .bl-guide-primary {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   min-height: 44px;
-  padding: 10px 16px;
+  padding: 10px 14px;
   border: 1px solid var(--primary-light, #882255);
-  border-radius: 9px;
+  border-radius: 8px;
   background: var(--primary-light, #882255);
   color: var(--primary-foreground, #fff);
-  font-weight: 700;
+  font-size: 0.875rem;
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 }
@@ -84,86 +77,68 @@
 
 .bl-guide-unavailable {
   color: var(--muted-foreground, #999);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
-.bl-guide-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 26px 0 14px;
+.bl-guide-section {
+  margin-top: 24px;
 }
 
-.bl-guide-toolbar h2 {
-  font-size: 1.15rem;
-}
-
-.bl-guide-toolbar select {
-  min-height: 40px;
-  padding: 6px 12px;
-  border: 1px solid var(--border, #333);
-  border-radius: 8px;
-  background: var(--card, #222);
-  color: var(--foreground, #fff);
+.bl-guide-section h2 {
+  margin-bottom: 12px;
+  color: var(--muted-foreground, #999);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .bl-guide-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
 }
 
 .bl-guide-card {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
-  min-height: 190px;
-  padding: 20px;
+  min-height: 76px;
+  padding: 16px;
   border: 1px solid var(--border, #333);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--card, #222);
   color: var(--foreground, #fff);
   text-align: left;
   cursor: pointer;
+  box-shadow: 0 1px 2px #0001;
 }
 
 .bl-guide-card:hover {
-  border-color: var(--ring, #aa4499);
-  background: var(--muted, #333);
+  background: var(--accent, #333);
 }
 
-.bl-guide-card-number,
-.bl-guide-card-action {
+.bl-guide-card-number {
   color: var(--primary, #cc66bb);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .bl-guide-card strong {
-  font-size: 1.1rem;
-  line-height: 1.25;
-}
-
-.bl-guide-card > span:nth-last-child(2) {
-  display: -webkit-box;
-  overflow: hidden;
-  color: var(--muted-foreground, #999);
-  font-size: 0.9rem;
-  line-height: 1.45;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
+  flex: 1;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .bl-guide-card-action {
-  margin-top: auto;
+  color: var(--primary, #cc66bb);
+  font-size: 1.125rem;
 }
 
 .bl-guide-modal,
 .bl-guide-lightbox {
-  font-family: var(--font-sans, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--font-sans, sans-serif);
   padding: 0;
   border: 1px solid var(--border, #333);
   border-radius: 14px;
@@ -178,15 +153,15 @@
 }
 
 .bl-guide-modal {
-  width: min(900px, calc(100vw - 28px));
+  width: min(672px, calc(100vw - 28px));
   max-width: none;
-  max-height: min(90vh, 900px);
+  max-height: 90vh;
 }
 
 .bl-guide-modal-inner {
   display: flex;
   flex-direction: column;
-  max-height: min(90vh, 900px);
+  max-height: 85vh;
 }
 
 .bl-guide-modal-top {
@@ -236,17 +211,18 @@
 .bl-guide-image-button {
   display: block;
   width: 100%;
-  padding: 10px;
+  padding: 0;
   border: 1px solid var(--border, #333);
   border-radius: 10px;
-  background: #101419;
+  background: var(--muted, #222);
   cursor: zoom-in;
+  aspect-ratio: 16 / 9;
 }
 
 .bl-guide-image-button img {
   display: block;
-  max-width: 100%;
-  max-height: 48vh;
+  width: 100%;
+  height: 100%;
   margin: 0 auto;
   object-fit: contain;
 }
@@ -330,18 +306,8 @@
 }
 
 @media (max-width: 700px) {
-  .bl-guide-header {
-    flex-wrap: wrap;
-    padding: 18px;
-  }
-
-  .bl-guide-logo {
-    width: 46px;
-    height: 46px;
-  }
-
-  .bl-guide-heading {
-    flex-basis: calc(100% - 64px);
+  .bl-guide {
+    padding: 16px;
   }
 
   .bl-guide-open,
@@ -351,10 +317,6 @@
 
   .bl-guide-grid {
     grid-template-columns: 1fr;
-  }
-
-  .bl-guide-card {
-    min-height: 0;
   }
 
   .bl-guide-modal {
