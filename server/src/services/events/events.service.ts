@@ -35,9 +35,12 @@ const isUpdateForConflict = (err: unknown): boolean => {
   return pg?.code === "23505" && pg?.constraint === "events_update_for_unique";
 };
 
-export const createEvent = async (input: CreateEventInput): Promise<EventRow> => {
+export const createEvent = async (
+  input: CreateEventInput,
+  connection: Pick<typeof db, "insert"> = db,
+): Promise<EventRow> => {
   const id = uuidv7();
-  const [row] = await db
+  const [row] = await connection
     .insert(events)
     .values({ ...input, id, eventId: id, updateFor: null })
     .returning();
@@ -58,9 +61,10 @@ export const updateEvent = async (
   patch: UpdateEventPatch,
   updatedBy: string,
   baseId?: string,
+  connection: Pick<typeof db, "transaction"> = db,
 ): Promise<EventRow | null> => {
   try {
-    return await db.transaction(async (tx) => {
+    return await connection.transaction(async (tx) => {
       const [head] = await tx
         .select()
         .from(events)
@@ -128,9 +132,12 @@ export const listEventsSince = async (
 
 // Ordered by id, not createdAt: ids are UUIDv7 (same chronology), but unique —
 // createdAt ties made offset page boundaries able to duplicate or skip rows.
-export const listEvents = async (filter: EventsFilter): Promise<EventRow[]> => {
+export const listEvents = async (
+  filter: EventsFilter,
+  connection: Pick<typeof db, "select"> = db,
+): Promise<EventRow[]> => {
   const where = buildEventsWhere(filter);
-  return db
+  return connection
     .select()
     .from(events)
     .where(filter.cursor ? and(lt(events.id, filter.cursor), where) : where)
