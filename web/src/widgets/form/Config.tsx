@@ -66,6 +66,7 @@ const INPUT_OPTIONS = [
   { value: "textarea", label: "textarea" },
   { value: "number", label: "number" },
   { value: "select", label: "select" },
+  { value: "images", label: "Images" },
   { value: "checkbox", label: "checkbox" },
   { value: "event", label: "event (pick from a query)" },
 ];

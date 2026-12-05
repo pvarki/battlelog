@@ -3,12 +3,15 @@ import {
   bigserial,
   boolean,
   check,
+  customType,
   foreignKey,
   geometry,
   index,
+  integer,
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -16,6 +19,81 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+export const images = pgTable("images", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  mimeType: text("mime_type").notNull(),
+  width: integer("width").notNull(),
+  height: integer("height").notNull(),
+  original: bytea("original").notNull(),
+  thumbnail: bytea("thumbnail").notNull(),
+  createdBy: text("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export type RuleTarget = {
+  reference: string;
+  targetType: string;
+  field: string;
+  eligible: string[];
+  active: string;
+  released: string;
+  completed: string;
+  exclusive: boolean;
+  valueType?: "text" | "number" | "boolean";
+};
+export const eventRules = pgTable("event_rules", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  version: uuid("version").defaultRandom().notNull(),
+  name: text("name").notNull(),
+  sourceType: text("source_type").notNull(),
+  field: text("field").notNull(),
+  active: text("active").notNull(),
+  completed: text("completed").notNull(),
+  targets: jsonb("targets").$type<RuleTarget[]>().notNull(),
+  enabled: boolean("enabled").default(false).notNull(),
+  updatedBy: text("updated_by").notNull(),
+});
+export const reservations = pgTable("event_reservations", {
+  targetId: uuid("target_id")
+    .primaryKey()
+    .references(() => events.id),
+  sourceId: uuid("source_id")
+    .notNull()
+    .references(() => events.id),
+  ruleId: uuid("rule_id")
+    .notNull()
+    .references(() => eventRules.id),
+  reference: text("reference").notNull(),
+});
+export const eventImages = pgTable(
+  "event_images",
+  {
+    versionId: uuid("version_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    imageId: uuid("image_id")
+      .notNull()
+      .references(() => images.id),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.versionId, t.imageId] }),
+    byImage: index("event_images_image_idx").on(t.imageId),
+  }),
+);
+
+export const ruleAudit = pgTable("event_rule_audit", {
+  versionId: uuid("version_id")
+    .primaryKey()
+    .references(() => events.id),
+  ruleId: uuid("rule_id")
+    .notNull()
+    .references(() => eventRules.id),
+  sourceVersion: uuid("source_version")
+    .notNull()
+    .references(() => events.id),
+});
 export const admiraltyReliabilityEnum = pgEnum("admiralty_reliability", [
   "A",
   "B",

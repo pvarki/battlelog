@@ -69,6 +69,7 @@ const blank = (field: VisibleField): { surface: ReactNode; wide: boolean } => {
     switch (field.input) {
       case "text":
         return { surface: <div className="print-line" />, wide: true };
+      case "images":
       case "textarea":
         return { surface: <div className="print-area" />, wide: true };
       case "number":

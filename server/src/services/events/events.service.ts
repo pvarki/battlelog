@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, getTableColumns, gt, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, gt, lt } from "drizzle-orm";
 import { NIL, v7 as uuidv7 } from "uuid";
 import { db } from "../../db/client.ts";
 import {
@@ -8,6 +8,8 @@ import {
   eventStream,
   type StreamEvent,
 } from "../../db/schema.ts";
+import { linkEventImages } from "./event-images.ts";
+import { applyRules, isHead, protectClaim, rulesForWrite } from "./event-rules.ts";
 import { buildEventsWhere, type EventsFilter } from "./events.filter.ts";
 
 export type CreateEventInput = Omit<EventInsert, "id" | "eventId" | "updateFor" | "createdAt">;
@@ -15,10 +17,6 @@ export type CreateEventInput = Omit<EventInsert, "id" | "eventId" | "updateFor" 
 export type UpdateEventPatch = Partial<
   Omit<EventInsert, "id" | "eventId" | "updateFor" | "createdAt" | "createdBy">
 >;
-
-const isHead = sql`NOT EXISTS (
-  SELECT 1 FROM ${events} child WHERE child.update_for = ${events.id}
-)`;
 
 /** Thrown when a concurrent update already superseded the head this update was based on. */
 export class ConcurrentUpdateError extends Error {
@@ -35,18 +33,31 @@ const isUpdateForConflict = (err: unknown): boolean => {
   return pg?.code === "23505" && pg?.constraint === "events_update_for_unique";
 };
 
+export const createEventWithRules = async (
+  input: CreateEventInput,
+  connection: Pick<typeof db, "transaction"> = db,
+  id = uuidv7(),
+) =>
+  connection.transaction(async (tx) => {
+    const rules = await rulesForWrite(tx, input.type);
+    const [row] = await tx
+      .insert(events)
+      .values({ ...input, id, eventId: id, updateFor: null })
+      .returning();
+    if (!row) throw new Error("createEvent: insert returned no row");
+    await linkEventImages(tx, row);
+    await applyRules(tx, rules, null, row, input.createdBy);
+    const managedWriteBacks = rules
+      .filter((r) => r.sourceType === row.type)
+      .flatMap((r) => r.targets.map((t) => [t.reference, t.field]));
+    return { row, managedWriteBacks };
+  });
+
 export const createEvent = async (
   input: CreateEventInput,
-  connection: Pick<typeof db, "insert"> = db,
-): Promise<EventRow> => {
-  const id = uuidv7();
-  const [row] = await connection
-    .insert(events)
-    .values({ ...input, id, eventId: id, updateFor: null })
-    .returning();
-  if (!row) throw new Error("createEvent: insert returned no row");
-  return row;
-};
+  connection: Pick<typeof db, "transaction"> = db,
+  id = uuidv7(),
+): Promise<EventRow> => (await createEventWithRules(input, connection, id)).row;
 
 /**
  * Insert a new version row for the given logical event. Reads the current
@@ -72,6 +83,8 @@ export const updateEvent = async (
       if (!head) return null;
       if (baseId && head.id !== baseId) throw new ConcurrentUpdateError(eventId);
 
+      const rules = await rulesForWrite(tx, head.type, patch.type);
+      await protectClaim(tx, rules, head, { ...head, ...patch });
       const next: EventInsert = {
         ...head,
         ...patch,
@@ -83,6 +96,8 @@ export const updateEvent = async (
       };
       const [row] = await tx.insert(events).values(next).returning();
       if (!row) throw new Error("updateEvent: insert returned no row");
+      await linkEventImages(tx, row);
+      await applyRules(tx, rules, head, row, updatedBy);
       return row;
     });
   } catch (err) {

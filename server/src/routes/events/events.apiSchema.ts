@@ -63,7 +63,13 @@ export const eventResponseSchema = z
   .openapi("Event");
 export type EventResponse = z.infer<typeof eventResponseSchema>;
 
-export const errorResponseSchema = z.object({ error: z.string() }).openapi("ErrorResponse");
+export const errorResponseSchema = z
+  .object({
+    error: z.string(),
+    code: z.string().optional(),
+    resourceId: z.string().uuid().optional(),
+  })
+  .openapi("ErrorResponse");
 
 /** Comma-separated list query param, validated per-item after splitting. */
 const csvParam = <T extends z.ZodTypeAny>(item: T) =>

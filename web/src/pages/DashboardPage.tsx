@@ -20,7 +20,7 @@ import { getCompactor, GridLayout, type Layout } from "react-grid-layout";
 import type { DashboardResponse, Widget } from "../api.ts";
 import { api, dashboardsApi } from "../api.ts";
 import { DashboardWidgetsContext } from "../dashboard/DashboardWidgetsContext.ts";
-import { GRID_COLS, GRID_MARGIN, GRID_ROWS } from "../dashboard/grid.ts";
+import { canvasRows, GRID_COLS, GRID_MARGIN, GRID_ROWS } from "../dashboard/grid.ts";
 import {
   canRedo as historyCanRedo,
   canUndo as historyCanUndo,
@@ -46,9 +46,7 @@ const route = getRouteApi("/d/$dashboardId");
 
 const SAVE_DEBOUNCE_MS = 800;
 
-// Fixed canvas: no compaction (widgets stay where placed) and collisions are
-// blocked — plain noCompactor lets a drag push neighbours past the fixed
-// bottom row, off the screen.
+// Widgets keep their chosen positions and cannot overlap.
 const fixedCanvasCompactor = getCompactor(null, false, true);
 
 // Shortcut hints are the only place edit-mode keys are discoverable.
@@ -338,24 +336,23 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
     if (moved) persist(next);
   };
 
-  // The canvas is fixed and blocks collisions, so a new widget needs a slot
-  // that is genuinely free. Clamping to the last rows (what this used to do)
-  // dropped it on top of whatever was already there, silently.
+  useEffect(() => {
+    if (enteringId)
+      document.getElementById(`widget-slot-${enteringId}`)?.scrollIntoView({ block: "nearest" });
+  }, [enteringId]);
   const place = (size: { w: number; h: number }) => {
-    const slot = firstFreeSlot(
-      widgets.map((w) => w.layout),
-      size,
-      GRID_COLS,
-      GRID_ROWS,
-    );
-    if (!slot) {
-      notifications.show({
-        color: "red",
-        title: "No room on this view",
-        message: "Remove or resize a widget to make space.",
-      });
+    if (widgets.length >= 50) {
+      notifications.show({ color: "orange", message: "A view can contain up to 50 widgets." });
+      return null;
     }
-    return slot;
+    return (
+      firstFreeSlot(
+        widgets.map((w) => w.layout),
+        size,
+        GRID_COLS,
+        canvasRows(widgets),
+      ) ?? { x: 0, y: Math.max(0, ...widgets.map((w) => w.layout.y + w.layout.h)) }
+    );
   };
 
   const addWidget = (type: string) => {
@@ -427,12 +424,12 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
   return (
     <DashboardWidgetsContext value={widgets}>
       <Box
-        px="md"
-        py="sm"
+        px="xs"
+        py={2}
         h="calc(100dvh - 48px)"
         style={{ display: "flex", flexDirection: "column" }}
       >
-        <Group justify="space-between" mb="sm">
+        <Group justify="space-between" mb={2}>
           <Group gap="xs">
             {renaming ? (
               <TextInput
@@ -523,11 +520,11 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
           </Group>
         </Group>
 
-        <Box ref={gridRef} flex={1} mih={0} style={{ overflow: "hidden" }}>
+        <Box ref={gridRef} flex={1} mih={0} style={{ overflow: "auto" }}>
           {width > 0 && height > 0 && (
             <GridLayout
               width={width}
-              autoSize={false}
+              autoSize
               layout={widgets.map((w) => ({
                 i: w.id,
                 ...w.layout,
@@ -539,7 +536,6 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
                 rowHeight,
                 margin: [GRID_MARGIN, GRID_MARGIN],
                 containerPadding: [0, 0],
-                maxRows: GRID_ROWS,
               }}
               compactor={fixedCanvasCompactor}
               dragConfig={{ enabled: editMode, handle: ".widget-drag-handle" }}
@@ -547,7 +543,7 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
               onLayoutChange={onLayoutChange}
             >
               {widgets.map((w) => (
-                <div key={w.id}>
+                <div key={w.id} id={`widget-slot-${w.id}`}>
                   <WidgetWrapper
                     instance={w}
                     editMode={editMode}

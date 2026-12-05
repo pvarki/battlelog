@@ -173,6 +173,7 @@ type EventsQuery = InferRequestType<typeof api.events.$get>["query"];
 type Match = (row: EventResponse) => boolean;
 
 export type LiveEventsOptions = {
+  tableQuery?: import("@server/routes/events/table-query.apiSchema.ts").TableQuery;
   limit?: number;
   /** Server-side filter for the initial batch. */
   query?: EventsQuery;
@@ -222,6 +223,7 @@ export const markArrived = (
 /** Latest events, newest first, kept live via the shared SSE stream. */
 export const useLiveEvents = ({
   limit = 100,
+  tableQuery,
   query,
   match,
 }: LiveEventsOptions = {}): LiveEvents => {
@@ -234,7 +236,9 @@ export const useLiveEvents = ({
   matchRef.current = match;
   const queryRef = useRef(query);
   queryRef.current = query;
-  const queryKey = query === undefined ? undefined : JSON.stringify(query);
+  const tableRef = useRef(tableQuery);
+  tableRef.current = tableQuery;
+  const queryKey = JSON.stringify([query, tableQuery]);
 
   useEffect(() => {
     let alive = true;
@@ -257,8 +261,19 @@ export const useLiveEvents = ({
     const unsubscribe = subscribeToEvents((row) => {
       if (alive) apply([row], true);
     });
-    api.events
-      .$get({ query: { ...queryRef.current, limit } })
+    const controller = new AbortController();
+    const request = tableRef.current
+      ? fetch("/api/v1/event-table/query", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(tableRef.current),
+          signal: controller.signal,
+        })
+      : api.events.$get(
+          { query: { ...queryRef.current, limit } },
+          { init: { signal: controller.signal } },
+        );
+    request
       .then(async (res) => {
         if (!res.ok) {
           // The server answered and refused: that's an error to show, not an
@@ -267,7 +282,7 @@ export const useLiveEvents = ({
           console.error(`Initial events fetch failed (${res.status})`);
           if (!alive) return;
           setFailed(true);
-          setEvents((cur) => cur ?? []);
+          setEvents(current);
           return;
         }
         const rows = await res.json();
@@ -281,8 +296,8 @@ export const useLiveEvents = ({
         // rows as stale instead of letting them read as live.
         // ponytail: no refetch — the next query change retries. Add a retry if
         // a long-lived dashboard losing its history turns out to matter.
-        console.error("Initial events fetch failed", err);
         if (!alive) return;
+        console.error("Initial events fetch failed", err);
         setFailed(true);
         const cached = await loadCachedEvents();
         if (alive) apply(cached);
@@ -290,6 +305,7 @@ export const useLiveEvents = ({
 
     return () => {
       alive = false;
+      controller.abort();
       unsubscribe();
     };
   }, [limit, queryKey]);

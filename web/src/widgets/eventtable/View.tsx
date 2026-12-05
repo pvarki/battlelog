@@ -9,23 +9,32 @@ import {
   Stack,
   Table,
   Text,
+  TextInput,
   UnstyledButton,
 } from "@mantine/core";
+import { useDebouncedValue } from "@mantine/hooks";
 import { IconChevronDown, IconChevronUp, IconFilter, IconFilterOff } from "@tabler/icons-react";
 import { getRouteApi } from "@tanstack/react-router";
 import { useState } from "react";
 import type { EventResponse } from "../../api.ts";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { ValueCell } from "../../event-binding/cells.tsx";
-import { type EventFilter, matchesEventFilter, queryFor } from "../../event-binding/filter.ts";
-import type { BoundState } from "../../event-binding/paths.ts";
+import {
+  activeDataFilters,
+  type EventFilter,
+  matchesEventFilter,
+} from "../../event-binding/filter.ts";
+import { type BoundState, getPath } from "../../event-binding/paths.ts";
 import { type EventQuery, queryFilter } from "../../event-binding/query.ts";
 import { HEADER_FIELD, useBoundEvents } from "../../event-binding/useBoundEvents.ts";
 import { useLiveEvents } from "../../live-events.ts";
+import { readImages } from "../../media/images.ts";
 import { Placeholder } from "../../Placeholder.tsx";
 import { StaleNotice } from "../../StaleNotice.tsx";
 import { formatShortDateTime } from "../../time.ts";
+import { ColumnResize } from "./ColumnResize.tsx";
 import { FilterInput } from "./FilterInput.tsx";
+import { ImageCell } from "./ImageCell.tsx";
 import {
   builtinValue,
   compareCells,
@@ -43,7 +52,12 @@ import {
 
 const dashboardRoute = getRouteApi("/d/$dashboardId");
 
-const EventTableView = ({ config, onConfigure }: WidgetViewProps<EventTableConfig>) => {
+const EventTableView = ({
+  config,
+  onConfigure,
+  editMode,
+  updateConfig,
+}: WidgetViewProps<EventTableConfig>) => {
   const filter = queryFilter(config as EventQuery);
   if (!filter) {
     return (
@@ -63,33 +77,105 @@ const EventTableView = ({ config, onConfigure }: WidgetViewProps<EventTableConfi
       />
     );
   }
-  return <EventTable config={config} filter={filter} />;
+  return (
+    <EventTable config={config} filter={filter} editMode={editMode} updateConfig={updateConfig} />
+  );
 };
 
 type Bound = ReturnType<typeof useBoundEvents>;
 
 const cellState = (bound: Bound, event: EventResponse, col: TableColumn): BoundState => {
-  if (col.source === "data") return bound.resolve(event.eventId, col.field);
+  if (col.source === "data") {
+    const raw = getPath((bound.heads[event.eventId] ?? event).data, col.field);
+    if (col.kind === "images" || (raw && typeof raw === "object" && "eventId" in raw))
+      return rawCell(bound.heads[event.eventId] ?? event, col);
+    return bound.resolve(event.eventId, col.field);
+  }
   if (col.source === "header") return bound.resolve(event.eventId, HEADER_FIELD);
   return { state: "ok", value: builtinValue(event, col.source) };
 };
 
+const rawCell = (event: EventResponse, col: TableColumn): BoundState => {
+  if (col.source !== "data") return { state: "ok", value: builtinValue(event, col.source) };
+  const raw = getPath(event.data, col.field);
+  if (col.kind === "images")
+    return {
+      state: "ok",
+      value: readImages(raw)
+        .map((i) => i.caption)
+        .join(" "),
+    };
+  if (
+    raw &&
+    typeof raw === "object" &&
+    "eventId" in raw &&
+    "label" in raw &&
+    typeof raw.label === "string"
+  )
+    return { state: "ok", value: raw.label };
+  return raw === null ||
+    typeof raw === "string" ||
+    typeof raw === "number" ||
+    typeof raw === "boolean"
+    ? { state: "ok", value: raw }
+    : { state: "missing-field" };
+};
 const displayText = (col: TableColumn, cell: BoundState): string => {
   if (cell.state !== "ok" || cell.value === null) return "";
   return col.source === "time" ? formatShortDateTime(String(cell.value)) : String(cell.value);
 };
 
-const EventTable = ({ config, filter }: { config: EventTableConfig; filter: EventFilter }) => {
+const EventTable = ({
+  config,
+  filter,
+  editMode,
+  updateConfig,
+}: Pick<WidgetViewProps<EventTableConfig>, "config" | "editMode" | "updateConfig"> & {
+  filter: EventFilter;
+}) => {
+  const [query, setQuery] = useState("");
+  const [debounced] = useDebouncedValue(query.trim(), 180);
+  const [preview, setPreview] = useState<{ id: string; width: number } | null>(null);
+  const [sessionFilters, setFilters] = useState<Record<string, ColumnFilter> | null>(null);
+  const filters = (config.allowFiltering && sessionFilters) || defaultFilters(config.columns);
+  const search = config.allowFiltering ? debounced : "";
   const { events, failed } = useLiveEvents({
     limit: config.rowLimit,
-    query: queryFor(filter),
-    match: (event) => matchesEventFilter(event, filter),
+    tableQuery: {
+      types: filter.types ?? [],
+      tags: filter.tags,
+      data: activeDataFilters(filter),
+      search,
+      limit: config.rowLimit,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      columns: config.columns.map((col) => ({
+        source: col.source,
+        field: col.field,
+        kind: col.kind,
+        filter: filters[col.id],
+      })),
+    },
+    match: (event) => {
+      if (!matchesEventFilter(event, filter)) return false;
+      let found = !search;
+      return (
+        config.columns.every((col) => {
+          const cell = rawCell(event, col);
+          const text = displayText(col, cell);
+          if (search && text.toLowerCase().includes(search.toLowerCase())) found = true;
+          return matchesFilter(
+            cell,
+            col.source === "data" ? col.kind : "text",
+            filters[col.id],
+            text,
+          );
+        }) && found
+      );
+    },
   });
   const bound = useBoundEvents([], events ?? []);
   // null = the configured default order.
   const [sort, setSort] = useState<{ by: string; dir: SortDir } | null>(null);
-  // null = the configured default filters.
-  const [sessionFilters, setFilters] = useState<Record<string, ColumnFilter> | null>(null);
   const navigate = dashboardRoute.useNavigate();
 
   if (!events) {
@@ -99,22 +185,9 @@ const EventTable = ({ config, filter }: { config: EventTableConfig; filter: Even
       </Center>
     );
   }
-  if (events.length === 0) {
-    return (
-      <Center h="100%" p="sm">
-        <Text c="dimmed" fz="xs" ta="center">
-          {failed
-            ? "Could not load events — new ones will still arrive on the live stream."
-            : "No matching events"}
-        </Text>
-      </Center>
-    );
-  }
 
   const configuredOrder = { by: config.sortBy, dir: config.sortDir };
   const order = (config.allowSorting && sort) || configuredOrder;
-  const configuredFilters = defaultFilters(config.columns);
-  const filters = (config.allowFiltering && sessionFilters) || configuredFilters;
   const setFilter = (columnId: string, next: ColumnFilter) =>
     setFilters({ ...filters, [columnId]: next });
   const sortColumn = config.columns.find((c) => c.id === order.by);
@@ -147,8 +220,23 @@ const EventTable = ({ config, filter }: { config: EventTableConfig; filter: Even
 
   const anyFilter = config.columns.some((c) => isFilterActive(filters[c.id]));
 
+  const widths = config.columns.map((c) => (preview?.id === c.id ? preview.width : c.width));
+  const fixed = widths.some((w) => w !== undefined);
+  const minWidth = widths.reduce<number>((sum, w) => sum + (w ?? 96), 0);
   return (
-    <Box h="100%" style={{ position: "relative" }}>
+    <Box h="100%" style={{ position: "relative", display: "flex", flexDirection: "column" }}>
+      {config.allowFiltering && (
+        <TextInput
+          mx="xs"
+          mt={4}
+          size="xs"
+          aria-label="Search all table cells"
+          placeholder="Search all cells…"
+          maxLength={200}
+          value={query}
+          onChange={(e) => setQuery(e.currentTarget.value)}
+        />
+      )}
       {config.allowFiltering && anyFilter && (
         <ActionIcon
           variant="light"
@@ -161,13 +249,40 @@ const EventTable = ({ config, filter }: { config: EventTableConfig; filter: Even
           <IconFilterOff size={14} />
         </ActionIcon>
       )}
-      <Box h="100%" p="xs" style={{ overflow: "auto" }}>
+      <Box flex={1} mih={0} p="xs" style={{ overflow: "auto" }}>
         {failed && <StaleNotice />}
-        <Table striped highlightOnHover stickyHeader fz="sm" verticalSpacing={4}>
+        <Table
+          striped
+          highlightOnHover
+          stickyHeader
+          fz="sm"
+          verticalSpacing={4}
+          style={
+            fixed
+              ? {
+                  tableLayout: "fixed",
+                  width: widths.every((w) => w !== undefined)
+                    ? minWidth
+                    : `max(100%, ${minWidth}px)`,
+                  overflowWrap: "anywhere",
+                }
+              : undefined
+          }
+        >
+          {fixed && (
+            <colgroup>
+              {config.columns.map((c, i) => (
+                <col key={c.id} style={{ width: widths[i] }} />
+              ))}
+            </colgroup>
+          )}
           <Table.Thead>
             <Table.Tr>
               {config.columns.map((col) => (
-                <Table.Th key={col.id}>
+                <Table.Th
+                  key={col.id}
+                  style={{ position: "relative", paddingRight: editMode ? 12 : undefined }}
+                >
                   <Group gap={4} wrap="nowrap">
                     <UnstyledButton
                       onClick={() => cycleSort(col.id)}
@@ -195,6 +310,20 @@ const EventTable = ({ config, filter }: { config: EventTableConfig; filter: Even
                       />
                     )}
                   </Group>
+                  {editMode && (
+                    <ColumnResize
+                      label={columnLabel(col)}
+                      preview={(width) => setPreview(width === null ? null : { id: col.id, width })}
+                      commit={(width) =>
+                        updateConfig({
+                          ...config,
+                          columns: config.columns.map((c) =>
+                            c.id === col.id ? { ...c, width } : c,
+                          ),
+                        })
+                      }
+                    />
+                  )}
                 </Table.Th>
               ))}
             </Table.Tr>
@@ -206,7 +335,11 @@ const EventTable = ({ config, filter }: { config: EventTableConfig; filter: Even
                 style={{ cursor: "pointer" }}
                 onClick={(e) => {
                   // Editing a cell must not also select the row (menus bubble through portals).
-                  if ((e.target as HTMLElement).closest("input,button,label,[role=menuitem]"))
+                  if (
+                    (e.target as HTMLElement).closest(
+                      "input,button,a,label,[role=menuitem],[role=dialog]",
+                    )
+                  )
                     return;
                   navigate({
                     search: (prev) => ({ ...prev, event: event.eventId }),
@@ -233,6 +366,13 @@ const EventTable = ({ config, filter }: { config: EventTableConfig; filter: Even
 
 const renderCell = (bound: Bound, event: EventResponse, col: TableColumn) => {
   const cell = cellState(bound, event, col);
+  if (col.source === "data" && col.kind === "images")
+    return <ImageCell event={event} field={col.field} editable={col.editable} />;
+  if (col.source === "data") {
+    const raw = getPath(event.data, col.field);
+    if (raw && typeof raw === "object" && "eventId" in raw && "label" in raw)
+      return <Text size="sm">{String(raw.label)}</Text>;
+  }
   const editableHeader = col.source === "header" && col.editable;
   if (col.source !== "data" && !editableHeader) {
     const text = displayText(col, cell);
@@ -245,7 +385,7 @@ const renderCell = (bound: Bound, event: EventResponse, col: TableColumn) => {
   const field = col.source === "header" ? HEADER_FIELD : col.field;
   return (
     <ValueCell
-      spec={col.source === "header" ? { ...col, kind: "text" } : col}
+      spec={{ ...col, kind: col.source === "header" || col.kind === "images" ? "text" : col.kind }}
       state={cell}
       field={col.source === "header" ? "header" : col.field}
       typeableCount

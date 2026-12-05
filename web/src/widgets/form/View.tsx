@@ -70,7 +70,11 @@ const applyWriteBack = async (
   return false;
 };
 
+import { readImages } from "../../media/images.ts";
+import { ImageEditor } from "../../media/Images.tsx";
+
 const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
+  const [uploads, setUploads] = useState(0);
   const [values, setValues] = useState<FormValues>({});
   const [status, setStatus] = useState<Status>("idle");
   const [problem, setProblem] = useState("");
@@ -174,6 +178,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
   };
 
   const submit = async () => {
+    if (uploads) return;
     const missing = missingRequired(config, values);
     if (missing.length) {
       setStatus("error");
@@ -186,7 +191,6 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
     setMissingIds([]);
     const started = generation.current;
     // Captured before startOver clears the values; edits don't re-run write-backs.
-    const writeBacks = editing ? [] : pendingWriteBacks(config, values);
     try {
       const res = editing
         ? await api.events[":eventId"].$patch({
@@ -201,6 +205,8 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
           startOver(null);
           if (editing) clearSelection();
         }
+        const managed = "managedWriteBacks" in saved ? (saved.managedWriteBacks as string[][]) : [];
+        const writeBacks = editing ? [] : pendingWriteBacks(config, values, managed);
         const failed = writeBacks.length
           ? await runWriteBacks(writeBacks, { eventId: saved.eventId, label: saved.header })
           : [];
@@ -211,8 +217,14 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
         }
         setStatus(editing ? "saved" : "sent");
         setTimeout(() => setStatus("idle"), 2000);
-      } else if (res.status === 409 && editing) {
+      } else if (res.status === 409) {
         if (generation.current !== started) return;
+        const conflict = await res.json();
+        if (conflict.code === "rule_conflict" || !editing) {
+          setStatus("error");
+          setProblem(conflict.error);
+          return;
+        }
         const reloaded = await reloadLatest(editing.eventId, started);
         if (!reloaded && generation.current !== started) return;
         setStatus("error");
@@ -223,7 +235,8 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
         );
       } else {
         setStatus("error");
-        setProblem(editing ? "Save failed" : "Send failed");
+        const details = await res.json().catch(() => null);
+        setProblem(details?.error || (editing ? "Save failed" : "Send failed"));
       }
     } catch {
       setStatus("error");
@@ -307,7 +320,11 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
           ) : (
             visible.map((f) => (
               <FieldInput
-                key={f.id}
+                key={`${editing?.eventId ?? "new"}-${f.id}`}
+                onBusy={(busy) => {
+                  if (busy) dirty.current = true;
+                  setUploads((n) => n + (busy ? 1 : -1));
+                }}
                 field={f}
                 value={values[f.id]}
                 error={missingIds.includes(f.id) ? "Required" : undefined}
@@ -335,7 +352,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
               size="xs"
               onClick={submit}
               loading={status === "sending"}
-              disabled={visible.length === 0}
+              disabled={visible.length === 0 || uploads > 0}
             >
               {editing ? "Save changes" : config.submitLabel?.trim() || "Submit"}
             </Button>
@@ -350,9 +367,11 @@ const FieldInput = ({
   field,
   value,
   error,
+  onBusy,
   onChange,
 }: {
   field: VisibleField;
+  onBusy: (busy: boolean) => void;
   value: unknown;
   error?: string;
   onChange: (v: unknown) => void;
@@ -367,6 +386,15 @@ const FieldInput = ({
 
   if (field.kind === "data") {
     switch (field.input) {
+      case "images":
+        return (
+          <ImageEditor
+            label={common.label}
+            items={readImages(value)}
+            onChange={onChange}
+            onBusy={onBusy}
+          />
+        );
       case "text":
         return (
           <TextInput

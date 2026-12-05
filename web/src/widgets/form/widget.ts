@@ -78,7 +78,7 @@ const dataFieldSchema = z.object({
   /** Data-blob key. Empty falls back to the slugified label. */
   key: z.string().max(60).optional(),
   description: z.string().max(200).optional(),
-  input: z.enum(["text", "textarea", "number", "select", "checkbox", "event"]),
+  input: z.enum(["text", "textarea", "number", "select", "checkbox", "event", "images"]),
   /** Choices for input:"select". */
   options: z.array(z.string().min(1).max(60)).max(24).default([]),
   /** Query and write-back for input:"event", which stores a reference to the picked event. */
@@ -279,10 +279,22 @@ export const writeBackData = (
 export type PendingWriteBack = { label: string; target: EventReference; rules: WriteBack[] };
 
 /** Write-backs a submit with these values triggers: one per event field with a pick and rules. */
-export const pendingWriteBacks = (config: FormConfig, values: FormValues): PendingWriteBack[] =>
+export const pendingWriteBacks = (
+  config: FormConfig,
+  values: FormValues,
+  managed: string[][] = [],
+): PendingWriteBack[] =>
   config.fields.flatMap((f) => {
     const target = values[f.id];
-    const rules = f.kind === "data" && f.input === "event" ? f.eventSelect?.writeBack : undefined;
+    const rules =
+      f.kind === "data" && f.input === "event"
+        ? f.eventSelect?.writeBack.filter(
+            (r) =>
+              !managed.some(
+                ([reference, field]) => reference === dataKey(f) && field === r.field.trim(),
+              ),
+          )
+        : undefined;
     return rules?.some((r) => r.field.trim()) && isReference(target)
       ? [{ label: target.label, target, rules }]
       : [];

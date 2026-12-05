@@ -9,6 +9,7 @@ import {
   Text,
   TextInput,
 } from "@mantine/core";
+import { useState } from "react";
 import { ItemCard, moveItem } from "../../dashboard/ItemCard.tsx";
 import type { WidgetConfigProps } from "../../dashboard/registry.ts";
 import { TitleInput } from "../../dashboard/TitleInput.tsx";
@@ -29,11 +30,43 @@ import {
   type TableColumn,
 } from "./widget.ts";
 
+function WidthSetting({
+  width,
+  onChange,
+}: {
+  width: number | undefined;
+  onChange: (width: number | undefined) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <TextInput
+      size="xs"
+      label="Column width (px)"
+      inputMode="numeric"
+      placeholder="Auto"
+      value={draft ?? String(width ?? "")}
+      onChange={(e) => setDraft(e.currentTarget.value)}
+      onBlur={() => {
+        if (draft === null) return;
+        const value = draft.trim();
+        if (!value) onChange(undefined);
+        else if (Number.isFinite(Number(value)))
+          onChange(Math.max(48, Math.min(1200, Math.round(Number(value)))));
+        setDraft(null);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+      }}
+    />
+  );
+}
+
 const KIND_OPTIONS = [
   { label: "Text", value: "text" },
   { label: "Count", value: "count" },
   { label: "Choice", value: "choice" },
   { label: "Boolean", value: "boolean" },
+  { label: "Images", value: "images" },
 ];
 
 const RESERVED_SORT_KEYS = ["header", "created"];
@@ -151,6 +184,7 @@ const EventTableConfigForm = ({ config, onChange }: WidgetConfigProps<EventTable
                 onChange={(e) => setColumn(col.id, { label: e.currentTarget.value })}
               />
             </Group>
+            <WidthSetting width={col.width} onChange={(width) => setColumn(col.id, { width })} />
             {col.source === "data" && (
               <>
                 <FieldInput

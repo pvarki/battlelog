@@ -1,5 +1,4 @@
-import { Anchor, AppShell, Burger, Group, Text, VisuallyHidden } from "@mantine/core";
-import { useLocalStorage } from "@mantine/hooks";
+import { Anchor, AppShell, Burger, Drawer, Group, Text, VisuallyHidden } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconLoader2, IconPlugConnectedX, IconPointFilled } from "@tabler/icons-react";
 import {
@@ -12,7 +11,7 @@ import {
   useNavigate,
   useRouter,
 } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { type DashboardResponse, dashboardsApi } from "./api.ts";
 import { DashboardNav } from "./dashboard/DashboardNav.tsx";
@@ -106,18 +105,18 @@ const Shell = ({
 }) => {
   // Phones already have their own switchers; the panel is a desktop affordance.
   const isMobile = useIsMobile();
-  const [navOpen, setNavOpen] = useLocalStorage({ key: "battlelog.nav-open", defaultValue: true });
+  const [navOpen, setNavOpen] = useState(false);
   const hasNav = !!dashboards && !isMobile;
+  const router = useRouter();
+  useEffect(
+    () =>
+      router.subscribe("onResolved", (e) => {
+        if (e.pathChanged) setNavOpen(false);
+      }),
+    [router],
+  );
   return (
-    <AppShell
-      header={{ height: 48 }}
-      navbar={{
-        width: 260,
-        breakpoint: "sm",
-        collapsed: { mobile: true, desktop: !hasNav || !navOpen },
-      }}
-      padding={0}
-    >
+    <AppShell header={{ height: 48 }} padding={0}>
       <AppShell.Header>
         <Group h="100%" px="md" gap="lg" wrap="nowrap">
           {hasNav && (
@@ -137,9 +136,16 @@ const Shell = ({
         </Group>
       </AppShell.Header>
       {hasNav && (
-        <AppShell.Navbar>
-          <DashboardNav dashboards={dashboards} />
-        </AppShell.Navbar>
+        <Drawer
+          opened={navOpen}
+          onClose={() => setNavOpen(false)}
+          position="left"
+          size={260}
+          title="Views"
+          styles={{ body: { height: "calc(100% - 60px)", padding: 0 } }}
+        >
+          <DashboardNav dashboards={dashboards} onOpenView={() => setNavOpen(false)} />
+        </Drawer>
       )}
       <AppShell.Main>{children}</AppShell.Main>
     </AppShell>
