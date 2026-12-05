@@ -18,7 +18,7 @@
         "rowCount": 20,
         "columnCount": 6,
         "hideRowNumbers": true,
-        "hideColumnHeaders": true
+        "hideColumnHeaders": false
       },
       "layout": { "h": 12, "w": 24, "x": 0, "y": 0 }
     },
@@ -37,7 +37,7 @@
         "rowCount": 20,
         "columnCount": 5,
         "hideRowNumbers": true,
-        "hideColumnHeaders": true
+        "hideColumnHeaders": false
       },
       "layout": { "h": 12, "w": 24, "x": 24, "y": 0 }
     },
@@ -55,7 +55,7 @@
         "rowCount": 20,
         "columnCount": 4,
         "hideRowNumbers": true,
-        "hideColumnHeaders": true
+        "hideColumnHeaders": false
       },
       "layout": { "h": 12, "w": 24, "x": 0, "y": 12 }
     },
@@ -73,7 +73,7 @@
         "rowCount": 20,
         "columnCount": 4,
         "hideRowNumbers": true,
-        "hideColumnHeaders": true
+        "hideColumnHeaders": false
       },
       "layout": { "h": 12, "w": 24, "x": 24, "y": 12 }
     }
