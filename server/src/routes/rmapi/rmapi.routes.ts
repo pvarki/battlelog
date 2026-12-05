@@ -60,8 +60,6 @@ export const requireRmCaller = (cfg?: RmCallerConfig) =>
     return next();
   });
 
-const DOCS_URL = "https://github.com/pvarki/battlelog";
-
 /** Product URL RM hands to clients — mTLS-terminated host from the kraftwerk manifest. */
 const battlelogUrl = (): string => {
   if (ENV.OPENDEFENCE_MODE) return getOpenDefenceManifest().product.uri;
@@ -90,18 +88,19 @@ const descriptionFor = (language: string) => {
   return {
     shortname: "bl",
     title: "BattleLog",
-    icon: null,
+    icon: "/ui/bl/battlelog.svg",
     description: byLang[lang],
     language: lang,
-    component: { type: "link", ref: battlelogUrl() },
-    docs: DOCS_URL,
+    component: { type: "component", ref: "/ui/bl/remoteEntry.js" },
+    // The full external guide will be linked after its Outline collection exists.
+    docs: null,
   };
 };
 
 /** RM's v1 description model forbids extra keys, so drop the v2-only fields. */
 const descriptionV1For = (language: string) => {
-  const { shortname, title, icon, description, language: resolved } = descriptionFor(language);
-  return { shortname, title, icon, description, language: resolved };
+  const { shortname, title, description, language: resolved } = descriptionFor(language);
+  return { shortname, title, icon: null, description, language: resolved };
 };
 
 export const rmRoutes = new Hono();
