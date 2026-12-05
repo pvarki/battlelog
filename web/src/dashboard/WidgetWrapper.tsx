@@ -7,6 +7,7 @@ import { Placeholder } from "../Placeholder.tsx";
 import { formatDateTime } from "../time.ts";
 import { getWidget, validateWidgetConfig } from "./registry.ts";
 import { configTitle } from "./widget-base.ts";
+import { WidgetHeaderSlotContext } from "./WidgetHeaderSlot.tsx";
 
 const noop = () => {};
 
@@ -107,6 +108,11 @@ export const WidgetWrapper = ({
     window.print();
   };
 
+  // A widget's own header buttons (`WidgetHeaderAction`) portal into this.
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
+  const [headerActions, setHeaderActions] = useState(0);
+  const hasHeader = editMode || !!title || headerActions > 0;
+
   return (
     <Paper
       ref={paperRef}
@@ -132,10 +138,11 @@ export const WidgetWrapper = ({
         <div className="print-doc-title">{printHeader.title}</div>
         <div className="print-doc-meta">Printed {printHeader.at}</div>
       </div>
-      {(editMode || title) && (
+      {hasHeader && (
         <Group
           className="widget-drag-handle screen-only"
           justify="space-between"
+          wrap="nowrap"
           px="xs"
           py={4}
           style={{
@@ -155,39 +162,46 @@ export const WidgetWrapper = ({
               </Text>
             )}
           </div>
-          {editMode && (
-            <Menu position="bottom-end" onOpen={() => setPrintScope(readPrintScope())}>
-              <Menu.Target>
-                <ActionIcon variant="subtle" color="gray" size="sm" aria-label="Widget menu">
-                  <IconDots size={16} stroke={1.5} />
-                </ActionIcon>
-              </Menu.Target>
-              <Menu.Dropdown>
-                {descriptor?.ConfigForm && <Menu.Item onClick={onConfigure}>Settings</Menu.Item>}
-                <Menu.Item onClick={onDuplicate}>Duplicate</Menu.Item>
-                <PrintItems instance={instance} scope={printScope} onPrint={print} />
-                <Menu.Item onClick={onResetSize} disabled={!descriptor}>
-                  Reset size
-                </Menu.Item>
-                <Menu.Divider />
-                <Menu.Item color="red" onClick={onRemove}>
-                  Delete
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-          )}
+          <Group gap={2} wrap="nowrap">
+            <div ref={setHeaderSlot} style={{ display: "contents" }} />
+            {editMode && (
+              <Menu position="bottom-end" onOpen={() => setPrintScope(readPrintScope())}>
+                <Menu.Target>
+                  <ActionIcon variant="subtle" color="gray" size="sm" aria-label="Widget menu">
+                    <IconDots size={16} stroke={1.5} />
+                  </ActionIcon>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  {descriptor?.ConfigForm && <Menu.Item onClick={onConfigure}>Settings</Menu.Item>}
+                  <Menu.Item onClick={onDuplicate}>Duplicate</Menu.Item>
+                  <PrintItems instance={instance} scope={printScope} onPrint={print} />
+                  <Menu.Item onClick={onResetSize} disabled={!descriptor}>
+                    Reset size
+                  </Menu.Item>
+                  <Menu.Divider />
+                  <Menu.Item color="red" onClick={onRemove}>
+                    Delete
+                  </Menu.Item>
+                </Menu.Dropdown>
+              </Menu>
+            )}
+          </Group>
         </Group>
       )}
       <Box flex={1} mih={0}>
-        <WidgetBody
-          instance={instance}
-          editMode={editMode}
-          dashboardIsTemplate={dashboardIsTemplate}
-          onConfigure={onConfigure}
-          onRemove={onRemove}
-          onResetConfig={onResetConfig}
-          onUpdateConfig={onUpdateConfig}
-        />
+        <WidgetHeaderSlotContext.Provider
+          value={{ element: headerSlot, setActions: setHeaderActions }}
+        >
+          <WidgetBody
+            instance={instance}
+            editMode={editMode}
+            dashboardIsTemplate={dashboardIsTemplate}
+            onConfigure={onConfigure}
+            onRemove={onRemove}
+            onResetConfig={onResetConfig}
+            onUpdateConfig={onUpdateConfig}
+          />
+        </WidgetHeaderSlotContext.Provider>
       </Box>
     </Paper>
   );

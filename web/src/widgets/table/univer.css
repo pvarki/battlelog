@@ -67,3 +67,17 @@
 .table-univer [data-u-comp="workbench-skeleton-footer"] {
   display: none;
 }
+
+/*
+ * The table widget isolates Univer's z-indexes, so the formula popups next to
+ * the cell editor (the function help and the list of matching functions)
+ * would paint under any widget later on the canvas. Lift the widget that has
+ * one open above the others while it is shown. The help is the only box with
+ * this class pair; the list is the `sheets-formula-editor` ul.
+ */
+.react-grid-item:has(
+  .table-univer [data-u-comp="rect-popup"] > .univer-select-none.univer-w-\[250px\],
+  .table-univer [data-u-comp="rect-popup"] > [data-u-comp="sheets-formula-editor"]
+) {
+  z-index: 4;
+}

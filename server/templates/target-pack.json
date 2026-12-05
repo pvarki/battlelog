@@ -20,7 +20,7 @@
         "rowCount": 30,
         "columnCount": 8,
         "hideRowNumbers": true,
-        "hideColumnHeaders": true
+        "hideColumnHeaders": false
       },
       "layout": { "h": 24, "w": 24, "x": 0, "y": 0 }
     },
@@ -42,7 +42,7 @@
         "rowCount": 30,
         "columnCount": 8,
         "hideRowNumbers": true,
-        "hideColumnHeaders": true
+        "hideColumnHeaders": false
       },
       "layout": { "h": 24, "w": 24, "x": 24, "y": 0 }
     }

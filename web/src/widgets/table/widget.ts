@@ -19,7 +19,10 @@ const columnSchema = z.object({
 });
 export type TableColumn = z.infer<typeof columnSchema>;
 
+/** Columns of a table saved before `columnCount` existed: it keeps the three it had. */
 export const DEFAULT_COLUMN_COUNT = 3;
+/** Columns a newly added table starts with. */
+export const NEW_TABLE_COLUMN_COUNT = 10;
 export const DEFAULT_ROW_COUNT = 10;
 
 const columnLabel = (index: number): string => {
@@ -43,7 +46,7 @@ export const tableColumns = (count = DEFAULT_COLUMN_COUNT): TableColumn[] =>
     };
   });
 
-export const PRESET_TABLE_COLUMNS: TableColumn[] = tableColumns(DEFAULT_COLUMN_COUNT);
+export const PRESET_TABLE_COLUMNS: TableColumn[] = tableColumns(NEW_TABLE_COLUMN_COUNT);
 
 export const tableColumnCount = (count: number | undefined): number => {
   const parsed = Math.trunc(count ?? DEFAULT_COLUMN_COUNT);
@@ -114,7 +117,7 @@ export const descriptor: WidgetDescriptor<TableConfig, TableDoc> = {
   description: "Spreadsheet-style table with preset columns",
   configSchema,
   defaultConfig: {
-    columnCount: DEFAULT_COLUMN_COUNT,
+    columnCount: NEW_TABLE_COLUMN_COUNT,
     columns: PRESET_TABLE_COLUMNS,
     disableReferences: false,
     hideColumnHeaders: false,

@@ -1,7 +1,9 @@
-import { Box, Text } from "@mantine/core";
+import { ActionIcon, Box, Text, Tooltip } from "@mantine/core";
+import { IconInfoCircle } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { DOC_STATUS_LABEL, useWidgetDocument } from "../../dashboard/useEventDocument.ts";
+import { WidgetHeaderAction } from "../../dashboard/WidgetHeaderSlot.tsx";
 import { ReferenceHelp } from "./ReferenceHelp.tsx";
 import { tableReferenceName } from "./references.ts";
 import { type ExternalTableSources, useExternalTableSources } from "./useExternalTableSources.ts";
@@ -445,6 +447,24 @@ const TableView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProp
           onShowReferenceHelp={() => setReferenceHelpOpen(true)}
         />
       )}
+      <WidgetHeaderAction>
+        <Tooltip
+          label="Common functions and how to use cells of other tables in a formula"
+          openDelay={300}
+          multiline
+          maw={260}
+        >
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size="sm"
+            aria-label="Formula help"
+            onClick={() => setReferenceHelpOpen(true)}
+          >
+            <IconInfoCircle size={16} stroke={1.5} />
+          </ActionIcon>
+        </Tooltip>
+      </WidgetHeaderAction>
       <ReferenceHelp
         opened={referenceHelpOpen}
         onClose={() => setReferenceHelpOpen(false)}

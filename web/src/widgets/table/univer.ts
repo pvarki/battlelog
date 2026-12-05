@@ -291,28 +291,23 @@ export const createTableUniver = (
   // from the toolbar rather than merely inheriting a disabled state.
   univerAPI.updateMenuConfig(TABLE_MENU);
 
-  // How to name another table in a formula. The toolbar is optional, so the
-  // same entry is also in the cell context menu, which is always available.
+  // How to name another table in a formula. Its button is in the widget's
+  // header (see View.tsx); the cell context menu has the same entry, where
+  // the formula is being written.
   if (onShowReferenceHelp) {
     // Toolbar and menu icons resolve through the icon registry; a component
     // registered under the same name is not used for them.
     univer.__getInjector().get(IconManager).register(REFERENCE_HELP_ICON, ReferenceHelpIcon);
-    // An array path names one nested position, so each place needs its own
-    // item. A narrow toolbar folds its right end into a "more" menu, so the
-    // button sits in the leading undo/redo group, which always stays visible.
-    const places = [["ribbon.start.history"], ["contextMenu.mainArea", "contextMenu.others"]];
-    places.forEach((path, index) => {
-      univerAPI
-        .createMenu({
-          id: `battlelog.table.reference-help.${index}`,
-          icon: REFERENCE_HELP_ICON,
-          title: "Formula help",
-          tooltip: "Common functions and how to use cells of other tables in a formula",
-          action: onShowReferenceHelp,
-          order: 10,
-        })
-        .appendTo(path);
-    });
+    univerAPI
+      .createMenu({
+        id: "battlelog.table.reference-help",
+        icon: REFERENCE_HELP_ICON,
+        title: "Formula help",
+        tooltip: "Common functions and how to use cells of other tables in a formula",
+        action: onShowReferenceHelp,
+        order: 10,
+      })
+      .appendTo(["contextMenu.mainArea", "contextMenu.others"]);
   }
 
   // A stored document or a source table may carry dark text from before this

@@ -28,6 +28,23 @@ test("empty legacy config resolves to preset spreadsheet columns", () => {
   expect(tableColumns(DEFAULT_COLUMN_COUNT).map((column) => column.label)).toEqual(["A", "B", "C"]);
 });
 
+test("a new table starts with ten columns, A to J", () => {
+  const config = descriptor.configSchema.parse(descriptor.defaultConfig);
+  expect(config.columnCount).toBe(10);
+  expect(config.columns.map((column) => column.label)).toEqual([
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+  ]);
+});
+
 test("tableColumns generates Excel-style labels", () => {
   expect(
     tableColumns(26)

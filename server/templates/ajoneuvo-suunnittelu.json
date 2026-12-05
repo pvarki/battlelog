@@ -23,7 +23,7 @@
         "rowCount": 30,
         "columnCount": 12,
         "hideRowNumbers": true,
-        "hideColumnHeaders": true
+        "hideColumnHeaders": false
       },
       "layout": { "h": 24, "w": 26, "x": 22, "y": 0 }
     },
