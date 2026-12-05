@@ -2,6 +2,7 @@ FROM node:24-slim AS build
 WORKDIR /usr/src/app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches patches/
 COPY server/package.json server/
 COPY web/package.json web/
 RUN pnpm install --frozen-lockfile
@@ -17,6 +18,7 @@ WORKDIR /usr/src/app
 
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches patches/
 COPY server/package.json server/
 COPY web/package.json web/
 RUN pnpm install --prod --frozen-lockfile --filter server
