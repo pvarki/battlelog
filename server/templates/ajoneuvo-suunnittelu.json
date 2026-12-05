@@ -2,6 +2,18 @@
   "name": "Ajoneuvo suunnittelu",
   "widgets": [
     {
+      "id": "6d9ee19c-3bcb-4a0d-bb86-f4b7e62b35f3",
+      "type": "map",
+      "config": {
+        "title": "Kartta",
+        "display": "normal",
+        "missions": [],
+        "mgrsGrid": true,
+        "tracks": true
+      },
+      "layout": { "h": 11, "w": 22, "x": 0, "y": 0 }
+    },
+    {
       "id": "fdedd9f6-688b-4029-b7b4-e211c4d0e0c0",
       "type": "table",
       "config": {
@@ -66,12 +78,19 @@
             "options": []
           },
           {
+            "id": "3377ef61-dbec-4da9-849f-9419cc182976",
+            "kind": "event",
+            "field": "locationPoint",
+            "label": "Kohteen koordinaatit"
+          },
+          {
             "id": "69036bef-3e0c-4d34-af3c-51cb0808fea4",
-            "key": "Ajoneuvot_toimija",
+            "key": "tak",
             "kind": "data",
-            "input": "text",
+            "input": "tak",
             "label": "Toimija",
-            "options": []
+            "options": [],
+            "description": "Ajoneuvo tai kuljettaja TAKista"
           }
         ],
         "reportType": "Ajoneuvot"
@@ -90,7 +109,7 @@
             "id": "time",
             "label": "Toimija",
             "source": "data",
-            "dataPath": "Ajoneuvot_toimija"
+            "dataPath": "tak.callsign"
           },
           {
             "id": "header",

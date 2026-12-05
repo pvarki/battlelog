@@ -38,6 +38,7 @@ export async function storeForecast(forecast: Forecast): Promise<void> {
         types: [DRONE_WEATHER],
         createdBy: FMI_SOURCE,
         tags: [tag],
+        sort: "logged",
         limit: 1,
         offset: 0,
         includeHistory: false,
