@@ -5,19 +5,18 @@ export type MapControl = (typeof MAP_CONTROLS)[number];
 export const CONTROL_LABEL: Record<MapControl, string> = {
   search: "Search",
   layers: "Layer toggles",
-  zoom: "Zoom and compass buttons",
+  zoom: "Zoom buttons",
   locate: "Locate me",
   status: "TAK connection",
   openInMap: "Open in Map",
 };
 
 /** What the card of a selected item offers. */
-export const CARD_ACTIONS = ["centre", "log", "openInMap"] as const;
+export const CARD_ACTIONS = ["centre", "openInMap"] as const;
 export type CardAction = (typeof CARD_ACTIONS)[number];
 
 export const CARD_ACTION_LABEL: Record<CardAction, string> = {
   centre: "Centre",
-  log: "Log this…",
   openInMap: "Open in Map",
 };
 

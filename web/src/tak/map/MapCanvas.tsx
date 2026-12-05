@@ -17,6 +17,7 @@ import type { EventFeature } from "../event-layers/layers.ts";
 import type { MapSource } from "./basemaps.ts";
 import type { Cursor } from "./cursor.ts";
 import { addEventLayers, eventsAt, useEventFeatures } from "./event-layers.ts";
+import { applyGestures } from "./gestures.ts";
 import { addItemLayers } from "./item-layers.ts";
 import { followLaser } from "./laser.ts";
 import { addMgrsGridLayers, useMgrsGrid } from "./mgrs-grid-layer.ts";
@@ -69,10 +70,12 @@ type Props = {
   view?: MapView;
   /** Whether moving the map is remembered for the next map opened without a view; default: only without one. */
   rememberView?: boolean;
-  /** The zoom and compass buttons; default shown. Read once: change it by remounting. */
+  /** The zoom buttons; default shown. Read once: change it by remounting. */
   zoomButtons?: boolean;
-  /** Dragging, scrolling and pinching move the map; default on. Off, the view only changes from code. */
-  panZoom?: boolean;
+  /** Dragging, turning and tilting move the map; default on. Off, only code moves it. */
+  move?: boolean;
+  /** Scrolling, pinching and the keys zoom it; default on. Without `move`, about the centre. */
+  zoom?: boolean;
   /** A wall display: no hover names, and clicks pick nothing. */
   passive?: boolean;
   /** Icons and their labels, larger for reading from across a room. */
@@ -131,7 +134,8 @@ export const MapCanvas = ({
   view,
   rememberView,
   zoomButtons = true,
-  panZoom = true,
+  move = true,
+  zoom = true,
   passive = false,
   symbolScale = 1,
   replayAt,
@@ -164,7 +168,7 @@ export const MapCanvas = ({
     });
     serveMapImages(m);
     if (showZoomButtons.current)
-      m.addControl(new NavigationControl({ visualizePitch: false }), "top-right");
+      m.addControl(new NavigationControl({ showCompass: false }), "top-right");
     m.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
     orb.current = new OrientationOrb();
     m.addControl(orb.current, "bottom-right");
@@ -240,31 +244,9 @@ export const MapCanvas = ({
 
   useEffect(() => {
     if (!map) return;
-    const {
-      dragPan,
-      scrollZoom,
-      boxZoom,
-      dragRotate,
-      keyboard,
-      doubleClickZoom,
-      touchPitch,
-      touchZoomRotate,
-    } = map;
-    for (const handler of [
-      dragPan,
-      scrollZoom,
-      boxZoom,
-      dragRotate,
-      keyboard,
-      doubleClickZoom,
-      touchPitch,
-    ])
-      if (panZoom) handler.enable();
-      else handler.disable();
-    if (panZoom) touchZoomRotate.enable();
-    else touchZoomRotate.disable();
-    orb.current?.setEnabled(panZoom);
-  }, [map, panZoom]);
+    orb.current?.setEnabled(move);
+    return applyGestures(map, { move, zoom });
+  }, [map, move, zoom]);
 
   const lassoing = !!onLasso;
   const lassoCallback = useRef(onLasso);

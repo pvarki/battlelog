@@ -17,7 +17,7 @@ import { useTakSession } from "../../tak/connect.ts";
 import { GROUP_LABEL, groupPathLabel } from "../../tak/core/overlays.ts";
 import { useTakItems } from "../../tak/core/session.ts";
 import { useEventLayers } from "../../tak/event-layers/store.ts";
-import { BUILTIN_SOURCES } from "../../tak/map/basemaps.ts";
+import { BUILTIN_SOURCES, DEFAULT_BASEMAP } from "../../tak/map/basemaps.ts";
 import { useMissions, useMissionsSync } from "../../tak/missions/store.ts";
 import {
   CARD_ACTION_LABEL,
@@ -27,13 +27,15 @@ import {
   MAP_CONTROLS,
   type MapControl,
 } from "../../tak/view-options.ts";
-import { effectiveMap, type MapConfig } from "./widget.ts";
+import { effectiveMap, type MapConfig, SAME_AS_MAP_PAGE } from "./widget.ts";
 
 const GROUP_OPTIONS = Object.keys(GROUP_LABEL).map((key) => ({
   value: key,
   label: groupPathLabel(key),
 }));
 const MAP_OPTIONS = BUILTIN_SOURCES.map((s) => ({ value: s.id, label: s.label }));
+/** What leaving a setting to the viewer means: as they have it on the Map page. */
+const MAP_PAGE_LABEL = "Same as on the Map page";
 
 type Follow = NonNullable<MapConfig["follow"]>;
 
@@ -57,7 +59,7 @@ const Tristate = ({
 }: {
   label: string;
   description?: string;
-  /** What leaving it unset means, e.g. "Viewer's". */
+  /** What leaving it unset means, e.g. "As on Map page". */
   inherit: string;
   value: boolean | undefined;
   onChange: (value: boolean | undefined) => void;
@@ -137,24 +139,27 @@ const MapConfigForm = ({ config, onChange }: WidgetConfigProps<MapConfig>) => {
           <Select
             label="Background map"
             description="Only built-in maps: maps added in a browser can't be shared"
-            placeholder="Viewer's own choice"
-            data={MAP_OPTIONS}
-            value={config.basemap ?? null}
+            data={[{ value: SAME_AS_MAP_PAGE, label: MAP_PAGE_LABEL }, ...MAP_OPTIONS]}
+            // Unset shows the first map, so whoever sets it up knows what every viewer sees.
+            value={config.basemap ?? DEFAULT_BASEMAP}
             onChange={(basemap) => set({ basemap: basemap ?? undefined })}
-            clearable
+            allowDeselect={false}
           />
           <Select
             label="Overlay map"
             description="Drawn see-through over the background"
-            placeholder="Viewer's own choice"
-            data={MAP_OPTIONS}
-            value={config.overlay?.source ?? null}
+            // Unset is the Map page's overlay: an option of its own, so it can be picked back.
+            data={[{ value: SAME_AS_MAP_PAGE, label: MAP_PAGE_LABEL }, ...MAP_OPTIONS]}
+            value={config.overlay?.source ?? SAME_AS_MAP_PAGE}
             onChange={(source) =>
               set({
-                overlay: source ? { source, opacity: config.overlay?.opacity ?? 0.5 } : undefined,
+                overlay:
+                  source && source !== SAME_AS_MAP_PAGE
+                    ? { source, opacity: config.overlay?.opacity ?? 0.5 }
+                    : undefined,
               })
             }
-            clearable
+            allowDeselect={false}
           />
           {config.overlay && (
             <Slider
@@ -171,20 +176,20 @@ const MapConfigForm = ({ config, onChange }: WidgetConfigProps<MapConfig>) => {
           )}
           <Tristate
             label="Dim the background map"
-            inherit="Viewer's"
+            inherit="As on Map page"
             value={config.dim}
             onChange={(dim) => set({ dim })}
           />
           <Tristate
             label="MGRS grid"
-            inherit="Viewer's"
+            inherit="As on Map page"
             value={config.mgrsGrid}
             onChange={(mgrsGrid) => set({ mgrsGrid })}
           />
           <Tristate
             label="Movement tracks"
             description="Where moving users and units went in the last 2 hours"
-            inherit="Viewer's"
+            inherit="As on Map page"
             value={config.tracks}
             onChange={(tracks) => set({ tracks })}
           />
@@ -226,15 +231,15 @@ const MapConfigForm = ({ config, onChange }: WidgetConfigProps<MapConfig>) => {
           <Input.Wrapper label="Starting view">
             {config.view ? (
               <Stack gap={4} align="flex-start">
-                <Text fz="sm">Opens where it was pinned.</Text>
+                <Text fz="sm">Opens where it was locked.</Text>
                 <Button size="xs" variant="default" onClick={() => set({ view: undefined })}>
-                  Unpin
+                  Unlock
                 </Button>
               </Stack>
             ) : (
               <Text fz="sm" c="dimmed">
-                Opens where the viewer's browser last left a map. Pin a view with "Open here" on the
-                map while editing the dashboard.
+                Opens where the viewer's browser last left a map. Lock a view with "Lock map here"
+                on the map while editing the dashboard.
               </Text>
             )}
           </Input.Wrapper>
@@ -296,11 +301,18 @@ const MapConfigForm = ({ config, onChange }: WidgetConfigProps<MapConfig>) => {
             </Stack>
           </Checkbox.Group>
           <Tristate
-            label="Move and zoom the map"
-            description="Off: only following and selections move it"
+            label="Move the map"
+            description="Drag it, turn it and tilt it. Off: only following and selections move it"
             inherit={preset}
-            value={config.panZoom}
-            onChange={(panZoom) => set({ panZoom })}
+            value={config.move}
+            onChange={(move) => set({ move })}
+          />
+          <Tristate
+            label="Zoom the map"
+            description="Scroll, pinch or use the keys. Without moving, it zooms about the centre"
+            inherit={preset}
+            value={config.zoom}
+            onChange={(zoom) => set({ zoom })}
           />
           <Tristate
             label="Select items"

@@ -339,7 +339,8 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
             <Suspense fallback={<Loader size="sm" />}>
               <TakMapView
                 controls={PICKER_CONTROLS}
-                panZoom
+                move
+                zoom
                 select={false}
                 cardActions={new Set()}
                 centreOnSelection={false}

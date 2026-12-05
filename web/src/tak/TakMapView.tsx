@@ -17,7 +17,6 @@ import { trackFeatures } from "./core/tracks.ts";
 import { type MapView, viewParam } from "./core/view-param.ts";
 import { EmergencyBanner } from "./emergency/EmergencyBanner.tsx";
 import { EventLayerFeeds } from "./event-layers/EventLayerFeeds.tsx";
-import { LogItemDialog } from "./items/ItemLog.tsx";
 import { DEFAULT_BASEMAP, type MapSource } from "./map/basemaps.ts";
 import { type Follow, followedItems, positionsOf, useFollow } from "./map/follow.ts";
 import { MapCanvas, viewOf } from "./map/MapCanvas.tsx";
@@ -52,7 +51,10 @@ type Props = {
   follow?: Follow;
   symbolScale?: number;
   controls: ReadonlySet<MapControl>;
-  panZoom: boolean;
+  /** Dragging, turning and tilting move the map. */
+  move: boolean;
+  /** Scrolling, pinching and the keys zoom it. */
+  zoom: boolean;
   /** Clicking selects an item and shows its card. */
   select: boolean;
   cardActions: ReadonlySet<CardAction>;
@@ -83,7 +85,8 @@ export const TakMapView = ({
   follow,
   symbolScale = 1,
   controls,
-  panZoom,
+  move,
+  zoom,
   select,
   cardActions,
   selection,
@@ -151,7 +154,6 @@ export const TakMapView = ({
   const ownPosition = useOwnPosition(map, undefined);
   const pickRequest = usePickRequest(answerPicks);
   const [chooser, setChooser] = useState<{ uids: string[]; at: { x: number; y: number } }>();
-  const [logging, setLogging] = useState<{ item: TakItem; at: number }>();
   const now = useNow(30_000);
 
   // A viewer moving the map takes it over from following until they give it back.
@@ -203,7 +205,6 @@ export const TakMapView = ({
         coordFormat={settings.coordFormat}
         now={now}
         onCentre={hasPosition(selected) ? () => centreOn(selected) : undefined}
-        onLog={() => setLogging({ item: selected, at: Date.now() })}
         openInMapHref={openInMapHref({ tak: selected.uid })}
         onClose={() => selectUid(undefined)}
       />
@@ -258,7 +259,8 @@ export const TakMapView = ({
         }}
         view={view}
         zoomButtons={controls.has("zoom")}
-        panZoom={panZoom}
+        move={move}
+        zoom={zoom}
         passive={passive}
         symbolScale={symbolScale}
         events={eventFeatures}
@@ -370,10 +372,6 @@ export const TakMapView = ({
           </span>
         )}
       </div>
-
-      {logging && (
-        <LogItemDialog item={logging.item} at={logging.at} onClose={() => setLogging(undefined)} />
-      )}
     </div>
   );
 };

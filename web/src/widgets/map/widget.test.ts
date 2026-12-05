@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import descriptor, { effectiveMap, type MapConfig } from "./widget.ts";
+import descriptor, { effectiveMap, type MapConfig, SAME_AS_MAP_PAGE } from "./widget.ts";
 
 const parse = (config: unknown) => descriptor.configSchema.safeParse(config);
 const parses = (config: unknown) => parse(config).success;
@@ -15,7 +15,8 @@ test("an empty config is a normal view with the default controls", () => {
   expect([...effective.controls]).toEqual(["search", "layers", "zoom", "status", "openInMap"]);
   expect(effective).toMatchObject({
     select: true,
-    panZoom: true,
+    move: true,
+    zoom: true,
     answerPicks: true,
     symbolScale: 1,
   });
@@ -26,7 +27,8 @@ test("the wall preset changes the defaults, and explicit settings win over it", 
   expect([...wall.controls]).toEqual(["status"]);
   expect(wall).toMatchObject({
     select: false,
-    panZoom: false,
+    move: false,
+    zoom: false,
     answerPicks: false,
     symbolScale: 1.5,
   });
@@ -51,6 +53,24 @@ test("a wall saved with tools keeps the wall's controls", () => {
   expect(result.success && result.data).toEqual({ display: "wall", missions: [] });
 });
 
+test("a widget saved with one move-and-zoom setting keeps it for both", () => {
+  const result = parse({ panZoom: false, display: "normal", missions: [] });
+  expect(result.success && result.data).toEqual({
+    display: "normal",
+    missions: [],
+    move: false,
+    zoom: false,
+  });
+  // Set since, the new settings win.
+  const newer = parse({ panZoom: false, zoom: true, display: "normal", missions: [] });
+  expect(newer.success && newer.data).toMatchObject({ move: false, zoom: true });
+});
+
+test("a widget saved with the card's Log this keeps its other card actions", () => {
+  const result = parse({ cardActions: ["centre", "log"], display: "normal", missions: [] });
+  expect(result.success && result.data.cardActions).toEqual(["centre"]);
+});
+
 test("a full configuration validates", () => {
   expect(
     parses({
@@ -66,7 +86,8 @@ test("a full configuration validates", () => {
       view: { center: [22.3, 60.4], zoom: 12, bearing: 30 },
       symbolScale: 2,
       controls: ["status"],
-      panZoom: false,
+      move: false,
+      zoom: true,
       select: true,
       cardActions: ["centre"],
       shareSelection: false,
@@ -85,4 +106,8 @@ test("unknown values are rejected", () => {
   expect(parses({ cardActions: ["delete"] })).toBe(false);
   expect(parses({ overlay: { source: "osm", opacity: 0, extra: 1 } })).toBe(false);
   expect(parses({ view: { center: [22, 95], zoom: 10, bearing: 0 } })).toBe(false);
+});
+
+test("the background map can be left to the Map page", () => {
+  expect(parses({ basemap: SAME_AS_MAP_PAGE })).toBe(true);
 });

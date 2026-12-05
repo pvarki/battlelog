@@ -14,8 +14,14 @@ const DEFAULT_CONTROLS: MapControl[] = ["search", "layers", "zoom", "status", "o
 const WALL_CONTROLS: MapControl[] = ["status"];
 const WALL_SYMBOL_SCALE = 1.5;
 
+/**
+ * The background map setting that shows each viewer the map they chose on
+ * the Map page (saved in their browser), rather than one fixed map.
+ */
+export const SAME_AS_MAP_PAGE = "map-page";
+
 /** Widgets saved as a mini workspace (`tools`) keep their search and layers as controls. */
-const migrate = (input: unknown) => {
+const migrateTools = (input: unknown) => {
   if (typeof input !== "object" || input === null || !("tools" in input)) return input;
   const { tools, ...rest } = input as { tools?: unknown; controls?: unknown; display?: unknown };
   // A wall ignored its tools: it keeps the wall preset's controls.
@@ -26,6 +32,23 @@ const migrate = (input: unknown) => {
   return { ...rest, controls: kept };
 };
 
+/** Moving and zooming were one setting (`panZoom`); a widget saved with it keeps it for both. */
+const migratePanZoom = (input: unknown) => {
+  if (typeof input !== "object" || input === null || !("panZoom" in input)) return input;
+  const { panZoom, ...rest } = input as { panZoom?: unknown; move?: unknown; zoom?: unknown };
+  return { move: panZoom, zoom: panZoom, ...rest };
+};
+
+/** The card's "Log this…" was dropped: logging an item is the Map page's job. */
+const migrateCardActions = (input: unknown) => {
+  if (typeof input !== "object" || input === null || !("cardActions" in input)) return input;
+  const { cardActions } = input as { cardActions?: unknown };
+  if (!Array.isArray(cardActions)) return input;
+  return { ...input, cardActions: cardActions.filter((a) => a !== "log") };
+};
+
+const migrate = (input: unknown) => migrateCardActions(migratePanZoom(migrateTools(input)));
+
 // Absent fields mean "as this browser has it" or "as the display preset has it": see `effectiveMap`.
 const configSchema = z.preprocess(
   migrate,
@@ -35,7 +58,10 @@ const configSchema = z.preprocess(
       /** A preset: "wall" is for a screen read from across the room. */
       display: z.enum(["normal", "wall"]).default("normal"),
 
-      /** A built-in background map's id. */
+      /**
+       * A built-in background map's id, or `SAME_AS_MAP_PAGE`; absent = the
+       * first map (`DEFAULT_BASEMAP`), so whoever sets it up knows what viewers see.
+       */
       basemap: z.string().min(1).max(64).optional(),
       /** A built-in map drawn see-through over the background. */
       overlay: z
@@ -76,8 +102,10 @@ const configSchema = z.preprocess(
       symbolScale: z.number().min(0.5).max(3).optional(),
 
       controls: z.array(z.enum(MAP_CONTROLS)).optional(),
-      /** Dragging, scrolling and pinching move the map. */
-      panZoom: z.boolean().optional(),
+      /** Dragging moves the map, and turning and tilting it are allowed. */
+      move: z.boolean().optional(),
+      /** Scrolling, pinching and the keys zoom the map. */
+      zoom: z.boolean().optional(),
       /** Clicking an item selects it and shows its card. */
       select: z.boolean().optional(),
       cardActions: z.array(z.enum(CARD_ACTIONS)).optional(),
@@ -100,7 +128,8 @@ export const effectiveMap = (config: MapConfig) => {
     controls: new Set(config.controls ?? (wall ? WALL_CONTROLS : DEFAULT_CONTROLS)),
     cardActions: new Set(config.cardActions ?? CARD_ACTIONS),
     symbolScale: config.symbolScale ?? (wall ? WALL_SYMBOL_SCALE : 1),
-    panZoom: config.panZoom ?? !wall,
+    move: config.move ?? !wall,
+    zoom: config.zoom ?? !wall,
     select: config.select ?? !wall,
     shareSelection: config.shareSelection ?? true,
     centreOnSelection: config.centreOnSelection ?? true,

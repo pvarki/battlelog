@@ -1,5 +1,5 @@
 import { Anchor, Badge, Button, CloseButton, Group, Paper, Stack, Text } from "@mantine/core";
-import { IconCurrentLocation, IconExternalLink, IconNotes } from "@tabler/icons-react";
+import { IconCurrentLocation, IconExternalLink } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import type { EventResponse } from "../../api.ts";
 import { formatAge, formatDateTime } from "../../time.ts";
@@ -21,7 +21,6 @@ type Props = {
   now: number;
   /** Undefined when it has no position. */
   onCentre: (() => void) | undefined;
-  onLog?: () => void;
   openInMapHref: string;
   onClose: () => void;
 } & ({ item: TakItem; event?: never } | { event: EventResponse; item?: never });
@@ -84,7 +83,6 @@ export const SelectionCard = ({
   coordFormat,
   now,
   onCentre,
-  onLog,
   openInMapHref,
   onClose,
 }: Props) => {
@@ -98,16 +96,6 @@ export const SelectionCard = ({
           onClick={onCentre}
         >
           Centre
-        </Button>
-      )}
-      {actions.has("log") && onLog && (
-        <Button
-          size="compact-sm"
-          variant="default"
-          leftSection={<IconNotes size={14} />}
-          onClick={onLog}
-        >
-          Log this…
         </Button>
       )}
       {actions.has("openInMap") && (

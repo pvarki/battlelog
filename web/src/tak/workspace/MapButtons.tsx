@@ -6,7 +6,7 @@ import type { TakStatus } from "../core/session.ts";
 import type { CoordFormat } from "../geo/coords.ts";
 import { MapImageButton } from "../map/MapImageButton.tsx";
 
-/** Locate, Replay and the map image, in MapLibre's own control stack under zoom and compass. */
+/** Locate, Replay and the map image, in MapLibre's own control stack under the zoom buttons. */
 export const MapButtons = ({
   map,
   locating,
