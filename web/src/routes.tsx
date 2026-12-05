@@ -18,6 +18,8 @@ import { type DashboardResponse, dashboardsApi } from "./api.ts";
 import { DashboardNav } from "./dashboard/DashboardNav.tsx";
 import { useIsMobile } from "./dashboard/mobile.ts";
 import { validateEventSearch } from "./event-filters.ts";
+import { GuideHost } from "./guides/GuideHost.tsx";
+import { useAutoGuide } from "./guides/store.ts";
 import { CONNECTION_LABEL, useConnectionState } from "./live-events.ts";
 import { DashboardPage } from "./pages/DashboardPage.tsx";
 import { DashboardsPage } from "./pages/DashboardsPage.tsx";
@@ -108,6 +110,9 @@ const Shell = ({
   const isMobile = useIsMobile();
   const [navOpen, setNavOpen] = useLocalStorage({ key: "battlelog.nav-open", defaultValue: true });
   const hasNav = !!dashboards && !isMobile;
+  // First visit on this browser: the screen tour. Phones get the one-widget
+  // switcher, which the tour's pictures don't show.
+  useAutoGuide("basics", !isMobile);
   return (
     <AppShell
       header={{ height: 48 }}
@@ -142,6 +147,7 @@ const Shell = ({
         </AppShell.Navbar>
       )}
       <AppShell.Main>{children}</AppShell.Main>
+      <GuideHost />
     </AppShell>
   );
 };

@@ -37,6 +37,8 @@ import { TEMPLATE_TAG, templateEventFor, widgetEventPointers } from "../dashboar
 import { DOC_STATUS_LABEL, type DocStatus } from "../dashboard/useEventDocument.ts";
 import { WidgetConfigPanel } from "../dashboard/WidgetConfigPanel.tsx";
 import { WidgetWrapper } from "../dashboard/WidgetWrapper.tsx";
+import { HelpButton } from "../guides/GuideHost.tsx";
+import { useAutoGuide } from "../guides/store.ts";
 import { Placeholder } from "../Placeholder.tsx";
 import { useWakeLock } from "../use-wake-lock.ts";
 import { TABS_TYPE, withFreshTabIds } from "../widgets/tabs/widget.ts";
@@ -84,6 +86,8 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
   // router loader owns loading.
   const [saveState, setSaveState] = useState<DocStatus>("idle");
   const [editMode, setEditMode] = useState(false);
+  // The first time edit mode opens on this browser, its guide walks through it.
+  useAutoGuide("edit", editMode);
   // Undo covers *composition* — layout, widget config, add/remove, the name.
   // Widget content (note text, todo ticks, table cells) lives in its own event
   // chain via useEventDocument and is deliberately not undone here: a stray
@@ -466,6 +470,9 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
           </Text>
         </Group>
         <Group gap="xs">
+          {/* Floats in the bottom-right corner; in edit mode it opens the
+              edit guide instead of the tour. */}
+          <HelpButton guide={editMode ? "edit" : "basics"} />
           {editMode && (
             <>
               <ActionIcon

@@ -195,3 +195,54 @@
   border-right-color: var(--mantine-color-accent-4);
   border-bottom-color: var(--mantine-color-accent-4);
 }
+
+/* Guide dialog (src/guides/GuideHost.tsx), after the Deploy App's: a picture
+ * darkens slightly on hover and says it can be enlarged; the corner help
+ * button grows a little under the pointer. */
+.guide-enlarge-hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background-color: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+  pointer-events: none;
+}
+
+.guide-image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0);
+  transition: background-color 150ms ease-out;
+}
+
+.guide-image:hover::after {
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
+.guide-image:hover .guide-enlarge-hint {
+  opacity: 1;
+  z-index: 1;
+}
+
+.guide-help-button {
+  box-shadow: var(--mantine-shadow-lg);
+  transition: transform 150ms ease-out;
+}
+
+.guide-help-button:hover {
+  transform: scale(1.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-help-button:hover {
+    transform: none;
+  }
+}
