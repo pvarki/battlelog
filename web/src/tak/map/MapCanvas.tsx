@@ -20,6 +20,7 @@ import { addEventLayers, eventsAt, useEventFeatures } from "./event-layers.ts";
 import { addItemLayers } from "./item-layers.ts";
 import { followLaser } from "./laser.ts";
 import { addMgrsGridLayers, useMgrsGrid } from "./mgrs-grid-layer.ts";
+import { OrientationOrb } from "./orientation-orb.ts";
 import { usePictureLayer } from "./picture-layer.ts";
 import { type Preview, PreviewLayer } from "./PreviewLayer.tsx";
 import { showRasters } from "./rasters.ts";
@@ -150,6 +151,7 @@ export const MapCanvas = ({
   const startView = useRef(view);
   const remember = useRef(rememberView ?? !view);
   const showZoomButtons = useRef(zoomButtons);
+  const orb = useRef<OrientationOrb>(undefined);
 
   useEffect(() => {
     const m = new MapLibreMap({
@@ -164,6 +166,8 @@ export const MapCanvas = ({
     if (showZoomButtons.current)
       m.addControl(new NavigationControl({ visualizePitch: false }), "top-right");
     m.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
+    orb.current = new OrientationOrb();
+    m.addControl(orb.current, "bottom-right");
     m.keyboard.enable();
     // Compact attribution opens expanded until the first drag; on a small widget it hides the map.
     m.once("idle", () =>
@@ -259,6 +263,7 @@ export const MapCanvas = ({
       else handler.disable();
     if (panZoom) touchZoomRotate.enable();
     else touchZoomRotate.disable();
+    orb.current?.setEnabled(panZoom);
   }, [map, panZoom]);
 
   const lassoing = !!onLasso;
