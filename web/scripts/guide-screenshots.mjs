@@ -10,8 +10,8 @@
  *
  *   docker compose exec -T db createdb -U postgres battlelog_guide
  *   pnpm -C web build
- *   cd server && DATABASE_URL=postgres://postgres:postgres@localhost:5432/battlelog_guide \
- *     PORT=3100 pnpm exec tsx src/index.ts
+ *   export DATABASE_URL=postgres://postgres:postgres@localhost:5432/battlelog_guide # pragma: allowlist secret
+ *   cd server && PORT=3100 pnpm exec tsx src/index.ts
  *   CHROME_PATH=/usr/bin/google-chrome node web/scripts/guide-screenshots.mjs
  *
  * BASE_URL defaults to http://localhost:3100. Without CHROME_PATH, Playwright's
