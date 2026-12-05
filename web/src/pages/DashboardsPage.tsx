@@ -5,6 +5,7 @@ import type { DashboardResponse } from "../api.ts";
 import { LayoutThumbnail } from "../dashboard/LayoutThumbnail.tsx";
 import { useIsMobile } from "../dashboard/mobile.ts";
 import { RECENT_KEY } from "../dashboard/recent.ts";
+import { HelpButton } from "../guides/GuideHost.tsx";
 import { useLiveEvents } from "../live-events.ts";
 import { Placeholder } from "../Placeholder.tsx";
 import { StaleNotice } from "../StaleNotice.tsx";
@@ -145,6 +146,7 @@ const DesktopDashboards = () => {
 
         <LatestActivity />
       </Group>
+      <HelpButton guide="basics" />
     </Box>
   );
 };

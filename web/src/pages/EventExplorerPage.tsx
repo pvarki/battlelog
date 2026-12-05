@@ -37,6 +37,8 @@ import {
   PAGE,
 } from "../event-filters.ts";
 import { EventDetail } from "../EventDetail.tsx";
+import { HelpButton } from "../guides/GuideHost.tsx";
+import { useAutoGuide } from "../guides/store.ts";
 import { Placeholder } from "../Placeholder.tsx";
 import { formatDateTime } from "../time.ts";
 
@@ -79,6 +81,7 @@ const TagsCell = ({ tags }: { tags: string[] }) => (
  * page needing to be rebuilt around it.
  */
 export const EventExplorerPage = () => {
+  useAutoGuide("events");
   const applied = route.useSearch();
   const navigate = route.useNavigate();
   const [rows, setRows] = useState<EventResponse[] | null>(null);
@@ -404,6 +407,8 @@ export const EventExplorerPage = () => {
           </Center>
         )}
       </Box>
+
+      <HelpButton guide="events" />
 
       <Drawer
         opened={filtersOpen}

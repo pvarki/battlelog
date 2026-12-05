@@ -1,7 +1,8 @@
 import { Anchor, createTheme, Input } from "@mantine/core";
 
 /**
- * Battlelog design tokens (dark-only): Inter, 6px radius.
+ * Battlelog design tokens (dark-only): Inter; corners follow the PVARKI Deploy
+ * App UI (react-rasenmaeher-ui-v3) — controls 10px, cards and dialogs 12px.
  * bg #111418 · surface #1c2127 · surface-secondary #252a31 · field #2f343c ·
  * border #383e47 · text #f6f7f9 · text-muted #a0a8b3 · accent #8abbff ·
  * primary #394494 · success #72ca9b · warning #fbb360 · danger #fa999c
@@ -54,7 +55,8 @@ const WARNING = [
 
 export const theme = createTheme({
   fontFamily: "'Inter Variable', Inter, system-ui, sans-serif",
-  defaultRadius: 6,
+  radius: { xs: "4px", sm: "6px", md: "10px", lg: "12px", xl: "16px" },
+  defaultRadius: "md",
   primaryColor: "primary",
   primaryShade: 6,
   // Filled components pick dark text on light fills (AA on user-chosen chip colors).

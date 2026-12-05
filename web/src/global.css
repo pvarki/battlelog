@@ -160,3 +160,89 @@
 .nav-reveal[data-expanded] {
   opacity: 1;
 }
+
+/* Widget (i) on a header-less widget: revealed on hover or keyboard focus, and
+ * held while its popover is open. */
+.widget-info-float {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 2;
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-dark-6);
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+
+.widget-chrome:hover .widget-info-float,
+.widget-info-float:focus-within,
+.widget-info-float:has([data-expanded]) {
+  opacity: 1;
+}
+
+/* Resize grip, the bottom-right corner in edit mode (handles exist only while
+ * the canvas is editable). react-grid-layout draws it black and hover-only,
+ * which vanishes on this dark theme. */
+.react-grid-item > .react-resizable-handle {
+  opacity: 0.8;
+}
+
+.react-grid-item > .react-resizable-handle::after {
+  right: 4px;
+  bottom: 4px;
+  width: 8px;
+  height: 8px;
+  border-right-color: var(--mantine-color-accent-4);
+  border-bottom-color: var(--mantine-color-accent-4);
+}
+
+/* Guide dialog (src/guides/GuideHost.tsx), after the Deploy App's: a picture
+ * darkens slightly on hover and says it can be enlarged; the corner help
+ * button grows a little under the pointer. */
+.guide-enlarge-hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background-color: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+  pointer-events: none;
+}
+
+.guide-image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0);
+  transition: background-color 150ms ease-out;
+}
+
+.guide-image:hover::after {
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
+.guide-image:hover .guide-enlarge-hint {
+  opacity: 1;
+  z-index: 1;
+}
+
+.guide-help-button {
+  box-shadow: var(--mantine-shadow-lg);
+  transition: transform 150ms ease-out;
+}
+
+.guide-help-button:hover {
+  transform: scale(1.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-help-button:hover {
+    transform: none;
+  }
+}
