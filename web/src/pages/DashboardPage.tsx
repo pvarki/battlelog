@@ -17,6 +17,7 @@ import { IconArrowBackUp, IconArrowForwardUp } from "@tabler/icons-react";
 import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { getCompactor, GridLayout, type Layout } from "react-grid-layout";
+import { absoluteStrategy } from "react-grid-layout/core";
 import type { DashboardResponse, Widget } from "../api.ts";
 import { api, dashboardsApi } from "../api.ts";
 import { DashboardWidgetsContext } from "../dashboard/DashboardWidgetsContext.ts";
@@ -542,6 +543,11 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
                 maxRows: GRID_ROWS,
               }}
               compactor={fixedCanvasCompactor}
+              // Place widgets with top/left, not a CSS transform. A transform
+              // makes each widget the containing block of `position: fixed`,
+              // so the spreadsheet's popups (positioned against the viewport)
+              // landed offset by the widget's place on the canvas.
+              positionStrategy={absoluteStrategy}
               dragConfig={{ enabled: editMode, handle: ".widget-drag-handle" }}
               resizeConfig={{ enabled: editMode }}
               onLayoutChange={onLayoutChange}
