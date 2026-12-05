@@ -38,6 +38,18 @@ const descriptor: WidgetDescriptor<StreamsConfig> = {
   Icon: IconVideo,
   name: "Stream",
   description: "Live video from MediaMTX (WHEP/HLS) or an external source",
+  help: {
+    summary: "Live video from a camera or media server.",
+    uses: [
+      "Watch a drone, camera or MediaMTX stream",
+      "Paste a stream URL in Settings; the player is chosen from the URL",
+    ],
+    technical: [
+      "Plays WHEP (WebRTC), HLS, MJPEG and plain video URLs",
+      "Video goes straight from the source to this browser, not through BattleLog",
+      "Nothing is recorded or stored",
+    ],
+  },
   configSchema,
   defaultConfig: { url: "", sourceType: "auto" },
   defaultSize: { w: 10, h: 8 },

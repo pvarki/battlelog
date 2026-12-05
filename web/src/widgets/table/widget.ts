@@ -94,6 +94,19 @@ export const descriptor: WidgetDescriptor<TableConfig, TableDoc> = {
   showOnMobile: false,
   name: "Table",
   description: "Spreadsheet-style table with preset columns",
+  help: {
+    summary: "Spreadsheet-style table, shared through the event log.",
+    uses: [
+      "Type into cells like a spreadsheet",
+      "Use number and formula columns for totals",
+      "Print the table",
+    ],
+    technical: [
+      "Rows are stored as a table event; every save adds a version",
+      "Formula cells are calculated in the browser and never stored",
+      "Saves about six seconds after the last edit",
+    ],
+  },
   configSchema,
   defaultConfig: {
     columnCount: DEFAULT_COLUMN_COUNT,
