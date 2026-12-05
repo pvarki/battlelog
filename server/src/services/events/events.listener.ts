@@ -22,10 +22,9 @@ export const startEventsListener = (): (() => Promise<void>) => {
   let lastSeenId: string | undefined;
 
   const emitRow = (row: EventRow) => {
-    // UUIDv7 hex strings sort chronologically, so a string compare dedupes
-    // catch-up overlap with live notifications.
-    if (lastSeenId && row.id <= lastSeenId) return;
-    lastSeenId = row.id;
+    // Concurrent feed transactions can commit in a different order than their UUIDs.
+    // The highest ID is a replay cursor, not a reason to drop a live notification.
+    if (!lastSeenId || row.id > lastSeenId) lastSeenId = row.id;
     eventsEmitter.emitNew(row);
   };
 
@@ -40,6 +39,7 @@ export const startEventsListener = (): (() => Promise<void>) => {
       .orderBy(asc(events.id));
     for (const row of missed) emitRow(row);
     if (missed.length) logger.info({ count: missed.length }, "events listener: replayed rows");
+    return new Set(missed.map((row) => row.id));
   };
 
   const run = async () => {
@@ -47,14 +47,8 @@ export const startEventsListener = (): (() => Promise<void>) => {
       const c = new pg.Client({ connectionString: ENV.DATABASE_URL });
       client = c;
 
-      // Notifications are fetched and emitted strictly in arrival order by a
-      // single drain loop — concurrent fetches can resolve out of order, and
-      // the lastSeenId guard would then drop the earlier row for good. Fetches
-      // are batched so a bulk insert (one NOTIFY per row) doesn't put the live
-      // stream minutes behind at one round-trip per row. Draining is also held
-      // back until catchUp() finishes, or a live row arriving mid-replay would
-      // advance lastSeenId past every replayed row.
-      const pending: string[] = [];
+      // Batch notifications (one per insert), holding new arrivals until replay has finished.
+      let pending: string[] = [];
       let ready = false;
       let draining = false;
       const drain = async () => {
@@ -98,7 +92,13 @@ export const startEventsListener = (): (() => Promise<void>) => {
       try {
         await c.connect();
         await c.query("LISTEN events_new");
-        await catchUp();
+        const replayed = await catchUp();
+        if (replayed?.size) {
+          // Finish a round trip on the LISTEN connection so notifications for rows already
+          // visible to the replay query have arrived. Only exact overlaps are duplicates.
+          await c.query("SELECT 1");
+          pending = pending.filter((id) => !replayed.has(id));
+        }
         ready = true;
         void drain();
         logger.info("events listener connected");

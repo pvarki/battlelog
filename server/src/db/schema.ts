@@ -8,6 +8,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -139,6 +140,46 @@ export const events = pgTable(
 
 export type EventRow = typeof events.$inferSelect;
 export type EventInsert = typeof events.$inferInsert;
+
+export const rssFeeds = pgTable(
+  "rss_feeds",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    url: text("url").notNull().unique(),
+    name: text("name"),
+    publisherTitle: text("publisher_title"),
+    enabled: boolean("enabled").default(true).notNull(),
+    removed: boolean("removed").default(false).notNull(),
+    nextPullAt: timestamp("next_pull_at", { withTimezone: true }).defaultNow().notNull(),
+    leaseId: uuid("lease_id"),
+    lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
+    lastSuccessAt: timestamp("last_success_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    validatorUrl: text("validator_url"),
+    etag: text("etag"),
+    lastModified: text("last_modified"),
+  },
+  (t) => ({
+    dueIdx: index("rss_feeds_due_idx")
+      .on(t.nextPullAt)
+      .where(sql`${t.enabled} AND NOT ${t.removed}`),
+  }),
+);
+export type RssFeed = typeof rssFeeds.$inferSelect;
+
+export const rssItems = pgTable(
+  "rss_items",
+  {
+    feedId: uuid("feed_id")
+      .notNull()
+      .references(() => rssFeeds.id, { onDelete: "cascade" }),
+    itemKey: text("item_key").notNull(),
+    publisherTitle: text("publisher_title").notNull(),
+    // The root row's id is the stable logical eventId. Older first-pull items are remembered without an event.
+    eventId: uuid("event_id").references(() => events.id),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.feedId, t.itemKey] }) }),
+);
 
 /**
  * A widget instance on a dashboard: grid placement plus a type discriminator

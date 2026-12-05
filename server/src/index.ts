@@ -6,11 +6,13 @@ import { runMigrations } from "./db/migrate.ts";
 import { seedTemplates } from "./db/seed-templates.ts";
 import { logger } from "./lib/logger.ts";
 import { startEventsListener } from "./services/events/events.listener.ts";
+import { startRssPolling } from "./services/rss/importer.ts";
 
 const main = async () => {
   await runMigrations();
   await seedTemplates();
   const stopListener = startEventsListener();
+  const stopRss = startRssPolling();
 
   const app = createApp();
   const server = serve({ fetch: app.fetch, port: ENV.PORT }, ({ port }) => {
@@ -22,7 +24,7 @@ const main = async () => {
   const shutdown = async (signal: string) => {
     logger.info({ signal }, "Shutting down");
     server.close();
-    await stopListener();
+    await Promise.all([stopRss(), stopListener()]);
     process.exit(0);
   };
   process.on("SIGTERM", () => void shutdown("SIGTERM"));

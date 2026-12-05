@@ -87,17 +87,17 @@ export const streamNewEvents = (c: Context) => {
   return streamSSE(
     c,
     async (stream) => {
-      // UUIDv7 hex strings sort chronologically, so a string compare dedupes
-      // replayed rows against live ones.
-      let lastSentId = lastEventId ?? "";
-      const sendRow = async (row: EventRow) => {
-        if (row.id <= lastSentId) return;
-        lastSentId = row.id;
-        await stream.writeSSE({
+      const sendRow = (row: EventRow) =>
+        stream.writeSSE({
           event: "event",
           data: JSON.stringify(toApiEvent(row)),
           id: row.id,
         });
+      // Row IDs precede commit. A late live notification can be older than every
+      // replayed row and still be new to the client. A replay page bounds this set.
+      const replayed = new Set(lastEventId ? [lastEventId] : []);
+      const sendLiveRow = async (row: EventRow) => {
+        if (!replayed.delete(row.id)) await sendRow(row);
       };
 
       // Buffer live rows until replay finishes so nothing is sent out of order.
@@ -109,7 +109,7 @@ export const streamNewEvents = (c: Context) => {
           buffer.push(row);
           return;
         }
-        sendRow(row).catch((err) => logger.error({ err }, "SSE write failed"));
+        sendLiveRow(row).catch((err) => logger.error({ err }, "SSE write failed"));
       });
 
       stream.onAbort(() => unsubscribe());
@@ -126,7 +126,10 @@ export const streamNewEvents = (c: Context) => {
             logger.error({ err }, "SSE replay failed, closing stream");
             return;
           }
-          for (const row of missed) await sendRow(row);
+          for (const row of missed) {
+            replayed.add(row.id);
+            await sendRow(row);
+          }
           if (missed.length === REPLAY_LIMIT) {
             // Gap larger than one replay page; close so the client reconnects
             // with the advanced Last-Event-ID and pages through the rest.
@@ -135,7 +138,7 @@ export const streamNewEvents = (c: Context) => {
           // length re-checked each iteration, so rows buffered mid-flush are included
           for (let i = 0; i < buffer.length; i++) {
             const row = buffer[i];
-            if (row) await sendRow(row);
+            if (row) await sendLiveRow(row);
           }
           replaying = false;
         }
