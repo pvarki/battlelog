@@ -78,22 +78,46 @@ const battlelogUrl = (): string => {
   }
 };
 
+// Same languages as the web UI (web/src/i18n).
+const DESCRIPTIONS = {
+  en: "Event management and tracking",
+  fi: "Tapahtumien hallinta ja seuranta",
+  sv: "Händelsehantering och spårning",
+} as const;
+type Language = keyof typeof DESCRIPTIONS;
+
+/** RM's path language ("fi", "fi-FI", "sv_SE"); undefined when the UI has no such language. */
+const supportedLanguage = (tag: string): Language | undefined => {
+  const primary = tag.split(/[-_]/)[0]?.toLowerCase() ?? "";
+  return Object.hasOwn(DESCRIPTIONS, primary) ? (primary as Language) : undefined;
+};
+
+/** Product URL; `?lang=` makes the web UI open in RM's language and remember it. */
+const launchUrl = (lang: Language | undefined): string => {
+  const base = battlelogUrl();
+  if (!lang) return base;
+  try {
+    const url = new URL(base);
+    url.searchParams.set("lang", lang);
+    return url.toString();
+  } catch {
+    return base;
+  }
+};
+
 const descriptionFor = (language: string) => {
-  const byLang: Record<string, string> = {
-    en: "Event management and tracking",
-    fi: "Tapahtumien hallinta ja seuranta",
-    sv: "Händelsehantering och spårning",
-  };
-  const lang = Object.hasOwn(byLang, language) ? language : "en";
+  const supported = supportedLanguage(language);
+  const lang = supported ?? "en";
   return {
     shortname: "bl",
     title: "BattleLog",
     icon: ENV.OPENDEFENCE_MODE ? "/ui/bl/battlelog.svg" : null,
-    description: byLang[lang],
+    description: DESCRIPTIONS[lang],
     language: lang,
+    // An unsupported language leaves the choice to the user's cookie or browser.
     component: ENV.OPENDEFENCE_MODE
       ? { type: "component", ref: "/ui/bl/remoteEntry.js" }
-      : { type: "link", ref: battlelogUrl() },
+      : { type: "link", ref: launchUrl(supported) },
     docs: `https://docs.opendefence.fi/${lang}/guides/battlelog-guide`,
   };
 };
@@ -144,7 +168,7 @@ rmRoutes.post("/api/v1/instructions/:language", rmOnly, rmUser, (c) => {
     language: description.language,
     instructions: [
       { type: "paragraph", body: description.description },
-      { type: "link", body: battlelogUrl() },
+      { type: "link", body: description.component.ref },
     ],
   });
 });
