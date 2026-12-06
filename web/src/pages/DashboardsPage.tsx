@@ -20,6 +20,7 @@ import { useState } from "react";
 import type { DashboardResponse } from "../api.ts";
 import { LayoutThumbnail } from "../dashboard/LayoutThumbnail.tsx";
 import { useIsMobile } from "../dashboard/mobile.ts";
+import { FAVORITES_KEY, type Filter, NAV_FILTER_KEY } from "../dashboard/nav-prefs.ts";
 import { RECENT_KEY } from "../dashboard/recent.ts";
 import { splitPath } from "../dashboard/tree.ts";
 import { useLiveEvents } from "../live-events.ts";
@@ -95,8 +96,6 @@ export const DashboardsPage = () => {
   return isMobile ? <MobileDashboards /> : <DesktopDashboards />;
 };
 
-type Filter = "all" | "favorites";
-
 const MobileCard = ({
   d,
   label,
@@ -130,10 +129,10 @@ const MobileDashboards = () => {
   const [query, setQuery] = useState("");
   // Same keys as the desktop panel: favorites follow the device, not the view.
   const [filter, setFilter] = useLocalStorage<Filter>({
-    key: "battlelog.nav-filter",
+    key: NAV_FILTER_KEY,
     defaultValue: "all",
   });
-  const [favorites] = useLocalStorage<string[]>({ key: "battlelog.favorites", defaultValue: [] });
+  const [favorites] = useLocalStorage<string[]>({ key: FAVORITES_KEY, defaultValue: [] });
   // Everything is open until the user folds a section; the choice is remembered.
   const [folded, setFolded] = useLocalStorage<string[]>({
     key: "battlelog.mobile.folded",

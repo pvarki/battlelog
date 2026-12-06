@@ -28,11 +28,10 @@ import {
 import { Link, useParams, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import type { DashboardResponse } from "../api.ts";
+import { FAVORITES_KEY, type Filter, NAV_FILTER_KEY } from "./nav-prefs.ts";
 import { RuleManager } from "./RuleManager.tsx";
 import { buildTree, splitPath, type TreeNode } from "./tree.ts";
 import { useDashboardManager } from "./useDashboardManager.tsx";
-
-type Filter = "all" | "favorites";
 
 // A section heading, not a file-manager folder: bold name, no icon (the names
 // are user-defined), and the chevron and menu only appear on hover or focus.
@@ -197,12 +196,12 @@ export const DashboardNav = ({
   const [query, setQuery] = useState("");
   const { newMenu, rowMenu, modals, errorText } = useDashboardManager(dashboards);
   const [filter, setFilter] = useLocalStorage<Filter>({
-    key: "battlelog.nav-filter",
+    key: NAV_FILTER_KEY,
     defaultValue: "all",
   });
   // Per device on purpose: the shared folder structure is the team's, stars are yours.
   const [favorites, setFavorites] = useLocalStorage<string[]>({
-    key: "battlelog.favorites",
+    key: FAVORITES_KEY,
     defaultValue: [],
   });
 
