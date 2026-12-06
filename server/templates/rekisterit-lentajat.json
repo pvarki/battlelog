@@ -1,0 +1,421 @@
+{
+  "name": "Rekisterit/Lentäjät",
+  "description": "Lentäjäparien rekisteri ja lomakkeet.",
+  "widgets": [
+    {
+      "id": "ed421623-7d3b-4ba9-bba4-e62c1cee6b0b",
+      "type": "tabs",
+      "config": {
+        "tabs": [
+          {
+            "id": "5ba5e621-5638-41de-a7bc-5ac60ec1622c",
+            "type": "form",
+            "config": {
+              "title": "Uusi lentäjä",
+              "fields": [
+                {
+                  "id": "header",
+                  "kind": "event",
+                  "field": "header",
+                  "label": "Kutsutunnus",
+                  "required": true
+                },
+                {
+                  "id": "tila",
+                  "key": "tila",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Tila",
+                  "options": ["Käytettävissä", "Tehtävällä", "Levossa", "Poissa"],
+                  "required": true
+                },
+                {
+                  "id": "huomio",
+                  "key": "huomio",
+                  "kind": "data",
+                  "input": "textarea",
+                  "label": "Huomio",
+                  "options": []
+                }
+              ],
+              "allowEdit": true,
+              "reportType": "pilot",
+              "submitLabel": "Tallenna"
+            }
+          },
+          {
+            "id": "f74f958c-8193-4ac3-ad26-e693fe932e76",
+            "type": "form",
+            "config": {
+              "title": "Uusi pätevyys",
+              "fields": [
+                {
+                  "id": "header",
+                  "kind": "event",
+                  "field": "header",
+                  "label": "Pätevyys (lyhyt nimi)",
+                  "required": true
+                },
+                {
+                  "id": "lentaja",
+                  "key": "lentaja",
+                  "kind": "data",
+                  "input": "event",
+                  "label": "Lentäjä",
+                  "options": [],
+                  "required": true,
+                  "eventSelect": {
+                    "tags": "",
+                    "types": "form-pilot",
+                    "emptyText": "",
+                    "writeBack": [],
+                    "labelField": "",
+                    "dataFilters": []
+                  }
+                },
+                {
+                  "id": "laji",
+                  "key": "laji",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Laji",
+                  "options": ["drone-malli", "tehtävätyyppi", "hyötykuorma"],
+                  "required": true
+                },
+                {
+                  "id": "drooni",
+                  "key": "drooni",
+                  "kind": "data",
+                  "input": "event",
+                  "label": "Drone-malli",
+                  "options": [],
+                  "eventSelect": {
+                    "tags": "",
+                    "types": "form-drone-model",
+                    "emptyText": "",
+                    "writeBack": [],
+                    "labelField": "",
+                    "dataFilters": []
+                  }
+                },
+                {
+                  "id": "tehtavatyyppi",
+                  "key": "tehtavatyyppi",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Tehtävätyyppi",
+                  "options": [
+                    "tiedustelu",
+                    "valvonta",
+                    "viestirele",
+                    "huolto",
+                    "etsintä",
+                    "kartoitus"
+                  ]
+                },
+                {
+                  "id": "kuorma",
+                  "key": "kuorma",
+                  "kind": "data",
+                  "input": "event",
+                  "label": "Hyötykuorma",
+                  "options": [],
+                  "eventSelect": {
+                    "tags": "",
+                    "types": "form-drone-part",
+                    "emptyText": "",
+                    "writeBack": [],
+                    "labelField": "",
+                    "dataFilters": []
+                  }
+                },
+                {
+                  "id": "taso",
+                  "key": "taso",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Taso",
+                  "options": ["koulutuksessa", "pätevä", "kouluttaja"],
+                  "required": true
+                },
+                {
+                  "id": "voimassa",
+                  "key": "voimassa",
+                  "kind": "data",
+                  "input": "text",
+                  "label": "Voimassa asti (pp.kk.vvvv)",
+                  "options": []
+                }
+              ],
+              "allowEdit": true,
+              "reportType": "pilot-qualification",
+              "submitLabel": "Tallenna"
+            }
+          },
+          {
+            "id": "f0467843-3052-49b7-abe1-efa1147b5f2d",
+            "type": "form",
+            "config": {
+              "title": "Uusi pari",
+              "fields": [
+                {
+                  "id": "header",
+                  "kind": "event",
+                  "field": "header",
+                  "label": "Parin tunnus",
+                  "required": true
+                },
+                {
+                  "id": "lentaja",
+                  "key": "lentaja",
+                  "kind": "data",
+                  "input": "event",
+                  "label": "Lentäjä",
+                  "options": [],
+                  "required": true,
+                  "eventSelect": {
+                    "tags": "",
+                    "types": "form-pilot",
+                    "emptyText": "",
+                    "writeBack": [],
+                    "labelField": "",
+                    "dataFilters": []
+                  }
+                },
+                {
+                  "id": "tahystaja",
+                  "key": "tahystaja",
+                  "kind": "data",
+                  "input": "event",
+                  "label": "Tähystäjä / navigaattori",
+                  "options": [],
+                  "required": true,
+                  "eventSelect": {
+                    "tags": "",
+                    "types": "form-pilot",
+                    "emptyText": "",
+                    "writeBack": [],
+                    "labelField": "",
+                    "dataFilters": []
+                  }
+                },
+                {
+                  "id": "tila",
+                  "key": "tila",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Tila",
+                  "options": ["Käytettävissä", "Tehtävällä", "Levossa", "Poissa"],
+                  "required": true
+                }
+              ],
+              "allowEdit": true,
+              "reportType": "pilot-pair",
+              "submitLabel": "Tallenna"
+            }
+          }
+        ],
+        "title": "Lomakkeet"
+      },
+      "layout": {
+        "h": 24,
+        "w": 13,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "327aab82-7562-40df-8cd6-6ce43c50dbad",
+      "type": "tabs",
+      "config": {
+        "tabs": [
+          {
+            "id": "b91ffd52-ddcb-48a9-b835-939a508b798c",
+            "type": "eventtable",
+            "config": {
+              "tags": "",
+              "title": "Parit",
+              "types": "form-pilot-pair",
+              "sortBy": "h",
+              "columns": [
+                {
+                  "id": "h",
+                  "kind": "text",
+                  "field": "",
+                  "label": "Pari",
+                  "source": "header",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "lentaja",
+                  "kind": "text",
+                  "field": "lentaja.label",
+                  "label": "Lentäjä",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "tahystaja",
+                  "kind": "text",
+                  "field": "tahystaja.label",
+                  "label": "Tähystäjä",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "tila",
+                  "kind": "text",
+                  "field": "tila",
+                  "label": "Tila",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                }
+              ],
+              "sortDir": "asc",
+              "rowLimit": 500,
+              "dataFilters": [],
+              "allowSorting": true,
+              "allowFiltering": true
+            }
+          },
+          {
+            "id": "0f8a53fd-80c0-417a-99a5-4960f2956a73",
+            "type": "eventtable",
+            "config": {
+              "tags": "",
+              "title": "Pätevyydet",
+              "types": "form-pilot-qualification",
+              "sortBy": "lentaja",
+              "columns": [
+                {
+                  "id": "lentaja",
+                  "kind": "text",
+                  "field": "lentaja.label",
+                  "label": "Lentäjä",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "laji",
+                  "kind": "text",
+                  "field": "laji",
+                  "label": "Laji",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "drooni",
+                  "kind": "text",
+                  "field": "drooni.label",
+                  "label": "Drone-malli",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "tehtavatyyppi",
+                  "kind": "text",
+                  "field": "tehtavatyyppi",
+                  "label": "Tehtävätyyppi",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "kuorma",
+                  "kind": "text",
+                  "field": "kuorma.label",
+                  "label": "Hyötykuorma",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "taso",
+                  "kind": "text",
+                  "field": "taso",
+                  "label": "Taso",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "voimassa",
+                  "kind": "text",
+                  "field": "voimassa",
+                  "label": "Voimassa asti",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                }
+              ],
+              "sortDir": "asc",
+              "rowLimit": 500,
+              "dataFilters": [],
+              "allowSorting": true,
+              "allowFiltering": true
+            }
+          },
+          {
+            "id": "5bdf69fa-6167-4ec5-a6ea-2ece1133208c",
+            "type": "eventtable",
+            "config": {
+              "tags": "",
+              "title": "Lentäjät",
+              "types": "form-pilot",
+              "sortBy": "h",
+              "columns": [
+                {
+                  "id": "h",
+                  "kind": "text",
+                  "field": "",
+                  "label": "Kutsutunnus",
+                  "source": "header",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "tila",
+                  "kind": "text",
+                  "field": "tila",
+                  "label": "Tila",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "huomio",
+                  "kind": "text",
+                  "field": "huomio",
+                  "label": "Huomio",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                }
+              ],
+              "sortDir": "asc",
+              "rowLimit": 500,
+              "dataFilters": [],
+              "allowSorting": true,
+              "allowFiltering": true
+            }
+          }
+        ],
+        "title": "Rekisteri"
+      },
+      "layout": {
+        "h": 24,
+        "w": 35,
+        "x": 13,
+        "y": 0
+      }
+    }
+  ],
+  "templateEvents": []
+}
