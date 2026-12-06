@@ -60,7 +60,9 @@ function NavigationGroup({
           variant="subtle"
           color="gray"
           size="sm"
-          aria-label={opened ? `Collapse ${name}` : `Expand ${name}`}
+          // The heading button above is the accessible control; this is its hover affordance.
+          tabIndex={-1}
+          aria-hidden
           onClick={() => setOpened(!opened)}
         >
           <IconChevronRight

@@ -111,7 +111,12 @@ const Shell = ({
 }) => {
   // Phones already have their own switchers; the panel is a desktop affordance.
   const isMobile = useIsMobile();
-  const [navOpen, setNavOpen] = useLocalStorage({ key: "battlelog.nav-open", defaultValue: true });
+  const [navOpen, setNavOpen] = useLocalStorage({
+    key: "battlelog.nav-open",
+    defaultValue: true,
+    // Read synchronously: a collapsed panel must not flash open on reload.
+    getInitialValueInEffect: false,
+  });
   const hasNav = !!dashboards && !isMobile;
   return (
     <AppShell
@@ -144,7 +149,8 @@ const Shell = ({
         </Group>
       </AppShell.Header>
       {hasNav && (
-        <AppShell.Navbar>
+        // inert: collapsing only slides the panel away, its controls would stay tabbable.
+        <AppShell.Navbar aria-label="Views" inert={!navOpen}>
           <DashboardNav dashboards={dashboards} onCollapse={() => setNavOpen(false)} />
         </AppShell.Navbar>
       )}
