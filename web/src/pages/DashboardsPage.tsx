@@ -113,7 +113,6 @@ const MobileCard = ({
     style={{ textDecoration: "none", color: "inherit" }}
   >
     <Group wrap="nowrap" align="center" gap="sm">
-      <LayoutThumbnail widgets={d.widgets} />
       <Box mih={0} style={{ flex: 1 }}>
         {folder && (
           <Text fz="xs" c="dimmed">
