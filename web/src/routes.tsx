@@ -1,4 +1,4 @@
-import { ActionIcon, Anchor, AppShell, Group, Text, VisuallyHidden } from "@mantine/core";
+import { ActionIcon, Anchor, AppShell, Group, Menu, Text, VisuallyHidden } from "@mantine/core";
 import { useLocalStorage } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import {
@@ -6,6 +6,8 @@ import {
   IconLoader2,
   IconPlugConnectedX,
   IconPointFilled,
+  IconRss,
+  IconSettings,
 } from "@tabler/icons-react";
 import {
   createRootRoute,
@@ -19,7 +21,7 @@ import {
 } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef } from "react";
 import { z } from "zod";
-import { type DashboardResponse, dashboardsApi } from "./api.ts";
+import { type DashboardResponse, dashboardsApi, rssApi } from "./api.ts";
 import { DashboardNav } from "./dashboard/DashboardNav.tsx";
 import { useIsMobile } from "./dashboard/mobile.ts";
 import { validateEventSearch } from "./event-filters.ts";
@@ -29,6 +31,7 @@ import { CONNECTION_LABEL, useConnectionState } from "./live-events.ts";
 import { DashboardPage } from "./pages/DashboardPage.tsx";
 import { DashboardsPage } from "./pages/DashboardsPage.tsx";
 import { EventExplorerPage } from "./pages/EventExplorerPage.tsx";
+import { RssFeedsPage } from "./pages/RssFeedsPage.tsx";
 import { Placeholder } from "./Placeholder.tsx";
 
 // The current page renders full-strength; elsewhere links stay dimmed.
@@ -84,7 +87,7 @@ const ConnectionIndicator = () => {
   }, [state]);
 
   return (
-    <Group gap={4} ml="auto" c={c} title={`Event stream: ${label}`} role="status">
+    <Group gap={4} wrap="nowrap" c={c} title={`Event stream: ${label}`} role="status">
       <Icon size={16} stroke={1.5} />
       {state === "live" ? (
         <VisuallyHidden>{label}</VisuallyHidden>
@@ -134,7 +137,7 @@ const Shell = ({
       padding={0}
     >
       <AppShell.Header>
-        <Group h="100%" px="md" gap="lg" wrap="nowrap">
+        <Group h="100%" px={{ base: "xs", sm: "md" }} gap={isMobile ? "xs" : "lg"} wrap="nowrap">
           {hasNav && !navOpen && (
             <ActionIcon
               variant="subtle"
@@ -150,7 +153,24 @@ const Shell = ({
           </Text>
           <NavLink to="/">Home</NavLink>
           <NavLink to="/events">Event Explorer</NavLink>
-          <ConnectionIndicator />
+          <Group ml="auto" gap="xs" wrap="nowrap">
+            <Menu position="bottom-end">
+              <Menu.Target>
+                <ActionIcon aria-label="Settings" title="Settings" variant="subtle" color="gray">
+                  <IconSettings size={19} />
+                </ActionIcon>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Item
+                  leftSection={<IconRss size={16} />}
+                  renderRoot={(props) => <Link to="/settings/rss-feeds" {...props} />}
+                >
+                  RSS Feeds
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+            <ConnectionIndicator />
+          </Group>
         </Group>
       </AppShell.Header>
       {hasNav && (
@@ -305,8 +325,20 @@ export const eventExplorerRoute = createRoute({
   component: EventExplorerPage,
 });
 
+const rssFeedsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/settings/rss-feeds",
+  loader: async () => {
+    const res = await rssApi.$get();
+    if (!res.ok) throw new Error("Could not load RSS feeds.");
+    return res.json();
+  },
+  component: RssFeedsPage,
+});
+
 export const routeTree = rootRoute.addChildren([
   dashboardsRoute,
   dashboardRoute,
   eventExplorerRoute,
+  rssFeedsRoute,
 ]);

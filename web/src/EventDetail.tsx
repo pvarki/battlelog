@@ -1,4 +1,4 @@
-import { Badge, Button, Code, Stack, Text } from "@mantine/core";
+import { Anchor, Badge, Button, Code, Stack, Text } from "@mantine/core";
 import type { ReactNode } from "react";
 import type { EventResponse } from "./api.ts";
 import { formatDateTime } from "./time.ts";
@@ -41,7 +41,23 @@ export const EventDetail = ({
     <Field label="Coordinates">
       {event.locationPoint ? `${event.locationPoint.lat}, ${event.locationPoint.lng}` : null}
     </Field>
-    <Field label="Source">{event.sourceUri}</Field>
+    <Field label="Source">
+      {event.type === "rss-news" &&
+      event.sourceUri &&
+      URL.canParse(event.sourceUri) &&
+      /^https?:\/\//i.test(event.sourceUri) ? (
+        <Anchor
+          href={event.sourceUri}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ overflowWrap: "anywhere" }}
+        >
+          {event.sourceUri}
+        </Anchor>
+      ) : (
+        event.sourceUri
+      )}
+    </Field>
     <Field label="By">{event.updatedBy ?? event.createdBy}</Field>
     {event.data != null && (
       <div>

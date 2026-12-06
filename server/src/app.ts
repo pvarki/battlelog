@@ -16,6 +16,7 @@ import { eventRoutes } from "./routes/events/events.routes.ts";
 import { tableQueryRoutes } from "./routes/events/table-query.routes.ts";
 import { imageRoutes } from "./routes/images/images.routes.ts";
 import { rmRoutes } from "./routes/rmapi/rmapi.routes.ts";
+import { rssRoutes } from "./routes/rss/rss.routes.ts";
 import { ruleRoutes } from "./routes/rules/rules.routes.ts";
 import { MissingImageError } from "./services/events/event-images.ts";
 import { RuleConflict } from "./services/events/event-rules.ts";
@@ -84,6 +85,7 @@ export const createApp = () => {
     app.route(base, imageRoutes);
     app.route(base, eventRoutes);
     app.route(base, dashboardRoutes);
+    app.route(base, rssRoutes);
   }
 
   if (ENV.USE_SWAGGER) {

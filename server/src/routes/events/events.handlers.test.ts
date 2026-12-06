@@ -57,7 +57,7 @@ beforeEach(() => {
 
 describe("GET /events/stream", () => {
   test("replays missed rows, dedupes live overlap, flushes buffered rows in order, unsubscribes on abort", async () => {
-    const [r1, r2, r3] = [rowAt(2), rowAt(3), makeEventRow(uid(0), 4n)];
+    const [r1, r2, r3] = [rowAt(3), rowAt(4), makeEventRow(uid(2), 5n)];
     let release!: (rows: StreamEvent[]) => void;
     vi.mocked(listEventsSince).mockReturnValue(new Promise((r) => (release = r)));
 
@@ -77,6 +77,12 @@ describe("GET /events/stream", () => {
 
     const { text } = await readStream(reader, (t) => sentIds(t).length >= 3);
     expect(sentIds(text)).toEqual([r1.id, r2.id, r3.id]);
+
+    // A feed transaction can commit after replay with a UUID older than the replay cursor.
+    const late = makeEventRow(uid(0), 6n);
+    eventsEmitter.emitNew(late);
+    const afterReplay = await readStream(reader, (t) => sentIds(t).includes(late.id));
+    expect(sentIds(afterReplay.text)).toEqual([late.id]);
 
     // Cancelling the body is how a client disconnect reaches the stream here.
     await reader.cancel();
