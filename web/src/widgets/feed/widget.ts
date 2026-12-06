@@ -89,6 +89,20 @@ const descriptor: WidgetDescriptor<FeedConfig> = {
   Icon: IconActivity,
   name: "Event feed",
   description: "Live event list with a configurable filter and columns",
+  help: {
+    summary: "Live list of events that match a filter.",
+    uses: [
+      "Follow new reports as they come in",
+      "Filter by type, tags, header text, author or data values",
+      "Pick and resize columns, including fields from event data",
+      "Click a row to open the event and its earlier versions",
+    ],
+    technical: [
+      "Queries the event log with the filter, newest first",
+      "Stays live over the server's event stream (SSE); new rows flash briefly",
+      "Read-only: the feed never changes events",
+    ],
+  },
   configSchema,
   defaultConfig: {
     rows: 10,

@@ -40,10 +40,23 @@ export interface WidgetDocumentDescriptor<TConfig, TDoc> {
  * View (and ConfigForm) are React.lazy, so widget code stays out of the
  * initial bundle and only loads when an instance renders.
  */
+/**
+ * What the widget's (i) button explains. `summary` is the few words shown on
+ * hover; the lists open on click — what an operator can do with the widget,
+ * and what it does underneath (where data lives, what it sends where).
+ */
+export interface WidgetHelp {
+  summary: string;
+  uses: string[];
+  technical: string[];
+}
+
 export interface WidgetDescriptor<TConfig = unknown, TDoc = unknown> {
   type: string;
   name: string;
   description?: string;
+  /** Required so no widget ships without its (i) explanation. */
+  help: WidgetHelp;
   /** Icon for the mobile switcher's bottom nav. */
   Icon?: ComponentType<{ size?: number | string; stroke?: number | string }>;
   /**

@@ -50,6 +50,14 @@ const descriptor: WidgetDescriptor<IframeConfig> = {
   Icon: IconWorldWww,
   name: "Iframe",
   description: "Embed a web page",
+  help: {
+    summary: "An external web page embedded in the dashboard.",
+    uses: ["Enter the address of the page to display", "Set an optional refresh interval"],
+    technical: [
+      "The page opens in a sandboxed frame",
+      "The external site controls whether it allows embedding",
+    ],
+  },
   configSchema,
   defaultConfig: { url: "", sandbox: "standard" },
   defaultSize: { w: 10, h: 8 },

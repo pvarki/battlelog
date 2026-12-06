@@ -39,6 +39,19 @@ export const descriptor: WidgetDescriptor<NoteConfig, NoteDoc> = {
   Icon: IconNote,
   name: "Note",
   description: "Free-text note, stored as a versioned event",
+  help: {
+    summary: "Free text, shared with everyone who sees this view.",
+    uses: [
+      "Write notes, orders or a handover text",
+      "Read the same note live on several screens",
+      "Print the note",
+    ],
+    technical: [
+      "The text is stored as a note event; every save adds a new version",
+      "Saves on its own a moment after you stop typing",
+      "A save never overwrites a newer version someone else saved",
+    ],
+  },
   configSchema,
   defaultConfig: {},
   defaultSize: { w: 10, h: 6 },

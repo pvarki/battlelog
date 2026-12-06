@@ -29,6 +29,17 @@ const descriptor: WidgetDescriptor<ClockConfig> = {
   Icon: IconClock,
   name: "Clock",
   description: "Digital clock — time and date",
+  help: {
+    summary: "Shows the current time and date.",
+    uses: [
+      "Show local time, or another timezone chosen in Settings",
+      "Switch between 24-hour and 12-hour format",
+    ],
+    technical: [
+      "Reads this device's clock: nothing is stored or sent",
+      "Timezone and format are saved with the view",
+    ],
+  },
   configSchema,
   defaultConfig: { format: "24h" },
   defaultSize: { w: 8, h: 6 },

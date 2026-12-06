@@ -374,6 +374,20 @@ const descriptor: WidgetDescriptor<FormConfig> = {
   Icon: IconForms,
   name: "Form",
   description: "Post events to the feed from configurable fields",
+  help: {
+    summary: "Fill in fields and post a report as an event.",
+    uses: [
+      "Submit a standard report with the fields set up in Settings",
+      "Pick a related event from a list, and update it on submit",
+      "Edit a report you posted earlier, from the event feed",
+      "Print the form",
+    ],
+    technical: [
+      "Each submit creates one event of type form-<report type>",
+      "Fields map to the event's header, time, tags, source rating, location or data",
+      "Write-back fields update the picked event by adding a new version",
+    ],
+  },
   configSchema,
   defaultConfig: { reportType: "report", fields: [] },
   defaultSize: { w: 8, h: 10 },

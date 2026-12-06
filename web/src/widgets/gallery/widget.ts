@@ -27,6 +27,17 @@ const descriptor: WidgetDescriptor<GalleryConfig, GalleryDoc> = {
   type: "gallery",
   name: "Image gallery",
   description: "Photos and captions from uploads or events",
+  help: {
+    summary: "Photos and captions from a collection or matching events.",
+    uses: [
+      "Add images and captions in edit mode",
+      "Choose an event type and image field to build a live gallery",
+    ],
+    technical: [
+      "Curated images belong to a versioned gallery event",
+      "An event-based gallery updates as matching events arrive",
+    ],
+  },
   Icon: IconPhoto,
   configSchema,
   defaultConfig: configSchema.parse({}),

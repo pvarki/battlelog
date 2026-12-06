@@ -23,6 +23,7 @@ import { useIsMobile } from "../dashboard/mobile.ts";
 import { FAVORITES_KEY, type Filter, NAV_FILTER_KEY } from "../dashboard/nav-prefs.ts";
 import { RECENT_KEY } from "../dashboard/recent.ts";
 import { splitPath } from "../dashboard/tree.ts";
+import { HelpButton } from "../guides/GuideHost.tsx";
 import { useLiveEvents } from "../live-events.ts";
 import { Placeholder } from "../Placeholder.tsx";
 import { StaleNotice } from "../StaleNotice.tsx";
@@ -274,6 +275,7 @@ const DesktopDashboards = () => {
 
         <LatestActivity />
       </Group>
+      <HelpButton guide="basics" />
     </Box>
   );
 };
