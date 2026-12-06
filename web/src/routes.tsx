@@ -1,7 +1,12 @@
-import { Anchor, AppShell, Burger, Group, Text, VisuallyHidden } from "@mantine/core";
+import { ActionIcon, Anchor, AppShell, Group, Text, VisuallyHidden } from "@mantine/core";
 import { useLocalStorage } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
-import { IconLoader2, IconPlugConnectedX, IconPointFilled } from "@tabler/icons-react";
+import {
+  IconLayoutSidebarLeftExpand,
+  IconLoader2,
+  IconPlugConnectedX,
+  IconPointFilled,
+} from "@tabler/icons-react";
 import {
   createRootRoute,
   createRoute,
@@ -106,7 +111,12 @@ const Shell = ({
 }) => {
   // Phones already have their own switchers; the panel is a desktop affordance.
   const isMobile = useIsMobile();
-  const [navOpen, setNavOpen] = useLocalStorage({ key: "battlelog.nav-open", defaultValue: true });
+  const [navOpen, setNavOpen] = useLocalStorage({
+    key: "battlelog.nav-open",
+    defaultValue: true,
+    // Read synchronously: a collapsed panel must not flash open on reload.
+    getInitialValueInEffect: false,
+  });
   const hasNav = !!dashboards && !isMobile;
   return (
     <AppShell
@@ -120,13 +130,15 @@ const Shell = ({
     >
       <AppShell.Header>
         <Group h="100%" px="md" gap="lg" wrap="nowrap">
-          {hasNav && (
-            <Burger
-              size="sm"
-              opened={navOpen}
-              onClick={() => setNavOpen((v) => !v)}
-              aria-label={navOpen ? "Hide views panel" : "Show views panel"}
-            />
+          {hasNav && !navOpen && (
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              onClick={() => setNavOpen(true)}
+              aria-label="Show views panel"
+            >
+              <IconLayoutSidebarLeftExpand size={18} stroke={1.5} />
+            </ActionIcon>
           )}
           <Text fw={700} style={{ letterSpacing: "0.04em" }}>
             BATTLELOG
@@ -137,8 +149,9 @@ const Shell = ({
         </Group>
       </AppShell.Header>
       {hasNav && (
-        <AppShell.Navbar>
-          <DashboardNav dashboards={dashboards} />
+        // inert: collapsing only slides the panel away, its controls would stay tabbable.
+        <AppShell.Navbar aria-label="Views" inert={!navOpen}>
+          <DashboardNav dashboards={dashboards} onCollapse={() => setNavOpen(false)} />
         </AppShell.Navbar>
       )}
       <AppShell.Main>{children}</AppShell.Main>

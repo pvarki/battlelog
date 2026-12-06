@@ -36,7 +36,8 @@ const columnSchema = z.object({
   source: z.enum(["data", ...BUILTIN_SOURCES]).default("data"),
   /** Dot path into the event's `data`; used when source is "data". */
   field: z.string().max(200).default(""),
-  kind: z.enum(["text", "count", "choice", "boolean"]).default("text"),
+  kind: z.enum(["text", "count", "choice", "boolean", "images"]).default("text"),
+  width: z.number().int().min(48).max(1200).optional(),
   options: z.array(optionSchema).max(12).default([]),
   /** Data fields (and the header) only: cells write back to the event. */
   editable: z.boolean().default(false),

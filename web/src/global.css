@@ -154,6 +154,26 @@
   opacity: 0;
 }
 
+/* No hover on touch screens: keep the controls reachable there. */
+@media (hover: none) {
+  .nav-row .nav-reveal {
+    opacity: 1;
+  }
+}
+
+/* Sections: breathing room above each top-level group, tighter when nested. */
+.nav-section {
+  margin-top: var(--mantine-spacing-md);
+}
+
+.nav-section:first-child {
+  margin-top: 0;
+}
+
+.nav-section .nav-section {
+  margin-top: var(--mantine-spacing-xs);
+}
+
 .nav-row:hover .nav-reveal,
 .nav-row:focus-within .nav-reveal,
 .nav-reveal[data-favorite],

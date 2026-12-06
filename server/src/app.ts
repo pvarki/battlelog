@@ -11,8 +11,14 @@ import { getOpenDefenceManifest } from "./lib/kraftwerk.ts";
 import { logger } from "./lib/logger.ts";
 import { openDefenceUser } from "./middleware/user-identity.ts";
 import { dashboardRoutes } from "./routes/dashboards/dashboards.routes.ts";
+import { moveRoutes } from "./routes/dashboards/move.routes.ts";
 import { eventRoutes } from "./routes/events/events.routes.ts";
+import { tableQueryRoutes } from "./routes/events/table-query.routes.ts";
+import { imageRoutes } from "./routes/images/images.routes.ts";
 import { rmRoutes } from "./routes/rmapi/rmapi.routes.ts";
+import { ruleRoutes } from "./routes/rules/rules.routes.ts";
+import { MissingImageError } from "./services/events/event-images.ts";
+import { RuleConflict } from "./services/events/event-rules.ts";
 
 const joinBase = (path: string) => {
   const base = ENV.BASE_URL.replace(/\/$/, "");
@@ -23,6 +29,9 @@ export const createApp = () => {
   const app = new OpenAPIHono();
 
   app.onError((err, c) => {
+    if (err instanceof RuleConflict)
+      return c.json({ error: err.message, code: "rule_conflict", resourceId: err.resourceId }, 409);
+    if (err instanceof MissingImageError) return c.json({ error: err.message }, 400);
     logger.error({ err }, "unhandled error");
     return c.json({ error: "Internal server error" }, 500);
   });
@@ -69,6 +78,10 @@ export const createApp = () => {
 
   for (const versioned of ["/api", "/api/v1"]) {
     const base = joinBase(versioned);
+    app.route(base, tableQueryRoutes);
+    app.route(base, moveRoutes);
+    app.route(base, ruleRoutes);
+    app.route(base, imageRoutes);
     app.route(base, eventRoutes);
     app.route(base, dashboardRoutes);
   }

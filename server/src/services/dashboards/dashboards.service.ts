@@ -8,6 +8,7 @@ import type {
   DashboardWidget,
 } from "../../db/schema.ts";
 import { dashboards, events } from "../../db/schema.ts";
+import { createEvent } from "../events/events.service.ts";
 
 export type CreateDashboardInput = Omit<
   DashboardInsert,
@@ -130,7 +131,7 @@ export const createDashboard = async (input: CreateDashboardInput): Promise<Dash
         ? { widgets, eventRows: [] }
         : withForkedTemplateEvents(widgets, templateEvents);
       const eventRows = forked.eventRows.map((row) => ({ ...row, createdBy: input.createdBy }));
-      if (eventRows.length) await tx.insert(events).values(eventRows);
+      for (const row of eventRows) await createEvent(row, tx, row.id);
 
       const [row] = await tx
         .insert(dashboards)
