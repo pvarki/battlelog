@@ -3,6 +3,7 @@ import { IconDots } from "@tabler/icons-react";
 import { Component, type ReactNode, Suspense, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Widget } from "../api.ts";
+import { t } from "../i18n/index.ts";
 import { Placeholder } from "../components/Placeholder.tsx";
 import { formatDateTime } from "../time.ts";
 import { getWidget, validateWidgetConfig } from "./registry.ts";
@@ -42,9 +43,9 @@ class WidgetErrorBoundary extends Component<
     if (this.state.error) {
       return (
         <Placeholder
-          title="Widget crashed"
+          title={t("widget.crashed")}
           detail={`${this.props.type}: ${this.state.error.message}`}
-          action={{ label: "Retry", onClick: () => this.setState({ error: null }) }}
+          action={{ label: t("common.retry"), onClick: () => this.setState({ error: null }) }}
         />
       );
     }
@@ -139,7 +140,7 @@ export const WidgetWrapper = ({
           <span>{printHeader.kicker}</span>
         </div>
         <div className="print-doc-title">{printHeader.title}</div>
-        <div className="print-doc-meta">Printed {printHeader.at}</div>
+        <div className="print-doc-meta">{t("widget.printed", { at: printHeader.at })}</div>
       </div>
       {/* An untitled widget has no header outside edit mode: its (i) floats in
           the corner and shows on hover, so a wall display stays clean. */}
@@ -175,20 +176,22 @@ export const WidgetWrapper = ({
             {editMode && (
               <Menu position="bottom-end" onOpen={() => setPrintScope(readPrintScope())}>
                 <Menu.Target>
-                  <ActionIcon variant="subtle" color="gray" size="sm" aria-label="Widget menu">
+                  <ActionIcon variant="subtle" color="gray" size="sm" aria-label={t("widget.menu")}>
                     <IconDots size={16} />
                   </ActionIcon>
                 </Menu.Target>
                 <Menu.Dropdown>
-                  {descriptor?.ConfigForm && <Menu.Item onClick={onConfigure}>Settings</Menu.Item>}
-                  <Menu.Item onClick={onDuplicate}>Duplicate</Menu.Item>
+                  {descriptor?.ConfigForm && (
+                    <Menu.Item onClick={onConfigure}>{t("common.settings")}</Menu.Item>
+                  )}
+                  <Menu.Item onClick={onDuplicate}>{t("common.duplicate")}</Menu.Item>
                   <PrintItems instance={instance} scope={printScope} onPrint={print} />
                   <Menu.Item onClick={onResetSize} disabled={!descriptor}>
-                    Reset size
+                    {t("widget.resetSize")}
                   </Menu.Item>
                   <Menu.Divider />
                   <Menu.Item color="danger" onClick={onRemove}>
-                    Delete
+                    {t("common.delete")}
                   </Menu.Item>
                 </Menu.Dropdown>
               </Menu>
@@ -255,10 +258,10 @@ const PrintItems = ({
   const printable = getWidget(instance.type)?.printable;
   const child = printable ? undefined : printableChild(instance, scope.activeChildId);
   if (!printable && !child) return null;
-  const label = child ? `Print “${child.label}”` : "Print";
+  const label = child ? t("widget.printNamed", { label: child.label }) : t("widget.print");
   return (
     <Menu.Item disabled={scope.pending} onClick={() => onPrint(child)}>
-      {scope.pending ? `${label} — loading…` : label}
+      {scope.pending ? t("widget.printLoading", { label }) : label}
     </Menu.Item>
   );
 };
@@ -291,18 +294,18 @@ export const WidgetBody = ({
   if (!descriptor) {
     return (
       <Placeholder
-        title="Unknown widget"
-        detail={`No widget of type "${instance.type}" is registered`}
-        action={editMode ? { label: "Remove", onClick: onRemove } : undefined}
+        title={t("widget.unknown")}
+        detail={t("widget.unknownDetail", { type: instance.type })}
+        action={editMode ? { label: t("common.remove"), onClick: onRemove } : undefined}
       />
     );
   }
   if (!validation.ok) {
     return (
       <Placeholder
-        title="Invalid configuration"
-        detail={validation.details ?? "Stored config does not match the widget's schema"}
-        action={editMode ? { label: "Reset to defaults", onClick: onResetConfig } : undefined}
+        title={t("widget.invalidConfig")}
+        detail={validation.details ?? t("widget.invalidConfigDetail")}
+        action={editMode ? { label: t("widget.resetConfig"), onClick: onResetConfig } : undefined}
       />
     );
   }

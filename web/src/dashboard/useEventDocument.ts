@@ -10,13 +10,13 @@ export type DocStatus =
 
 export const DOC_STATUS_LABEL: Record<DocStatus, string> = {
   idle: "",
-  loading: "Loading…",
-  waiting: "Unsaved changes…",
-  saving: "Saving…",
-  saved: "Saved",
-  error: "Save failed — retrying",
-  stale: "Updated elsewhere — reloaded",
-  unavailable: "Load failed — retrying",
+  loading: t("common.loading"),
+  waiting: t("doc.waiting"),
+  saving: t("doc.saving"),
+  saved: t("doc.saved"),
+  error: t("doc.error"),
+  stale: t("doc.stale"),
+  unavailable: t("doc.unavailable"),
 };
 
 type Options<T> = {

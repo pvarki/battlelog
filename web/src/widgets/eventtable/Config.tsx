@@ -21,6 +21,8 @@ import {
   QueryEditor,
   useFieldSuggestions,
 } from "../../event-binding/editors.tsx";
+import { KIND_LABEL } from "../../event-binding/options.ts";
+import { t } from "../../i18n/index.ts";
 import { FilterInput } from "./FilterInput.tsx";
 import { isFilterActive } from "./table.ts";
 import {
@@ -111,12 +113,12 @@ const EventTableConfigForm = ({ config, onChange }: WidgetConfigProps<EventTable
       <QueryEditor query={config} onChange={onChange} />
       <Group wrap="nowrap" align="flex-end">
         <Select
-          label="Default order"
+          label={t("eventTable.defaultOrder")}
           size="xs"
           style={{ flex: 1 }}
           data={[
-            { value: "header", label: "Header" },
-            { value: "created", label: "Created" },
+            { value: "header", label: t("field.header") },
+            { value: "created", label: t("field.created") },
             // A column id equal to a reserved key (older default configs used
             // "header") would be a duplicate option, which Mantine rejects.
             ...config.columns
@@ -129,14 +131,14 @@ const EventTableConfigForm = ({ config, onChange }: WidgetConfigProps<EventTable
         <SegmentedControl
           size="xs"
           data={[
-            { label: "Asc", value: "asc" },
-            { label: "Desc", value: "desc" },
+            { label: t("eventTable.asc"), value: "asc" },
+            { label: t("eventTable.desc"), value: "desc" },
           ]}
           value={config.sortDir}
           onChange={(dir) => onChange({ ...config, sortDir: dir as EventTableConfig["sortDir"] })}
         />
         <NumberInput
-          label="Max rows"
+          label={t("eventTable.maxRows")}
           size="xs"
           w={90}
           min={1}
@@ -149,14 +151,14 @@ const EventTableConfigForm = ({ config, onChange }: WidgetConfigProps<EventTable
       <Group>
         <Switch
           size="xs"
-          label="Allow sorting by column"
+          label={t("eventTable.allowSorting")}
           checked={config.allowSorting}
           onChange={(e) => onChange({ ...config, allowSorting: e.currentTarget.checked })}
         />
         <Switch
           size="xs"
-          label="Allow filtering"
-          description="Off: default filters still apply, as a fixed view"
+          label={t("eventTable.allowFiltering")}
+          description={t("eventTable.allowFilteringHint")}
           checked={config.allowFiltering}
           onChange={(e) => onChange({ ...config, allowFiltering: e.currentTarget.checked })}
         />
@@ -186,7 +188,7 @@ const EventTableConfigForm = ({ config, onChange }: WidgetConfigProps<EventTable
           <Stack gap={4}>
             <Group wrap="nowrap" align="flex-end">
               <Select
-                label="Shows"
+                label={t("eventTable.shows")}
                 size="xs"
                 w={130}
                 data={SOURCE_OPTIONS}
@@ -197,7 +199,7 @@ const EventTableConfigForm = ({ config, onChange }: WidgetConfigProps<EventTable
                 }
               />
               <TextInput
-                label="Label"
+                label={t("common.label")}
                 size="xs"
                 style={{ flex: 1 }}
                 placeholder={columnLabel(col)}
@@ -209,8 +211,8 @@ const EventTableConfigForm = ({ config, onChange }: WidgetConfigProps<EventTable
             {col.source === "data" && (
               <>
                 <FieldInput
-                  label="Field"
-                  description="Suggestions come from the events the query matches now"
+                  label={t("common.field")}
+                  description={t("eventTable.fieldHint")}
                   value={col.field}
                   suggestions={suggestions}
                   onChange={(field) => setColumn(col.id, { field })}
@@ -227,7 +229,7 @@ const EventTableConfigForm = ({ config, onChange }: WidgetConfigProps<EventTable
             {(col.source === "data" || col.source === "header") && (
               <Switch
                 size="xs"
-                label="Allow editing in the table"
+                label={t("eventTable.allowEditing")}
                 checked={col.editable}
                 onChange={(e) => setColumn(col.id, { editable: e.currentTarget.checked })}
               />
@@ -240,7 +242,7 @@ const EventTableConfigForm = ({ config, onChange }: WidgetConfigProps<EventTable
             )}
             <Stack gap={2}>
               <Text fz="xs" fw={500}>
-                Default filter
+                {t("eventTable.defaultFilter")}
               </Text>
               <FilterInput
                 column={col}
@@ -261,7 +263,7 @@ const EventTableConfigForm = ({ config, onChange }: WidgetConfigProps<EventTable
           disabled={config.columns.length >= 30}
           onClick={() => addColumn("text")}
         >
-          Add column
+          {t("common.addColumn")}
         </Button>
         <Button
           size="xs"

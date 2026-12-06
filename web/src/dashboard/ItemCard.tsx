@@ -1,6 +1,7 @@
 import { ActionIcon, Group, Paper, Text } from "@mantine/core";
 import { IconArrowDown, IconArrowUp, IconX } from "@tabler/icons-react";
 import type { ReactNode } from "react";
+import { t } from "../i18n/index.ts";
 
 export const moveItem = <T,>(items: T[], index: number, by: -1 | 1): T[] => {
   const next = [...items];
@@ -26,7 +27,7 @@ export const ItemActions = ({ name, onRemove, removeDisabled, move }: ItemAction
           variant="subtle"
           color="gray"
           size="sm"
-          aria-label={`Move ${name} up`}
+          aria-label={t("item.moveUp", { name })}
           disabled={move.index === 0}
           onClick={() => move.onMove(-1)}
         >
@@ -36,7 +37,7 @@ export const ItemActions = ({ name, onRemove, removeDisabled, move }: ItemAction
           variant="subtle"
           color="gray"
           size="sm"
-          aria-label={`Move ${name} down`}
+          aria-label={t("item.moveDown", { name })}
           disabled={move.index === move.count - 1}
           onClick={() => move.onMove(1)}
         >
@@ -48,7 +49,7 @@ export const ItemActions = ({ name, onRemove, removeDisabled, move }: ItemAction
       variant="subtle"
       color="gray"
       size="sm"
-      aria-label={`Remove ${name}`}
+      aria-label={t("item.remove", { name })}
       disabled={removeDisabled}
       onClick={onRemove}
     >

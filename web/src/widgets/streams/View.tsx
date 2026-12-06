@@ -8,9 +8,9 @@ const StreamsView = ({ config, onConfigure }: WidgetViewProps<StreamsConfig>) =>
   if (!url) {
     return (
       <Placeholder
-        title="No stream set"
-        detail="Point this widget at a MediaMTX stream or an external video URL."
-        action={{ label: "Set stream URL", onClick: onConfigure }}
+        title={t("stream.noStream")}
+        detail={t("stream.noStreamDetail")}
+        action={{ label: t("stream.setUrl"), onClick: onConfigure }}
       />
     );
   }

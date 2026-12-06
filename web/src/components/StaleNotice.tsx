@@ -1,6 +1,7 @@
 import { Button, Group, Text } from "@mantine/core";
 import { IconCloudOff } from "@tabler/icons-react";
 import type { ReactNode } from "react";
+import { t } from "./i18n/index.ts";
 
 /**
  * Rendered above event rows whenever the initial fetch failed but the list is

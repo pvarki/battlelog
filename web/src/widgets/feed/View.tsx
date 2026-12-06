@@ -14,6 +14,7 @@ import { Placeholder } from "../../components/Placeholder.tsx";
 import { StaleNotice } from "../../components/StaleNotice.tsx";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { dataValue, matchesEventFilter, queryFor } from "../../event-binding/filter.ts";
+import { t } from "../../i18n/index.ts";
 import { useLiveEvents } from "../../events/live-events.ts";
 import { linkedTo } from "../../tak/links.ts";
 import { formatAge, formatDateTime, formatShortDateTime } from "../../time.ts";
@@ -233,7 +234,7 @@ const FeedView = ({ config, updateConfig }: WidgetViewProps<FeedConfig>) => {
         variant="subtle"
         color="gray"
         size="sm"
-        aria-label="Open fullscreen"
+        aria-label={t("feed.openFullscreen")}
         onClick={() => {
           setEverOpened(true);
           setFullscreen(true);

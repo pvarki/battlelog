@@ -11,6 +11,7 @@ import {
   type Room,
 } from "matrix-js-sdk";
 import { useState } from "react";
+import { t } from "../../i18n/index.ts";
 
 const QUICK_REACTIONS = ["👍", "👎", "✅", "❌", "👀", "❤️", "😂", "😮"];
 
@@ -96,7 +97,7 @@ export const ReactionPicker = ({
         <ActionIcon
           variant="default"
           size="sm"
-          aria-label="Add reaction"
+          aria-label={t("chat.addReaction")}
           data-open={opened || undefined}
           onClick={() => setOpened((o) => !o)}
         >
@@ -110,7 +111,7 @@ export const ReactionPicker = ({
               key={key}
               variant="subtle"
               size="md"
-              aria-label={`React ${key}`}
+              aria-label={t("chat.react", { emoji: key })}
               onClick={() => {
                 toggleReaction(client, room, ev, key);
                 setOpened(false);

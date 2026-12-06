@@ -241,7 +241,7 @@ export const DashboardNav = ({
             variant="subtle"
             color={favorite ? "yellow" : "gray"}
             size="sm"
-            aria-label={favorite ? "Remove from favorites" : "Add to favorites"}
+            aria-label={favorite ? t("nav.removeFavorite") : t("nav.addFavorite")}
             onClick={() => toggleFavorite(id)}
           >
             {favorite ? <IconStarFilled size={14} /> : <IconStar size={14} stroke={1.5} />}
@@ -268,10 +268,10 @@ export const DashboardNav = ({
     );
 
   const emptyText = q
-    ? "No matches."
+    ? t("nav.noMatches")
     : filter === "favorites"
-      ? "Star a view to pin it here."
-      : "No views yet.";
+      ? t("nav.noFavorites")
+      : t("nav.noViews");
 
   return (
     <Stack gap="xs" h="100%" p="xs">
@@ -295,8 +295,8 @@ export const DashboardNav = ({
         value={filter}
         onChange={(v) => setFilter(v as Filter)}
         data={[
-          { value: "all", label: "All" },
-          { value: "favorites", label: "Favorites" },
+          { value: "all", label: t("nav.all") },
+          { value: "favorites", label: t("nav.favorites") },
         ]}
       />
       <Group gap="xs" wrap="nowrap">
@@ -304,15 +304,19 @@ export const DashboardNav = ({
         <TextInput
           flex={1}
           size="xs"
-          placeholder="Search"
-          aria-label="Search views"
+          placeholder={t("nav.search")}
+          aria-label={t("nav.searchViews")}
           leftSection={<IconSearch size={14} stroke={1.5} />}
           value={query}
           onChange={(e) => setQuery(e.currentTarget.value)}
           onKeyDown={(e) => e.key === "Escape" && setQuery("")}
           rightSection={
             query && (
-              <CloseButton size="xs" aria-label="Clear search" onClick={() => setQuery("")} />
+              <CloseButton
+                size="xs"
+                aria-label={t("nav.clearSearch")}
+                onClick={() => setQuery("")}
+              />
             )
           }
         />

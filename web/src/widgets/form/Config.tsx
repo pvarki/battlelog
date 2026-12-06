@@ -17,6 +17,7 @@ import { ItemCard, moveItem } from "../../dashboard/ItemCard.tsx";
 import type { WidgetConfigProps } from "../../dashboard/registry.ts";
 import { TitleInput } from "../../dashboard/TitleInput.tsx";
 import { FieldInput, QueryEditor, useFieldSuggestions } from "../../event-binding/editors.tsx";
+import { t } from "../../i18n/index.ts";
 import { optionalText } from "../../form-utils.ts";
 import { ImageEditor } from "../../media/Images.tsx";
 import {
@@ -45,8 +46,8 @@ const DescriptionInput = ({
   setField: (id: string, patch: Partial<FormField>) => void;
 }) => (
   <TextInput
-    label="Description"
-    placeholder="Optional hint shown under the label"
+    label={t("common.description")}
+    placeholder={t("form.descriptionPlaceholder")}
     size="xs"
     value={field.description ?? ""}
     onChange={(e) => setField(field.id, { description: optionalText(e.currentTarget.value) })}
@@ -54,9 +55,9 @@ const DescriptionInput = ({
 );
 
 const FIELD_KIND_LABEL: Record<FormField["kind"], string> = {
-  event: "Event field",
-  data: "Custom field",
-  fixed: "Fixed value",
+  event: t("form.kind.event"),
+  data: t("form.kind.data"),
+  fixed: t("form.kind.fixed"),
   referenceImages: "Reference images",
 };
 
@@ -92,16 +93,16 @@ const EventSelectEditor = ({
       <SectionHeading>Options: events matching</SectionHeading>
       <QueryEditor query={select} onChange={onChange} />
       <FieldInput
-        label="Option label"
-        description="Data field shown for each option (and stored as the label); header when empty"
+        label={t("form.optionLabel")}
+        description={t("form.optionLabelHint")}
         value={select.labelField}
         suggestions={suggestions}
         onChange={(labelField) => onChange({ ...select, labelField })}
       />
       <TextInput
-        label="Text when empty"
+        label={t("form.emptyText")}
         size="xs"
-        placeholder="No options available"
+        placeholder={t("form.noOptions")}
         value={select.emptyText}
         onChange={(e) => onChange({ ...select, emptyText: e.currentTarget.value })}
       />
@@ -109,25 +110,25 @@ const EventSelectEditor = ({
       {select.writeBack.map((rule) => (
         <Group key={rule.id} gap={6} wrap="nowrap" align="flex-end">
           <FieldInput
-            label="Field"
+            label={t("common.field")}
             value={rule.field}
             suggestions={suggestions}
             onChange={(field) => setRule(rule.id, { field })}
           />
           <Select
-            label="Set to"
+            label={t("form.setTo")}
             size="xs"
             w={150}
             data={[
-              { value: "text", label: "Value" },
-              { value: "reference", label: "This submission" },
+              { value: "text", label: t("common.value") },
+              { value: "reference", label: t("form.thisSubmission") },
             ]}
             value={rule.set}
             onChange={(set) => set && setRule(rule.id, { set: set as typeof rule.set })}
           />
           {rule.set === "text" && (
             <TextInput
-              label="Value"
+              label={t("common.value")}
               size="xs"
               style={{ flex: 1 }}
               value={rule.value}
@@ -137,7 +138,7 @@ const EventSelectEditor = ({
           <ActionIcon
             variant="subtle"
             color="gray"
-            aria-label="Remove update"
+            aria-label={t("form.removeUpdate")}
             onClick={() =>
               onChange({ ...select, writeBack: select.writeBack.filter((r) => r.id !== rule.id) })
             }
@@ -159,7 +160,7 @@ const EventSelectEditor = ({
           })
         }
       >
-        Add update
+        {t("form.addUpdate")}
       </Button>
     </Stack>
   );
@@ -179,14 +180,14 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
       <SectionHeading>General</SectionHeading>
       <TitleInput value={config.title} onChange={(title) => onChange({ ...config, title })} />
       <TextInput
-        label="Report type"
-        description={`Events are posted with type "form-${config.reportType || "…"}"`}
+        label={t("form.reportType")}
+        description={t("form.reportTypeHint", { type: `form-${config.reportType || "…"}` })}
         value={config.reportType}
         onChange={(e) => onChange({ ...config, reportType: e.currentTarget.value })}
       />
       <TextInput
-        label="Submit button label"
-        placeholder="Submit"
+        label={t("form.submitLabel")}
+        placeholder={t("form.submit")}
         value={config.submitLabel ?? ""}
         onChange={(e) =>
           onChange({
@@ -196,8 +197,8 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
         }
       />
       <Checkbox
-        label="Allow editing"
-        description="Clicking one of this form's events in a feed loads it here for editing"
+        label={t("form.allowEditing")}
+        description={t("form.allowEditingHint")}
         checked={config.allowEdit ?? false}
         onChange={(e) => onChange({ ...config, allowEdit: e.currentTarget.checked || undefined })}
       />
@@ -220,7 +221,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
               <>
                 <Group wrap="nowrap" align="flex-end">
                   <Select
-                    label="Field"
+                    label={t("common.field")}
                     size="xs"
                     style={{ flex: 1 }}
                     data={EVENT_FIELD_OPTIONS}
@@ -228,7 +229,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                     onChange={(v) => v && setField(field.id, { field: v as EventFieldName })}
                   />
                   <TextInput
-                    label="Label"
+                    label={t("common.label")}
                     size="xs"
                     style={{ flex: 1 }}
                     placeholder={EVENT_FIELDS[field.field]}
@@ -237,7 +238,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                   />
                   <Checkbox
                     size="xs"
-                    label="Required"
+                    label={t("common.required")}
                     checked={field.required ?? false}
                     onChange={(e) => setField(field.id, { required: e.currentTarget.checked })}
                   />
@@ -246,7 +247,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                 {field.field === "eventTime" && (
                   <Checkbox
                     size="xs"
-                    label="Hide Now button"
+                    label={t("form.hideNow")}
                     checked={field.hideNowButton ?? false}
                     onChange={(e) =>
                       setField(field.id, {
@@ -280,14 +281,14 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
               <>
                 <Group wrap="nowrap" align="flex-end">
                   <TextInput
-                    label="Label"
+                    label={t("common.label")}
                     size="xs"
                     style={{ flex: 1 }}
                     value={field.label}
                     onChange={(e) => setField(field.id, { label: e.currentTarget.value })}
                   />
                   <TextInput
-                    label="Data key"
+                    label={t("form.dataKey")}
                     size="xs"
                     style={{ flex: 1 }}
                     placeholder={dataKey({ ...field, key: undefined })}
@@ -297,7 +298,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                 </Group>
                 <Group wrap="nowrap" align="flex-end">
                   <Select
-                    label="Input"
+                    label={t("form.input")}
                     size="xs"
                     data={INPUT_OPTIONS}
                     value={field.input}
@@ -313,7 +314,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                   />
                   <Checkbox
                     size="xs"
-                    label="Required"
+                    label={t("common.required")}
                     checked={field.required ?? false}
                     onChange={(e) => setField(field.id, { required: e.currentTarget.checked })}
                   />
@@ -321,7 +322,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                 <DescriptionInput field={field} setField={setField} />
                 {field.input === "select" && (
                   <TagsInput
-                    label="Options"
+                    label={t("form.options")}
                     size="xs"
                     value={field.options}
                     onChange={(options) => setField(field.id, { options })}
@@ -356,9 +357,9 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                 <SegmentedControl
                   size="xs"
                   data={[
-                    { label: "Tag", value: "tags" },
-                    { label: "Data", value: "data" },
-                    { label: "Header", value: "header" },
+                    { label: t("field.tag"), value: "tags" },
+                    { label: t("field.data"), value: "data" },
+                    { label: t("field.header"), value: "header" },
                   ]}
                   value={field.target}
                   onChange={(target) =>
@@ -367,7 +368,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                 />
                 {field.target === "data" && (
                   <TextInput
-                    label="Key"
+                    label={t("form.key")}
                     size="xs"
                     style={{ flex: 1 }}
                     value={field.key ?? ""}
@@ -375,7 +376,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                   />
                 )}
                 <TextInput
-                  label="Value"
+                  label={t("common.value")}
                   size="xs"
                   style={{ flex: 1 }}
                   value={field.value}
@@ -389,8 +390,10 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
 
       {!config.fields.some((f) => f.kind === "event" && f.field === "header") && (
         <Text fz="xs" c="dimmed">
-          No header input — every event is titled “{buildEvent(config, {}).header}”. Add an event
-          field “Header”, or a fixed value targeting Header, to change that.
+          {t("form.noHeaderInput", {
+            header: buildEvent(config, {}).header,
+            field: t("field.header"),
+          })}
         </Text>
       )}
 
@@ -411,7 +414,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
               add({
                 id: crypto.randomUUID(),
                 kind: "data",
-                label: `Field ${config.fields.length + 1}`,
+                label: t("form.fieldN", { n: config.fields.length + 1 }),
                 input: "text",
                 options: [],
               })

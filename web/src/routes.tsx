@@ -85,8 +85,8 @@ const ConnectionIndicator = () => {
     if (state === "down" && previous.current !== "down") {
       notifications.show({
         color: "danger",
-        title: "Event stream down",
-        message: "Live updates are not arriving — data shown may be stale.",
+        title: t("connection.downTitle"),
+        message: t("connection.downMessage"),
         autoClose: 8000,
       });
     } else if (state === "live" && previous.current === "down") {
@@ -142,7 +142,7 @@ const Shell = ({
               size="sm"
               opened={navOpen}
               onClick={() => setNavOpen((v) => !v)}
-              aria-label={navOpen ? "Hide views panel" : "Show views panel"}
+              aria-label={navOpen ? t("nav.hidePanel") : t("nav.showPanel")}
             />
           )}
           <Text fw={700} style={{ letterSpacing: "0.04em" }}>
@@ -170,6 +170,7 @@ const Shell = ({
             <TakIndicator />
             <ConnectionIndicator />
           </Group>
+          {!isMobile && <LanguageMenu />}
         </Group>
       </AppShell.Header>
       {hasNav && (
@@ -197,13 +198,13 @@ const RootLayout = () => (
  */
 const RouteError = ({ error, reset }: ErrorComponentProps) => {
   const router = useRouter();
-  const detail = error instanceof Error && error.message ? error.message : "Something went wrong.";
+  const detail = error instanceof Error && error.message ? error.message : t("route.error");
   return (
     <Placeholder
-      title="Couldn't load this"
+      title={t("route.errorTitle")}
       detail={detail}
       action={{
-        label: "Try again",
+        label: t("common.tryAgain"),
         onClick: () => {
           reset();
           void router.invalidate();
@@ -217,9 +218,9 @@ const RouteNotFound = () => {
   const navigate = useNavigate();
   return (
     <Placeholder
-      title="Nothing here"
-      detail="That address doesn't match anything — the view may have been deleted."
-      action={{ label: "Home", onClick: () => void navigate({ to: "/" }) }}
+      title={t("route.notFound")}
+      detail={t("route.notFoundDetail")}
+      action={{ label: t("nav.home"), onClick: () => void navigate({ to: "/" }) }}
     />
   );
 };
@@ -258,7 +259,7 @@ const rootRoute = createRootRoute({
   loader: async () => {
     try {
       const res = await dashboardsApi.dashboards.$get();
-      if (!res.ok) throw new Error(`Failed to load views (${res.status})`);
+      if (!res.ok) throw new Error(t("route.loadViews", { status: res.status }));
       const dashboards = await res.json();
       cacheDashboards(dashboards);
       return dashboards;
@@ -305,7 +306,7 @@ export const dashboardRoute = createRoute({
       // A stale link to a deleted dashboard is the likeliest failure on this
       // route, and it deserves the not-found screen rather than a status code.
       if (res.status === 404) throw notFound();
-      if (!res.ok) throw new Error(`Failed to load view (${res.status})`);
+      if (!res.ok) throw new Error(t("route.loadView", { status: res.status }));
       return await res.json();
     } catch (err) {
       // fetch rejects transport failures as TypeError (offline): last-known

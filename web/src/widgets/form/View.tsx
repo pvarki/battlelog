@@ -26,6 +26,7 @@ import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { matchesEventFilter, queryFor } from "../../event-binding/filter.ts";
 import { eventLabel } from "../../event-binding/paths.ts";
 import { queryFilter } from "../../event-binding/query.ts";
+import { language, t } from "../../i18n/index.ts";
 import { CREDIBILITY, RELIABILITY } from "../../events/admiralty.ts";
 import { useLiveEvents } from "../../events/live-events.ts";
 import { answerPick, canPick, requestPick } from "../../map-pick.ts";
@@ -151,7 +152,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
       } catch {
         if (!alive) return;
         setStatus("error");
-        setProblem("Could not load the selected event");
+        setProblem(t("form.loadSelectedFailed"));
       }
     })();
     return () => {
@@ -264,7 +265,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
     const missing = missingRequired(config, values);
     if (missing.length) {
       setStatus("error");
-      setProblem(`Required: ${missing.map((m) => m.label).join(", ")}`);
+      setProblem(t("form.requiredList", { fields: missing.map((m) => m.label).join(", ") }));
       setMissingIds(missing.map((m) => m.id));
       return;
     }
@@ -294,7 +295,9 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
           : [];
         if (failed.length) {
           setStatus("error");
-          setProblem(`Sent, but couldn't update ${failed.map((w) => w.label).join(", ")}`);
+          setProblem(
+            t("form.sentButNotUpdated", { targets: failed.map((w) => w.label).join(", ") }),
+          );
           return;
         }
         setStatus(editing ? "saved" : "sent");
@@ -310,11 +313,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
         const reloaded = await reloadLatest(editing.eventId, started);
         if (!reloaded && generation.current !== started) return;
         setStatus("error");
-        setProblem(
-          reloaded
-            ? "Someone else changed this event — showing their version, re-apply your edit"
-            : "Someone else changed this event — select it again",
-        );
+        setProblem(reloaded ? t("form.conflictReloaded") : t("form.conflictSelectAgain"));
       } else {
         setStatus("error");
         const details = await res.json().catch(() => null);
@@ -322,7 +321,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
       }
     } catch {
       setStatus("error");
-      setProblem("Send failed");
+      setProblem(t("form.sendFailed"));
     }
   };
 
@@ -365,11 +364,11 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
       </Modal>
       <Stack h="100%" gap="xs" p="xs" className="screen-only">
         {offered && (
-          <Alert p="xs" title={`Event “${offered.header}” selected`}>
-            <Text fz="xs">Load it? Your unsaved input will be lost.</Text>
+          <Alert p="xs" title={t("form.offeredTitle", { header: offered.header })}>
+            <Text fz="xs">{t("form.offeredBody")}</Text>
             <Group gap="xs" mt="xs">
               <Button size="compact-xs" onClick={() => startOver(offered)}>
-                Load
+                {t("form.load")}
               </Button>
               <Button
                 size="compact-xs"
@@ -379,22 +378,24 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
                   clearSelection();
                 }}
               >
-                Keep my input
+                {t("form.keepInput")}
               </Button>
             </Group>
           </Alert>
         )}
         {editing && (
           <Text fz="xs" c="dimmed" truncate>
-            Editing “{editing.header}”
+            {t("form.editing", { header: editing.header })}
           </Text>
         )}
         {failedWriteBacks.length > 0 && (
           <Alert p="xs" color="warning" title="Linked events not updated">
             {failedWriteBacks.map(({ pending, submitted }) => (
               <Text key={submitted.eventId} fz="xs">
-                “{submitted.label}” was saved, but {pending.map((w) => w.label).join(", ")} couldn't
-                be updated.
+                {t("form.savedButNotUpdated", {
+                  label: submitted.label,
+                  targets: pending.map((w) => w.label).join(", "),
+                })}
               </Text>
             ))}
             <Group gap="xs" mt="xs">
@@ -407,10 +408,10 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
                   );
                   const stillFailing = results.some((failed) => failed.length);
                   setStatus(stillFailing ? "error" : "idle");
-                  setProblem(stillFailing ? "Update failed again" : "");
+                  setProblem(stillFailing ? t("form.updateFailedAgain") : "");
                 }}
               >
-                Retry
+                {t("common.retry")}
               </Button>
               <Button
                 size="compact-xs"
@@ -420,7 +421,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
                   setFailedWriteBacks([]);
                 }}
               >
-                Dismiss
+                {t("common.dismiss")}
               </Button>
             </Group>
           </Alert>
@@ -428,9 +429,9 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
         <Stack gap="xs" style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
           {visible.length === 0 ? (
             <Placeholder
-              title="No fields yet"
-              detail="A form needs at least one field before it can post an event."
-              action={{ label: "Add fields", onClick: onConfigure }}
+              title={t("form.noFields")}
+              detail={t("form.noFieldsDetail")}
+              action={{ label: t("form.addFields"), onClick: onConfigure }}
             />
           ) : (
             visible.map((f) => (
@@ -442,7 +443,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
                 }}
                 field={f}
                 value={values[f.id]}
-                error={missingIds.includes(f.id) ? "Required" : undefined}
+                error={missingIds.includes(f.id) ? t("common.required") : undefined}
                 onChange={(v) => set(f.id, v)}
                 picking={picking?.fieldId === f.id}
                 onPickOnMap={() => pickOnMap(f)}
@@ -459,12 +460,12 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
             style={{ minWidth: 0 }}
             role="status"
           >
-            {status === "sent" ? "Sent ✓" : status === "saved" ? "Saved ✓" : problem}
+            {status === "sent" ? t("form.sent") : status === "saved" ? t("form.saved") : problem}
           </Text>
           <Group gap="xs" wrap="nowrap">
             {editing && (
               <Button size="xs" variant="default" onClick={cancelEdit}>
-                Cancel
+                {t("common.cancel")}
               </Button>
             )}
             <Button
@@ -473,7 +474,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
               loading={status === "sending"}
               disabled={visible.length === 0 || uploads > 0}
             >
-              {editing ? "Save changes" : config.submitLabel?.trim() || "Submit"}
+              {editing ? t("form.saveChanges") : config.submitLabel?.trim() || t("form.submit")}
             </Button>
           </Group>
         </Group>
@@ -721,7 +722,7 @@ const EventSelectInput = ({
 }) => {
   const filter = select && queryFilter(select);
   if (!select || !filter) {
-    return <Select {...common} data={[]} disabled placeholder="Options not configured" />;
+    return <Select {...common} data={[]} disabled placeholder={t("form.optionsNotConfigured")} />;
   }
   return (
     <LiveEventSelect
@@ -770,9 +771,9 @@ const LiveEventSelect = ({
       disabled={empty}
       placeholder={
         events === null
-          ? "Loading…"
+          ? t("common.loading")
           : empty
-            ? select.emptyText.trim() || "No options available"
+            ? select.emptyText.trim() || t("form.noOptions")
             : undefined
       }
       value={value?.eventId ?? null}

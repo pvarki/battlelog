@@ -4,6 +4,10 @@ Vite + React SPA (TanStack Router, Mantine, dark-only theme). Responsive: deskto
 
 React Compiler is enabled (`babel-plugin-react-compiler` in `vite.config.ts`): don't add `useMemo`/`useCallback`/`memo` for render performance, and don't name plain functions `use*` — the compiler treats them as hooks.
 
+## UI text
+
+All UI text goes through `t("key")` from `src/i18n/index.ts`; add each key to `en.ts`, `fi.ts` and `sv.ts` (`i18n.test.ts` checks they match). Use `tx` when a placeholder holds markup. The language is fixed per page load, so module-level `t()` calls are fine. Text saved into events (headers, default labels the server sees) stays in English.
+
 ## Widget system
 
 - The registry auto-discovers `src/widgets/*/widget.ts` via `import.meta.glob` — a new widget is one folder (descriptor with a `.strict()` Zod config schema, lazy `View.tsx` / `Config.tsx`, `widget.test.ts`), no registration step. Copy an existing widget.

@@ -1,4 +1,5 @@
 import { type ContentHelpers, type MatrixEvent, MsgType } from "matrix-js-sdk";
+import { t } from "../../i18n/index.ts";
 
 export type RoomMessageEventContent = ReturnType<typeof ContentHelpers.makeHtmlMessage>;
 
@@ -45,12 +46,12 @@ export const displayBody = (content: MessageContent, isReply: boolean): string =
 export const previewText = (content: MessageContent, isReply: boolean): string => {
   switch (content.msgtype) {
     case "m.image":
-      return "sent an image";
+      return t("chat.sentImage");
     case "m.audio":
-      return "sent audio";
+      return t("chat.sentAudio");
     case "m.file":
     case "m.video":
-      return "sent a file";
+      return t("chat.sentFile");
   }
   return displayBody(content, isReply).split("\n")[0]?.slice(0, 200) ?? "";
 };

@@ -66,6 +66,12 @@ All runtime config flows through [varlock](https://varlock.dev/) and is declared
 
 The web app has one build-time knob, for local dev only: `VITE_PVARKI_DEPLOYMENT` in `web/.env.local` names the PVARKI deployment to talk to (e.g. `diverse-labrador.solution.dev.pvarki.fi`; the chat widget then uses `https://synapse.<deployment>`). Deployed, it's derived from BattleLog's own hostname. See `web/.env.example`.
 
+## Language
+
+The web UI is in English, Finnish and Swedish. The Deploy App asks for the product card at `/rmapi/api/v2/description/<language>`, and the card's link carries that language as `?lang=fi`. The web app saves it in the `battlelog.lang` cookie and removes it from the address. Without a link language it uses the cookie, then the browser's languages, then English. Users can also switch from the language menu in the header (on phones, at the bottom of the home page).
+
+Saved data stays in English, such as the headers widgets give their events. The table widget's built-in spreadsheet menus are in English, because Univer has no Finnish or Swedish translation.
+
 ## Event rules and images
 
 Open **Views → Event rules** to configure a source event type, a field in its data, and the reference fields whose targets should change. Form event types have the prefix `form-`. Each target can have its own eligibility, assignment, release, and completion values. Preview checks existing assignments in a rolled-back transaction. Enabling the rule reconciles them atomically. Disabling it releases its active reservations. Rules may update text, numbers, or booleans. Linked updates are versioned and audited, and a circular dependency rolls the transaction back. A conflicting booking returns HTTP 409 with the unavailable resource ID. Form write-backs for fields managed by an enabled rule are handled by the server. API clients patching an event replace its entire `data` object and should include any references they want to keep.

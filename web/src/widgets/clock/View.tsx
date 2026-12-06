@@ -1,6 +1,7 @@
 import { Stack, Text } from "@mantine/core";
 import { useEffect, useState } from "react";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
+import { intlLocale } from "../../i18n/index.ts";
 import type { ClockConfig } from "./widget.ts";
 
 const ClockView = ({ config }: WidgetViewProps<ClockConfig>) => {

@@ -11,6 +11,7 @@ import {
   RoomEvent,
 } from "matrix-js-sdk";
 import { useEffect, useReducer, useRef, useState } from "react";
+import { t } from "../../i18n/index.ts";
 import { Placeholder } from "../../components/Placeholder.tsx";
 import { Composer, type ComposerTarget } from "./Composer.tsx";
 import { relatesToOf, threadRootId } from "./mentions.ts";
@@ -140,10 +141,10 @@ export const ThreadView = ({
           <IconArrowLeft size={16} />
         </ActionIcon>
         <Text fz="sm" fw={600} truncate>
-          Thread
+          {t("chat.thread")}
         </Text>
         <Text fz="xs" c="dimmed" style={{ flexShrink: 0 }}>
-          {replies.length} {replies.length === 1 ? "reply" : "replies"}
+          {t("chat.replyCount", { count: replies.length })}
         </Text>
       </Group>
       <ScrollArea flex={1} scrollbars="y" type="hover" viewportRef={viewport}>

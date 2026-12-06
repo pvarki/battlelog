@@ -58,10 +58,10 @@ const LatestActivity = () => {
     <Paper withBorder flex={1} mih={0} style={{ display: "flex", flexDirection: "column" }}>
       <Group justify="space-between" px="sm" py="xs" wrap="nowrap">
         <Text fw={600} fz="sm">
-          Latest activity
+          {t("home.latestActivity")}
         </Text>
         <Anchor fz="xs" renderRoot={(props) => <Link to="/events" {...props} />}>
-          Search all events
+          {t("home.searchAll")}
         </Anchor>
       </Group>
       <Box flex={1} mih={0} px="sm" pb="sm" style={{ overflowY: "auto" }}>
@@ -71,12 +71,8 @@ const LatestActivity = () => {
           </Center>
         ) : events.length === 0 ? (
           <Placeholder
-            title={failed ? "Couldn't load the log" : "Nothing logged yet"}
-            detail={
-              failed
-                ? "New events will still arrive on the live stream."
-                : "Events posted to BattleLog appear here the moment they arrive."
-            }
+            title={failed ? t("home.logFailed") : t("home.logEmpty")}
+            detail={failed ? t("home.logFailedDetail") : t("home.logEmptyDetail")}
           />
         ) : (
           <>
@@ -245,6 +241,9 @@ const MobileDashboards = () => {
           )}
         </Stack>
       )}
+      <Box mt="xl">
+        <LanguagePicker />
+      </Box>
     </Box>
   );
 };
@@ -263,10 +262,10 @@ const DesktopDashboards = () => {
     <Box p="md" h="calc(100dvh - 48px)" style={{ display: "flex", flexDirection: "column" }}>
       <Group align="stretch" gap="md" wrap="nowrap" flex={1} mih={0}>
         <Stack w={LIST_WIDTH} gap="sm" mih={0} style={{ flexShrink: 0, overflowY: "auto" }}>
-          <Title order={4}>Recently opened</Title>
+          <Title order={4}>{t("home.recent")}</Title>
           {recent.length === 0 ? (
             <Text fz="sm" c="dimmed">
-              Views you open on this device show up here. Pick one from the side panel.
+              {t("home.recentEmpty")}
             </Text>
           ) : (
             <Stack gap="xs">{recent.map(card)}</Stack>

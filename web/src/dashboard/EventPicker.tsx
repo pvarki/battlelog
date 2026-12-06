@@ -19,6 +19,7 @@ import { useEffect, useState } from "react";
 import { api, type EventResponse } from "../api.ts";
 import { Placeholder } from "../components/Placeholder.tsx";
 import { isUuid } from "../events/event-filters.ts";
+import { t, tx } from "../i18n/index.ts";
 import { formatShortDateTime } from "../time.ts";
 
 const RESULT_LIMIT = 50;
@@ -103,7 +104,8 @@ const EventSummary = ({ row }: { row: EventResponse }) => (
       )}
     </Group>
     <Text fz="xs" c="dimmed" truncate>
-      {row.createdBy} · updated {formatShortDateTime(row.createdAt)} · {shortId(row.eventId)}
+      {row.createdBy} · {t("event.updated", { time: formatShortDateTime(row.createdAt) })} ·{" "}
+      {shortId(row.eventId)}
     </Text>
   </Box>
 );
@@ -126,18 +128,18 @@ const PickerDialog = ({
   const pastedId = pasted.trim();
 
   return (
-    <Modal opened={opened} onClose={onClose} title="Link an event" size="lg">
+    <Modal opened={opened} onClose={onClose} title={t("picker.title")} size="lg">
       <Stack>
         <TextInput
           data-autofocus
-          placeholder="Search headers"
+          placeholder={t("picker.searchPlaceholder")}
           leftSection={<IconSearch size={16} />}
           value={search}
           onChange={(e) => setSearch(e.currentTarget.value)}
         />
         {eventType && (
           <Text fz="xs" c="dimmed">
-            Only <b>{eventType}</b> events — another type's data wouldn't fit this widget.
+            {tx("picker.onlyType", { type: <b>{eventType}</b> })}
           </Text>
         )}
         <Box mah="50vh" style={{ overflowY: "auto" }}>
@@ -173,15 +175,15 @@ const PickerDialog = ({
         </Box>
         <Group align="flex-end" wrap="nowrap">
           <TextInput
-            label="Or paste an event id"
+            label={t("picker.pasteId")}
             size="xs"
             style={{ flex: 1 }}
             value={pasted}
-            error={pastedId && !isUuid(pastedId) ? "Not a valid event id" : undefined}
+            error={pastedId && !isUuid(pastedId) ? t("explorer.invalidEventId") : undefined}
             onChange={(e) => setPasted(e.currentTarget.value)}
           />
           <Button size="xs" disabled={!isUuid(pastedId)} onClick={() => onPick(pastedId)}>
-            Use id
+            {t("picker.useId")}
           </Button>
         </Group>
       </Stack>
@@ -194,9 +196,9 @@ export const EventPicker = ({
   value,
   onChange,
   eventType,
-  label = "Event",
+  label = t("picker.label"),
   description,
-  emptyText = "None yet — a new event is created on first edit.",
+  emptyText = t("picker.emptyText"),
 }: {
   value: string | undefined;
   onChange: (eventId: string | undefined) => void;
@@ -226,7 +228,9 @@ export const EventPicker = ({
               p="xs"
               color="warning"
               icon={<IconAlertTriangle size={16} />}
-              title={linked.state === "missing" ? "Event not found" : "Couldn't load event"}
+              title={
+                linked.state === "missing" ? t("picker.notFound") : t("picker.loadEventFailed")
+              }
             >
               <Text fz="xs" ff="monospace">
                 {value}
@@ -239,12 +243,12 @@ export const EventPicker = ({
               variant="default"
               aria-label={
                 linked.state === "found" && value
-                  ? `Change ${label}: ${linked.row.header}`
-                  : `Change ${label}`
+                  ? t("picker.changeNamed", { label, header: linked.row.header })
+                  : t("picker.change", { label })
               }
               onClick={() => setOpened(true)}
             >
-              Change…
+              {t("picker.changeButton")}
             </Button>
             {value && (
               <Button
@@ -253,7 +257,7 @@ export const EventPicker = ({
                 color="gray"
                 onClick={() => onChange(undefined)}
               >
-                {eventType ? "Start fresh" : "Clear"}
+                {eventType ? t("picker.startFresh") : t("common.clear")}
               </Button>
             )}
           </Group>

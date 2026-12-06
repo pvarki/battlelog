@@ -1,6 +1,7 @@
 import { Loader, Stack, Switch } from "@mantine/core";
 import { Suspense } from "react";
 import type { Widget } from "../api.ts";
+import { t } from "../i18n/index.ts";
 import { validateWidgetConfig, type WidgetDescriptor } from "./registry.ts";
 
 export const WidgetConfigPanel = ({
@@ -24,8 +25,8 @@ export const WidgetConfigPanel = ({
     <Stack>
       {descriptor.showOnMobile !== false && (
         <Switch
-          label="Show on mobile"
-          description="Include this widget in the phone layout of the view"
+          label={t("widget.showOnMobile")}
+          description={t("widget.showOnMobileHint")}
           checked={(formConfig as { showOnMobile?: boolean }).showOnMobile !== false}
           onChange={(e) =>
             onChange({

@@ -18,6 +18,7 @@ import { useState } from "react";
 import { SectionHeading } from "../../components/SectionHeading.tsx";
 import type { WidgetConfigProps } from "../../dashboard/registry.ts";
 import { TitleInput } from "../../dashboard/TitleInput.tsx";
+import { t } from "../../i18n/index.ts";
 import { signIn, signOut, useChatStatus, useRoomListChanges } from "./matrix.ts";
 import type { ChatConfig } from "./widget.ts";
 
@@ -38,9 +39,9 @@ const RoomSelect = ({
     .sort((a, b) => a.label.localeCompare(b.label));
   return (
     <Select
-      label="Room"
-      description="Rooms you've joined in Matrix"
-      placeholder="Pick a room"
+      label={t("chat.room")}
+      description={t("chat.roomHint")}
+      placeholder={t("chat.pickRoom")}
       searchable
       data={rooms}
       value={value ?? null}
@@ -76,7 +77,9 @@ const Invite = ({
     } catch (err) {
       notifications.show({
         color: "danger",
-        title: `Couldn't ${kind} the invite to ${room.name}`,
+        title: t(kind === "accept" ? "chat.acceptFailed" : "chat.declineFailed", {
+          room: room.name,
+        }),
         message: err instanceof Error ? err.message : String(err),
       });
     } finally {
@@ -93,7 +96,7 @@ const Invite = ({
           </Text>
           {inviter && (
             <Text fz="xs" c="dimmed" truncate>
-              Invited by {inviter}
+              {t("chat.invitedBy", { name: inviter })}
             </Text>
           )}
         </Stack>
@@ -104,7 +107,7 @@ const Invite = ({
           disabled={busy !== undefined}
           onClick={() => void run("decline")}
         >
-          Decline
+          {t("common.decline")}
         </Button>
         <Button
           size="compact-xs"
@@ -112,7 +115,7 @@ const Invite = ({
           disabled={busy !== undefined}
           onClick={() => void run("accept")}
         >
-          Accept
+          {t("common.accept")}
         </Button>
       </Group>
     </Paper>
@@ -157,39 +160,39 @@ const ChatConfigForm = ({ config, onChange }: WidgetConfigProps<ChatConfig>) => 
       <TitleInput value={config.title} onChange={(title) => onChange({ ...config, title })} />
       <Stack gap="xs">
         <Switch
-          label="Show timestamps"
+          label={t("chat.showTimestamps")}
           checked={config.showTimestamps !== false}
           onChange={(e) => onChange({ ...config, showTimestamps: e.currentTarget.checked })}
         />
         <Switch
-          label="Show images and audio inline"
+          label={t("chat.showMedia")}
           checked={config.showMedia !== false}
           onChange={(e) => onChange({ ...config, showMedia: e.currentTarget.checked })}
         />
         <Switch
-          label="Read-only"
-          description="For wall displays: no message box or reactions"
+          label={t("chat.readOnly")}
+          description={t("chat.readOnlyHint")}
           checked={config.readOnly === true}
           onChange={(e) => onChange({ ...config, readOnly: e.currentTarget.checked })}
         />
         <Switch
-          label="Mark messages as read"
-          description="Off for shared screens, so your unread messages stay unread"
+          label={t("chat.markRead")}
+          description={t("chat.markReadHint")}
           checked={config.markAsRead ?? config.readOnly !== true}
           onChange={(e) => onChange({ ...config, markAsRead: e.currentTarget.checked })}
         />
         <Switch
-          label="Show reactions"
+          label={t("chat.showReactions")}
           checked={config.showReactions !== false}
           onChange={(e) => onChange({ ...config, showReactions: e.currentTarget.checked })}
         />
         <Switch
-          label={'Show "Seen by"'}
+          label={t("chat.showSeenBy")}
           checked={config.showSeenBy ?? config.readOnly !== true}
           onChange={(e) => onChange({ ...config, showSeenBy: e.currentTarget.checked })}
         />
         <Switch
-          label="Compact"
+          label={t("chat.compact")}
           checked={config.compact === true}
           onChange={(e) => onChange({ ...config, compact: e.currentTarget.checked })}
         />
@@ -209,12 +212,12 @@ const ChatConfigForm = ({ config, onChange }: WidgetConfigProps<ChatConfig>) => 
           />
         </Input.Wrapper>
         <Select
-          label="Notify"
-          description="Sound, and a desktop notification while BattleLog is in the background"
+          label={t("chat.notify")}
+          description={t("chat.notifyHint")}
           data={[
-            { value: "off", label: "Off" },
-            { value: "mentions", label: "When I'm mentioned" },
-            { value: "all", label: "Every message" },
+            { value: "off", label: t("common.off") },
+            { value: "mentions", label: t("chat.notifyMentions") },
+            { value: "all", label: t("chat.notifyAll") },
           ]}
           value={config.notify ?? "off"}
           allowDeselect={false}
@@ -227,7 +230,7 @@ const ChatConfigForm = ({ config, onChange }: WidgetConfigProps<ChatConfig>) => 
           }}
         />
         <Text fz="xs" c="dimmed">
-          Small widgets also hide timestamps and the message box automatically.
+          {t("chat.smallHint")}
         </Text>
       </Stack>
       {status.kind === "ready" ? (
@@ -242,20 +245,20 @@ const ChatConfigForm = ({ config, onChange }: WidgetConfigProps<ChatConfig>) => 
           <Stack gap={2} mt="xs">
             <SectionHeading>Matrix account</SectionHeading>
             <Text fz="xs" c="dimmed">
-              Signed in as {status.client.getUserId()}. Shared by every chat widget in this browser.
+              {t("chat.signedInAs", { user: status.client.getUserId() ?? "" })}
             </Text>
           </Stack>
           <Button variant="default" size="xs" onClick={() => void signOut()}>
-            Sign out of Matrix
+            {t("chat.signOut")}
           </Button>
         </>
       ) : status.kind === "signed-out" ? (
         <Button size="xs" onClick={signIn}>
-          Sign in to Matrix to pick a room
+          {t("chat.signInToPick")}
         </Button>
       ) : (
         <Text fz="xs" c="dimmed">
-          Matrix isn't connected in this tab, so the room list isn't available.
+          {t("chat.notConnected")}
         </Text>
       )}
     </Stack>
