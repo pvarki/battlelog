@@ -3,6 +3,11 @@
 packages:
   - server
   - web
+  - rm-guide
+# React 18 guide types must not become the implicit types for React 19 web dependencies.
+hoistPattern:
+  - "*"
+  - "!@types/react"
 # Wait 14 days before resolving newly published dependency versions.
 minimumReleaseAge: 20160
 # Allow this security fix during the 14-day window (GHSA-ghv9-86vm-4v8m).
