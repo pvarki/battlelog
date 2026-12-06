@@ -15,6 +15,7 @@ import { IconX } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { DOC_STATUS_LABEL, useWidgetDocument } from "../../dashboard/useEventDocument.ts";
+import { language, t } from "../../i18n/index.ts";
 import {
   formatDelta,
   nextTarget,
@@ -59,7 +60,9 @@ const TimerRow = ({
           </Text>
         ) : null}
         <Text c="dimmed" fz="xs">
-          {timer.recurring ? `Joka päivä klo ${formatTime(target)}` : formatTarget(timer.target)}
+          {timer.recurring
+            ? t("schedule.everyDay", { time: formatTime(target) })
+            : formatTarget(timer.target)}
         </Text>
       </Stack>
       <Group gap="xs" wrap="nowrap">
@@ -70,7 +73,7 @@ const TimerRow = ({
           variant="subtle"
           color="gray"
           size="xs"
-          aria-label={`Remove ${timer.label}`}
+          aria-label={t("item.remove", { name: timer.label })}
           onClick={onRemove}
         >
           <IconX size={14} stroke={1.5} />
@@ -153,7 +156,7 @@ const ScheduleView = ({
       <Stack gap={6} style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
         {timers.length === 0 && status !== "loading" ? (
           <Text c="dimmed" fz="sm">
-            No timers yet.
+            {t("schedule.empty")}
           </Text>
         ) : (
           timers.map((t) => (
@@ -167,16 +170,21 @@ const ScheduleView = ({
         disabled={status === "loading" || status === "unavailable"}
         onClick={() => setOpened(true)}
       >
-        Add timer
+        {t("schedule.addTimer")}
       </Button>
       <Text c="dimmed" fz="xs" ta="right" mih="1.2em" role="status">
         {DOC_STATUS_LABEL[status]}
       </Text>
 
-      <Modal opened={opened} onClose={() => setOpened(false)} title="New timer" size="sm">
+      <Modal
+        opened={opened}
+        onClose={() => setOpened(false)}
+        title={t("schedule.newTimer")}
+        size="sm"
+      >
         <Stack gap="sm">
           <TextInput
-            label="Label"
+            label={t("common.label")}
             data-autofocus
             value={label}
             onChange={(e) => setLabel(e.currentTarget.value)}
@@ -185,7 +193,7 @@ const ScheduleView = ({
             }}
           />
           <TextInput
-            label="Description"
+            label={t("common.description")}
             value={description}
             onChange={(e) => setDescription(e.currentTarget.value)}
           />
@@ -194,36 +202,41 @@ const ScheduleView = ({
             value={mode}
             onChange={(v) => setMode(v as "duration" | "at")}
             data={[
-              { value: "duration", label: "Duration" },
-              { value: "at", label: "At time" },
+              { value: "duration", label: t("schedule.duration") },
+              { value: "at", label: t("schedule.atTime") },
             ]}
           />
           {mode === "duration" ? (
             <Group grow>
-              <NumberInput label="Hours" min={0} value={hours} onChange={setHours} />
-              <NumberInput label="Minutes" min={0} value={minutes} onChange={setMinutes} />
+              <NumberInput label={t("schedule.hours")} min={0} value={hours} onChange={setHours} />
+              <NumberInput
+                label={t("schedule.minutes")}
+                min={0}
+                value={minutes}
+                onChange={setMinutes}
+              />
             </Group>
           ) : (
             <Stack gap="xs">
               <Checkbox
-                label="Recurring"
+                label={t("schedule.recurring")}
                 checked={recurring}
                 onChange={(event) => setRecurring(event.currentTarget.checked)}
               />
               {recurring ? (
                 <TimePicker
-                  label="Time"
-                  description="Interpreted in this device's local time."
+                  label={t("field.time")}
+                  description={t("schedule.localTime")}
                   minutesStep={5}
                   value={recurringTime}
                   onChange={setRecurringTime}
                 />
               ) : (
                 <DateTimePicker
-                  label="Target time"
-                  description="Interpreted in this device's local time."
-                  placeholder="Select date and time"
-                  locale="fi"
+                  label={t("schedule.targetTime")}
+                  description={t("schedule.localTime")}
+                  placeholder={t("common.selectDateTime")}
+                  locale={language}
                   value={at ? at.replace("T", " ") : null}
                   valueFormat="DD.MM.YYYY HH:mm"
                   timePickerProps={{ minutesStep: 5 }}
@@ -234,13 +247,16 @@ const ScheduleView = ({
           )}
           <Text c="dimmed" fz="sm">
             {valid
-              ? `→ ${formatTarget(new Date(targetMs).toISOString())}, in ${formatDelta(targetMs - now)}`
+              ? t("schedule.preview", {
+                  target: formatTarget(new Date(targetMs).toISOString()),
+                  delta: formatDelta(targetMs - now),
+                })
               : mode === "at" && !recurring && at !== "" && targetMs <= now
-                ? "Target is in the past."
+                ? t("schedule.past")
                 : " "}
           </Text>
           <Button disabled={!valid} onClick={add}>
-            Add
+            {t("common.add")}
           </Button>
         </Stack>
       </Modal>

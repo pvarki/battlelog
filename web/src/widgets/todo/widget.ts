@@ -3,6 +3,7 @@ import { lazy } from "react";
 import { z } from "zod";
 import type { WidgetDescriptor, WidgetDocumentDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
+import { t } from "../../i18n/index.ts";
 
 const configSchema = z
   .object({
@@ -49,8 +50,8 @@ export const widgetDocument: WidgetDocumentDescriptor<TodoConfig, TodoDoc> = {
 export const descriptor: WidgetDescriptor<TodoConfig, TodoDoc> = {
   type: "todo",
   Icon: IconChecklist,
-  name: "Todo",
-  description: "Checkbox list stored as a versioned event — tap to mark done",
+  name: t("widgets.todo.name"),
+  description: t("widgets.todo.description"),
   configSchema,
   defaultConfig: {},
   defaultSize: { w: 8, h: 8 },

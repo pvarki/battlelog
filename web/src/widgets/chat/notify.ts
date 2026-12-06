@@ -1,4 +1,5 @@
 import { type MatrixClient, type MatrixEvent, RelationType, type Room } from "matrix-js-sdk";
+import { t } from "../../i18n/index.ts";
 import { eventPreview, mentionsUser } from "./mentions.ts";
 
 export type NotifyLevel = "off" | "mentions" | "all";
@@ -59,7 +60,10 @@ export const notifyIfNeeded = async (
   beep();
   if (document.visibilityState === "visible" || Notification.permission !== "granted") return;
   const notification = new Notification(
-    `${room.getMember(sender)?.name ?? sender} in ${room.name}`,
+    t("chat.notificationTitle", {
+      sender: room.getMember(sender)?.name ?? sender,
+      room: room.name,
+    }),
     {
       body: eventPreview(ev),
       tag: id,

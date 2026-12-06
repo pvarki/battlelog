@@ -3,6 +3,7 @@ import { lazy } from "react";
 import { z } from "zod";
 import type { WidgetDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
+import { t } from "../../i18n/index.ts";
 
 export const TABS_TYPE = "tabs";
 
@@ -19,7 +20,7 @@ const tabSchema = z
       .string()
       .min(1)
       .max(64)
-      .refine((type) => type !== TABS_TYPE, "Tabs cannot contain tabs"),
+      .refine((type) => type !== TABS_TYPE, t("tabs.noNesting")),
     config: z.any(),
   })
   .strict();
@@ -52,8 +53,8 @@ export const withFreshTabIds = (config: unknown): unknown => {
 const descriptor: WidgetDescriptor<TabsConfig> = {
   type: TABS_TYPE,
   Icon: IconFolders,
-  name: "Tabs",
-  description: "Several widgets in one slot, one tab each",
+  name: t("widgets.tabs.name"),
+  description: t("widgets.tabs.description"),
   configSchema,
   defaultConfig: { tabs: [] },
   defaultSize: { w: 16, h: 12 },

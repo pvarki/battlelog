@@ -2,6 +2,7 @@ import type { InferRequestType } from "hono/client";
 import { useEffect, useRef, useState } from "react";
 import { api, type EventResponse } from "./api.ts";
 import { cacheEvents, loadCachedEvents, loadCursor, saveCursor } from "./events-cache.ts";
+import { t } from "./i18n/index.ts";
 
 type Listener = (row: EventResponse) => void;
 
@@ -9,9 +10,9 @@ type Listener = (row: EventResponse) => void;
 export type ConnectionState = "live" | "connecting" | "down";
 
 export const CONNECTION_LABEL: Record<ConnectionState, string> = {
-  live: "Live",
-  connecting: "Connecting…",
-  down: "Offline",
+  live: t("connection.live"),
+  connecting: t("connection.connecting"),
+  down: t("connection.down"),
 };
 
 // The server pings every 15s (see streamNewEvents). Silence past two pings

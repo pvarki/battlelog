@@ -3,6 +3,7 @@ import { lazy } from "react";
 import { z } from "zod";
 import type { WidgetDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
+import { t } from "../../i18n/index.ts";
 
 const isValidTimeZone = (tz: string) => {
   try {
@@ -17,7 +18,7 @@ const configSchema = z
   .object({
     ...baseWidgetConfig,
     /** IANA timezone; absent = system timezone. */
-    timeZone: z.string().refine(isValidTimeZone, "Unknown timezone").optional(),
+    timeZone: z.string().refine(isValidTimeZone, t("clock.unknownTimeZone")).optional(),
     format: z.enum(["24h", "12h"]).default("24h"),
   })
   .strict();
@@ -27,8 +28,8 @@ export type ClockConfig = z.infer<typeof configSchema>;
 const descriptor: WidgetDescriptor<ClockConfig> = {
   type: "clock",
   Icon: IconClock,
-  name: "Clock",
-  description: "Digital clock — time and date",
+  name: t("widgets.clock.name"),
+  description: t("widgets.clock.description"),
   configSchema,
   defaultConfig: { format: "24h" },
   defaultSize: { w: 8, h: 6 },

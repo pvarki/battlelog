@@ -14,6 +14,7 @@ import { optionalText } from "../../dashboard/form-utils.ts";
 import { ItemCard, moveItem } from "../../dashboard/ItemCard.tsx";
 import type { WidgetConfigProps } from "../../dashboard/registry.ts";
 import { TitleInput } from "../../dashboard/TitleInput.tsx";
+import { t } from "../../i18n/index.ts";
 import {
   columnWidth,
   type FeedColumn,
@@ -28,7 +29,7 @@ import {
 
 const SOURCE_OPTIONS = [
   ...FIELDS.map((f) => ({ value: f, label: FIELD_LABEL[f] })),
-  { value: "data", label: "Data field" },
+  { value: "data", label: t("field.dataField") },
 ];
 
 const FeedConfigForm = ({ config, onChange }: WidgetConfigProps<FeedConfig>) => {
@@ -45,8 +46,8 @@ const FeedConfigForm = ({ config, onChange }: WidgetConfigProps<FeedConfig>) => 
     <Stack>
       <TitleInput value={config.title} onChange={(title) => onChange({ ...config, title })} />
       <TagsInput
-        label="Types"
-        description="Only these event types; empty = all"
+        label={t("field.types")}
+        description={t("feed.typesHint")}
         value={config.types ?? []}
         onChange={(v) => onChange({ ...config, types: v.length ? v : undefined })}
       />
@@ -55,19 +56,19 @@ const FeedConfigForm = ({ config, onChange }: WidgetConfigProps<FeedConfig>) => 
           {dataFilters.map((f) => (
             <Group key={f.id} wrap="nowrap" align="flex-end">
               <TextInput
-                label="Data path"
+                label={t("feed.dataPath")}
                 size="xs"
                 style={{ flex: 1 }}
-                placeholder="e.g. status"
+                placeholder={t("feed.dataPathExample")}
                 maxLength={200}
                 value={f.path}
                 onChange={(e) => setDataFilter(f.id, { path: e.currentTarget.value })}
               />
               <TextInput
-                label="Equals"
+                label={t("feed.equals")}
                 size="xs"
                 style={{ flex: 1 }}
-                placeholder="e.g. inside"
+                placeholder={t("feed.equalsExample")}
                 maxLength={200}
                 value={f.value}
                 onChange={(e) => setDataFilter(f.id, { value: e.currentTarget.value })}
@@ -75,7 +76,7 @@ const FeedConfigForm = ({ config, onChange }: WidgetConfigProps<FeedConfig>) => 
               <ActionIcon
                 variant="subtle"
                 color="gray"
-                aria-label="Remove data filter"
+                aria-label={t("editor.removeDataFilter")}
                 onClick={() => setDataFilters(dataFilters.filter((x) => x.id !== f.id))}
               >
                 <IconX size={18} stroke={1.5} />
@@ -90,25 +91,25 @@ const FeedConfigForm = ({ config, onChange }: WidgetConfigProps<FeedConfig>) => 
               setDataFilters([...dataFilters, { id: crypto.randomUUID(), path: "", value: "" }])
             }
           >
-            + Data filter
+            {t("feed.addDataFilter")}
           </Button>
         </Stack>
       ) : (
         dataFilters.length > 0 && (
           <Text fz="xs" c="dimmed">
-            Data filters are paused until at least one type is set.
+            {t("feed.dataFiltersPaused")}
           </Text>
         )
       )}
       <TagsInput
-        label="Tags"
-        description="Events carrying any of these tags; empty = all"
+        label={t("field.tags")}
+        description={t("feed.tagsHint")}
         value={config.tags ?? []}
         onChange={(v) => onChange({ ...config, tags: v.length ? v : undefined })}
       />
       <TextInput
-        label="Search"
-        description="Header contains"
+        label={t("filter.search")}
+        description={t("feed.headerContains")}
         value={config.search ?? ""}
         onChange={(e) =>
           onChange({
@@ -118,7 +119,7 @@ const FeedConfigForm = ({ config, onChange }: WidgetConfigProps<FeedConfig>) => 
         }
       />
       <TextInput
-        label="Created by"
+        label={t("field.createdBy")}
         value={config.createdBy ?? ""}
         onChange={(e) =>
           onChange({
@@ -128,7 +129,7 @@ const FeedConfigForm = ({ config, onChange }: WidgetConfigProps<FeedConfig>) => 
         }
       />
       <NumberInput
-        label="Rows"
+        label={t("feed.rows")}
         min={1}
         max={100}
         value={config.rows}
@@ -152,7 +153,7 @@ const FeedConfigForm = ({ config, onChange }: WidgetConfigProps<FeedConfig>) => 
           <Stack gap="xs">
             <Group wrap="nowrap" align="flex-end">
               <TextInput
-                label="Label"
+                label={t("common.label")}
                 size="xs"
                 style={{ flex: 1 }}
                 placeholder={labelFor({ ...col, label: "" })}
@@ -160,7 +161,7 @@ const FeedConfigForm = ({ config, onChange }: WidgetConfigProps<FeedConfig>) => 
                 onChange={(e) => setColumn(col.id, { label: e.currentTarget.value })}
               />
               <Select
-                label="Column"
+                label={t("feed.column")}
                 size="xs"
                 data={SOURCE_OPTIONS}
                 allowDeselect={false}
@@ -172,16 +173,16 @@ const FeedConfigForm = ({ config, onChange }: WidgetConfigProps<FeedConfig>) => 
             </Group>
             {col.source === "data" && (
               <TextInput
-                label="Data path"
+                label={t("feed.dataPath")}
                 size="xs"
-                placeholder="e.g. casualties.total"
-                description="Dot path into the event's data; blank cells when missing"
+                placeholder={t("feed.dataPathColumnExample")}
+                description={t("feed.dataPathHint")}
                 value={col.dataPath}
                 onChange={(e) => setColumn(col.id, { dataPath: e.currentTarget.value })}
               />
             )}
             <NumberInput
-              label="Width"
+              label={t("feed.width")}
               size="xs"
               min={MIN_COLUMN_WIDTH}
               max={MAX_COLUMN_WIDTH}
@@ -204,7 +205,7 @@ const FeedConfigForm = ({ config, onChange }: WidgetConfigProps<FeedConfig>) => 
           ])
         }
       >
-        Add column
+        {t("common.addColumn")}
       </Button>
     </Stack>
   );

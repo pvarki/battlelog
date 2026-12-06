@@ -37,6 +37,7 @@ import {
   PAGE,
 } from "../event-filters.ts";
 import { EventDetail } from "../EventDetail.tsx";
+import { t } from "../i18n/index.ts";
 import { Placeholder } from "../Placeholder.tsx";
 import { formatDateTime } from "../time.ts";
 
@@ -104,7 +105,7 @@ export const EventExplorerPage = () => {
       });
       if (seq !== runSeq.current) return;
       if (!res.ok) {
-        setError(`Query failed (${res.status})`);
+        setError(t("explorer.queryFailed", { status: res.status }));
         return;
       }
       const page = (await res.json()) as EventResponse[];
@@ -112,7 +113,7 @@ export const EventExplorerPage = () => {
       setRows((prev) => (cursor && prev ? [...prev, ...page] : page));
       setAtEnd(page.length < PAGE);
     } catch {
-      if (seq === runSeq.current) setError("Query failed — network error");
+      if (seq === runSeq.current) setError(t("explorer.networkError"));
     } finally {
       if (seq === runSeq.current) setLoading(false);
     }
@@ -175,15 +176,16 @@ export const EventExplorerPage = () => {
 
   const countText = rows !== null && rows.length > 0 && (
     <Text fz="xs" c="dimmed" role="status" style={{ whiteSpace: "nowrap" }}>
-      {rows.length}
-      {atEnd ? "" : "+"} {applied.includeHistory ? "version" : "event"}
-      {rows.length === 1 ? "" : "s"}
+      {t(applied.includeHistory ? "explorer.versions" : "explorer.events", {
+        count: rows.length,
+        n: `${rows.length}${atEnd ? "" : "+"}`,
+      })}
     </Text>
   );
 
   const clearAllButton = chips.length > 0 && (
     <Button size="xs" variant="subtle" color="gray" style={{ flexShrink: 0 }} onClick={clearAll}>
-      Clear all
+      {t("common.clearAll")}
     </Button>
   );
 
@@ -199,7 +201,7 @@ export const EventExplorerPage = () => {
           size={14}
           variant="transparent"
           color="accent"
-          aria-label={`Remove filter ${chip.label}`}
+          aria-label={t("explorer.removeFilter", { label: chip.label })}
           onClick={() => removeChip(chip)}
         >
           <IconX size={12} stroke={2} />
@@ -217,7 +219,8 @@ export const EventExplorerPage = () => {
       leftSection={<IconFilter size={14} stroke={1.5} />}
       onClick={openFilters}
     >
-      Filters{drawerCount ? ` · ${drawerCount}` : ""}
+      {t("explorer.filters")}
+      {drawerCount ? ` · ${drawerCount}` : ""}
     </Button>
   );
 
@@ -226,8 +229,8 @@ export const EventExplorerPage = () => {
       size="xs"
       w={isMobile ? undefined : 240}
       style={isMobile ? { flex: 1 } : undefined}
-      placeholder="Header contains…"
-      aria-label="Search event headers"
+      placeholder={t("explorer.searchPlaceholder")}
+      aria-label={t("explorer.searchLabel")}
       leftSection={<IconSearch size={14} stroke={1.5} />}
       value={searchInput}
       onChange={(e) => onSearchChange(e.currentTarget.value)}
@@ -286,14 +289,12 @@ export const EventExplorerPage = () => {
         ) : rows.length === 0 ? (
           <Box py="xl">
             <Placeholder
-              title="No matching events"
-              detail={
-                chips.length > 0
-                  ? "Nothing in the log matches these filters."
-                  : "The event log is empty — nothing has been reported yet."
-              }
+              title={t("explorer.noMatches")}
+              detail={chips.length > 0 ? t("explorer.noMatchesFiltered") : t("explorer.logEmpty")}
               action={
-                chips.length > 0 ? { label: "Clear all filters", onClick: clearAll } : undefined
+                chips.length > 0
+                  ? { label: t("explorer.clearFilters"), onClick: clearAll }
+                  : undefined
               }
             />
           </Box>
@@ -334,18 +335,15 @@ export const EventExplorerPage = () => {
           <Table striped highlightOnHover fz="sm" stickyHeader layout="fixed">
             <Table.Thead>
               <Table.Tr>
-                <Table.Th w={150}>Time</Table.Th>
-                <Table.Th>Header</Table.Th>
-                <Table.Th w={130}>Type</Table.Th>
-                <Table.Th w={200}>Tags</Table.Th>
-                <Table.Th
-                  w={100}
-                  title="Admiralty rating: source reliability (A–F) + information credibility (1–6)"
-                >
-                  Admiralty
+                <Table.Th w={150}>{t("field.time")}</Table.Th>
+                <Table.Th>{t("field.header")}</Table.Th>
+                <Table.Th w={130}>{t("field.type")}</Table.Th>
+                <Table.Th w={200}>{t("field.tags")}</Table.Th>
+                <Table.Th w={100} title={t("field.admiraltyHint")}>
+                  {t("field.admiralty")}
                 </Table.Th>
-                <Table.Th w={170}>Location</Table.Th>
-                <Table.Th w={130}>By</Table.Th>
+                <Table.Th w={170}>{t("field.location")}</Table.Th>
+                <Table.Th w={130}>{t("field.by")}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -399,7 +397,7 @@ export const EventExplorerPage = () => {
                 rows.length && void run({ ...EMPTY, ...applied }, rows[rows.length - 1]?.id)
               }
             >
-              Load more
+              {t("explorer.loadMore")}
             </Button>
           </Center>
         )}
@@ -410,86 +408,94 @@ export const EventExplorerPage = () => {
         onClose={() => setFiltersOpen(false)}
         position="right"
         size="lg"
-        title="Filters"
+        title={t("explorer.filters")}
       >
         <Stack gap="xs">
-          <Fieldset legend="Content">
+          <Fieldset legend={t("explorer.content")}>
             <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-              <TagsInput label="Types" value={draft.types} onChange={(types) => set({ types })} />
-              <TagsInput label="Tags" value={draft.tags} onChange={(tags) => set({ tags })} />
               <TagsInput
-                label="HCoE domains"
+                label={t("field.types")}
+                value={draft.types}
+                onChange={(types) => set({ types })}
+              />
+              <TagsInput
+                label={t("field.tags")}
+                value={draft.tags}
+                onChange={(tags) => set({ tags })}
+              />
+              <TagsInput
+                label={t("field.hcoeDomains")}
                 value={draft.hcoeDomains}
                 onChange={(hcoeDomains) => set({ hcoeDomains })}
               />
             </SimpleGrid>
           </Fieldset>
 
-          <Fieldset legend="Time">
+          <Fieldset legend={t("explorer.time")}>
             <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
               <TextInput
                 type="datetime-local"
-                label="Event time from"
+                label={t("explorer.eventTimeFrom")}
                 value={draft.eventTimeFrom}
                 onChange={(e) => set({ eventTimeFrom: e.currentTarget.value })}
               />
               <TextInput
                 type="datetime-local"
-                label="Event time to"
+                label={t("explorer.eventTimeTo")}
                 value={draft.eventTimeTo}
                 onChange={(e) => set({ eventTimeTo: e.currentTarget.value })}
               />
               <TextInput
                 type="datetime-local"
-                label="Created from"
+                label={t("explorer.createdFrom")}
                 value={draft.createdAtFrom}
                 onChange={(e) => set({ createdAtFrom: e.currentTarget.value })}
               />
               <TextInput
                 type="datetime-local"
-                label="Created to"
+                label={t("explorer.createdTo")}
                 value={draft.createdAtTo}
                 onChange={(e) => set({ createdAtTo: e.currentTarget.value })}
               />
             </SimpleGrid>
           </Fieldset>
 
-          <Fieldset legend="Location">
+          <Fieldset legend={t("field.location")}>
             <Group grow align="flex-start">
               <NumberInput
-                label="Lat"
+                label={t("field.lat")}
                 min={-90}
                 max={90}
                 value={draft.lat}
                 onChange={(lat) => set({ lat })}
               />
               <NumberInput
-                label="Lng"
+                label={t("field.lng")}
                 min={-180}
                 max={180}
                 value={draft.lng}
                 onChange={(lng) => set({ lng })}
               />
               <NumberInput
-                label="Radius (m)"
+                label={t("explorer.radius")}
                 min={1}
-                error={geoPartial ? "Needs all three" : undefined}
+                error={geoPartial ? t("explorer.needsAllThree") : undefined}
                 value={draft.radiusMeters}
                 onChange={(radiusMeters) => set({ radiusMeters })}
               />
             </Group>
           </Fieldset>
 
-          <Fieldset legend="Assessment">
+          <Fieldset legend={t("explorer.assessment")}>
             <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
               <MultiSelect
-                label="Reliability"
+                label={t("field.reliability")}
                 data={RELIABILITY}
                 value={draft.reliabilities}
                 onChange={(reliabilities) => set({ reliabilities })}
               />
               <MultiSelect
-                label="Credibility"
+                label={t("field.credibility")}
                 data={CREDIBILITY}
                 value={draft.credibilities}
                 onChange={(credibilities) => set({ credibilities })}
@@ -497,23 +503,23 @@ export const EventExplorerPage = () => {
             </SimpleGrid>
           </Fieldset>
 
-          <Fieldset legend="Origin & history">
+          <Fieldset legend={t("explorer.origin")}>
             <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
               <TextInput
-                label="Created by"
+                label={t("field.createdBy")}
                 value={draft.createdBy}
                 onChange={(e) => set({ createdBy: e.currentTarget.value })}
               />
               <TextInput
-                label="Event id"
-                placeholder="Scope to one event's chain"
+                label={t("explorer.eventId")}
+                placeholder={t("explorer.eventIdPlaceholder")}
                 value={draft.eventId}
-                error={eventIdInvalid ? "Not a valid event id" : undefined}
+                error={eventIdInvalid ? t("explorer.invalidEventId") : undefined}
                 onChange={(e) => set({ eventId: e.currentTarget.value })}
               />
             </SimpleGrid>
             <Checkbox
-              label="Include history — all versions, not just current"
+              label={t("explorer.includeHistory")}
               mt="sm"
               checked={draft.includeHistory}
               onChange={(e) => set({ includeHistory: e.currentTarget.checked })}
@@ -522,10 +528,10 @@ export const EventExplorerPage = () => {
 
           <Group justify="space-between" mt="xs">
             <Button variant="subtle" color="gray" onClick={clearAll}>
-              Clear all
+              {t("common.clearAll")}
             </Button>
             <Button onClick={applyDraft} disabled={eventIdInvalid} loading={loading}>
-              Apply
+              {t("common.apply")}
             </Button>
           </Group>
         </Stack>

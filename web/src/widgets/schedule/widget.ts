@@ -3,6 +3,7 @@ import { lazy } from "react";
 import { z } from "zod";
 import type { WidgetDescriptor, WidgetDocumentDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
+import { t } from "../../i18n/index.ts";
 
 const configSchema = z
   .object({
@@ -49,7 +50,7 @@ export const formatDelta = (ms: number): string => {
   const total = Math.max(0, Math.floor(ms / 1000));
   const days = Math.floor(total / 86400);
   const hms = `${pad(Math.floor((total % 86400) / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
-  return days > 0 ? `${days}d ${hms}` : hms;
+  return days > 0 ? `${t("schedule.days", { days })} ${hms}` : hms;
 };
 
 /** The next local daily occurrence, including tomorrow when today's time has passed. */
@@ -91,8 +92,8 @@ export const widgetDocument: WidgetDocumentDescriptor<ScheduleConfig, ScheduleDo
 export const descriptor: WidgetDescriptor<ScheduleConfig, ScheduleDoc> = {
   type: "schedule",
   Icon: IconCalendarTime,
-  name: "Schedule",
-  description: "Countdown timers to fixed points in time — shared as a versioned event",
+  name: t("widgets.schedule.name"),
+  description: t("widgets.schedule.description"),
   configSchema,
   defaultConfig: {},
   defaultSize: { w: 8, h: 8 },

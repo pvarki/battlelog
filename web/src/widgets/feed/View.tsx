@@ -11,6 +11,7 @@ import {
 import type { EventResponse } from "../../api.ts";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { dataValue, matchesEventFilter, queryFor } from "../../event-binding/filter.ts";
+import { t } from "../../i18n/index.ts";
 import { useLiveEvents } from "../../live-events.ts";
 import { StaleNotice } from "../../StaleNotice.tsx";
 import { formatShortDateTime } from "../../time.ts";
@@ -81,7 +82,7 @@ export const FeedTable = ({
 
   return events.length === 0 ? (
     <Text c="dimmed" fz="sm">
-      No matching events.
+      {t("explorer.noMatches")}
     </Text>
   ) : (
     <Table
@@ -179,7 +180,7 @@ const FeedView = ({ config, updateConfig }: WidgetViewProps<FeedConfig>) => {
     return (
       <Center h="100%" p="sm">
         <Text c="dimmed" fz="xs" ta="center">
-          Could not load events — new ones will still arrive on the live stream.
+          {t("common.loadEventsFailedLive")}
         </Text>
       </Center>
     );
@@ -191,7 +192,7 @@ const FeedView = ({ config, updateConfig }: WidgetViewProps<FeedConfig>) => {
         variant="subtle"
         color="gray"
         size="sm"
-        aria-label="Open fullscreen"
+        aria-label={t("feed.openFullscreen")}
         onClick={() => {
           setEverOpened(true);
           setFullscreen(true);

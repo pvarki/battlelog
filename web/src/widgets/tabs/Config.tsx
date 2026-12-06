@@ -3,6 +3,7 @@ import { ItemActions, moveItem } from "../../dashboard/ItemCard.tsx";
 import { getWidget, registry, type WidgetConfigProps } from "../../dashboard/registry.ts";
 import { TitleInput } from "../../dashboard/TitleInput.tsx";
 import { WidgetConfigPanel } from "../../dashboard/WidgetConfigPanel.tsx";
+import { t } from "../../i18n/index.ts";
 import { tabLabel } from "./View.tsx";
 import { type Tab, TABS_TYPE, type TabsConfig } from "./widget.ts";
 
@@ -55,7 +56,7 @@ const TabsConfigForm = ({ config, onChange }: WidgetConfigProps<TabsConfig>) => 
                     />
                   ) : (
                     <Text fz="xs" c="dimmed">
-                      Unknown widget type "{tab.type}" — remove this tab.
+                      {t("tabs.unknownType", { type: tab.type })}
                     </Text>
                   )}
                 </Stack>
@@ -68,7 +69,7 @@ const TabsConfigForm = ({ config, onChange }: WidgetConfigProps<TabsConfig>) => 
       <Menu position="bottom-start">
         <Menu.Target>
           <Button variant="light" disabled={tabs.length >= MAX_TABS}>
-            Add tab
+            {t("tabs.addTab")}
           </Button>
         </Menu.Target>
         <Menu.Dropdown>

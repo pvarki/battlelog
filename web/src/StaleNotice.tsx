@@ -1,5 +1,6 @@
 import { Group, Text } from "@mantine/core";
 import { IconCloudOff } from "@tabler/icons-react";
+import { t } from "./i18n/index.ts";
 
 /**
  * Rendered above event rows whenever the initial fetch failed but the list is
@@ -10,6 +11,6 @@ import { IconCloudOff } from "@tabler/icons-react";
 export const StaleNotice = () => (
   <Group gap={6} px="xs" py={2} c="warning.4" wrap="nowrap">
     <IconCloudOff size={14} stroke={1.5} />
-    <Text fz="xs">Couldn't refresh — showing last known events</Text>
+    <Text fz="xs">{t("stale.notice")}</Text>
   </Group>
 );

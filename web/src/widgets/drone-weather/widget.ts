@@ -5,13 +5,14 @@ import { locations } from "../../../../server/src/services/drone-weather/locatio
 import { DRONE_WEATHER, windLevels } from "../../../../server/src/services/drone-weather/model.ts";
 import type { WidgetDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
+import { t } from "../../i18n/index.ts";
 
 const configSchema = z
   .object({
     ...baseWidgetConfig,
     geoid: z
       .string()
-      .refine((id) => locations.has(id), "Choose a location from FMI's list")
+      .refine((id) => locations.has(id), t("weather.chooseFromList"))
       .optional(),
     // Older dashboards saved a single height. All heights are now displayed together.
     windLevel: z.enum(windLevels).optional(),
@@ -22,8 +23,8 @@ export type DroneWeatherConfig = z.infer<typeof configSchema>;
 
 const descriptor: WidgetDescriptor<DroneWeatherConfig> = {
   type: DRONE_WEATHER,
-  name: "Drone weather",
-  description: "Hourly weather forecasts from the Finnish Meteorological Institute",
+  name: t("widgets.weather.name"),
+  description: t("widgets.weather.description"),
   Icon: IconCloud,
   configSchema,
   defaultConfig: {},

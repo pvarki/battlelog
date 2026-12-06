@@ -26,6 +26,7 @@ import {
   VerifierEvent,
 } from "matrix-js-sdk/lib/crypto-api/index.js";
 import { useEffect, useReducer, useState } from "react";
+import { t } from "../../i18n/index.ts";
 import {
   createRecoveryKey,
   setUpEncryption,
@@ -72,20 +73,17 @@ const SetUpModal = ({ client, onClose }: { client: MatrixClient; onClose: () => 
 
   const recoveryKey = key?.encodedPrivateKey ?? "";
   return (
-    <Modal opened onClose={onClose} title="Set up encryption" size="md">
+    <Modal opened onClose={onClose} title={t("chat.setUpEncryption")} size="md">
       <Stack gap="sm">
-        <Text fz="sm">
-          This is your first Matrix device. Save the recovery key below: you need it to read your
-          messages on a new device or after clearing this browser.
-        </Text>
+        <Text fz="sm">{t("chat.firstDevice")}</Text>
         <Code block fz="md" style={{ wordBreak: "break-word", whiteSpace: "normal" }}>
-          {recoveryKey || "Generating…"}
+          {recoveryKey || t("chat.generating")}
         </Code>
         <Group gap="xs">
           <CopyButton value={recoveryKey}>
             {({ copied, copy }) => (
               <Button size="xs" variant="default" disabled={!recoveryKey} onClick={copy}>
-                {copied ? "Copied" : "Copy"}
+                {copied ? t("chat.copied") : t("chat.copy")}
               </Button>
             )}
           </CopyButton>
@@ -95,11 +93,11 @@ const SetUpModal = ({ client, onClose }: { client: MatrixClient; onClose: () => 
             disabled={!recoveryKey}
             onClick={() => downloadText(recoveryKey, "matrix-recovery-key.txt")}
           >
-            Download
+            {t("chat.download")}
           </Button>
         </Group>
         <Checkbox
-          label="I've saved my recovery key somewhere safe"
+          label={t("chat.savedKey")}
           checked={saved}
           onChange={(e) => setSaved(e.currentTarget.checked)}
         />
@@ -110,10 +108,10 @@ const SetUpModal = ({ client, onClose }: { client: MatrixClient; onClose: () => 
         )}
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
-            Later
+            {t("chat.later")}
           </Button>
           <Button disabled={!saved || !key} loading={busy} onClick={() => void finish()}>
-            Finish setup
+            {t("chat.finishSetup")}
           </Button>
         </Group>
       </Stack>
@@ -140,20 +138,17 @@ const VerifyModal = ({ client, onClose }: { client: MatrixClient; onClose: () =>
   };
 
   return (
-    <Modal opened onClose={onClose} title="Unlock this device" size="md">
+    <Modal opened onClose={onClose} title={t("chat.unlockDevice")} size="md">
       <Stack gap="sm">
-        <Text fz="sm">
-          Unlock to read messages sent before this device signed in. Use another signed-in session
-          (such as Element on your phone) or your recovery key.
-        </Text>
+        <Text fz="sm">{t("chat.unlockIntro")}</Text>
         <Button
           variant="light"
           disabled={busy}
           onClick={() => void run(() => verifyWithOtherSession(client))}
         >
-          Verify with another session (emoji)
+          {t("chat.verifyOther")}
         </Button>
-        <Divider label="or" labelPosition="center" />
+        <Divider label={t("chat.or")} labelPosition="center" />
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -163,7 +158,7 @@ const VerifyModal = ({ client, onClose }: { client: MatrixClient; onClose: () =>
           <Group gap="xs" align="flex-end" wrap="nowrap">
             <TextInput
               flex={1}
-              label="Recovery key"
+              label={t("chat.recoveryKey")}
               placeholder="EsTc 1234 …"
               autoComplete="off"
               spellCheck={false}
@@ -171,7 +166,7 @@ const VerifyModal = ({ client, onClose }: { client: MatrixClient; onClose: () =>
               onChange={(e) => setRecoveryKey(e.currentTarget.value)}
             />
             <Button type="submit" loading={busy} disabled={!recoveryKey.trim()}>
-              Unlock
+              {t("common.unlock")}
             </Button>
           </Group>
         </form>
@@ -219,13 +214,10 @@ export const EncryptionBanner = ({
       >
         <IconShieldExclamation size={16} color="var(--mantine-color-yellow-5)" />
         <Text fz="xs" flex={1} miw={0} truncate>
-          {!short &&
-            (isNew
-              ? "Set up a recovery key to keep your message history"
-              : "Older messages are locked on this device")}
+          {!short && (isNew ? t("chat.setUpKeyBanner") : t("chat.lockedBanner"))}
         </Text>
         <Button size="compact-xs" variant="light" color="yellow" onClick={() => setOpen(true)}>
-          {isNew ? "Set up" : "Unlock"}
+          {isNew ? t("chat.setUp") : t("common.unlock")}
         </Button>
       </Group>
       {open && isNew && <SetUpModal client={client} onClose={() => setOpen(false)} />}
@@ -285,37 +277,38 @@ const VerificationBody = ({ request }: { request: VerificationRequest }) => {
   switch (request.phase) {
     case VerificationPhase.Requested:
       if (request.initiatedByMe) {
-        return <Text fz="sm">Accept the request on your other session (e.g. Element).</Text>;
+        return <Text fz="sm">{t("chat.acceptOnOther")}</Text>;
       }
       return (
         <Stack gap="sm">
           <Text fz="sm">
-            Another of your sessions{request.otherDeviceId && ` (${request.otherDeviceId})`} wants
-            to verify this device.
+            {request.otherDeviceId
+              ? t("chat.otherWantsVerifyDevice", { device: request.otherDeviceId })
+              : t("chat.otherWantsVerify")}
           </Text>
           <Group justify="flex-end">
             <Button variant="default" onClick={() => void request.cancel().finally(close)}>
-              Decline
+              {t("common.decline")}
             </Button>
-            <Button onClick={() => void request.accept()}>Accept</Button>
+            <Button onClick={() => void request.accept()}>{t("common.accept")}</Button>
           </Group>
         </Stack>
       );
     case VerificationPhase.Done:
       return (
         <Stack gap="sm">
-          <Text fz="sm">This device is verified.</Text>
+          <Text fz="sm">{t("chat.deviceVerified")}</Text>
           <Group justify="flex-end">
-            <Button onClick={close}>Done</Button>
+            <Button onClick={close}>{t("common.done")}</Button>
           </Group>
         </Stack>
       );
     case VerificationPhase.Cancelled:
       return (
         <Stack gap="sm">
-          <Text fz="sm">Verification was cancelled. You can start again from the chat widget.</Text>
+          <Text fz="sm">{t("chat.verificationCancelled")}</Text>
           <Group justify="flex-end">
-            <Button onClick={close}>Close</Button>
+            <Button onClick={close}>{t("common.close")}</Button>
           </Group>
         </Stack>
       );
@@ -325,19 +318,19 @@ const VerificationBody = ({ request }: { request: VerificationRequest }) => {
     return (
       <Stack gap="sm">
         <Alert color="red" variant="light">
-          Couldn't start emoji verification: {startError}
+          {t("chat.emojiStartFailed", { error: startError })}
         </Alert>
         <Group justify="flex-end">
-          <Button onClick={retry}>Try again</Button>
+          <Button onClick={retry}>{t("common.tryAgain")}</Button>
         </Group>
       </Stack>
     );
   }
-  if (!sas) return <Text fz="sm">Waiting for the other session…</Text>;
-  if (answered) return <Text fz="sm">Waiting for the other session to confirm…</Text>;
+  if (!sas) return <Text fz="sm">{t("chat.waitingOther")}</Text>;
+  if (answered) return <Text fz="sm">{t("chat.waitingConfirm")}</Text>;
   return (
     <Stack gap="sm">
-      <Text fz="sm">Check that these emoji appear on the other session, in the same order.</Text>
+      <Text fz="sm">{t("chat.checkEmoji")}</Text>
       {sas.sas.emoji ? (
         <SimpleGrid cols={4} spacing="xs">
           {sas.sas.emoji.map(([emoji, name]) => (
@@ -358,7 +351,7 @@ const VerificationBody = ({ request }: { request: VerificationRequest }) => {
       )}
       <Group justify="flex-end">
         <Button variant="default" color="red" onClick={() => sas.mismatch()}>
-          They don't match
+          {t("chat.noMatch")}
         </Button>
         <Button
           onClick={() => {
@@ -366,7 +359,7 @@ const VerificationBody = ({ request }: { request: VerificationRequest }) => {
             void sas.confirm();
           }}
         >
-          They match
+          {t("chat.match")}
         </Button>
       </Group>
     </Stack>
@@ -384,7 +377,7 @@ export const VerificationDialog = () => {
   return (
     <Modal
       opened
-      title="Verify session"
+      title={t("chat.verifySession")}
       onClose={() => {
         if (!finished) void request.cancel();
         showVerification(undefined);

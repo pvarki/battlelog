@@ -66,6 +66,12 @@ All runtime config flows through [varlock](https://varlock.dev/) and is declared
 
 The web app has one build-time knob, for local dev only: `VITE_PVARKI_DEPLOYMENT` in `web/.env.local` names the PVARKI deployment to talk to (e.g. `diverse-labrador.solution.dev.pvarki.fi`; the chat widget then uses `https://synapse.<deployment>`). Deployed, it's derived from BattleLog's own hostname. See `web/.env.example`.
 
+## Language
+
+The web UI is in English, Finnish and Swedish. The Deploy App asks for the product card at `/rmapi/api/v2/description/<language>`, and the card's link carries that language as `?lang=fi`. The web app saves it in the `battlelog.lang` cookie and removes it from the address. Without a link language it uses the cookie, then the browser's languages, then English. Users can also switch from the language menu in the header (on phones, at the bottom of the home page).
+
+Saved data stays in English, such as the headers widgets give their events. The table widget's built-in spreadsheet menus are in English, because Univer has no Finnish or Swedish translation.
+
 ## Drone weather
 
 Add **Drone weather** to a dashboard, choose an FMI forecast location in the widget settings, and save the dashboard. The server checks the selected locations every five minutes, including when the dashboard is closed. Widgets inside Tabs work the same way. Removing the last widget for a location stops future imports. Dashboard templates start collecting when someone creates a dashboard from them.

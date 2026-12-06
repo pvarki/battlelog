@@ -2,6 +2,7 @@ import { ActionIcon, Group, Text, Tooltip } from "@mantine/core";
 import { IconExternalLink, IconRefresh } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
+import { t } from "../../i18n/index.ts";
 import { Placeholder } from "../../Placeholder.tsx";
 import { embeddableUrl, type IframeConfig, isAppOrigin, sandboxFor } from "./widget.ts";
 
@@ -18,9 +19,9 @@ const IframeView = ({ config, editMode, onConfigure }: WidgetViewProps<IframeCon
   if (!config.url.trim()) {
     return (
       <Placeholder
-        title="No page set"
-        detail="Point this widget at a web page to embed it here."
-        action={{ label: "Set page URL", onClick: onConfigure }}
+        title={t("iframe.noPage")}
+        detail={t("iframe.noPageDetail")}
+        action={{ label: t("iframe.setPage"), onClick: onConfigure }}
       />
     );
   }
@@ -28,9 +29,9 @@ const IframeView = ({ config, editMode, onConfigure }: WidgetViewProps<IframeCon
   if (!url) {
     return (
       <Placeholder
-        title="This address can't be embedded"
-        detail="Only absolute http:// or https:// URLs are shown."
-        action={{ label: "Fix URL", onClick: onConfigure }}
+        title={t("iframe.cantEmbed")}
+        detail={t("iframe.cantEmbedDetail")}
+        action={{ label: t("iframe.fixUrl"), onClick: onConfigure }}
       />
     );
   }
@@ -38,9 +39,9 @@ const IframeView = ({ config, editMode, onConfigure }: WidgetViewProps<IframeCon
   if (isAppOrigin(url, window.location.origin)) {
     return (
       <Placeholder
-        title="BattleLog can't embed itself"
-        detail="Pages from BattleLog's own address are blocked so they can't act as you."
-        action={{ label: "Fix URL", onClick: onConfigure }}
+        title={t("iframe.self")}
+        detail={t("iframe.selfDetail")}
+        action={{ label: t("iframe.fixUrl"), onClick: onConfigure }}
       />
     );
   }
@@ -48,21 +49,21 @@ const IframeView = ({ config, editMode, onConfigure }: WidgetViewProps<IframeCon
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
       <Group gap={4} px="xs" py={2} wrap="nowrap" className="screen-only">
-        <Text
-          fz="xs"
-          c="dimmed"
-          truncate
-          flex={1}
-          title="Many sites refuse to be embedded and the browser gives no sign of it. Use Open in new tab instead."
-        >
-          Blank? Open in new tab →
+        <Text fz="xs" c="dimmed" truncate flex={1} title={t("iframe.blankHint")}>
+          {t("iframe.blank")}
         </Text>
-        <Tooltip label="Reload">
-          <ActionIcon variant="subtle" color="gray" size="sm" aria-label="Reload" onClick={reload}>
+        <Tooltip label={t("common.reload")}>
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size="sm"
+            aria-label={t("common.reload")}
+            onClick={reload}
+          >
             <IconRefresh size={14} stroke={1.5} />
           </ActionIcon>
         </Tooltip>
-        <Tooltip label="Open in new tab">
+        <Tooltip label={t("iframe.openInNewTab")}>
           <ActionIcon
             component="a"
             href={url.href}
@@ -71,7 +72,7 @@ const IframeView = ({ config, editMode, onConfigure }: WidgetViewProps<IframeCon
             variant="subtle"
             color="gray"
             size="sm"
-            aria-label="Open in new tab"
+            aria-label={t("iframe.openInNewTab")}
           >
             <IconExternalLink size={14} stroke={1.5} />
           </ActionIcon>

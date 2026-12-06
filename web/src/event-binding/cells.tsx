@@ -10,6 +10,7 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { useState } from "react";
+import { t } from "../i18n/index.ts";
 import type { StatusOption, ValueSpec } from "./options.ts";
 import type { BoundState, BoundValue } from "./paths.ts";
 
@@ -22,8 +23,8 @@ export const countOf = (stored: BoundValue | undefined): number => {
 
 const STATE_LABEL: Record<Exclude<BoundState["state"], "ok">, (field: string) => string> = {
   loading: () => "…",
-  "missing-event": () => "missing event",
-  "missing-field": (field) => `no field "${field}"`,
+  "missing-event": () => t("cell.missingEvent"),
+  "missing-field": (field) => t("cell.missingField", { field }),
 };
 
 /** A bound value rendered and edited by its spec. `null` is an empty, settable value. */
@@ -115,7 +116,7 @@ export const TextCell = ({
     <TextInput
       size="xs"
       miw={120}
-      placeholder="empty"
+      placeholder={t("cell.empty")}
       value={value}
       onChange={(e) => onWrite(e.currentTarget.value)}
       onBlur={onFlush}
@@ -140,7 +141,7 @@ export const ChoiceChip = ({
   readOnly?: boolean;
 }) => {
   const selected = options.find((o) => o.value === current);
-  const label = selected?.value ?? unknownLabel ?? "not set";
+  const label = selected?.value ?? unknownLabel ?? t("cell.notSet");
   if (readOnly) {
     return (
       <Badge color={selected?.color ?? "gray"} variant={selected ? "filled" : "outline"} tt="none">
@@ -171,7 +172,7 @@ export const ChoiceChip = ({
         </Tooltip>
       </Menu.Target>
       <Menu.Dropdown>
-        {options.length === 0 && <Menu.Item disabled>No options configured</Menu.Item>}
+        {options.length === 0 && <Menu.Item disabled>{t("cell.noOptions")}</Menu.Item>}
         {options.map((option) => (
           <Menu.Item
             key={option.value}
@@ -210,7 +211,7 @@ export const CountChip = ({
         variant="subtle"
         color="gray"
         size="sm"
-        aria-label="Decrement"
+        aria-label={t("cell.decrement")}
         onClick={() => onChange(count - 1)}
       >
         −
@@ -228,7 +229,7 @@ export const CountChip = ({
         variant="subtle"
         color="gray"
         size="sm"
-        aria-label="Increment"
+        aria-label={t("cell.increment")}
         onClick={() => onChange(count + 1)}
       >
         +
@@ -253,7 +254,7 @@ const CountInput = ({
       size="xs"
       w={64}
       inputMode="numeric"
-      aria-label="Count"
+      aria-label={t("kind.count")}
       value={text ?? String(count)}
       onChange={(e) => {
         const typed = e.currentTarget.value;

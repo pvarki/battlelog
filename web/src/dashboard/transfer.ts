@@ -1,4 +1,5 @@
 import type { DashboardResponse, EventResponse } from "../api.ts";
+import { t } from "../i18n/index.ts";
 import { TABS_TYPE } from "../widgets/tabs/widget.ts";
 import { getWidget } from "./registry.ts";
 
@@ -110,43 +111,43 @@ const intAtLeast = (value: unknown, min: number): boolean =>
   typeof value === "number" && Number.isInteger(value) && value >= min;
 
 const validateWidgets = (widgets: unknown[]): string | null => {
-  if (widgets.length > 50) return "Too many widgets — the maximum is 50";
+  if (widgets.length > 50) return t("import.tooManyWidgets", { max: 50 });
   for (const [index, widget] of widgets.entries()) {
-    const label = `Widget ${index + 1}`;
-    if (!isRecord(widget)) return `${label} must be an object`;
-    if (typeof widget.id !== "string" || !widget.id.trim())
-      return `${label} is missing a string id`;
-    if (widget.id.length > 64) return `${label} id is too long`;
+    const label = t("import.widgetLabel", { n: index + 1 });
+    if (!isRecord(widget)) return t("import.notObject", { label });
+    if (typeof widget.id !== "string" || !widget.id.trim()) return t("import.missingId", { label });
+    if (widget.id.length > 64) return t("import.idTooLong", { label });
     if (typeof widget.type !== "string" || !widget.type.trim())
-      return `${label} is missing a string type`;
-    if (widget.type.length > 64) return `${label} type is too long`;
-    if (!isRecord(widget.layout)) return `${label} is missing a layout object`;
+      return t("import.missingType", { label });
+    if (widget.type.length > 64) return t("import.typeTooLong", { label });
+    if (!isRecord(widget.layout)) return t("import.missingLayout", { label });
     const { x, y, w, h } = widget.layout;
     if (!intAtLeast(x, 0) || !intAtLeast(y, 0) || !intAtLeast(w, 1) || !intAtLeast(h, 1)) {
-      return `${label} layout must contain integer x/y >= 0 and w/h >= 1`;
+      return t("import.badLayout", { label });
     }
   }
   return null;
 };
 
 const validateTemplateEvents = (events: unknown[]): string | null => {
-  if (events.length > 400) return "Too many template events — the maximum is 400";
+  if (events.length > 400) return t("import.tooManyEvents", { max: 400 });
   for (const [index, event] of events.entries()) {
-    const label = `Template event ${index + 1}`;
-    if (!isRecord(event)) return `${label} must be an object`;
+    const label = t("import.templateEventLabel", { n: index + 1 });
+    if (!isRecord(event)) return t("import.notObject", { label });
     if (typeof event.widgetId !== "string" || !event.widgetId.trim())
-      return `${label} is missing a widgetId`;
-    if (event.widgetId.length > 64) return `${label} widgetId is too long`;
+      return t("import.missingWidgetId", { label });
+    if (event.widgetId.length > 64) return t("import.widgetIdTooLong", { label });
     if (typeof event.header !== "string" || !event.header.trim())
-      return `${label} is missing a header`;
-    if (event.header.length > 100) return `${label} header is too long`;
-    if (typeof event.type !== "string" || !event.type.trim()) return `${label} is missing a type`;
-    if (event.type.length > 64) return `${label} type is too long`;
+      return t("import.missingHeader", { label });
+    if (event.header.length > 100) return t("import.headerTooLong", { label });
+    if (typeof event.type !== "string" || !event.type.trim())
+      return t("import.missingEventType", { label });
+    if (event.type.length > 64) return t("import.typeTooLong", { label });
     if (
       event.tags !== undefined &&
       (!Array.isArray(event.tags) || event.tags.some((tag) => typeof tag !== "string" || !tag))
     ) {
-      return `${label} tags must be a list of non-empty strings`;
+      return t("import.badTags", { label });
     }
   }
   return null;
@@ -162,26 +163,26 @@ export const parseDashboardImport = (text: string): ImportResult => {
   try {
     raw = JSON.parse(text);
   } catch {
-    return { ok: false, error: "Not valid JSON" };
+    return { ok: false, error: t("import.notJson") };
   }
   if (typeof raw !== "object" || raw === null || Array.isArray(raw))
-    return { ok: false, error: "Expected a single view export object" };
+    return { ok: false, error: t("import.notExportObject") };
   const d = raw as Partial<DashboardExport>;
   if (typeof d.name !== "string" || !d.name.trim())
-    return { ok: false, error: "Missing a view name" };
+    return { ok: false, error: t("import.missingName") };
   if (d.name.trim().length > 100)
-    return { ok: false, error: "View name is too long — the maximum is 100 characters" };
+    return { ok: false, error: t("import.nameTooLong", { max: 100 }) };
   if (d.description !== undefined && d.description !== null && typeof d.description !== "string")
-    return { ok: false, error: "Description must be a string or null" };
+    return { ok: false, error: t("import.descriptionType") };
   if (typeof d.description === "string" && d.description.length > 280)
-    return { ok: false, error: "Description is too long — the maximum is 280 characters" };
+    return { ok: false, error: t("import.descriptionTooLong", { max: 280 }) };
   if (d.isTemplate !== undefined && typeof d.isTemplate !== "boolean")
-    return { ok: false, error: "isTemplate must be true or false" };
-  if (!Array.isArray(d.widgets)) return { ok: false, error: "Missing a widgets list" };
+    return { ok: false, error: t("import.isTemplateType") };
+  if (!Array.isArray(d.widgets)) return { ok: false, error: t("import.missingWidgets") };
   const widgetError = validateWidgets(d.widgets);
   if (widgetError) return { ok: false, error: widgetError };
   if (d.templateEvents !== undefined && !Array.isArray(d.templateEvents))
-    return { ok: false, error: "Template events must be a list" };
+    return { ok: false, error: t("import.templateEventsType") };
   if (d.templateEvents) {
     const templateEventError = validateTemplateEvents(d.templateEvents);
     if (templateEventError) return { ok: false, error: templateEventError };

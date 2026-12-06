@@ -1,4 +1,5 @@
 import { Group, MultiSelect, Select, TextInput } from "@mantine/core";
+import { t } from "../../i18n/index.ts";
 import type { ColumnFilter, TableColumn } from "./widget.ts";
 
 /** The filter control for a column's kind; used in the header popover and for defaults in settings. */
@@ -18,12 +19,12 @@ export const FilterInput = ({
     return (
       <Select
         size="xs"
-        placeholder="any"
+        placeholder={t("filter.any")}
         clearable
         comboboxProps={{ withinPortal: false }}
         data={[
-          { value: "yes", label: "yes" },
-          { value: "no", label: "no" },
+          { value: "yes", label: t("filter.yes") },
+          { value: "no", label: t("filter.no") },
         ]}
         value={filter.bool ?? null}
         onChange={(v) => onChange({ bool: (v as ColumnFilter["bool"]) ?? undefined })}
@@ -35,7 +36,7 @@ export const FilterInput = ({
     return (
       <MultiSelect
         size="xs"
-        placeholder="any"
+        placeholder={t("filter.any")}
         comboboxProps={{ withinPortal: false }}
         data={values}
         value={filter.values ?? []}
@@ -48,14 +49,14 @@ export const FilterInput = ({
       <Group gap={4} wrap="nowrap" grow>
         <TextInput
           size="xs"
-          placeholder="min"
+          placeholder={t("filter.min")}
           inputMode="numeric"
           value={filter.min ?? ""}
           onChange={(e) => onChange({ ...filter, min: e.currentTarget.value })}
         />
         <TextInput
           size="xs"
-          placeholder="max"
+          placeholder={t("filter.max")}
           inputMode="numeric"
           value={filter.max ?? ""}
           onChange={(e) => onChange({ ...filter, max: e.currentTarget.value })}
@@ -66,7 +67,7 @@ export const FilterInput = ({
   return (
     <TextInput
       size="xs"
-      placeholder="contains"
+      placeholder={t("filter.contains")}
       value={filter.text ?? ""}
       onChange={(e) => onChange({ text: e.currentTarget.value })}
     />

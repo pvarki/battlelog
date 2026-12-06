@@ -39,6 +39,7 @@ import { TEMPLATE_TAG, templateEventFor, widgetEventPointers } from "../dashboar
 import { DOC_STATUS_LABEL, type DocStatus } from "../dashboard/useEventDocument.ts";
 import { WidgetConfigPanel } from "../dashboard/WidgetConfigPanel.tsx";
 import { WidgetWrapper } from "../dashboard/WidgetWrapper.tsx";
+import { t } from "../i18n/index.ts";
 import { Placeholder } from "../Placeholder.tsx";
 import { useWakeLock } from "../use-wake-lock.ts";
 import { TABS_TYPE, withFreshTabIds } from "../widgets/tabs/widget.ts";
@@ -352,8 +353,8 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
     if (!slot) {
       notifications.show({
         color: "red",
-        title: "No room on this view",
-        message: "Remove or resize a widget to make space.",
+        title: t("dashboard.noRoom"),
+        message: t("dashboard.noRoomDetail"),
       });
     }
     return slot;
@@ -450,8 +451,8 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
             ) : editMode ? (
               <UnstyledButton
                 onClick={() => setRenaming(true)}
-                title="Rename view"
-                aria-label={`Rename view ${name}`}
+                title={t("dashboard.rename")}
+                aria-label={t("dashboard.renameNamed", { name })}
                 style={{ cursor: "text" }}
               >
                 <Title order={3}>{name}</Title>
@@ -461,7 +462,7 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
             )}
             {dashboard.isTemplate && (
               <Badge variant="light" color="accent">
-                Template
+                {t("dashboard.template")}
               </Badge>
             )}
             <Text c={saveState === "error" ? "danger.4" : "dimmed"} fz="xs" role="status">
@@ -474,8 +475,8 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
                 <ActionIcon
                   variant="default"
                   size="input-sm"
-                  aria-label="Undo"
-                  title={`Undo (${MOD}Z)`}
+                  aria-label={t("dashboard.undo")}
+                  title={t("dashboard.undoShortcut", { keys: `${MOD}Z` })}
                   disabled={!canUndo}
                   onClick={() => jump(-1)}
                 >
@@ -484,8 +485,8 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
                 <ActionIcon
                   variant="default"
                   size="input-sm"
-                  aria-label="Redo"
-                  title={`Redo (${MOD}\u21E7Z)`}
+                  aria-label={t("dashboard.redo")}
+                  title={t("dashboard.redoShortcut", { keys: `${MOD}\u21E7Z` })}
                   disabled={!canRedo}
                   onClick={() => jump(1)}
                 >
@@ -498,7 +499,7 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
               // each one turns that into a round-trip per widget.
               <Menu position="bottom-end" closeOnItemClick={false}>
                 <Menu.Target>
-                  <Button variant="light">Add widget</Button>
+                  <Button variant="light">{t("dashboard.addWidget")}</Button>
                 </Menu.Target>
                 <Menu.Dropdown>
                   {[...registry.values()].map((d) => (
@@ -517,9 +518,9 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
             <Button
               variant={editMode ? "filled" : "default"}
               onClick={toggleEditMode}
-              title={`Toggle edit mode (${MOD}E)`}
+              title={t("dashboard.toggleEdit", { keys: `${MOD}E` })}
             >
-              {editMode ? "Done" : "Edit"}
+              {editMode ? t("common.done") : t("common.edit")}
             </Button>
           </Group>
         </Group>
@@ -572,13 +573,11 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
           )}
           {widgets.length === 0 && (
             <Placeholder
-              title="Empty view"
-              detail={
-                editMode
-                  ? "Use Add widget above to place your first one."
-                  : "Widgets are placed in edit mode — clocks, event feeds, status boards, forms."
+              title={t("dashboard.empty")}
+              detail={editMode ? t("dashboard.emptyEditing") : t("dashboard.emptyViewing")}
+              action={
+                editMode ? undefined : { label: t("common.edit"), onClick: () => setEditMode(true) }
               }
-              action={editMode ? undefined : { label: "Edit", onClick: () => setEditMode(true) }}
             />
           )}
         </Box>
@@ -587,7 +586,13 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
           opened={!!configuring}
           onClose={() => setConfiguringId(null)}
           position="right"
-          title={configuring ? `${configuringDescriptor?.name ?? configuring.type} settings` : ""}
+          title={
+            configuring
+              ? t("dashboard.settingsTitle", {
+                  name: configuringDescriptor?.name ?? configuring.type,
+                })
+              : ""
+          }
         >
           {configuring && configuringDescriptor && (
             <WidgetConfigPanel

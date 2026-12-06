@@ -5,18 +5,19 @@ import type { WidgetDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
 import { optionSchema } from "../../event-binding/options.ts";
 import { eventQueryShape } from "../../event-binding/query.ts";
+import { t } from "../../i18n/index.ts";
 
 /** Event columns every event has; shown read-only except an opt-in editable header. */
 export const BUILTIN_SOURCES = ["header", "type", "time", "tags", "createdBy"] as const;
 export type BuiltinSource = (typeof BUILTIN_SOURCES)[number];
 
 export const SOURCE_LABEL: Record<BuiltinSource | "data", string> = {
-  data: "Data field",
-  header: "Header",
-  type: "Type",
-  time: "Time",
-  tags: "Tags",
-  createdBy: "Created by",
+  data: t("field.dataField"),
+  header: t("field.header"),
+  type: t("field.type"),
+  time: t("field.time"),
+  tags: t("field.tags"),
+  createdBy: t("field.createdBy"),
 };
 
 /** Narrowing of a column's rows; which fields apply depends on the column kind. */
@@ -65,13 +66,15 @@ export type EventTableConfig = z.infer<typeof configSchema>;
 
 export const columnLabel = (col: TableColumn): string =>
   col.label.trim() ||
-  (col.source === "data" ? col.field.split(".").at(-1) || "Data" : SOURCE_LABEL[col.source]);
+  (col.source === "data"
+    ? col.field.split(".").at(-1) || t("field.data")
+    : SOURCE_LABEL[col.source]);
 
 const descriptor: WidgetDescriptor<EventTableConfig> = {
   type: "eventtable",
   Icon: IconTableColumn,
-  name: "Event table",
-  description: "One row per matching event, with typed and editable columns",
+  name: t("widgets.eventTable.name"),
+  description: t("widgets.eventTable.description"),
   configSchema,
   defaultConfig: {
     types: "",

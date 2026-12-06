@@ -1,22 +1,23 @@
 import type { ReactNode } from "react";
+import { t } from "../../i18n/index.ts";
 import { fieldLabel, type FormConfig, type VisibleField } from "./widget.ts";
 
 // NATO Admiralty Code meanings, so a paper form is fillable without a cheat sheet.
 const RELIABILITY_MEANINGS = [
-  ["A", "Completely reliable"],
-  ["B", "Usually reliable"],
-  ["C", "Fairly reliable"],
-  ["D", "Not usually reliable"],
-  ["E", "Unreliable"],
-  ["F", "Cannot be judged"],
+  ["A", t("admiralty.A")],
+  ["B", t("admiralty.B")],
+  ["C", t("admiralty.C")],
+  ["D", t("admiralty.D")],
+  ["E", t("admiralty.E")],
+  ["F", t("admiralty.F")],
 ] as const;
 const CREDIBILITY_MEANINGS = [
-  ["1", "Confirmed"],
-  ["2", "Probably true"],
-  ["3", "Possibly true"],
-  ["4", "Doubtfully true"],
-  ["5", "Improbable"],
-  ["6", "Cannot be judged"],
+  ["1", t("admiralty.1")],
+  ["2", t("admiralty.2")],
+  ["3", t("admiralty.3")],
+  ["4", t("admiralty.4")],
+  ["5", t("admiralty.5")],
+  ["6", t("admiralty.6")],
 ] as const;
 
 const Choices = ({ options }: { options: readonly (readonly [string, string?])[] }) => (
@@ -51,15 +52,15 @@ const Separator = ({ children }: { children: string }) => (
 
 const DateTimeCombs = () => (
   <div className="print-combs">
-    <Comb cells={2} caption="DD" />
+    <Comb cells={2} caption={t("print.day")} />
     <Separator>.</Separator>
-    <Comb cells={2} caption="MM" />
+    <Comb cells={2} caption={t("print.month")} />
     <Separator>.</Separator>
-    <Comb cells={4} caption="YYYY" />
+    <Comb cells={4} caption={t("print.year")} />
     <span style={{ width: "3mm" }} />
-    <Comb cells={2} caption="HH" />
+    <Comb cells={2} caption={t("print.hour")} />
     <Separator>:</Separator>
-    <Comb cells={2} caption="MM" />
+    <Comb cells={2} caption={t("print.minute")} />
   </div>
 );
 
@@ -95,9 +96,9 @@ const blank = (field: VisibleField): { surface: ReactNode; wide: boolean } => {
       return {
         surface: (
           <div className="print-split">
-            <span>Lat</span>
+            <span>{t("field.lat")}</span>
             <div className="print-line" />
-            <span>Lng</span>
+            <span>{t("field.lng")}</span>
             <div className="print-line" />
           </div>
         ),
@@ -139,7 +140,7 @@ export const FormPrint = ({ fields }: Pick<FormConfig, "fields">) => {
     <div className="print-only">
       {hasRequired && (
         <div className="print-hint" style={{ marginBottom: "4mm" }}>
-          Fields marked * are required.
+          {t("print.requiredNote")}
         </div>
       )}
       <div className="print-form">
@@ -155,11 +156,11 @@ export const FormPrint = ({ fields }: Pick<FormConfig, "fields">) => {
         })}
       </div>
       <div className="print-signoff">
-        <div className="print-label">Sign-off</div>
+        <div className="print-label">{t("print.signoff")}</div>
         <div className="print-signoff-lines">
-          <SignoffLine label="Reported by" />
-          <SignoffLine label="Date and time" />
-          <SignoffLine label="Entered into BattleLog by" />
+          <SignoffLine label={t("print.reportedBy")} />
+          <SignoffLine label={t("print.dateTime")} />
+          <SignoffLine label={t("print.enteredBy")} />
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import type { InferRequestType } from "hono/client";
 import { z } from "zod";
 import type { api } from "./api.ts";
+import { type MessageKey, t } from "./i18n/index.ts";
 
 export const PAGE = 100;
 
@@ -105,20 +106,24 @@ export const buildQuery = (f: Filters): EventsQuery => {
   } as EventsQuery;
 };
 
-const TEXT_LABEL = { search: "Search", createdBy: "By", eventId: "Event" } as const;
+const TEXT_LABEL = {
+  search: "filter.search",
+  createdBy: "field.by",
+  eventId: "filter.event",
+} as const satisfies Record<string, MessageKey>;
 const LIST_LABEL = {
-  types: "Type",
-  tags: "Tag",
-  hcoeDomains: "Domain",
-  reliabilities: "Reliability",
-  credibilities: "Credibility",
-} as const;
+  types: "field.type",
+  tags: "field.tag",
+  hcoeDomains: "filter.domain",
+  reliabilities: "field.reliability",
+  credibilities: "field.credibility",
+} as const satisfies Record<string, MessageKey>;
 const TIME_LABEL = {
-  eventTimeFrom: "Event from",
-  eventTimeTo: "Event to",
-  createdAtFrom: "Logged from",
-  createdAtTo: "Logged to",
-} as const;
+  eventTimeFrom: "filter.eventFrom",
+  eventTimeTo: "filter.eventTo",
+  createdAtFrom: "filter.loggedFrom",
+  createdAtTo: "filter.loggedTo",
+} as const satisfies Record<string, MessageKey>;
 
 export type FilterChip = {
   /** Stable key, also identifies the search chip so the header can exclude it. */
@@ -148,7 +153,7 @@ export const activeChips = (applied: Applied): FilterChip[] => {
     if (value) {
       chips.push({
         id: key,
-        label: `${TEXT_LABEL[key]}: ${value}`,
+        label: `${t(TEXT_LABEL[key])}: ${value}`,
         without: omit(applied, [key]),
       });
     }
@@ -159,7 +164,7 @@ export const activeChips = (applied: Applied): FilterChip[] => {
       const rest = (applied[key] ?? []).filter((v) => v !== value);
       chips.push({
         id: `${key}:${value}`,
-        label: `${LIST_LABEL[key]}: ${value}`,
+        label: `${t(LIST_LABEL[key])}: ${value}`,
         without: rest.length ? { ...applied, [key]: rest } : omit(applied, [key]),
       });
     }
@@ -170,7 +175,7 @@ export const activeChips = (applied: Applied): FilterChip[] => {
     if (value) {
       chips.push({
         id: key,
-        label: `${TIME_LABEL[key]}: ${value.replace("T", " ")}`,
+        label: `${t(TIME_LABEL[key])}: ${value.replace("T", " ")}`,
         without: omit(applied, [key]),
       });
     }
@@ -180,7 +185,7 @@ export const activeChips = (applied: Applied): FilterChip[] => {
   if (lat !== undefined && lng !== undefined && radiusMeters !== undefined) {
     chips.push({
       id: "geo",
-      label: `Within ${radiusMeters} m of ${lat}, ${lng}`,
+      label: t("filter.geo", { radius: radiusMeters, lat, lng }),
       without: omit(applied, ["lat", "lng", "radiusMeters"]),
     });
   }
@@ -188,7 +193,7 @@ export const activeChips = (applied: Applied): FilterChip[] => {
   if (applied.includeHistory) {
     chips.push({
       id: "includeHistory",
-      label: "All versions",
+      label: t("filter.allVersions"),
       without: omit(applied, ["includeHistory"]),
     });
   }

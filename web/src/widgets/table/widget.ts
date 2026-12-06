@@ -3,6 +3,7 @@ import { lazy } from "react";
 import { z } from "zod";
 import type { WidgetDescriptor, WidgetDocumentDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
+import { t } from "../../i18n/index.ts";
 import {
   emptyTableDocument,
   type LegacyTableDoc,
@@ -113,8 +114,8 @@ export const descriptor: WidgetDescriptor<TableConfig, TableDoc> = {
   type: "table",
   Icon: IconTable,
   showOnMobile: false,
-  name: "Table",
-  description: "Spreadsheet-style table with preset columns",
+  name: t("widgets.table.name"),
+  description: t("widgets.table.description"),
   configSchema,
   defaultConfig: {
     columnCount: NEW_TABLE_COLUMN_COUNT,

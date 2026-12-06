@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { DOC_STATUS_LABEL, useWidgetDocument } from "../../dashboard/useEventDocument.ts";
 import { WidgetHeaderAction } from "../../dashboard/WidgetHeaderSlot.tsx";
+import { t } from "../../i18n/index.ts";
 import { ReferenceHelp } from "./ReferenceHelp.tsx";
 import { tableReferenceName } from "./references.ts";
 import { type ExternalTableSources, useExternalTableSources } from "./useExternalTableSources.ts";
@@ -448,17 +449,12 @@ const TableView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProp
         />
       )}
       <WidgetHeaderAction>
-        <Tooltip
-          label="Common functions and how to use cells of other tables in a formula"
-          openDelay={300}
-          multiline
-          maw={260}
-        >
+        <Tooltip label={t("formula.helpTooltip")} openDelay={300} multiline maw={260}>
           <ActionIcon
             variant="subtle"
             color="gray"
             size="sm"
-            aria-label="Formula help"
+            aria-label={t("formula.help")}
             onClick={() => setReferenceHelpOpen(true)}
           >
             <IconInfoCircle size={16} stroke={1.5} />

@@ -1,4 +1,5 @@
 import { TextInput } from "@mantine/core";
+import { t } from "../i18n/index.ts";
 import { optionalText } from "./form-utils.ts";
 
 /**
@@ -13,8 +14,8 @@ export const TitleInput = ({
   onChange: (title: string | undefined) => void;
 }) => (
   <TextInput
-    label="Title"
-    placeholder="Shown in the widget header"
+    label={t("widget.title")}
+    placeholder={t("widget.titlePlaceholder")}
     maxLength={100}
     value={value ?? ""}
     onChange={(e) => onChange(optionalText(e.currentTarget.value))}

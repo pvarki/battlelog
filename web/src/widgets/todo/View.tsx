@@ -3,6 +3,7 @@ import { IconX } from "@tabler/icons-react";
 import { useState } from "react";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { DOC_STATUS_LABEL, useWidgetDocument } from "../../dashboard/useEventDocument.ts";
+import { t } from "../../i18n/index.ts";
 import { type TodoConfig, type TodoItem, widgetDocument } from "./widget.ts";
 
 // A checkbox list stored as one event document, sharing the note widget's
@@ -40,7 +41,7 @@ const TodoView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProps
         data-print-pending={status === "loading" || status === "unavailable" || undefined}
       >
         <div className="print-check-summary">
-          {items.filter((i) => i.done).length} of {items.length} done
+          {t("todo.summary", { done: items.filter((i) => i.done).length, total: items.length })}
         </div>
         {items.map((item) => (
           <div
@@ -61,7 +62,7 @@ const TodoView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProps
         <Stack gap={4} style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
           {items.length === 0 && status !== "loading" ? (
             <Text c="dimmed" fz="sm">
-              No items yet.
+              {t("todo.empty")}
             </Text>
           ) : (
             items.map((item) => (
@@ -78,7 +79,7 @@ const TodoView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProps
                   variant="subtle"
                   color="gray"
                   size="xs"
-                  aria-label={`Remove ${item.text}`}
+                  aria-label={t("item.remove", { name: item.text })}
                   onClick={() => remove(item.id)}
                 >
                   <IconX size={14} stroke={1.5} />
@@ -89,7 +90,7 @@ const TodoView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProps
         </Stack>
         <TextInput
           size="xs"
-          placeholder="Add item…"
+          placeholder={t("todo.addPlaceholder")}
           value={draft}
           disabled={status === "loading" || status === "unavailable"}
           onChange={(e) => setDraft(e.currentTarget.value)}

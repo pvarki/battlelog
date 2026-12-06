@@ -3,6 +3,7 @@ import { lazy } from "react";
 import { z } from "zod";
 import type { WidgetDescriptor, WidgetDocumentDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
+import { t } from "../../i18n/index.ts";
 
 const configSchema = z
   .object({
@@ -37,8 +38,8 @@ export const widgetDocument: WidgetDocumentDescriptor<NoteConfig, NoteDoc> = {
 export const descriptor: WidgetDescriptor<NoteConfig, NoteDoc> = {
   type: "note",
   Icon: IconNote,
-  name: "Note",
-  description: "Free-text note, stored as a versioned event",
+  name: t("widgets.note.name"),
+  description: t("widgets.note.description"),
   configSchema,
   defaultConfig: {},
   defaultSize: { w: 10, h: 6 },

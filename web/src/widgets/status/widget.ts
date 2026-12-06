@@ -5,6 +5,7 @@ import type { WidgetDescriptor, WidgetDocumentDescriptor } from "../../dashboard
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
 import { optionSchema } from "../../event-binding/options.ts";
 import { eventQueryShape } from "../../event-binding/query.ts";
+import { t } from "../../i18n/index.ts";
 
 export { STATUS_COLORS, type StatusColor, type StatusOption } from "../../event-binding/options.ts";
 
@@ -79,8 +80,8 @@ export const widgetDocument: WidgetDocumentDescriptor<StatusConfig, StatusValues
 export const descriptor: WidgetDescriptor<StatusConfig, StatusValues> = {
   type: "status",
   Icon: IconGauge,
-  name: "Status board",
-  description: "Unit/task statuses — colored state chips and counters",
+  name: t("widgets.status.name"),
+  description: t("widgets.status.description"),
   configSchema,
   defaultConfig: { statuses: [] },
   defaultSize: { w: 8, h: 8 },

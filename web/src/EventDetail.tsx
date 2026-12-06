@@ -1,6 +1,7 @@
 import { Badge, Button, Code, Stack, Text } from "@mantine/core";
 import type { ReactNode } from "react";
 import type { EventResponse } from "./api.ts";
+import { t } from "./i18n/index.ts";
 import { formatDateTime } from "./time.ts";
 
 const Field = ({ label, children }: { label: string; children: ReactNode }) => {
@@ -28,25 +29,31 @@ export const EventDetail = ({
         {event.type}
       </Badge>
     )}
-    <Field label="Event time">{event.eventTime ? formatDateTime(event.eventTime) : null}</Field>
-    <Field label="Logged">{formatDateTime(event.createdAt)}</Field>
-    <Field label="Admiralty rating">
+    <Field label={t("field.eventTime")}>
+      {event.eventTime ? formatDateTime(event.eventTime) : null}
+    </Field>
+    <Field label={t("field.logged")}>{formatDateTime(event.createdAt)}</Field>
+    <Field label={t("field.admiraltyRating")}>
       {event.admiraltyReliability || event.admiraltyAccuracy
-        ? `${event.admiraltyReliability ?? "–"}${event.admiraltyAccuracy ?? "–"} — source reliability ${event.admiraltyReliability ?? "not rated"}, information credibility ${event.admiraltyAccuracy ?? "not rated"}`
+        ? t("event.admiraltyDetail", {
+            code: `${event.admiraltyReliability ?? "–"}${event.admiraltyAccuracy ?? "–"}`,
+            reliability: event.admiraltyReliability ?? t("event.notRated"),
+            credibility: event.admiraltyAccuracy ?? t("event.notRated"),
+          })
         : null}
     </Field>
-    <Field label="Tags">{event.tags?.join(", ")}</Field>
-    <Field label="HCoE domains">{event.hcoeDomains?.join(", ")}</Field>
-    <Field label="Location">{event.location}</Field>
-    <Field label="Coordinates">
+    <Field label={t("field.tags")}>{event.tags?.join(", ")}</Field>
+    <Field label={t("field.hcoeDomains")}>{event.hcoeDomains?.join(", ")}</Field>
+    <Field label={t("field.location")}>{event.location}</Field>
+    <Field label={t("field.coordinates")}>
       {event.locationPoint ? `${event.locationPoint.lat}, ${event.locationPoint.lng}` : null}
     </Field>
-    <Field label="Source">{event.sourceUri}</Field>
-    <Field label="By">{event.updatedBy ?? event.createdBy}</Field>
+    <Field label={t("field.source")}>{event.sourceUri}</Field>
+    <Field label={t("field.by")}>{event.updatedBy ?? event.createdBy}</Field>
     {event.data != null && (
       <div>
         <Text fz="xs" c="dimmed">
-          Data
+          {t("field.data")}
         </Text>
         <Code block fz="xs" style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
           {JSON.stringify(event.data, null, 2)}
@@ -54,7 +61,7 @@ export const EventDetail = ({
       </div>
     )}
     <Button variant="light" size="xs" style={{ alignSelf: "flex-start" }} onClick={onShowHistory}>
-      Show all versions of this event
+      {t("event.showHistory")}
     </Button>
   </Stack>
 );

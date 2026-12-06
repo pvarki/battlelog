@@ -23,6 +23,7 @@ import {
 } from "@tabler/icons-react";
 import { EventStatus, type MatrixClient, MatrixEvent, type Room } from "matrix-js-sdk";
 import { useEffect, useRef, useState } from "react";
+import { t } from "../../i18n/index.ts";
 import { formatClockTime, formatDateTime } from "../../time.ts";
 import { type EncryptedFile, fetchAttachment } from "./media.ts";
 import {
@@ -130,7 +131,7 @@ const Attachment = ({ client, content }: { client: MatrixClient; content: MediaC
       maw="100%"
       styles={{ label: { overflow: "hidden", textOverflow: "ellipsis" } }}
     >
-      {state === "error" ? "Download failed — retry" : (content.body ?? "File")}{" "}
+      {state === "error" ? t("chat.downloadFailed") : (content.body ?? t("chat.file"))}{" "}
       {formatBytes(content.info?.size)}
     </Button>
   );
@@ -173,7 +174,7 @@ const ChatImage = ({
     return (
       <Group gap={4} c="dimmed">
         <IconPhotoOff size={14} />
-        <Text fz="xs">Image couldn't be loaded</Text>
+        <Text fz="xs">{t("chat.imageFailed")}</Text>
       </Group>
     );
   }
@@ -190,12 +191,12 @@ const ChatImage = ({
       bd={0}
       bg="none"
       style={{ cursor: "zoom-in", display: "block", maxWidth: "100%" }}
-      aria-label={`Open image ${content.body ?? ""}`}
+      aria-label={t("chat.openImage", { name: content.body ?? "" })}
     >
       {src ? (
         <img
           src={src}
-          alt={content.body ?? "Image"}
+          alt={content.body ?? t("chat.image")}
           style={{ display: "block", maxWidth: "100%", maxHeight, borderRadius: 6 }}
         />
       ) : (
@@ -261,7 +262,7 @@ const AudioPlayer = ({ client, content }: { client: MatrixClient; content: Media
       <Stack gap={2} align="flex-start">
         <Attachment client={client} content={content} />
         <Text fz="xs" c="dimmed">
-          {failed ? "Couldn't play this audio here." : "This browser can't play this audio format."}
+          {failed ? t("chat.audioFailed") : t("chat.audioUnsupported")}
         </Text>
       </Stack>
     );
@@ -270,7 +271,9 @@ const AudioPlayer = ({ client, content }: { client: MatrixClient; content: Media
     return (
       <Group gap={6} c="dimmed">
         <Loader size={12} />
-        <Text fz="xs">Loading audio… {formatDuration(content.info?.duration)}</Text>
+        <Text fz="xs">
+          {t("chat.loadingAudio", { duration: formatDuration(content.info?.duration) })}
+        </Text>
       </Group>
     );
   }
@@ -297,26 +300,26 @@ const MessageBody = ({
   display: ChatDisplay;
   onUnlock?: () => void;
 }) => {
-  if (ev.isRedacted()) return <Notice>Message deleted</Notice>;
+  if (ev.isRedacted()) return <Notice>{t("chat.messageDeleted")}</Notice>;
   if (ev.isDecryptionFailure()) {
-    if (!onUnlock) return <Notice>Couldn't decrypt this message</Notice>;
+    if (!onUnlock) return <Notice>{t("chat.decryptFailed")}</Notice>;
     return (
       <Text fz="sm" c="dimmed" fs="italic">
-        Locked on this device.{" "}
+        {t("chat.lockedHere")}{" "}
         <Anchor component="button" fz="sm" onClick={onUnlock}>
-          Unlock
+          {t("common.unlock")}
         </Anchor>
       </Text>
     );
   }
-  if (ev.getType() === "m.room.encrypted") return <Notice>Decrypting…</Notice>;
+  if (ev.getType() === "m.room.encrypted") return <Notice>{t("chat.decrypting")}</Notice>;
 
   const content = ev.getContent<MediaContent & { msgtype?: string }>();
   const body = displayBody(content, replyToId(relatesToOf(ev)) !== undefined);
   const edited = ev.replacingEventId() ? (
     <Text span fz="xs" c="dimmed">
       {" "}
-      (edited)
+      {t("chat.edited")}
     </Text>
   ) : null;
   switch (content.msgtype) {
@@ -414,13 +417,13 @@ const ReplyQuote = ({
   const sender = original?.getSender() ?? "";
   const text =
     original === null
-      ? "Original message not available"
+      ? t("chat.originalUnavailable")
       : !original
-        ? "Loading…"
+        ? t("common.loading")
         : original.isRedacted()
-          ? "Message deleted"
+          ? t("chat.messageDeleted")
           : original.isDecryptionFailure() || original.getType() === "m.room.encrypted"
-            ? "Encrypted message"
+            ? t("chat.encryptedMessage")
             : eventPreview(original);
 
   return (
@@ -455,7 +458,7 @@ const DeleteButton = ({ onDelete }: { onDelete: () => void }) => {
         <ActionIcon
           variant="default"
           size="sm"
-          aria-label="Delete"
+          aria-label={t("common.delete")}
           data-open={opened || undefined}
           onClick={() => setOpened((o) => !o)}
         >
@@ -464,7 +467,7 @@ const DeleteButton = ({ onDelete }: { onDelete: () => void }) => {
       </Popover.Target>
       <Popover.Dropdown p="xs">
         <Group gap="xs" wrap="nowrap">
-          <Text fz="sm">Delete for everyone?</Text>
+          <Text fz="sm">{t("chat.deleteForEveryone")}</Text>
           <Button
             size="compact-xs"
             color="red"
@@ -473,7 +476,7 @@ const DeleteButton = ({ onDelete }: { onDelete: () => void }) => {
               onDelete();
             }}
           >
-            Delete
+            {t("common.delete")}
           </Button>
         </Group>
       </Popover.Dropdown>
@@ -494,12 +497,11 @@ const ThreadLabel = ({
   return (
     <UnstyledButton display="block" w="100%" mb={2} onClick={() => onOpen(rootId)}>
       <Text fz="xs" c="dimmed" truncate>
-        in thread
         {root && !root.isRedacted() && root.getType() === "m.room.message"
-          ? `: ${eventPreview(root)}`
-          : ""}{" "}
+          ? t("chat.inThreadPreview", { preview: eventPreview(root) })
+          : t("chat.inThread")}{" "}
         <Text span fz="xs" c="blue.4">
-          View
+          {t("chat.view")}
         </Text>
       </Text>
     </UnstyledButton>
@@ -562,7 +564,7 @@ export const Message = ({
     void client.redactEvent(room.roomId, ev.getId() ?? "").catch((err: unknown) =>
       notifications.show({
         color: "red",
-        title: "Couldn't delete the message",
+        title: t("chat.deleteFailed"),
         message: err instanceof Error ? err.message : String(err),
       }),
     );
@@ -587,12 +589,22 @@ export const Message = ({
           style={{ zIndex: 1 }}
         >
           {onReply && (
-            <ActionIcon variant="default" size="sm" aria-label="Reply" onClick={() => onReply(ev)}>
+            <ActionIcon
+              variant="default"
+              size="sm"
+              aria-label={t("chat.reply")}
+              onClick={() => onReply(ev)}
+            >
               <IconArrowBackUp size={14} />
             </ActionIcon>
           )}
           {editable && onEdit && (
-            <ActionIcon variant="default" size="sm" aria-label="Edit" onClick={() => onEdit(ev)}>
+            <ActionIcon
+              variant="default"
+              size="sm"
+              aria-label={t("common.edit")}
+              onClick={() => onEdit(ev)}
+            >
               <IconPencil size={14} />
             </ActionIcon>
           )}
@@ -626,16 +638,16 @@ export const Message = ({
       )}
       {!inThread && replyCount > 0 && onOpenThread && (
         <Anchor component="button" fz="xs" mt={2} onClick={() => onOpenThread(ev.getId() ?? "")}>
-          {replyCount} {replyCount === 1 ? "reply" : "replies"} · View thread
+          {t("chat.viewThread", { count: replyCount })}
         </Anchor>
       )}
       {failed && (
         <Group gap={6} mt={2}>
           <Text fz="xs" c="red.4">
-            Not sent
+            {t("chat.notSent")}
           </Text>
           <Anchor component="button" fz="xs" onClick={() => void client.resendEvent(ev, room)}>
-            Retry
+            {t("common.retry")}
           </Anchor>
         </Group>
       )}

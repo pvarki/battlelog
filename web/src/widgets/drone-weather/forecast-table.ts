@@ -1,21 +1,23 @@
 import { type Forecast, windLevels } from "../../../../server/src/services/drone-weather/model.ts";
+import { t } from "../../i18n/index.ts";
 
 type Height = (typeof windLevels)[number];
 type Measurement = number | string | undefined;
 type Color = "red" | "yellow" | "green";
 
+// Short labels stay the standard weather abbreviations in every language.
 const labels = {
-  Temperature: ["Temperature (°C)", "T", "°C"],
-  FeelsLike: ["Feels Like (°C)", "Feels", "°C"],
-  DewPoint: ["Dewpoint (°C)", "DP", "°C"],
-  PrecipitationRate: ["Rain (mm/h)", "RR", "mm/h"],
-  Weather: ["Weather", "WX"],
-  Visibility: ["Visibility (m)", "VIS"],
-  CloudCeiling: ["Ceiling (m)", "Ceiling", "m"],
-  PressureHeightChange: ["Height change (m/15min)", "Height chg", "m/15min"],
-  WindDirection: ["Wind direction", "WD"],
-  WindSpeedMS: ["Wind speed (m/s)", "WS", "m/s"],
-  WindGustMS: ["Wind gust (m/s)", "WG"],
+  Temperature: [t("weather.temperature"), "T", "°C"],
+  FeelsLike: [t("weather.feelsLike"), t("weather.feelsLikeShort"), "°C"],
+  DewPoint: [t("weather.dewPoint"), "DP", "°C"],
+  PrecipitationRate: [t("weather.rain"), "RR", "mm/h"],
+  Weather: [t("weather.weather"), "WX"],
+  Visibility: [t("weather.visibility"), "VIS"],
+  CloudCeiling: [t("weather.ceiling"), t("weather.ceilingShort"), "m"],
+  PressureHeightChange: [t("weather.heightChange"), t("weather.heightChangeShort"), "m/15min"],
+  WindDirection: [t("weather.windDirection"), "WD"],
+  WindSpeedMS: [t("weather.windSpeed"), "WS", "m/s"],
+  WindGustMS: [t("weather.windGust"), "WG"],
 } as const;
 type Parameter = keyof typeof labels;
 const row = (parameter: Parameter, level: Height | "surface", section?: Height) => {
@@ -115,7 +117,7 @@ export function forecastColumns({ hours, followingPressureHeight }: Forecast) {
           color: forecastColor(parameter, value),
         };
       });
-      const severity = cells.some((cell) => cell.color === "red")
+      const severity: Color = cells.some((cell) => cell.color === "red")
         ? "red"
         : cells.some((cell) => cell.color === "yellow")
           ? "yellow"

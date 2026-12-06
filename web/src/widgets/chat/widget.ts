@@ -3,6 +3,7 @@ import { lazy } from "react";
 import { z } from "zod";
 import type { WidgetDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
+import { t } from "../../i18n/index.ts";
 
 const configSchema = z
   .object({
@@ -79,8 +80,8 @@ export const chatDisplay = (
 const descriptor: WidgetDescriptor<ChatConfig> = {
   type: "chat",
   Icon: IconMessages,
-  name: "Chat",
-  description: "Matrix room chat, sent as your own Matrix account",
+  name: t("widgets.chat.name"),
+  description: t("widgets.chat.description"),
   showOnMobile: false,
   configSchema,
   defaultConfig: {},
