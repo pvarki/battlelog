@@ -21,11 +21,11 @@ vi.mock("./lib/kraftwerk.ts", () => ({
   getOpenDefenceManifest: () => ({ product: { uri }, rasenmaeher: { certcn: rm } }),
 }));
 
-test("only RM receives product metadata, with the exact configured URL", async () => {
+test("only RM receives product metadata, with the configured URL", async () => {
   const app = createApp();
   const path = "/rmapi/api/v2/description/en";
   const good = await app.request(path, { headers: { "l5d-client-id": rm } });
-  expect(await good.json()).toHaveProperty("component", { type: "link", ref: uri });
+  expect(await good.json()).toHaveProperty("component", { type: "link", ref: `${uri}?lang=en` });
   const other = await app.request(path, {
     headers: { "l5d-client-id": ingress, "Callsign-Valid": "true", Callsign: "TEST" },
   });

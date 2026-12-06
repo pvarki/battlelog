@@ -27,11 +27,11 @@ test("v2 description carries the home-grid card", async () => {
 });
 
 test.each([
-  ["https://bl.example.test/path", "https://mtls.bl.example.test/path"],
-  ["https://mtls.bl.example.test/", "https://mtls.bl.example.test/"],
-  ["https://localhost:3000/", "https://localhost:3000/"],
-  ["https://[::1]:3000/", "https://[::1]:3000/"],
-  ["http://bl.example.test/", "http://bl.example.test/"],
+  ["https://bl.example.test/path", "https://mtls.bl.example.test/path?lang=en"],
+  ["https://mtls.bl.example.test/", "https://mtls.bl.example.test/?lang=en"],
+  ["https://localhost:3000/", "https://localhost:3000/?lang=en"],
+  ["https://[::1]:3000/", "https://[::1]:3000/?lang=en"],
+  ["http://bl.example.test/", "http://bl.example.test/?lang=en"],
 ])("standalone launch URL for %s", async (manifestUri, expected) => {
   const uri = vi.spyOn(kraftwerk, "getManifestProductUri").mockReturnValue(manifestUri);
   try {
@@ -80,6 +80,57 @@ test("unknown language falls back to en", async () => {
   expect(res.status).toBe(200);
   expect(await res.json()).toHaveProperty("language", "en");
 });
+
+const withProductUri = async (run: () => Promise<void>) => {
+  const uri = vi
+    .spyOn(kraftwerk, "getManifestProductUri")
+    .mockReturnValue("https://bl.example.test/");
+  try {
+    await run();
+  } finally {
+    uri.mockRestore();
+  }
+};
+
+test.each([
+  ["fi", "fi"],
+  ["sv", "sv"],
+  ["fi-FI", "fi"],
+  ["SV_se", "sv"],
+])("the card opens the web UI in RM's language %s", (language, expected) =>
+  withProductUri(async () => {
+    const res = await rmRoutes.request(`/api/v2/description/${language}`);
+    expect(await res.json()).toMatchObject({
+      language: expected,
+      component: { ref: `https://mtls.bl.example.test/?lang=${expected}` },
+    });
+  }),
+);
+
+test("an unsupported language leaves the web UI language to the user", () =>
+  withProductUri(async () => {
+    const res = await rmRoutes.request("/api/v2/description/de");
+    expect(await res.json()).toHaveProperty("component.ref", "https://mtls.bl.example.test/");
+  }));
+
+test("the instructions link carries the language", () =>
+  withProductUri(async () => {
+    const res = await rmRoutes.request("/api/v1/instructions/sv", {
+      method: "POST",
+      body: JSON.stringify({
+        uuid: "3ede23ae-eff2-4aa8-b7ef-7fac68c39988",
+        callsign: "TEST",
+        x509cert: "",
+      }),
+    });
+    expect(await res.json()).toMatchObject({
+      language: "sv",
+      instructions: [
+        { type: "paragraph", body: "Händelsehantering och spårning" },
+        { type: "link", body: "https://mtls.bl.example.test/?lang=sv" },
+      ],
+    });
+  }));
 
 const user = { uuid: "3ede23ae-eff2-4aa8-b7ef-7fac68c39988", callsign: "TEST", x509cert: "test" };
 test.each([
