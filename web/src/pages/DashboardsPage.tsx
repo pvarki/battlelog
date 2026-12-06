@@ -120,11 +120,6 @@ const MobileCard = ({
           </Text>
         )}
         <Text fw={600}>{label}</Text>
-        {d.description && (
-          <Text fz="sm" c="dimmed" lineClamp={2}>
-            {d.description}
-          </Text>
-        )}
       </Box>
     </Group>
   </Paper>
