@@ -1,6 +1,12 @@
-import { Anchor, AppShell, Burger, Drawer, Group, Text, VisuallyHidden } from "@mantine/core";
+import { ActionIcon, Anchor, AppShell, Group, Text, VisuallyHidden } from "@mantine/core";
+import { useLocalStorage } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
-import { IconLoader2, IconPlugConnectedX, IconPointFilled } from "@tabler/icons-react";
+import {
+  IconLayoutSidebarLeftExpand,
+  IconLoader2,
+  IconPlugConnectedX,
+  IconPointFilled,
+} from "@tabler/icons-react";
 import {
   createRootRoute,
   createRoute,
@@ -11,7 +17,7 @@ import {
   useNavigate,
   useRouter,
 } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { z } from "zod";
 import { type DashboardResponse, dashboardsApi } from "./api.ts";
 import { DashboardNav } from "./dashboard/DashboardNav.tsx";
@@ -105,27 +111,29 @@ const Shell = ({
 }) => {
   // Phones already have their own switchers; the panel is a desktop affordance.
   const isMobile = useIsMobile();
-  const [navOpen, setNavOpen] = useState(false);
+  const [navOpen, setNavOpen] = useLocalStorage({ key: "battlelog.nav-open", defaultValue: true });
   const hasNav = !!dashboards && !isMobile;
-  const router = useRouter();
-  useEffect(
-    () =>
-      router.subscribe("onResolved", (e) => {
-        if (e.pathChanged) setNavOpen(false);
-      }),
-    [router],
-  );
   return (
-    <AppShell header={{ height: 48 }} padding={0}>
+    <AppShell
+      header={{ height: 48 }}
+      navbar={{
+        width: 260,
+        breakpoint: "sm",
+        collapsed: { mobile: true, desktop: !hasNav || !navOpen },
+      }}
+      padding={0}
+    >
       <AppShell.Header>
         <Group h="100%" px="md" gap="lg" wrap="nowrap">
-          {hasNav && (
-            <Burger
-              size="sm"
-              opened={navOpen}
-              onClick={() => setNavOpen((v) => !v)}
-              aria-label={navOpen ? "Hide views panel" : "Show views panel"}
-            />
+          {hasNav && !navOpen && (
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              onClick={() => setNavOpen(true)}
+              aria-label="Show views panel"
+            >
+              <IconLayoutSidebarLeftExpand size={18} stroke={1.5} />
+            </ActionIcon>
           )}
           <Text fw={700} style={{ letterSpacing: "0.04em" }}>
             BATTLELOG
@@ -136,16 +144,9 @@ const Shell = ({
         </Group>
       </AppShell.Header>
       {hasNav && (
-        <Drawer
-          opened={navOpen}
-          onClose={() => setNavOpen(false)}
-          position="left"
-          size={260}
-          title="Views"
-          styles={{ body: { height: "calc(100% - 60px)", padding: 0 } }}
-        >
-          <DashboardNav dashboards={dashboards} onOpenView={() => setNavOpen(false)} />
-        </Drawer>
+        <AppShell.Navbar>
+          <DashboardNav dashboards={dashboards} onCollapse={() => setNavOpen(false)} />
+        </AppShell.Navbar>
       )}
       <AppShell.Main>{children}</AppShell.Main>
     </AppShell>

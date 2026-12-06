@@ -6,6 +6,7 @@ import {
   Drawer,
   Group,
   Menu,
+  Stack,
   Text,
   TextInput,
   Title,
@@ -35,6 +36,7 @@ import { firstFreeSlot } from "../dashboard/placement.ts";
 import { rememberOpened } from "../dashboard/recent.ts";
 import { getWidget, registry } from "../dashboard/registry.ts";
 import { TEMPLATE_TAG, templateEventFor, widgetEventPointers } from "../dashboard/transfer.ts";
+import { splitPath } from "../dashboard/tree.ts";
 import { DOC_STATUS_LABEL, type DocStatus } from "../dashboard/useEventDocument.ts";
 import { WidgetConfigPanel } from "../dashboard/WidgetConfigPanel.tsx";
 import { WidgetWrapper } from "../dashboard/WidgetWrapper.tsx";
@@ -78,6 +80,18 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
   const [widgets, setWidgets] = useState<Widget[]>(dashboard.widgets);
   const [name, setName] = useState(dashboard.name);
   const [renaming, setRenaming] = useState(false);
+  // The folder path is context, the last segment is the view.
+  const { leaf, folder } = splitPath(name);
+  const heading = (
+    <Stack gap={0}>
+      {folder && (
+        <Text fz="xs" fw={600} c="dimmed" tt="uppercase" style={{ letterSpacing: "0.06em" }}>
+          {folder}
+        </Text>
+      )}
+      <Title order={3}>{leaf}</Title>
+    </Stack>
+  );
   // Same vocabulary a widget document uses, so a dashboard save and a widget
   // save read identically. `loading`/`unavailable` never occur here — the
   // router loader owns loading.
@@ -450,10 +464,10 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
                 aria-label={`Rename view ${name}`}
                 style={{ cursor: "text" }}
               >
-                <Title order={3}>{name}</Title>
+                {heading}
               </UnstyledButton>
             ) : (
-              <Title order={3}>{name}</Title>
+              heading
             )}
             {dashboard.isTemplate && (
               <Badge variant="light" color="accent">

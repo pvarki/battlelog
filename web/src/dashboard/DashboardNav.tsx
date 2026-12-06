@@ -5,6 +5,7 @@ import {
   Button,
   CloseButton,
   Group,
+  Menu,
   Modal,
   NavLink,
   ScrollArea,
@@ -18,6 +19,8 @@ import { useLocalStorage } from "@mantine/hooks";
 import {
   IconArrowsMove,
   IconChevronRight,
+  IconDots,
+  IconLayoutSidebarLeftCollapse,
   IconSearch,
   IconStar,
   IconStarFilled,
@@ -26,49 +29,46 @@ import { Link, useParams, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import type { DashboardResponse } from "../api.ts";
 import { RuleManager } from "./RuleManager.tsx";
-import { buildTree, type TreeNode } from "./tree.ts";
+import { buildTree, splitPath, type TreeNode } from "./tree.ts";
 import { useDashboardManager } from "./useDashboardManager.tsx";
 
 type Filter = "all" | "favorites";
 
-const contains = (node: TreeNode, id: string | undefined): boolean =>
-  node.kind === "item" ? node.id === id : node.children.some((c) => contains(c, id));
-
-const splitPath = (name: string) => {
-  const segments = name
-    .split("/")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return { leaf: segments.pop() ?? name, folder: segments.join(" / ") };
-};
-
+// A section heading, not a file-manager folder: bold name, no icon (the names
+// are user-defined), and the chevron and menu only appear on hover or focus.
 function NavigationGroup({
   name,
-  initiallyOpen,
-  move,
+  menu,
   children,
 }: {
   name: string;
-  initiallyOpen: boolean;
-  move: ReactNode;
+  menu: ReactNode;
   children: ReactNode;
 }) {
-  const [opened, setOpened] = useState(initiallyOpen);
+  const [opened, setOpened] = useState(true);
   return (
     <>
-      <Group gap={2} wrap="nowrap">
+      <Group className="nav-row" gap={2} wrap="nowrap" pl={6} pr={4}>
         <UnstyledButton flex={1} py={4} aria-expanded={opened} onClick={() => setOpened(!opened)}>
-          <Group gap={4} wrap="nowrap">
-            <IconChevronRight
-              size={14}
-              style={{ transform: opened ? "rotate(90deg)" : undefined }}
-            />
-            <Text size="sm" truncate>
-              {name}
-            </Text>
-          </Group>
+          <Text size="sm" fw={600} truncate>
+            {name}
+          </Text>
         </UnstyledButton>
-        {move}
+        {menu}
+        <ActionIcon
+          className="nav-reveal"
+          variant="subtle"
+          color="gray"
+          size="sm"
+          aria-label={opened ? `Collapse ${name}` : `Expand ${name}`}
+          onClick={() => setOpened(!opened)}
+        >
+          <IconChevronRight
+            size={14}
+            stroke={1.5}
+            style={{ transform: opened ? "rotate(90deg)" : undefined }}
+          />
+        </ActionIcon>
       </Group>
       {opened && <Box pl="sm">{children}</Box>}
     </>
@@ -83,10 +83,10 @@ const pathOf = (name: string) =>
     .join("/");
 export const DashboardNav = ({
   dashboards,
-  onOpenView,
+  onCollapse,
 }: {
   dashboards: DashboardResponse[];
-  onOpenView: () => void;
+  onCollapse: () => void;
 }) => {
   const router = useRouter();
   const [drag, setDrag] = useState<Source | null>(null);
@@ -165,15 +165,30 @@ export const DashboardNav = ({
       setDrag(null);
     },
   });
-  const moveButton = (source: Source) => (
-    <ActionIcon
-      size="xs"
-      variant="subtle"
-      aria-label="Move to group"
+  const moveItem = (source: Source) => (
+    <Menu.Item
+      leftSection={<IconArrowsMove size={16} stroke={1.5} />}
       onClick={() => openMove(source)}
     >
-      <IconArrowsMove size={13} />
-    </ActionIcon>
+      Move to group…
+    </Menu.Item>
+  );
+  const groupMenu = (path: string, name: string) => (
+    <Menu position="bottom-end" shadow="md">
+      <Menu.Target>
+        <ActionIcon
+          className="nav-reveal"
+          variant="subtle"
+          color="gray"
+          size="sm"
+          aria-label={`Actions for ${name}`}
+          title="Actions"
+        >
+          <IconDots size={16} stroke={1.5} />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown>{moveItem({ kind: "group", path })}</Menu.Dropdown>
+    </Menu>
   );
 
   const { dashboardId } = useParams({ strict: false });
@@ -212,20 +227,13 @@ export const DashboardNav = ({
           description={description}
           active={id === dashboardId}
           py={4}
-          pr={75}
+          pr={56}
           renderRoot={(props) => (
-            <Link
-              draggable={false}
-              to="/d/$dashboardId"
-              params={{ dashboardId: id }}
-              {...props}
-              onClick={onOpenView}
-            />
+            <Link draggable={false} to="/d/$dashboardId" params={{ dashboardId: id }} {...props} />
           )}
         />
         <Group className="nav-actions" gap={2} wrap="nowrap">
-          {moveButton({ kind: "view", id })}
-          {rowMenu(d)}
+          {rowMenu(d, moveItem({ kind: "view", id }))}
           <ActionIcon
             className="nav-reveal"
             data-favorite={favorite || undefined}
@@ -246,14 +254,11 @@ export const DashboardNav = ({
     node.kind === "folder" ? (
       <Box
         key={node.path}
+        className="nav-section"
         {...dropProps(node.path)}
         {...dragProps({ kind: "group", path: node.path })}
       >
-        <NavigationGroup
-          name={node.name}
-          initiallyOpen={contains(node, dashboardId)}
-          move={moveButton({ kind: "group", path: node.path })}
-        >
+        <NavigationGroup name={node.name} menu={groupMenu(node.path, node.name)}>
           {node.children.map(renderNode)}
         </NavigationGroup>
       </Box>
@@ -269,6 +274,20 @@ export const DashboardNav = ({
 
   return (
     <Stack gap="xs" h="100%" p="xs">
+      <Group justify="space-between" wrap="nowrap" pl={6}>
+        <Text size="xs" fw={600} c="dimmed" tt="uppercase">
+          Views
+        </Text>
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          size="sm"
+          aria-label="Hide views panel"
+          onClick={onCollapse}
+        >
+          <IconLayoutSidebarLeftCollapse size={16} stroke={1.5} />
+        </ActionIcon>
+      </Group>
       <SegmentedControl
         size="xs"
         fullWidth

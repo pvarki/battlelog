@@ -14,6 +14,15 @@ const sortTree = (nodes: TreeNode[]): TreeNode[] =>
     .map((n) => (n.kind === "folder" ? { ...n, children: sortTree(n.children) } : n))
     .sort(byKindThenName);
 
+/** "Ops/Medical/Triage" → folder "Ops / Medical", leaf "Triage". */
+export const splitPath = (name: string) => {
+  const segments = name
+    .split("/")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return { leaf: segments.pop() ?? name, folder: segments.join(" / ") };
+};
+
 /** Folders come from the name itself: "Ops/Medical/Triage" is Triage in Ops › Medical. */
 export const buildTree = (items: { id: string; name: string }[]): TreeNode[] => {
   const root: TreeNode[] = [];
