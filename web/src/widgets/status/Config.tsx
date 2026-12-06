@@ -11,6 +11,7 @@ import {
   QueryEditor,
   useFieldSuggestions,
 } from "../../event-binding/editors.tsx";
+import { t } from "../../i18n/index.ts";
 import type { StatusConfig, StatusGroup, StatusProperty, StatusRow } from "./widget.ts";
 
 const EMPTY_GROUP: StatusGroup = {
@@ -24,9 +25,9 @@ const EMPTY_GROUP: StatusGroup = {
 };
 
 const KIND_OPTIONS = [
-  { label: "Choice", value: "choice" },
-  { label: "Count", value: "count" },
-  { label: "Text", value: "text" },
+  { label: t("kind.choice"), value: "choice" },
+  { label: t("kind.count"), value: "count" },
+  { label: t("kind.text"), value: "text" },
 ];
 
 /** A picked suggestion fills what the user hasn't set yet: label, and kind/options while still default. */
@@ -55,18 +56,18 @@ const PropertyEditor = ({
   onChange: (patch: Partial<StatusProperty>) => void;
   onRemove: () => void;
 }) => (
-  <ItemCard name={property.label || "property"} onRemove={onRemove}>
+  <ItemCard name={property.label || t("status.propertyFallback")} onRemove={onRemove}>
     <Stack gap={4}>
       <Group wrap="nowrap" align="flex-end">
         <TextInput
-          label="Label"
+          label={t("common.label")}
           size="xs"
           style={{ flex: 1 }}
           value={property.label}
           onChange={(e) => onChange({ label: e.currentTarget.value })}
         />
         <FieldInput
-          label="Field"
+          label={t("common.field")}
           value={property.field}
           suggestions={suggestions}
           onChange={(field) => onChange({ field })}
@@ -81,7 +82,7 @@ const PropertyEditor = ({
       />
       <Switch
         size="xs"
-        label="Allow updating from the board"
+        label={t("status.allowUpdating")}
         checked={property.editable}
         onChange={(e) => onChange({ editable: e.currentTarget.checked })}
       />
@@ -106,16 +107,16 @@ const GroupEditor = ({
       <SegmentedControl
         size="xs"
         data={[
-          { label: "One value per event", value: "list" },
-          { label: "Section per event", value: "sections" },
+          { label: t("status.listLayout"), value: "list" },
+          { label: t("status.sectionsLayout"), value: "sections" },
         ]}
         value={group.layout}
         onChange={(layout) => onChange({ ...group, layout: layout as StatusGroup["layout"] })}
       />
       {group.layout === "list" ? (
         <FieldInput
-          label="Field"
-          description="Shown for every matching event; the label above is the group header"
+          label={t("common.field")}
+          description={t("status.fieldHint")}
           value={group.field}
           suggestions={suggestions}
           onChange={(field) => onChange({ ...group, field })}
@@ -123,8 +124,8 @@ const GroupEditor = ({
       ) : (
         <>
           <FieldInput
-            label="Section title field"
-            description="Data field used as each event's title; its header when empty or missing"
+            label={t("status.sectionTitleField")}
+            description={t("status.sectionTitleHint")}
             value={group.labelField}
             suggestions={suggestions}
             onChange={(labelField) => onChange({ ...group, labelField })}
@@ -169,7 +170,7 @@ const GroupEditor = ({
               })
             }
           >
-            Add property
+            {t("status.addProperty")}
           </Button>
         </>
       )}
@@ -189,14 +190,14 @@ const StatusConfigForm = ({ config, onChange }: WidgetConfigProps<StatusConfig>)
 
   return (
     <Stack>
-      <Divider label="General" labelPosition="left" />
+      <Divider label={t("common.general")} labelPosition="left" />
       <TitleInput value={config.title} onChange={(title) => onChange({ ...config, title })} />
 
-      <Divider label="Statuses" labelPosition="left" />
+      <Divider label={t("status.statuses")} labelPosition="left" />
       {config.statuses.map((row, index) => (
         <ItemCard
           key={row.id}
-          name={row.label || "status"}
+          name={row.label || t("status.statusFallback")}
           onRemove={() => setRows(config.statuses.filter((r) => r.id !== row.id))}
           move={{
             index,
@@ -207,8 +208,8 @@ const StatusConfigForm = ({ config, onChange }: WidgetConfigProps<StatusConfig>)
           <Stack gap="xs">
             <Group wrap="nowrap" align="flex-end">
               <TextInput
-                label="Label"
-                description="Use / to group, e.g. 1.ryhmä/Pena (3 levels max)"
+                label={t("common.label")}
+                description={t("status.labelHint")}
                 size="xs"
                 style={{ flex: 1 }}
                 value={row.label}
@@ -225,9 +226,9 @@ const StatusConfigForm = ({ config, onChange }: WidgetConfigProps<StatusConfig>)
             </Group>
 
             <TextInput
-              label="Description"
+              label={t("common.description")}
               size="xs"
-              placeholder="Shown as a tooltip on hover"
+              placeholder={t("status.descriptionPlaceholder")}
               value={row.description ?? ""}
               onChange={(e) =>
                 setRow(row.id, {
@@ -239,9 +240,9 @@ const StatusConfigForm = ({ config, onChange }: WidgetConfigProps<StatusConfig>)
             <SegmentedControl
               size="xs"
               data={[
-                { label: "Board value", value: "local" },
-                { label: "One event", value: "event" },
-                { label: "Events by query", value: "query" },
+                { label: t("status.boardValue"), value: "local" },
+                { label: t("status.oneEvent"), value: "event" },
+                { label: t("status.eventsByQuery"), value: "query" },
               ]}
               value={row.group ? "query" : row.source ? "event" : "local"}
               onChange={(mode) =>
@@ -255,14 +256,14 @@ const StatusConfigForm = ({ config, onChange }: WidgetConfigProps<StatusConfig>)
             {row.source && (
               <>
                 <EventPicker
-                  emptyText="No event selected."
+                  emptyText={t("status.noEvent")}
                   value={row.source.eventId || undefined}
                   onChange={(eventId) => setSource(row, { eventId: eventId ?? "" })}
                 />
                 <TextInput
-                  label="Field"
+                  label={t("common.field")}
                   size="xs"
-                  placeholder="status or battery.level"
+                  placeholder={t("editor.fieldPlaceholder")}
                   value={row.source.field}
                   onChange={(e) => setSource(row, { field: e.currentTarget.value })}
                 />
@@ -274,7 +275,7 @@ const StatusConfigForm = ({ config, onChange }: WidgetConfigProps<StatusConfig>)
             {(row.source || (row.group && !sectionsMode(row))) && (
               <Switch
                 size="xs"
-                label="Allow updating from the board"
+                label={t("status.allowUpdating")}
                 checked={row.editable}
                 onChange={(e) => setRow(row.id, { editable: e.currentTarget.checked })}
               />
@@ -297,7 +298,7 @@ const StatusConfigForm = ({ config, onChange }: WidgetConfigProps<StatusConfig>)
             ...config.statuses,
             {
               id: crypto.randomUUID(),
-              label: `Status ${config.statuses.length + 1}`,
+              label: t("status.defaultLabel", { n: config.statuses.length + 1 }),
               kind: "choice",
               options: [],
               editable: false,
@@ -305,7 +306,7 @@ const StatusConfigForm = ({ config, onChange }: WidgetConfigProps<StatusConfig>)
           ])
         }
       >
-        Add status
+        {t("status.addStatus")}
       </Button>
     </Stack>
   );

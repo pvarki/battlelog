@@ -21,6 +21,7 @@ import { type EventFilter, matchesEventFilter, queryFor } from "../../event-bind
 import type { BoundState } from "../../event-binding/paths.ts";
 import { type EventQuery, queryFilter } from "../../event-binding/query.ts";
 import { HEADER_FIELD, useBoundEvents } from "../../event-binding/useBoundEvents.ts";
+import { t } from "../../i18n/index.ts";
 import { useLiveEvents } from "../../live-events.ts";
 import { Placeholder } from "../../Placeholder.tsx";
 import { StaleNotice } from "../../StaleNotice.tsx";
@@ -48,18 +49,18 @@ const EventTableView = ({ config, onConfigure }: WidgetViewProps<EventTableConfi
   if (!filter) {
     return (
       <Placeholder
-        title="No event type yet"
-        detail="Choose which events this table lists."
-        action={{ label: "Configure", onClick: onConfigure }}
+        title={t("eventTable.noType")}
+        detail={t("eventTable.noTypeDetail")}
+        action={{ label: t("common.configure"), onClick: onConfigure }}
       />
     );
   }
   if (config.columns.length === 0) {
     return (
       <Placeholder
-        title="No columns yet"
-        detail="Add the event fields this table should show."
-        action={{ label: "Add columns", onClick: onConfigure }}
+        title={t("eventTable.noColumns")}
+        detail={t("eventTable.noColumnsDetail")}
+        action={{ label: t("eventTable.addColumns"), onClick: onConfigure }}
       />
     );
   }
@@ -103,9 +104,7 @@ const EventTable = ({ config, filter }: { config: EventTableConfig; filter: Even
     return (
       <Center h="100%" p="sm">
         <Text c="dimmed" fz="xs" ta="center">
-          {failed
-            ? "Could not load events — new ones will still arrive on the live stream."
-            : "No matching events"}
+          {failed ? t("common.loadEventsFailedLive") : t("explorer.noMatches")}
         </Text>
       </Center>
     );
@@ -154,7 +153,7 @@ const EventTable = ({ config, filter }: { config: EventTableConfig; filter: Even
           variant="light"
           color="accent"
           size="sm"
-          aria-label="Clear all filters"
+          aria-label={t("explorer.clearFilters")}
           onClick={() => setFilters({})}
           style={{ position: "absolute", top: 6, right: 6, zIndex: 3 }}
         >
@@ -223,7 +222,7 @@ const EventTable = ({ config, filter }: { config: EventTableConfig; filter: Even
         </Table>
         {rows.length === 0 && (
           <Text c="dimmed" fz="xs" ta="center" mt="sm">
-            No rows match the filters
+            {t("eventTable.noRows")}
           </Text>
         )}
       </Box>
@@ -269,7 +268,7 @@ const ColumnFilterButton = (props: {
           variant={active ? "light" : "subtle"}
           color={active ? "accent" : "gray"}
           size="xs"
-          aria-label={`Filter ${columnLabel(props.column)}`}
+          aria-label={t("eventTable.filterColumn", { column: columnLabel(props.column) })}
         >
           <IconFilter size={12} />
         </ActionIcon>
@@ -279,7 +278,7 @@ const ColumnFilterButton = (props: {
           <FilterInput {...props} />
           {active && (
             <Button size="compact-xs" variant="subtle" onClick={() => props.onChange({})}>
-              Clear
+              {t("common.clear")}
             </Button>
           )}
         </Stack>

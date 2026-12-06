@@ -7,18 +7,19 @@ import type { WidgetDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
 import { setPath } from "../../event-binding/paths.ts";
 import { eventQueryShape } from "../../event-binding/query.ts";
+import { t } from "../../i18n/index.ts";
 
 /** Built-in event columns the form can expose, with their input labels. */
 export const EVENT_FIELDS = {
-  header: "Header",
-  eventTime: "Event time",
-  tags: "Tags",
-  hcoeDomains: "HCOE domains",
-  admiraltyReliability: "Reliability (A–F)",
-  admiraltyAccuracy: "Credibility (1–6)",
-  location: "Location",
-  locationPoint: "Coordinates",
-  sourceUri: "Source URI",
+  header: t("field.header"),
+  eventTime: t("field.eventTime"),
+  tags: t("field.tags"),
+  hcoeDomains: t("field.hcoeDomains"),
+  admiraltyReliability: t("form.reliabilityRange"),
+  admiraltyAccuracy: t("form.credibilityRange"),
+  location: t("field.location"),
+  locationPoint: t("field.coordinates"),
+  sourceUri: t("form.sourceUri"),
 } as const;
 export type EventFieldName = keyof typeof EVENT_FIELDS;
 const eventFieldNames = Object.keys(EVENT_FIELDS) as [EventFieldName, ...EventFieldName[]];
@@ -360,8 +361,8 @@ export const missingRequired = (
 const descriptor: WidgetDescriptor<FormConfig> = {
   type: "form",
   Icon: IconForms,
-  name: "Form",
-  description: "Post events to the feed from configurable fields",
+  name: t("widgets.form.name"),
+  description: t("widgets.form.description"),
   configSchema,
   defaultConfig: { reportType: "report", fields: [] },
   defaultSize: { w: 8, h: 10 },

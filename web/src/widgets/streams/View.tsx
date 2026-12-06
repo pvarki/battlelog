@@ -1,6 +1,7 @@
 import { Center, Text } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
+import { t } from "../../i18n/index.ts";
 import { Placeholder } from "../../Placeholder.tsx";
 import { resolveType, type SourceType, type StreamsConfig } from "./widget.ts";
 
@@ -19,9 +20,9 @@ const StreamsView = ({ config, onConfigure }: WidgetViewProps<StreamsConfig>) =>
   if (!url) {
     return (
       <Placeholder
-        title="No stream set"
-        detail="Point this widget at a MediaMTX stream or an external video URL."
-        action={{ label: "Set stream URL", onClick: onConfigure }}
+        title={t("stream.noStream")}
+        detail={t("stream.noStreamDetail")}
+        action={{ label: t("stream.setUrl"), onClick: onConfigure }}
       />
     );
   }
@@ -118,14 +119,20 @@ const Player = ({ url, type }: { url: string; type: Exclude<SourceType, "auto"> 
     return (
       <Center h="100%">
         <Text c="dimmed" fz="sm">
-          Stream unavailable — retrying…
+          {t("stream.unavailable")}
         </Text>
       </Center>
     );
   }
   if (type === "mjpeg") {
     return (
-      <img key={attempt} src={url} alt="Stream" style={media} onError={() => setFailed(true)} />
+      <img
+        key={attempt}
+        src={url}
+        alt={t("widgets.stream.name")}
+        style={media}
+        onError={() => setFailed(true)}
+      />
     );
   }
   return <video ref={videoRef} style={media} muted autoPlay playsInline controls />;

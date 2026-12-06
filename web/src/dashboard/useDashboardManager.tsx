@@ -31,6 +31,7 @@ import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState, useTransition } from "react";
 import type { DashboardResponse } from "../api.ts";
 import { api, dashboardsApi } from "../api.ts";
+import { type MessageKey, t } from "../i18n/index.ts";
 import { formatDateTime } from "../time.ts";
 import { LayoutThumbnail } from "./LayoutThumbnail.tsx";
 import {
@@ -45,7 +46,7 @@ import {
 /** Matches the server's cap, so the field can't compose a body the API rejects. */
 const DESCRIPTION_MAX = 280;
 
-const widgetCount = (n: number) => `${n} widget${n === 1 ? "" : "s"}`;
+const widgetCount = (n: number) => t("manager.widgetCount", { count: n });
 
 // Above this many templates, eyeballing the list stops working and it gets a
 // search box. Below it, the box is one more thing to read for no gain.
@@ -74,18 +75,17 @@ type DetailsTarget =
   | { kind: "edit"; id: string }
   | null;
 
-const DETAILS_TITLE: Record<NonNullable<DetailsTarget>["kind"], string> = {
-  new: "New view",
-  fromTemplate: "New view from template",
-  saveTemplate: "Save as template",
-  edit: "Name & description",
+const DETAILS_TITLE: Record<NonNullable<DetailsTarget>["kind"], MessageKey> = {
+  new: "manager.newView",
+  fromTemplate: "manager.newFromTemplate",
+  saveTemplate: "manager.saveAsTemplate",
+  edit: "manager.nameAndDescription",
 };
 
-const DETAILS_NAME_HINT: Record<NonNullable<DetailsTarget>["kind"], string | undefined> = {
+const DETAILS_NAME_HINT: Record<NonNullable<DetailsTarget>["kind"], MessageKey | undefined> = {
   new: undefined,
-  fromTemplate: "Yours to choose — it does not have to match the template.",
-  saveTemplate:
-    "Template names must be unique; they are how a deployed template is matched on restart.",
+  fromTemplate: "manager.fromTemplateHint",
+  saveTemplate: "manager.saveTemplateHint",
   edit: undefined,
 };
 
@@ -136,12 +136,13 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
   }) =>
     startCreate(async () => {
       const res = await dashboardsApi.dashboards.$post({ json });
+      // The only conflict on create is a template name that is taken.
       if (res.status === 409) {
-        setError((await res.json()).error);
+        setError(t("manager.duplicateTemplate", { name: json.name }));
         return;
       }
       if (!res.ok) {
-        setError(`Couldn't create it (${res.status}) — try again`);
+        setError(t("manager.createFailed", { status: res.status }));
         return;
       }
       const created = await res.json();
@@ -158,15 +159,15 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
   // delete reads as "the app is broken") and block double-clicks while one
   // is in flight. Reload the list either way — after a failure too, so a
   // retry works from the version the server actually holds.
-  const mutate = async (label: string, fn: () => Promise<{ ok: boolean }>) => {
+  const mutate = async (failure: string, fn: () => Promise<{ ok: boolean }>) => {
     setBusy(true);
     setError(null);
     try {
       const res = await fn();
-      if (!res.ok) throw new Error(label);
+      if (!res.ok) throw new Error(failure);
       setError(null);
     } catch {
-      setError(`${label} failed — try again`);
+      setError(failure);
     } finally {
       await router.invalidate();
       setBusy(false);
@@ -252,7 +253,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
       });
       return;
     }
-    void mutate("Save", async () => {
+    void mutate(t("manager.saveFailed"), async () => {
       const res = await dashboardsApi.dashboards[":dashboardId"].$patch({
         param: { dashboardId: current.id },
         json: { version: current.version, name, description },
@@ -263,18 +264,18 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
   };
 
   const remove = (d: DashboardResponse) => {
-    const kind = d.isTemplate ? "template" : "view";
-    if (!window.confirm(`Delete ${kind} "${d.name}"? This cannot be undone.`)) return;
-    void mutate("Delete", () =>
+    const question = d.isTemplate ? "manager.confirmDeleteTemplate" : "manager.confirmDeleteView";
+    if (!window.confirm(t(question, { name: d.name }))) return;
+    void mutate(t("manager.deleteFailed"), () =>
       dashboardsApi.dashboards[":dashboardId"].$delete({ param: { dashboardId: d.id } }),
     );
   };
 
   const duplicate = (source: DashboardResponse) =>
-    mutate("Duplicate", () =>
+    mutate(t("manager.duplicateFailed"), () =>
       dashboardsApi.dashboards.$post({
         json: {
-          name: `${source.name} (copy)`,
+          name: t("manager.copyName", { name: source.name }),
           description: source.description,
           widgets: source.widgets,
         },
@@ -314,18 +315,14 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
     } catch {
       notifications.show({
         color: "red",
-        message: "Couldn't copy JSON — one of the widget documents could not be loaded",
+        message: t("manager.copyFailed"),
       });
       return;
     }
 
     navigator.clipboard.writeText(json).then(
-      () => notifications.show({ color: "teal", message: `Copied “${d.name}” JSON to clipboard` }),
-      () =>
-        notifications.show({
-          color: "red",
-          message: "Clipboard unavailable — use Download JSON instead",
-        }),
+      () => notifications.show({ color: "teal", message: t("manager.copied", { name: d.name }) }),
+      () => notifications.show({ color: "red", message: t("manager.noClipboard") }),
     );
   };
 
@@ -341,7 +338,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
     startCreate(async () => {
       const res = await dashboardsApi.dashboards.$post({ json: parsed.value });
       if (!res.ok) {
-        setImportError(`Rejected by the server (${res.status}) — not a valid view export`);
+        setImportError(t("manager.importRejected", { status: res.status }));
         return;
       }
       const created = await res.json();
@@ -359,8 +356,8 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
           variant="subtle"
           color="gray"
           size="sm"
-          aria-label={`Actions for ${d.name}`}
-          title="Actions"
+          aria-label={t("manager.actionsFor", { name: d.name })}
+          title={t("manager.actions")}
         >
           <IconDots size={16} stroke={1.5} />
         </ActionIcon>
@@ -375,21 +372,21 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
               disabled={busy}
               onClick={() => openEdit(d)}
             >
-              Name & description…
+              {t("manager.editDetails")}
             </Menu.Item>
             <Menu.Item
               leftSection={<IconStar size={16} stroke={1.5} />}
               disabled={busy}
               onClick={() => openSaveTemplate(d)}
             >
-              Save as template…
+              {t("manager.saveAsTemplateMenu")}
             </Menu.Item>
             <Menu.Item
               leftSection={<IconCopy size={16} stroke={1.5} />}
               disabled={busy}
               onClick={() => duplicate(d)}
             >
-              Duplicate
+              {t("common.duplicate")}
             </Menu.Item>
           </>
         )}
@@ -403,20 +400,20 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
               })
             }
           >
-            Edit template
+            {t("manager.editTemplate")}
           </Menu.Item>
         )}
         <Menu.Item
           leftSection={<IconDownload size={16} stroke={1.5} />}
           onClick={() => download(d)}
         >
-          Download JSON
+          {t("manager.downloadJson")}
         </Menu.Item>
         <Menu.Item
           leftSection={<IconClipboardCopy size={16} stroke={1.5} />}
           onClick={() => copy(d)}
         >
-          Copy JSON
+          {t("manager.copyJson")}
         </Menu.Item>
         <Menu.Divider />
         <Menu.Item
@@ -425,7 +422,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
           disabled={busy}
           onClick={() => remove(d)}
         >
-          Delete{d.isTemplate ? " template" : ""}
+          {d.isTemplate ? t("manager.deleteTemplate") : t("common.delete")}
         </Menu.Item>
       </Menu.Dropdown>
     </Menu>
@@ -449,25 +446,27 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
         <ActionIcon
           variant="default"
           size="input-xs"
-          aria-label="New view"
-          title="New view"
+          aria-label={t("manager.newView")}
+          title={t("manager.newView")}
           loading={creating}
         >
           <IconPlus size={16} stroke={1.5} />
         </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
-        <Menu.Item onClick={openNew}>Empty view…</Menu.Item>
+        <Menu.Item onClick={openNew}>{t("manager.emptyViewMenu")}</Menu.Item>
         {/* One item rather than the template list inline: the picker has
                     room to say what each template contains, and the menu stops
                     growing with the number of them. */}
-        {templates.length > 0 && <Menu.Item onClick={openFromTemplate}>From template…</Menu.Item>}
+        {templates.length > 0 && (
+          <Menu.Item onClick={openFromTemplate}>{t("manager.fromTemplateMenu")}</Menu.Item>
+        )}
         <Menu.Divider />
         <Menu.Item
           leftSection={<IconFileImport size={16} stroke={1.5} />}
           onClick={() => setImportOpen(true)}
         >
-          Import from JSON…
+          {t("manager.importMenu")}
         </Menu.Item>
         {templates.length > 0 && (
           <Menu.Item
@@ -477,12 +476,14 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
               setTemplatesOpen(true);
             }}
           >
-            Manage templates…
+            {t("manager.manageTemplates")}
           </Menu.Item>
         )}
       </Menu.Dropdown>
     </Menu>
   );
+
+  const nameHint = DETAILS_NAME_HINT[target?.kind ?? "new"];
 
   const errorText = error && !target && (
     <Text c="red.4" fz="xs" role="status">
@@ -495,20 +496,20 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
       <Modal
         opened={target !== null}
         onClose={() => setTarget(null)}
-        title={target ? DETAILS_TITLE[target.kind] : ""}
+        title={target ? t(DETAILS_TITLE[target.kind]) : ""}
       >
         <Stack>
           {target?.kind === "fromTemplate" && (
             <Radio.Group
               value={templateId ?? ""}
               onChange={pickTemplate}
-              label="Template"
-              description="Copies its widgets and layout. Editing the copy never changes the template."
+              label={t("dashboard.template")}
+              description={t("manager.templateHint")}
             >
               {searchable && (
                 <TextInput
                   mt="xs"
-                  placeholder="Search templates"
+                  placeholder={t("manager.searchTemplates")}
                   leftSection={<IconSearch size={16} stroke={1.5} />}
                   value={templateQuery}
                   onChange={(e) => setTemplateQuery(e.currentTarget.value)}
@@ -519,19 +520,19 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
                   six cards used to be enough to push the button below the fold. */}
               <Box mah={TEMPLATE_LIST_MAX_H} mt="xs" style={{ overflowY: "auto" }}>
                 <Stack gap="xs">
-                  {shownTemplates.map((t) => (
-                    <Radio.Card key={t.id} value={t.id} p="xs" withBorder>
+                  {shownTemplates.map((template) => (
+                    <Radio.Card key={template.id} value={template.id} p="xs" withBorder>
                       <Group wrap="nowrap" align="center" gap="sm">
                         <Radio.Indicator />
-                        <LayoutThumbnail widgets={t.widgets} />
+                        <LayoutThumbnail widgets={template.widgets} />
                         <Box mih={0} style={{ flex: 1 }}>
                           <Text fz="sm" fw={500} truncate>
-                            {t.name}
+                            {template.name}
                           </Text>
                           <Text fz="xs" c="dimmed" lineClamp={1}>
-                            {t.description
-                              ? `${widgetCount(t.widgets.length)} · ${t.description}`
-                              : widgetCount(t.widgets.length)}
+                            {template.description
+                              ? `${widgetCount(template.widgets.length)} · ${template.description}`
+                              : widgetCount(template.widgets.length)}
                           </Text>
                         </Box>
                       </Group>
@@ -539,7 +540,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
                   ))}
                   {shownTemplates.length === 0 && (
                     <Text fz="xs" c="dimmed">
-                      No template matches “{templateQuery}”.
+                      {t("manager.noTemplateMatch", { query: templateQuery })}
                     </Text>
                   )}
                 </Stack>
@@ -547,8 +548,8 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
             </Radio.Group>
           )}
           <TextInput
-            label="Name"
-            description={DETAILS_NAME_HINT[target?.kind ?? "new"]}
+            label={t("common.name")}
+            description={nameHint && t(nameHint)}
             data-autofocus
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.currentTarget.value })}
@@ -556,8 +557,8 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
             maxLength={100}
           />
           <Textarea
-            label="Description"
-            description="Shown in the views list — what this view is for, so near-identical names stay apart."
+            label={t("common.description")}
+            description={t("manager.descriptionHint")}
             autosize
             minRows={2}
             maxRows={5}
@@ -576,7 +577,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
               loading={creating || busy}
               disabled={!form.name.trim() || (target?.kind === "fromTemplate" && !templateId)}
             >
-              {target?.kind === "edit" ? "Save" : "Create"}
+              {target?.kind === "edit" ? t("common.save") : t("common.create")}
             </Button>
           </Group>
         </Stack>
@@ -585,18 +586,16 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
       <Modal
         opened={templatesOpen}
         onClose={() => setTemplatesOpen(false)}
-        title="Templates"
+        title={t("manager.templates")}
         size="lg"
       >
         <Stack gap="xs">
           <Text c="dimmed" fz="sm">
-            A template is a starting point, not a view. Pick one under New to make a copy — editing
-            that copy never changes the template. Templates deployed with the server are restored on
-            restart.
+            {t("manager.templatesIntro")}
           </Text>
           {searchable && (
             <TextInput
-              placeholder="Search templates"
+              placeholder={t("manager.searchTemplates")}
               leftSection={<IconSearch size={16} stroke={1.5} />}
               value={templateQuery}
               onChange={(e) => setTemplateQuery(e.currentTarget.value)}
@@ -605,17 +604,21 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
           {shownTemplates.map(row)}
           {shownTemplates.length === 0 && (
             <Text fz="xs" c="dimmed">
-              No template matches “{templateQuery}”.
+              {t("manager.noTemplateMatch", { query: templateQuery })}
             </Text>
           )}
         </Stack>
       </Modal>
 
-      <Modal opened={importOpen} onClose={() => setImportOpen(false)} title="Import view" size="lg">
+      <Modal
+        opened={importOpen}
+        onClose={() => setImportOpen(false)}
+        title={t("manager.importTitle")}
+        size="lg"
+      >
         <Stack>
           <Text c="dimmed" fz="sm">
-            Layout and widget settings are restored. Contents that live in the event log don't
-            travel with the file — those widgets arrive empty and start a fresh chain on first edit.
+            {t("manager.importIntro")}
           </Text>
           <Group>
             <FileButton
@@ -628,13 +631,13 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
             >
               {(props) => (
                 <Button variant="light" {...props}>
-                  Choose file…
+                  {t("manager.chooseFile")}
                 </Button>
               )}
             </FileButton>
           </Group>
           <Textarea
-            label="or paste exported JSON"
+            label={t("manager.pasteJson")}
             autosize
             minRows={6}
             maxRows={16}
@@ -648,7 +651,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
           )}
           <Group justify="flex-end">
             <Button onClick={runImport} loading={creating} disabled={!importText.trim()}>
-              Import
+              {t("common.import")}
             </Button>
           </Group>
         </Stack>
@@ -678,7 +681,8 @@ const RowInfo = ({ dashboard }: { dashboard: DashboardResponse }) => (
       </Text>
     )}
     <Text c="dimmed" fz="xs">
-      {widgetCount(dashboard.widgets.length)} · updated {formatDateTime(dashboard.updatedAt)}
+      {widgetCount(dashboard.widgets.length)} ·{" "}
+      {t("event.updated", { time: formatDateTime(dashboard.updatedAt) })}
     </Text>
   </Box>
 );

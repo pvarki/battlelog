@@ -1,5 +1,6 @@
 import { Alert, Code, List, Modal, Stack, Table, Text, Title } from "@mantine/core";
 import { useDashboardWidgets } from "../../dashboard/DashboardWidgetsContext.ts";
+import { t, tx } from "../../i18n/index.ts";
 import { formulaSheetName } from "./external-reference.ts";
 import { MAX_REFERENCED_TABLES, referenceDirectory } from "./references.ts";
 
@@ -14,23 +15,20 @@ type ReferenceHelpProps = {
 
 /** Common spreadsheet functions, each with an example and what it gives. */
 const BASIC_FUNCTIONS: ReadonlyArray<{ example: string; description: string }> = [
-  { example: "=SUM(B2:B10)", description: "Adds up the numbers in a range" },
-  { example: "=AVERAGE(B2:B10)", description: "Average of the numbers (there is no AVG)" },
-  { example: "=MIN(B2:B10)", description: "Smallest number" },
-  { example: "=MAX(B2:B10)", description: "Largest number" },
-  { example: "=COUNT(B2:B10)", description: "How many cells hold a number" },
-  { example: "=COUNTA(A2:A10)", description: "How many cells are not empty" },
-  { example: "=ROUND(B2, 1)", description: "Rounds to the given number of decimals" },
-  { example: '=IF(B2>10, "High", "OK")', description: "One value when true, another when false" },
-  { example: '=COUNTIF(C2:C10, "Ready")', description: "How many cells match a condition" },
-  { example: '=SUMIF(C2:C10, "Fuel", B2:B10)', description: "Sum of rows that match a condition" },
-  {
-    example: '=AVERAGEIF(C2:C10, ">0")',
-    description: "Average of the cells that match a condition",
-  },
-  { example: "=IFERROR(B2/C2, 0)", description: "A fallback value instead of an error" },
-  { example: '=A2&" "&B2', description: "Joins text together" },
-  { example: "=TODAY()", description: "Today's date; NOW() adds the time" },
+  { example: "=SUM(B2:B10)", description: t("formula.fn.sum") },
+  { example: "=AVERAGE(B2:B10)", description: t("formula.fn.average") },
+  { example: "=MIN(B2:B10)", description: t("formula.fn.min") },
+  { example: "=MAX(B2:B10)", description: t("formula.fn.max") },
+  { example: "=COUNT(B2:B10)", description: t("formula.fn.count") },
+  { example: "=COUNTA(A2:A10)", description: t("formula.fn.counta") },
+  { example: "=ROUND(B2, 1)", description: t("formula.fn.round") },
+  { example: '=IF(B2>10, "High", "OK")', description: t("formula.fn.if") },
+  { example: '=COUNTIF(C2:C10, "Ready")', description: t("formula.fn.countif") },
+  { example: '=SUMIF(C2:C10, "Fuel", B2:B10)', description: t("formula.fn.sumif") },
+  { example: '=AVERAGEIF(C2:C10, ">0")', description: t("formula.fn.averageif") },
+  { example: "=IFERROR(B2/C2, 0)", description: t("formula.fn.iferror") },
+  { example: '=A2&" "&B2', description: t("formula.fn.concat") },
+  { example: "=TODAY()", description: t("formula.fn.today") },
 ];
 
 /** How to write formulas, and how one reads cells from another table on the view. */
@@ -49,19 +47,29 @@ export const ReferenceHelp = ({
     .sort((a, b) => a.key.localeCompare(b.key));
 
   return (
-    <Modal opened={opened} onClose={onClose} title="Formula help" size="lg">
+    <Modal opened={opened} onClose={onClose} title={t("formula.help")} size="lg">
       <Stack gap="md">
         <Text fz="sm">
-          A formula starts with <Code>=</Code>. It can use numbers, cells such as <Code>B2</Code>,
-          ranges such as <Code>B2:B10</Code>, the operators <Code>+</Code> <Code>-</Code>{" "}
-          <Code>*</Code> <Code>/</Code> <Code>^</Code>, comparisons such as <Code>&gt;</Code>{" "}
-          <Code>&lt;=</Code> <Code>&lt;&gt;</Code>, and functions. Function names are not
-          case-sensitive.
+          {tx("formula.intro", {
+            eq: <Code>=</Code>,
+            cell: <Code>B2</Code>,
+            range: <Code>B2:B10</Code>,
+            ops: (
+              <>
+                <Code>+</Code> <Code>-</Code> <Code>*</Code> <Code>/</Code> <Code>^</Code>
+              </>
+            ),
+            cmps: (
+              <>
+                <Code>&gt;</Code> <Code>&lt;=</Code> <Code>&lt;&gt;</Code>
+              </>
+            ),
+          })}
         </Text>
 
         <div>
           <Title order={6} mb={4}>
-            Common functions
+            {t("formula.commonFunctions")}
           </Title>
           <Table withTableBorder fz="sm" verticalSpacing={4}>
             <Table.Tbody>
@@ -76,26 +84,19 @@ export const ReferenceHelp = ({
             </Table.Tbody>
           </Table>
           <Text fz="xs" c="dimmed" mt={4}>
-            Typing <Code>=</Code> and the start of a name in a cell lists every available function
-            with its arguments.
+            {tx("formula.autocomplete", { eq: <Code>=</Code> })}
           </Text>
         </div>
 
         <Title order={5} mt="xs">
-          Referring to other tables
+          {t("formula.otherTables")}
         </Title>
         {referencesDisabled && (
           <Alert color="warning" variant="light" p="xs">
-            <Text fz="sm">
-              Turned off for this table in its settings: its formulas do not read other tables, and
-              other tables cannot read this one. A formula that names a table shows an error.
-            </Text>
+            <Text fz="sm">{t("formula.referencesOff")}</Text>
           </Alert>
         )}
-        <Text fz="sm">
-          A formula can read cells from another table on this view, the way a spreadsheet reads
-          another sheet: write the table's name, an exclamation mark, then the cell or range.
-        </Text>
+        <Text fz="sm">{t("formula.otherTablesIntro")}</Text>
 
         <Table withTableBorder fz="sm" verticalSpacing={4}>
           <Table.Tbody>
@@ -103,69 +104,64 @@ export const ReferenceHelp = ({
               <Table.Td>
                 <Code>=Stock!B3</Code>
               </Table.Td>
-              <Table.Td>Cell B3 of the table named Stock</Table.Td>
+              <Table.Td>{t("formula.exampleCell")}</Table.Td>
             </Table.Tr>
             <Table.Tr>
               <Table.Td>
                 <Code>=SUM(Stock!C2:C20)</Code>
               </Table.Td>
-              <Table.Td>A range inside a function</Table.Td>
+              <Table.Td>{t("formula.exampleRange")}</Table.Td>
             </Table.Tr>
             <Table.Tr>
               <Table.Td>
                 <Code>='Fuel log'!A1</Code>
               </Table.Td>
-              <Table.Td>A name with spaces or punctuation goes in single quotes</Table.Td>
+              <Table.Td>{t("formula.exampleQuoted")}</Table.Td>
             </Table.Tr>
             <Table.Tr>
               <Table.Td>
                 <Code>=B2*Prices!B2</Code>
               </Table.Td>
-              <Table.Td>Cells of this table need no name</Table.Td>
+              <Table.Td>{t("formula.exampleSelf")}</Table.Td>
             </Table.Tr>
           </Table.Tbody>
         </Table>
 
         <div>
           <Title order={6} mb={4}>
-            Rules
+            {t("formula.rules")}
           </Title>
           <List fz="sm" spacing={4}>
             <List.Item>
-              A table's name is its title, or its <b>Reference name</b> from Settings when one is
-              set. Upper and lower case do not matter.
+              {tx("formula.ruleName", { referenceName: <b>{t("table.referenceName")}</b> })}
             </List.Item>
             <List.Item>
-              Use single quotes when the name has spaces or characters other than letters, digits,{" "}
-              <Code>_</Code> and <Code>.</Code>, or when it looks like a cell address (
-              <Code>'AB12'!A1</Code>). A quote inside the name is written twice.
+              {tx("formula.ruleQuotes", {
+                underscore: <Code>_</Code>,
+                dot: <Code>.</Code>,
+                example: <Code>'AB12'!A1</Code>,
+              })}
             </List.Item>
-            <List.Item>
-              Only tables on this same view can be referred to, including tables inside tabs. Two
-              tables with the same name cannot be told apart, so neither one resolves.
-            </List.Item>
-            <List.Item>
-              The result updates when the other table changes. One table can reach at most{" "}
-              {MAX_REFERENCED_TABLES} other tables, counting tables that those refer to.
-            </List.Item>
-            <List.Item>
-              A name that does not match exactly one table shows an error instead of a value.
-            </List.Item>
+            <List.Item>{t("formula.ruleScope")}</List.Item>
+            <List.Item>{t("formula.ruleUpdates", { max: MAX_REFERENCED_TABLES })}</List.Item>
+            <List.Item>{t("formula.ruleError")}</List.Item>
           </List>
         </div>
 
         <div>
           <Title order={6} mb={4}>
-            Tables on this view
+            {t("formula.tablesOnView")}
           </Title>
           {sheetName && !referencesDisabled && (
             <Text fz="sm" mb={4}>
-              Others refer to this table as <Code>={formulaSheetName(sheetName)}!A1</Code>.
+              {tx("formula.selfReference", {
+                reference: <Code>={formulaSheetName(sheetName)}!A1</Code>,
+              })}
             </Text>
           )}
           {tables.length === 0 ? (
             <Text fz="sm" c="dimmed">
-              No other named tables on this view yet.
+              {t("formula.noTables")}
             </Text>
           ) : (
             <List fz="sm" spacing={4}>
@@ -173,7 +169,7 @@ export const ReferenceHelp = ({
                 target === "ambiguous" ? (
                   <List.Item key={key}>
                     <Text span fz="sm" c="red">
-                      {key}: more than one table has this name
+                      {t("formula.ambiguous", { name: key })}
                     </Text>
                   </List.Item>
                 ) : (

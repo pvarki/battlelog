@@ -19,6 +19,7 @@ import {
   UniverInstanceType,
 } from "@univerjs/presets";
 import { createElement } from "react";
+import { t } from "../../i18n/index.ts";
 import { colorUncoloredEditorText, REPLACE_TEXT_RUNS_COMMAND } from "./editor-text-color.ts";
 import { ensureReadableDocumentText, makeTextReadable, TABLE_TEXT_COLOR } from "./text-color.ts";
 import { runtimeWorkbookId } from "./workbook.ts";
@@ -302,8 +303,8 @@ export const createTableUniver = (
       .createMenu({
         id: "battlelog.table.reference-help",
         icon: REFERENCE_HELP_ICON,
-        title: "Formula help",
-        tooltip: "Common functions and how to use cells of other tables in a formula",
+        title: t("formula.help"),
+        tooltip: t("formula.helpTooltip"),
         action: onShowReferenceHelp,
         order: 10,
       })

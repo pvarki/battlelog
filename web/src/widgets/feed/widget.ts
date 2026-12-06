@@ -3,18 +3,19 @@ import { lazy } from "react";
 import { z } from "zod";
 import type { WidgetDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
+import { t } from "../../i18n/index.ts";
 
 /** Built-in event fields a column can show, in canonical order. */
 export const FIELDS = ["time", "header", "type", "tags", "admiralty", "createdBy"] as const;
 export type Field = (typeof FIELDS)[number];
 
 export const FIELD_LABEL: Record<Field, string> = {
-  time: "Time",
-  header: "Header",
-  type: "Type",
-  tags: "Tags",
-  admiralty: "Adm.",
-  createdBy: "By",
+  time: t("field.time"),
+  header: t("field.header"),
+  type: t("field.type"),
+  tags: t("field.tags"),
+  admiralty: t("feed.admiraltyShort"),
+  createdBy: t("field.by"),
 };
 
 const SOURCES = [...FIELDS, "data"] as const;
@@ -76,7 +77,7 @@ export type FeedConfig = z.infer<typeof configSchema>;
 export const labelFor = (col: FeedColumn): string => {
   if (col.label) return col.label;
   if (col.source !== "data") return FIELD_LABEL[col.source];
-  return col.dataPath.split(".").at(-1) || "Data";
+  return col.dataPath.split(".").at(-1) || t("field.data");
 };
 
 const widthForLabel = (label: string): number =>
@@ -87,8 +88,8 @@ export const columnWidth = (col: FeedColumn): number => col.width ?? widthForLab
 const descriptor: WidgetDescriptor<FeedConfig> = {
   type: "feed",
   Icon: IconActivity,
-  name: "Event feed",
-  description: "Live event list with a configurable filter and columns",
+  name: t("widgets.feed.name"),
+  description: t("widgets.feed.description"),
   configSchema,
   defaultConfig: {
     rows: 10,

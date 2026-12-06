@@ -4,6 +4,7 @@ import "@mantine/notifications/styles.css";
 import "react-grid-layout/css/styles.css";
 import "@fontsource-variable/inter";
 import "dayjs/locale/fi";
+import "dayjs/locale/sv";
 import "./global.css";
 import "./print.css";
 import { MantineProvider } from "@mantine/core";

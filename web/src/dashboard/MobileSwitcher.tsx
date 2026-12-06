@@ -5,6 +5,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import type { DashboardResponse, Widget } from "../api.ts";
 import { dashboardsApi } from "../api.ts";
+import { t } from "../i18n/index.ts";
 import { Placeholder } from "../Placeholder.tsx";
 import { DashboardWidgetsContext } from "./DashboardWidgetsContext.ts";
 import { mobileWidgets, withWidgetConfig } from "./mobile.ts";
@@ -72,8 +73,7 @@ export const MobileSwitcher = ({ dashboard }: { dashboard: DashboardResponse }) 
 
   // Views render "configure me" CTAs for empty configs; there is no config UI
   // on mobile, so at least say where it lives instead of a dead button.
-  const explainConfigure = () =>
-    notifications.show({ message: "Widgets are configured on a desktop screen." });
+  const explainConfigure = () => notifications.show({ message: t("mobile.configureOnDesktop") });
 
   const active = widgets.find((w) => w.id === activeId) ?? widgets[0];
 
@@ -90,10 +90,7 @@ export const MobileSwitcher = ({ dashboard }: { dashboard: DashboardResponse }) 
   if (!active) {
     return (
       <Box h="calc(100dvh - 48px)">
-        <Placeholder
-          title="No widgets for mobile"
-          detail="This view has no widgets enabled for mobile — configure widgets on a desktop."
-        />
+        <Placeholder title={t("mobile.noWidgets")} detail={t("mobile.noWidgetsDetail")} />
       </Box>
     );
   }
@@ -133,14 +130,14 @@ export const MobileSwitcher = ({ dashboard }: { dashboard: DashboardResponse }) 
           {overflowing && (
             <UnstyledButton
               onClick={() => setMenuOpen(true)}
-              aria-label="All widgets"
+              aria-label={t("mobile.allWidgets")}
               aria-current={activeInOverflow || undefined}
               c={activeInOverflow ? "accent.4" : "dimmed"}
               style={{ flex: 1, height: "100%" }}
             >
               <Stack align="center" justify="center" gap={2} h="100%">
                 <IconMenu2 size={22} stroke={1.5} />
-                <Text fz={10}>More</Text>
+                <Text fz={10}>{t("mobile.more")}</Text>
               </Stack>
             </UnstyledButton>
           )}
@@ -149,7 +146,7 @@ export const MobileSwitcher = ({ dashboard }: { dashboard: DashboardResponse }) 
           opened={menuOpen}
           onClose={() => setMenuOpen(false)}
           position="bottom"
-          title="Widgets"
+          title={t("mobile.widgets")}
           size="60%"
         >
           <Stack gap={4}>

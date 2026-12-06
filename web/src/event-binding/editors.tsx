@@ -13,9 +13,16 @@ import { IconX } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { api } from "../api.ts";
 import { optionalText } from "../dashboard/form-utils.ts";
+import { t } from "../i18n/index.ts";
 import { detectFields, type FieldSuggestion } from "./detect.ts";
 import { queryFor } from "./filter.ts";
-import { STATUS_COLORS, type StatusColor, type StatusOption } from "./options.ts";
+import {
+  COLOR_LABEL,
+  KIND_LABEL,
+  STATUS_COLORS,
+  type StatusColor,
+  type StatusOption,
+} from "./options.ts";
 import { type EventQuery, queryFilter } from "./query.ts";
 
 export const OptionsEditor = ({
@@ -39,10 +46,13 @@ export const OptionsEditor = ({
       size="compact-xs"
       variant="subtle"
       onClick={() =>
-        onChange([...options, { value: `Option ${options.length + 1}`, color: "gray" }])
+        onChange([
+          ...options,
+          { value: t("editor.optionN", { n: options.length + 1 }), color: "gray" },
+        ])
       }
     >
-      Add option
+      {t("editor.addOption")}
     </Button>
   </Stack>
 );
@@ -66,7 +76,7 @@ const OptionEditor = ({
             color={`var(--mantine-color-${color}-6)`}
             component="button"
             style={{ cursor: "pointer" }}
-            aria-label={color}
+            aria-label={t(COLOR_LABEL[color])}
             onClick={() => onChange({ ...option, color: color as StatusColor })}
           >
             {option.color === color && (
@@ -90,7 +100,7 @@ const OptionEditor = ({
         variant="subtle"
         color="gray"
         size="sm"
-        aria-label="Remove option"
+        aria-label={t("editor.removeOption")}
         onClick={onRemove}
       >
         <IconX size={16} stroke={1.5} />
@@ -98,7 +108,7 @@ const OptionEditor = ({
     </Group>
     <TextInput
       size="xs"
-      placeholder="Tooltip shown while this option is selected (optional)"
+      placeholder={t("editor.optionTooltip")}
       value={option.description ?? ""}
       onChange={(e) =>
         onChange({
@@ -127,16 +137,16 @@ export const QueryEditor = <Q extends EventQuery>({
     <Stack gap={4}>
       <Group wrap="nowrap" align="flex-end">
         <TextInput
-          label="Event types"
-          description="Comma-separated; required"
+          label={t("editor.eventTypes")}
+          description={t("editor.eventTypesHint")}
           size="xs"
           style={{ flex: 1 }}
           value={query.types}
           onChange={(e) => onChange({ ...query, types: e.currentTarget.value })}
         />
         <TextInput
-          label="Tags"
-          description="Any of, comma-separated"
+          label={t("field.tags")}
+          description={t("editor.tagsHint")}
           size="xs"
           style={{ flex: 1 }}
           value={query.tags}
@@ -148,14 +158,14 @@ export const QueryEditor = <Q extends EventQuery>({
           <TextInput
             size="xs"
             style={{ flex: 1 }}
-            placeholder="data path"
+            placeholder={t("editor.dataPath")}
             value={filter.path}
             onChange={(e) => setFilter(filter.id, { path: e.currentTarget.value })}
           />
           <TextInput
             size="xs"
             style={{ flex: 1 }}
-            placeholder="equals"
+            placeholder={t("editor.equals")}
             value={filter.value}
             onChange={(e) => setFilter(filter.id, { value: e.currentTarget.value })}
           />
@@ -163,7 +173,7 @@ export const QueryEditor = <Q extends EventQuery>({
             variant="subtle"
             color="gray"
             size="sm"
-            aria-label="Remove data filter"
+            aria-label={t("editor.removeDataFilter")}
             onClick={() =>
               onChange({
                 ...query,
@@ -185,7 +195,7 @@ export const QueryEditor = <Q extends EventQuery>({
           })
         }
       >
-        Add data filter
+        {t("editor.addDataFilter")}
       </Button>
     </Stack>
   );
@@ -241,7 +251,7 @@ export const FieldInput = ({
       description={description}
       size="xs"
       style={{ flex: 1 }}
-      placeholder="status or battery.level"
+      placeholder={t("editor.fieldPlaceholder")}
       data={suggestions.map((s) => s.path)}
       value={value}
       onChange={onChange}
@@ -255,7 +265,7 @@ export const FieldInput = ({
           <Group justify="space-between" wrap="nowrap" w="100%">
             <Text fz="xs">{option.value}</Text>
             <Text fz="xs" c="dimmed" truncate>
-              {s?.kind}
+              {s && t(KIND_LABEL[s.kind])}
               {s?.sample ? ` · ${s.sample}` : ""}
             </Text>
           </Group>

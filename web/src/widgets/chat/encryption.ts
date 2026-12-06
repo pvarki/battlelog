@@ -7,6 +7,7 @@ import {
   type VerificationRequest,
 } from "matrix-js-sdk/lib/crypto-api/index.js";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { t } from "../../i18n/index.ts";
 
 /**
  * Device trust for the chat client: first-device setup (cross-signing + recovery
@@ -66,7 +67,7 @@ export const useDeviceTrust = (client: MatrixClient): DeviceTrust => {
 
 export const createRecoveryKey = async (client: MatrixClient) => {
   const crypto = client.getCrypto();
-  if (!crypto) throw new Error("Encryption isn't available");
+  if (!crypto) throw new Error(t("chat.encryptionUnavailable"));
   return crypto.createRecoveryKeyFromPassphrase();
 };
 
@@ -77,7 +78,7 @@ export const createRecoveryKey = async (client: MatrixClient) => {
  */
 export const setUpEncryption = async (client: MatrixClient, key: GeneratedSecretStorageKey) => {
   const crypto = client.getCrypto();
-  if (!crypto) throw new Error("Encryption isn't available");
+  if (!crypto) throw new Error(t("chat.encryptionUnavailable"));
   // A failed earlier attempt can leave local keys that bootstrap would never upload.
   const published = await crypto.userHasCrossSigningKeys(client.getSafeUserId(), true);
   await crypto.bootstrapCrossSigning({
@@ -93,18 +94,18 @@ export const setUpEncryption = async (client: MatrixClient, key: GeneratedSecret
 /** Unlocks secret storage with the recovery key: signs this device and enables the key backup. */
 export const unlockWithRecoveryKey = async (client: MatrixClient, recoveryKey: string) => {
   const crypto = client.getCrypto();
-  if (!crypto) throw new Error("Encryption isn't available");
+  if (!crypto) throw new Error(t("chat.encryptionUnavailable"));
   const stored = await client.secretStorage.getKey();
-  if (!stored) throw new Error("This account has no recovery key set up.");
+  if (!stored) throw new Error(t("chat.noRecoveryKey"));
   const [keyId, info] = stored;
   let key: Uint8Array<ArrayBuffer>;
   try {
     key = decodeRecoveryKey(recoveryKey.trim());
   } catch {
-    throw new Error("That doesn't look like a recovery key.");
+    throw new Error(t("chat.notRecoveryKey"));
   }
   if (!(await client.secretStorage.checkKey(key, info))) {
-    throw new Error("Wrong recovery key.");
+    throw new Error(t("chat.wrongRecoveryKey"));
   }
   secretStorageKeys.set(keyId, key);
   // Imports the cross-signing keys from secret storage and signs this device.
@@ -127,7 +128,7 @@ export const showVerification = (request: VerificationRequest | undefined) => {
 
 export const verifyWithOtherSession = async (client: MatrixClient) => {
   const crypto = client.getCrypto();
-  if (!crypto) throw new Error("Encryption isn't available");
+  if (!crypto) throw new Error(t("chat.encryptionUnavailable"));
   showVerification(await crypto.requestOwnUserVerification());
 };
 

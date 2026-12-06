@@ -7,6 +7,7 @@ import type { ValueSpec } from "../../event-binding/options.ts";
 import { eventLabel } from "../../event-binding/paths.ts";
 import { queryFilter } from "../../event-binding/query.ts";
 import { useBoundEvents } from "../../event-binding/useBoundEvents.ts";
+import { t } from "../../i18n/index.ts";
 import { useLiveEvents } from "../../live-events.ts";
 import { Placeholder } from "../../Placeholder.tsx";
 import { buildStatusTree, flattenTree } from "./tree.ts";
@@ -52,9 +53,9 @@ const StatusView = ({
   if (config.statuses.length === 0) {
     return (
       <Placeholder
-        title="No statuses yet"
-        detail="Add the units or tasks this board should track."
-        action={{ label: "Add statuses", onClick: onConfigure }}
+        title={t("status.empty")}
+        detail={t("status.emptyDetail")}
+        action={{ label: t("status.addStatuses"), onClick: onConfigure }}
       />
     );
   }
@@ -148,15 +149,15 @@ const DynamicGroup = ({ row, group }: { row: StatusRow; group: StatusGroup }) =>
       </Text>
       {!filter ? (
         <Text c="dimmed" fz="xs" pl={16}>
-          Set at least one event type
+          {t("status.needType")}
         </Text>
       ) : group.layout === "list" && !group.field.trim() ? (
         <Text c="dimmed" fz="xs" pl={16}>
-          Set the field to show
+          {t("status.needField")}
         </Text>
       ) : group.layout === "sections" && group.properties.length === 0 ? (
         <Text c="dimmed" fz="xs" pl={16}>
-          Add at least one property
+          {t("status.needProperty")}
         </Text>
       ) : (
         <GroupRows row={row} group={group} filter={filter} />
@@ -185,7 +186,7 @@ const GroupRows = ({
   if (events.length === 0) {
     return (
       <Text c="dimmed" fz="xs" pl={16}>
-        {failed ? "Could not load events" : "No matching events"}
+        {failed ? t("common.loadEventsFailed") : t("explorer.noMatches")}
       </Text>
     );
   }
@@ -205,7 +206,7 @@ const GroupRows = ({
               boundCell(bound, property, event.eventId, property.field)
             ) : (
               <Text c="dimmed" fz="xs">
-                set field
+                {t("status.setField")}
               </Text>
             )}
           </Group>

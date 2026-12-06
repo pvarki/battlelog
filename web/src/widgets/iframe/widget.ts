@@ -3,6 +3,7 @@ import { lazy } from "react";
 import { z } from "zod";
 import type { WidgetDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
+import { t } from "../../i18n/index.ts";
 
 export const SANDBOX_LEVELS = ["strict", "standard"] as const;
 export type SandboxLevel = (typeof SANDBOX_LEVELS)[number];
@@ -48,8 +49,8 @@ export const isAppOrigin = (url: URL, appOrigin: string): boolean => url.origin 
 const descriptor: WidgetDescriptor<IframeConfig> = {
   type: "iframe",
   Icon: IconWorldWww,
-  name: "Iframe",
-  description: "Embed a web page",
+  name: t("widgets.iframe.name"),
+  description: t("widgets.iframe.description"),
   configSchema,
   defaultConfig: { url: "", sandbox: "standard" },
   defaultSize: { w: 10, h: 8 },

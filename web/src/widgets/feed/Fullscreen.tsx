@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import type { EventResponse } from "../../api.ts";
 import { type FilterExtras, matchesEventFilter, queryFor } from "../../event-binding/filter.ts";
 import { EventDetail } from "../../EventDetail.tsx";
+import { t } from "../../i18n/index.ts";
 import { useLiveEvents } from "../../live-events.ts";
 import { StaleNotice } from "../../StaleNotice.tsx";
 import { FeedTable } from "./View.tsx";
@@ -48,7 +49,7 @@ const toExtras = (f: typeof EMPTY): FilterExtras => ({
 });
 
 const lockedNote = (values: string[] | undefined): string | undefined =>
-  values?.length ? `Locked by widget config: ${values.join(", ")}` : undefined;
+  values?.length ? t("feed.lockedValues", { values: values.join(", ") }) : undefined;
 
 const FeedFullscreen = ({
   opened,
@@ -94,65 +95,67 @@ const FeedFullscreen = ({
       opened={opened && mounted}
       onClose={onClose}
       fullScreen
-      title={config.title || "Event feed"}
+      title={config.title || t("widgets.feed.name")}
       transitionProps={{ transition: "pop", duration: 180 }}
     >
-      <Fieldset legend="Filters" mb="sm">
+      <Fieldset legend={t("explorer.filters")} mb="sm">
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }}>
           <TagsInput
-            label="Types"
-            description={lockedNote(config.types) ?? "Narrow to these event types"}
+            label={t("field.types")}
+            description={lockedNote(config.types) ?? t("feed.narrowTypes")}
             value={filters.types}
             onChange={(types) => set({ types })}
           />
           <TagsInput
-            label="Tags"
-            description={lockedNote(config.tags) ?? "Also require any of these tags"}
+            label={t("field.tags")}
+            description={lockedNote(config.tags) ?? t("feed.requireTags")}
             value={filters.tags}
             onChange={(tags) => set({ tags })}
           />
           <TextInput
-            label="Search"
-            description={config.search ? `Locked by widget config: ${config.search}` : undefined}
-            placeholder="Header contains"
+            label={t("filter.search")}
+            description={
+              config.search ? t("feed.lockedValues", { values: config.search }) : undefined
+            }
+            placeholder={t("feed.headerContains")}
             value={filters.search}
             onChange={(e) => set({ search: e.currentTarget.value })}
           />
           <TextInput
-            label="Created by"
+            label={t("field.createdBy")}
             value={config.createdBy ?? filters.createdBy}
             disabled={Boolean(config.createdBy)}
-            description={config.createdBy ? "Locked by widget config" : undefined}
+            description={config.createdBy ? t("feed.locked") : undefined}
             onChange={(e) => set({ createdBy: e.currentTarget.value })}
           />
           <TextInput
             type="datetime-local"
-            label="Event time from"
+            label={t("explorer.eventTimeFrom")}
             value={filters.eventTimeFrom}
             onChange={(e) => set({ eventTimeFrom: e.currentTarget.value })}
           />
           <TextInput
             type="datetime-local"
-            label="Event time to"
+            label={t("explorer.eventTimeTo")}
             value={filters.eventTimeTo}
             onChange={(e) => set({ eventTimeTo: e.currentTarget.value })}
           />
           <TextInput
             type="datetime-local"
-            label="Created from"
+            label={t("explorer.createdFrom")}
             value={filters.createdAtFrom}
             onChange={(e) => set({ createdAtFrom: e.currentTarget.value })}
           />
           <TextInput
             type="datetime-local"
-            label="Created to"
+            label={t("explorer.createdTo")}
             value={filters.createdAtTo}
             onChange={(e) => set({ createdAtTo: e.currentTarget.value })}
           />
         </SimpleGrid>
         <Group justify="flex-end" mt="xs">
           <Button variant="subtle" size="xs" onClick={() => setFilters(EMPTY)}>
-            Reset extra filters
+            {t("feed.resetFilters")}
           </Button>
         </Group>
       </Fieldset>
@@ -174,7 +177,7 @@ const FeedFullscreen = ({
       ) : failed && events.length === 0 ? (
         <Center h={200}>
           <Text c="dimmed" fz="sm">
-            Could not load events — new ones will still arrive on the live stream.
+            {t("common.loadEventsFailedLive")}
           </Text>
         </Center>
       ) : (

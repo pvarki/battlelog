@@ -3,6 +3,7 @@ import { lazy } from "react";
 import { z } from "zod";
 import type { WidgetDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
+import { t } from "../../i18n/index.ts";
 
 export const SOURCE_TYPES = ["auto", "whep", "hls", "mjpeg", "video"] as const;
 export type SourceType = (typeof SOURCE_TYPES)[number];
@@ -36,8 +37,8 @@ export const resolveType = (
 const descriptor: WidgetDescriptor<StreamsConfig> = {
   type: "streams",
   Icon: IconVideo,
-  name: "Stream",
-  description: "Live video from MediaMTX (WHEP/HLS) or an external source",
+  name: t("widgets.stream.name"),
+  description: t("widgets.stream.description"),
   configSchema,
   defaultConfig: { url: "", sourceType: "auto" },
   defaultSize: { w: 10, h: 8 },

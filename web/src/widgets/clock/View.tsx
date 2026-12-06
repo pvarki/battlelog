@@ -1,6 +1,7 @@
 import { Stack, Text } from "@mantine/core";
 import { useEffect, useState } from "react";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
+import { intlLocale } from "../../i18n/index.ts";
 import type { ClockConfig } from "./widget.ts";
 
 const ClockView = ({ config }: WidgetViewProps<ClockConfig>) => {
@@ -12,14 +13,14 @@ const ClockView = ({ config }: WidgetViewProps<ClockConfig>) => {
   }, []);
 
   const timeZone = config.timeZone || undefined;
-  const time = new Intl.DateTimeFormat(undefined, {
+  const time = new Intl.DateTimeFormat(intlLocale, {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
     hour12: config.format === "12h",
     timeZone,
   }).format(now);
-  const date = new Intl.DateTimeFormat(undefined, {
+  const date = new Intl.DateTimeFormat(intlLocale, {
     weekday: "long",
     year: "numeric",
     month: "long",

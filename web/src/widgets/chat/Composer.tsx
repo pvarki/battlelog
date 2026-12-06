@@ -5,6 +5,7 @@ import { ActionIcon, Box, Group, Paper, Text, Textarea, UnstyledButton } from "@
 import { IconPaperclip, IconSend, IconX } from "@tabler/icons-react";
 import type { MatrixClient, MatrixEvent, Room, RoomMember } from "matrix-js-sdk";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { t, tx } from "../../i18n/index.ts";
 import {
   buildEditContent,
   buildTextContent,
@@ -158,7 +159,7 @@ export const Composer = ({
           mb={4}
           p={4}
           role="listbox"
-          aria-label="Mention suggestions"
+          aria-label={t("chat.mentionSuggestions")}
           style={{ zIndex: 2 }}
         >
           {suggestions.map((member, i) => (
@@ -190,22 +191,21 @@ export const Composer = ({
       {target && (
         <Group gap="xs" px="xs" pt={6} wrap="nowrap">
           <Text fz="xs" c="dimmed" flex={1} miw={0} truncate>
-            {editing ? (
-              "Editing message"
-            ) : (
-              <>
-                Replying to{" "}
-                <Text span fz="xs" fw={600}>
-                  {room.getMember(target.ev.getSender() ?? "")?.name ?? target.ev.getSender()}
-                </Text>
-                : {eventPreview(target.ev)}
-              </>
-            )}
+            {editing
+              ? t("chat.editingMessage")
+              : tx("chat.replyingTo", {
+                  name: (
+                    <Text span fz="xs" fw={600}>
+                      {room.getMember(target.ev.getSender() ?? "")?.name ?? target.ev.getSender()}
+                    </Text>
+                  ),
+                  preview: eventPreview(target.ev),
+                })}
           </Text>
           <ActionIcon
             size="xs"
             variant="subtle"
-            aria-label={editing ? "Cancel edit" : "Cancel reply"}
+            aria-label={editing ? t("chat.cancelEdit") : t("chat.cancelReply")}
             onClick={clearTarget}
           >
             <IconX size={12} />
@@ -226,7 +226,7 @@ export const Composer = ({
         <ActionIcon
           size="input-sm"
           variant="default"
-          aria-label="Attach files"
+          aria-label={t("chat.attachFiles")}
           onClick={() => filePicker.current?.click()}
         >
           <IconPaperclip size={16} />
@@ -238,8 +238,10 @@ export const Composer = ({
           autosize
           minRows={1}
           maxRows={maxRows}
-          placeholder={thread ? "Reply in thread" : `Message ${room.name}`}
-          aria-label={`Message ${room.name}`}
+          placeholder={
+            thread ? t("chat.replyInThread") : t("chat.messageRoom", { room: room.name })
+          }
+          aria-label={t("chat.messageRoom", { room: room.name })}
           value={draft}
           onChange={(e) => {
             setDraft(e.currentTarget.value);
@@ -288,7 +290,7 @@ export const Composer = ({
         <ActionIcon
           size="input-sm"
           variant="filled"
-          aria-label="Send"
+          aria-label={t("chat.send")}
           disabled={!draft.trim()}
           onClick={send}
         >

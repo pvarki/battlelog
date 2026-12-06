@@ -4,6 +4,7 @@ import { getWidget, type WidgetViewProps } from "../../dashboard/registry.ts";
 import { configTitle } from "../../dashboard/widget-base.ts";
 import { WidgetHeaderSlotContext } from "../../dashboard/WidgetHeaderSlot.tsx";
 import { WidgetBody } from "../../dashboard/WidgetWrapper.tsx";
+import { t } from "../../i18n/index.ts";
 import { Placeholder } from "../../Placeholder.tsx";
 import type { Tab, TabsConfig } from "./widget.ts";
 
@@ -28,9 +29,9 @@ const TabsView = ({
   if (config.tabs.length === 0) {
     return (
       <Placeholder
-        title="No tabs yet"
-        detail="Add widgets as tabs in this widget's settings."
-        action={{ label: "Add tabs", onClick: onConfigure }}
+        title={t("tabs.empty")}
+        detail={t("tabs.emptyDetail")}
+        action={{ label: t("tabs.addTabs"), onClick: onConfigure }}
       />
     );
   }

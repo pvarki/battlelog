@@ -10,6 +10,7 @@ import {
   stationTag,
 } from "../../../../server/src/services/drone-weather/model.ts";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
+import { t } from "../../i18n/index.ts";
 import { useLiveEvents } from "../../live-events.ts";
 import { StaleNotice } from "../../StaleNotice.tsx";
 import { ForecastTable } from "./ForecastTable.tsx";
@@ -50,24 +51,25 @@ function LocationForecast({ geoid }: { geoid: string }) {
           {locations.get(geoid)}
         </Text>
         <Anchor href={sourcePage(geoid)} target="_blank" rel="noreferrer" size="xs">
-          FMI Drone Forecast
+          {t("weather.fmiLink")}
         </Anchor>
       </Group>
       {failed && forecast && <StaleNotice />}
       {forecast ? (
         <>
           <Text size="xs" c={expired ? "orange" : "dimmed"}>
-            {expired && "Forecast expired · "}Generated at {displayTime(forecast.generatedAt)}
+            {expired && `${t("weather.expired")} · `}
+            {t("weather.generatedAt", { time: displayTime(forecast.generatedAt) })}
           </Text>
           <ForecastTable forecast={forecast} location={locations.get(geoid) ?? geoid} />
         </>
       ) : (
         <Text c="dimmed" size="sm" role="status">
           {failed
-            ? "Could not load forecast events."
+            ? t("weather.loadFailed")
             : latest
-              ? "The latest forecast could not be read."
-              : "Waiting for the first forecast. Collection starts when the dashboard is saved."}
+              ? t("weather.unreadable")
+              : t("weather.waiting")}
         </Text>
       )}
     </Stack>
@@ -83,7 +85,7 @@ export default function DroneWeatherView({
     return (
       <Center h="100%">
         <Button variant="light" onClick={onConfigure}>
-          Choose a forecast location
+          {t("weather.chooseLocation")}
         </Button>
       </Center>
     );
@@ -91,8 +93,7 @@ export default function DroneWeatherView({
     return (
       <Center h="100%" p="xs">
         <Text size="sm" c="dimmed">
-          Forecasts for {locations.get(config.geoid)} start when this template is used on a
-          dashboard.
+          {t("weather.templateNote", { place: locations.get(config.geoid) ?? config.geoid })}
         </Text>
       </Center>
     );

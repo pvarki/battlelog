@@ -1,6 +1,7 @@
 import { Stack, Text, Textarea } from "@mantine/core";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { DOC_STATUS_LABEL, useWidgetDocument } from "../../dashboard/useEventDocument.ts";
+import { t } from "../../i18n/index.ts";
 import { type NoteConfig, widgetDocument } from "./widget.ts";
 
 const NoteView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProps<NoteConfig>) => {
@@ -24,7 +25,7 @@ const NoteView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProps
           value={value.text}
           onChange={(e) => update({ text: e.currentTarget.value })}
           onBlur={flush}
-          placeholder="Write a note…"
+          placeholder={t("note.placeholder")}
           variant="unstyled"
           disabled={status === "loading" || status === "unavailable"}
           styles={{

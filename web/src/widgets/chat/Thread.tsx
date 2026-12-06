@@ -11,6 +11,7 @@ import {
   RoomEvent,
 } from "matrix-js-sdk";
 import { useEffect, useReducer, useRef, useState } from "react";
+import { t } from "../../i18n/index.ts";
 import { Composer, type ComposerTarget } from "./Composer.tsx";
 import { relatesToOf, threadRootId } from "./mentions.ts";
 import { Message } from "./Message.tsx";
@@ -129,14 +130,14 @@ export const ThreadView = ({
         wrap="nowrap"
         style={{ borderBottom: "1px solid var(--mantine-color-dark-4)" }}
       >
-        <ActionIcon variant="subtle" size="sm" aria-label="Back to room" onClick={onClose}>
+        <ActionIcon variant="subtle" size="sm" aria-label={t("chat.backToRoom")} onClick={onClose}>
           <IconArrowLeft size={14} />
         </ActionIcon>
         <Text fz="sm" fw={600} truncate>
-          Thread
+          {t("chat.thread")}
         </Text>
         <Text fz="xs" c="dimmed" style={{ flexShrink: 0 }}>
-          {replies.length} {replies.length === 1 ? "reply" : "replies"}
+          {t("chat.replyCount", { count: replies.length })}
         </Text>
       </Group>
       <ScrollArea flex={1} scrollbars="y" type="hover" viewportRef={viewport}>
@@ -148,7 +149,7 @@ export const ThreadView = ({
           )}
           {loaded === null && (
             <Text fz="sm" c="dimmed" ta="center" p="sm">
-              Couldn't load this thread.
+              {t("chat.threadFailed")}
             </Text>
           )}
           {loaded &&

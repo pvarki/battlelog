@@ -17,6 +17,7 @@ import {
 } from "matrix-js-sdk";
 import { type CSSProperties, useEffect, useEffectEvent, useReducer, useRef, useState } from "react";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
+import { t } from "../../i18n/index.ts";
 import { Placeholder } from "../../Placeholder.tsx";
 import { formatDate } from "../../time.ts";
 import { Composer, type ComposerTarget } from "./Composer.tsx";
@@ -253,7 +254,7 @@ const RoomChat = ({
         .catch((err: unknown) =>
           notifications.show({
             color: "red",
-            title: `Couldn't send ${file.name}`,
+            title: t("chat.sendFailed", { name: file.name }),
             message: err instanceof Error ? err.message : String(err),
           }),
         )
@@ -317,7 +318,7 @@ const RoomChat = ({
           bg="rgba(17, 20, 24, 0.85)"
           style={{ zIndex: 3, border: "2px dashed var(--mantine-color-dark-2)", borderRadius: 6 }}
         >
-          <Text fw={600}>Drop to send to {room.name}</Text>
+          <Text fw={600}>{t("chat.dropToSend", { room: room.name })}</Text>
         </Stack>
       )}
       <EncryptionBanner client={client} unlock={unlock} short={display.short} />
@@ -354,19 +355,19 @@ const RoomChat = ({
           ref={content}
           data-chat-list
           role="log"
-          aria-label={`Messages in ${room.name}`}
+          aria-label={t("chat.messagesIn", { room: room.name })}
           gap={0}
           px={display.compact ? "xs" : "sm"}
           pb="sm"
         >
           {atStart ? (
             <Text fz="xs" c="dimmed" ta="center" pt="sm">
-              Start of {room.name}
+              {t("chat.startOf", { room: room.name })}
             </Text>
           ) : (
             <Group justify="center" pt="xs">
               <Button size="compact-xs" variant="subtle" loading={loadingOlder} onClick={loadOlder}>
-                Load older messages
+                {t("chat.loadOlder")}
               </Button>
             </Group>
           )}
@@ -388,7 +389,7 @@ const RoomChat = ({
                   <Divider
                     mt="sm"
                     color="red.6"
-                    label="New messages"
+                    label={t("chat.newMessages")}
                     labelPosition="right"
                     styles={{
                       label: {
@@ -415,7 +416,7 @@ const RoomChat = ({
           })}
           {display.seenBy && seenBy.length > 0 && (
             <Text fz="xs" c="dimmed" ta="right" mt={4} truncate>
-              Seen by {seenBy.slice(0, 3).join(", ")}
+              {t("chat.seenBy", { names: seenBy.slice(0, 3).join(", ") })}
               {seenBy.length > 3 && ` +${seenBy.length - 3}`}
             </Text>
           )}
@@ -431,22 +432,23 @@ const RoomChat = ({
           style={{ transform: "translateX(-50%)", zIndex: 2 }}
           onClick={scrollToBottom}
         >
-          ↓ {unseen} new {unseen === 1 ? "message" : "messages"}
+          {t("chat.unseen", { count: unseen })}
         </Button>
       )}
       {typing.length > 0 && display.composer && (
         <Text fz="xs" c="dimmed" px="sm" truncate>
           {typing.length > 2
-            ? "Several people are"
-            : `${typing.join(" and ")} ${typing.length === 1 ? "is" : "are"}`}{" "}
-          typing…
+            ? t("chat.typingMany")
+            : typing.length === 2
+              ? t("chat.typingTwo", { a: typing[0] ?? "", b: typing[1] ?? "" })
+              : t("chat.typingOne", { name: typing[0] ?? "" })}
         </Text>
       )}
       {uploading.length > 0 && (
         <Group gap={6} px="sm" py={4} c="dimmed" wrap="nowrap">
           <Loader size={12} />
           <Text fz="xs" truncate>
-            Uploading {uploading.map((u) => u.name).join(", ")}…
+            {t("chat.uploading", { names: uploading.map((u) => u.name).join(", ") })}
           </Text>
         </Group>
       )}
@@ -472,27 +474,27 @@ const ChatView = ({ config, onConfigure }: WidgetViewProps<ChatConfig>) => {
     case "signed-out":
       return (
         <Placeholder
-          title="Not signed in to Matrix"
-          detail="Chat uses your own Matrix account. You'll be sent to sign in and brought back here."
-          action={{ label: "Sign in", onClick: signIn }}
+          title={t("chat.signedOut")}
+          detail={t("chat.signedOutDetail")}
+          action={{ label: t("chat.signIn"), onClick: signIn }}
         />
       );
     case "starting":
-      return <Placeholder title="Connecting to Matrix…" detail="Loading rooms and keys." />;
+      return <Placeholder title={t("chat.connecting")} detail={t("chat.connectingDetail")} />;
     case "other-tab":
       return (
         <Placeholder
-          title="Chat is open in another tab"
-          detail="Matrix runs in one BattleLog tab at a time. Move it here, and the other tab picks it back up when this one closes."
-          action={{ label: "Use chat here", onClick: takeOverChat }}
+          title={t("chat.otherTab")}
+          detail={t("chat.otherTabDetail")}
+          action={{ label: t("chat.useHere"), onClick: takeOverChat }}
         />
       );
     case "error":
       return (
         <Placeholder
-          title="Matrix failed to start"
+          title={t("chat.startFailed")}
           detail={status.message}
-          action={{ label: "Reload", onClick: () => window.location.reload() }}
+          action={{ label: t("common.reload"), onClick: () => window.location.reload() }}
         />
       );
   }
@@ -515,24 +517,24 @@ const ChosenRoom = ({
   if (!roomId) {
     return (
       <Placeholder
-        title="No room selected"
-        detail="Pick the Matrix room this widget shows."
-        action={{ label: "Choose room", onClick: onConfigure }}
+        title={t("chat.noRoom")}
+        detail={t("chat.noRoomDetail")}
+        action={{ label: t("chat.chooseRoom"), onClick: onConfigure }}
       />
     );
   }
   if (room?.getMyMembership() === "invite") {
     return (
       <Placeholder
-        title={`You're invited to ${room.name}`}
-        detail="Accept to see this room's chat."
+        title={t("chat.invited", { room: room.name })}
+        detail={t("chat.invitedDetail")}
         action={{
-          label: "Accept",
+          label: t("common.accept"),
           onClick: () =>
             void client.joinRoom(room.roomId).catch((err: unknown) =>
               notifications.show({
                 color: "red",
-                title: "Couldn't accept the invite",
+                title: t("chat.acceptInviteFailed"),
                 message: err instanceof Error ? err.message : String(err),
               }),
             ),
@@ -542,7 +544,7 @@ const ChosenRoom = ({
   }
   // The dashboard is shared: don't offer to change the room for everyone.
   if (room?.getMyMembership() !== "join") {
-    return <Placeholder title="No access" detail="You don't have access to this room." />;
+    return <Placeholder title={t("chat.noAccess")} detail={t("chat.noAccessDetail")} />;
   }
   return <RoomChat key={room.roomId} client={client} room={room} config={config} />;
 };
