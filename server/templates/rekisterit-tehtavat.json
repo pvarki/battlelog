@@ -1,0 +1,557 @@
+{
+  "name": "Rekisterit/Tehtävät",
+  "description": "Lentotehtävien rekisteri ja tehtävien lomakkeet.",
+  "widgets": [
+    {
+      "id": "bb2fc4de-0269-4a48-a45f-3440cbf24c68",
+      "type": "form",
+      "config": {
+        "title": "Muuta tilaa",
+        "fields": [
+          {
+            "id": "header",
+            "kind": "event",
+            "field": "header",
+            "label": "Tehtävänimi (valitse riviltä)",
+            "required": true
+          },
+          {
+            "id": "tila",
+            "key": "tila",
+            "kind": "data",
+            "input": "select",
+            "label": "Tila",
+            "options": [
+              "Pyyntö",
+              "Sääarvio",
+              "Kohdistettu",
+              "Valmis lähtöön",
+              "Lennossa",
+              "Raportoitu",
+              "Peruttu"
+            ],
+            "required": true
+          },
+          {
+            "id": "varaus",
+            "key": "varaus",
+            "kind": "data",
+            "input": "select",
+            "label": "Varaus (varaa ja vapauttaa resurssit)",
+            "options": ["Ei varausta", "Varattu", "Palautettu", "Peruttu"]
+          },
+          {
+            "id": "saa_arvio",
+            "key": "saa_arvio",
+            "kind": "data",
+            "input": "select",
+            "label": "Sää / olosuhteet",
+            "options": ["go", "odota", "no-go"],
+            "required": false
+          },
+          {
+            "id": "hairinta_tarkistus",
+            "key": "hairinta_tarkistus",
+            "kind": "data",
+            "input": "select",
+            "label": "Häirintätarkistus",
+            "options": ["ei häiriöitä", "epävarma", "häiriöitä"],
+            "required": false
+          }
+        ],
+        "allowEdit": true,
+        "reportType": "flight-task",
+        "submitLabel": "Tallenna"
+      },
+      "layout": {
+        "h": 24,
+        "w": 10,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "3bb313af-d570-499c-8975-c88f266c2ed4",
+      "type": "tabs",
+      "config": {
+        "tabs": [
+          {
+            "id": "a3474d56-cf84-4608-a474-18145f5009be",
+            "type": "eventtable",
+            "config": {
+              "tags": "",
+              "title": "Tehtävät",
+              "types": "form-flight-task",
+              "sortBy": "header",
+              "columns": [
+                {
+                  "id": "col-header",
+                  "kind": "text",
+                  "field": "",
+                  "label": "Tehtävänimi",
+                  "source": "header",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "time",
+                  "kind": "text",
+                  "field": "",
+                  "label": "Aloitusaika",
+                  "source": "time",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "tila",
+                  "kind": "choice",
+                  "field": "tila",
+                  "label": "Tila",
+                  "source": "data",
+                  "options": [
+                    {
+                      "color": "gray",
+                      "value": "Pyyntö"
+                    },
+                    {
+                      "color": "orange",
+                      "value": "Sääarvio"
+                    },
+                    {
+                      "color": "yellow",
+                      "value": "Kohdistettu"
+                    },
+                    {
+                      "color": "blue",
+                      "value": "Valmis lähtöön"
+                    },
+                    {
+                      "color": "blue",
+                      "value": "Lennossa"
+                    },
+                    {
+                      "color": "green",
+                      "value": "Raportoitu"
+                    },
+                    {
+                      "color": "red",
+                      "value": "Peruttu"
+                    }
+                  ],
+                  "editable": true
+                },
+                {
+                  "id": "varaus",
+                  "kind": "text",
+                  "field": "varaus",
+                  "label": "Varaus",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "pyytaja",
+                  "kind": "text",
+                  "field": "pyytaja",
+                  "label": "Pyytäjä",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "prioriteetti",
+                  "kind": "text",
+                  "field": "prioriteetti",
+                  "label": "Prioriteetti",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "alue",
+                  "kind": "text",
+                  "field": "alue",
+                  "label": "Alue",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "ohje",
+                  "kind": "text",
+                  "field": "ohje",
+                  "label": "Kuvaus",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "lentotyyppi",
+                  "kind": "text",
+                  "field": "lentotyyppi",
+                  "label": "Lentotyyppi",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "tehtavatyyppi",
+                  "kind": "text",
+                  "field": "tehtavatyyppi",
+                  "label": "Tehtävätyyppi",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "yolento",
+                  "kind": "text",
+                  "field": "yolento",
+                  "label": "Yölento",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "matka",
+                  "kind": "text",
+                  "field": "matka",
+                  "label": "Etäisyys (km)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "kesto",
+                  "kind": "text",
+                  "field": "kesto",
+                  "label": "Kesto (min)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "saa_arvio",
+                  "kind": "choice",
+                  "field": "saa_arvio",
+                  "label": "Sää",
+                  "source": "data",
+                  "options": [
+                    {
+                      "color": "green",
+                      "value": "go"
+                    },
+                    {
+                      "color": "yellow",
+                      "value": "odota"
+                    },
+                    {
+                      "color": "red",
+                      "value": "no-go"
+                    }
+                  ],
+                  "editable": true
+                },
+                {
+                  "id": "hairinta_tarkistus",
+                  "kind": "choice",
+                  "field": "hairinta_tarkistus",
+                  "label": "Häirintä",
+                  "source": "data",
+                  "options": [
+                    {
+                      "color": "green",
+                      "value": "ei häiriöitä"
+                    },
+                    {
+                      "color": "yellow",
+                      "value": "epävarma"
+                    },
+                    {
+                      "color": "red",
+                      "value": "häiriöitä"
+                    }
+                  ],
+                  "editable": true
+                },
+                {
+                  "id": "kaytava",
+                  "kind": "text",
+                  "field": "kaytava.label",
+                  "label": "Käytävä · korkeus",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "drone",
+                  "kind": "text",
+                  "field": "drone.label",
+                  "label": "Drone",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "pari",
+                  "kind": "text",
+                  "field": "pari.label",
+                  "label": "Pari",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "akku",
+                  "kind": "text",
+                  "field": "akku.label",
+                  "label": "Akku",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "kuorma",
+                  "kind": "text",
+                  "field": "kuorma.label",
+                  "label": "Hyötykuorma",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "reittipisteet",
+                  "kind": "text",
+                  "field": "reittipisteet",
+                  "label": "Reittipisteet",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "varsinainen-taajuus",
+                  "kind": "text",
+                  "field": "varsinainen-taajuus",
+                  "label": "Varsinainen taajuus",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "1-varataajuus",
+                  "kind": "text",
+                  "field": "1-varataajuus",
+                  "label": "1. Varataajuus",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "2-varataajuus",
+                  "kind": "text",
+                  "field": "2-varataajuus",
+                  "label": "2. Varataajuus",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "paattymisaika",
+                  "kind": "text",
+                  "field": "paattymisaika",
+                  "label": "Paluuaika",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "toc_huomio",
+                  "kind": "text",
+                  "field": "toc_huomio",
+                  "label": "TOC:n huomio",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "huomio",
+                  "kind": "text",
+                  "field": "huomio",
+                  "label": "Huomio",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "raportti",
+                  "kind": "text",
+                  "field": "raportti.label",
+                  "label": "Raportti",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "ennuste_lampotila",
+                  "kind": "text",
+                  "field": "ennuste_lampotila",
+                  "label": "Ennuste °C",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "ennuste_tuuli",
+                  "kind": "text",
+                  "field": "ennuste_tuuli",
+                  "label": "Ennuste tuuli",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                }
+              ],
+              "sortDir": "asc",
+              "rowLimit": 500,
+              "dataFilters": [],
+              "allowSorting": true,
+              "allowFiltering": true
+            }
+          },
+          {
+            "id": "01ff1ef5-ccdf-43d3-a18e-eaf7ff446141",
+            "type": "eventtable",
+            "config": {
+              "tags": "",
+              "title": "Lentodata",
+              "types": "form-flight-report",
+              "sortBy": "created",
+              "columns": [
+                {
+                  "id": "tehtava",
+                  "kind": "text",
+                  "field": "tehtava.label",
+                  "label": "Tehtävä",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "alkoi",
+                  "kind": "text",
+                  "field": "",
+                  "label": "Alkoi",
+                  "source": "time",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "perilla",
+                  "kind": "text",
+                  "field": "perilla",
+                  "label": "Perillä",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "paattynyt",
+                  "kind": "text",
+                  "field": "paattynyt",
+                  "label": "Päättyi",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "lentoaika",
+                  "kind": "text",
+                  "field": "lentoaika",
+                  "label": "Lentoaika (min)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "akku",
+                  "kind": "text",
+                  "field": "akku.label",
+                  "label": "Akku",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "akku_alussa",
+                  "kind": "text",
+                  "field": "akku_alussa",
+                  "label": "Akku alussa %",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "akku_lopussa",
+                  "kind": "text",
+                  "field": "akku_lopussa",
+                  "label": "Akku lopussa %",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "lampotila",
+                  "kind": "text",
+                  "field": "lampotila",
+                  "label": "°C",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "tuuli_ms",
+                  "kind": "text",
+                  "field": "tuuli_ms",
+                  "label": "Tuuli m/s",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "tulos",
+                  "kind": "text",
+                  "field": "tulos",
+                  "label": "Tulos",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "havainnot",
+                  "kind": "text",
+                  "field": "havainnot",
+                  "label": "Havainnot",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                }
+              ],
+              "sortDir": "desc",
+              "rowLimit": 500,
+              "dataFilters": [],
+              "allowSorting": true,
+              "allowFiltering": true
+            }
+          }
+        ],
+        "title": "Rekisteri"
+      },
+      "layout": {
+        "h": 24,
+        "w": 38,
+        "x": 10,
+        "y": 0
+      }
+    }
+  ],
+  "templateEvents": []
+}
