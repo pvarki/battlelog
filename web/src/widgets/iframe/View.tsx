@@ -1,4 +1,4 @@
-import { ActionIcon, Group, Text, Tooltip } from "@mantine/core";
+import { ActionIcon, Alert, Anchor, Button, Group, Tooltip } from "@mantine/core";
 import { IconExternalLink, IconRefresh } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
@@ -6,6 +6,7 @@ import { Placeholder } from "../../Placeholder.tsx";
 import { embeddableUrl, type IframeConfig, isAppOrigin, sandboxFor } from "./widget.ts";
 
 const IframeView = ({ config, editMode, onConfigure }: WidgetViewProps<IframeConfig>) => {
+  const [help, setHelp] = useState(false);
   const [reloads, setReloads] = useState(0);
   const reload = () => setReloads((n) => n + 1);
 
@@ -48,15 +49,15 @@ const IframeView = ({ config, editMode, onConfigure }: WidgetViewProps<IframeCon
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
       <Group gap={4} px="xs" py={2} wrap="nowrap" className="screen-only">
-        <Text
-          fz="xs"
-          c="dimmed"
-          truncate
-          flex={1}
-          title="Many sites refuse to be embedded and the browser gives no sign of it. Use Open in new tab instead."
+        <Button
+          size="compact-xs"
+          variant="subtle"
+          mr="auto"
+          aria-expanded={help}
+          onClick={() => setHelp(!help)}
         >
-          Blank? Open in new tab →
-        </Text>
+          Page not showing?
+        </Button>
         <Tooltip label="Reload">
           <ActionIcon variant="subtle" color="gray" size="sm" aria-label="Reload" onClick={reload}>
             <IconRefresh size={14} stroke={1.5} />
@@ -77,6 +78,15 @@ const IframeView = ({ config, editMode, onConfigure }: WidgetViewProps<IframeCon
           </ActionIcon>
         </Tooltip>
       </Group>
+      {help && (
+        <Alert title="Page not showing?" p="xs">
+          The site may block embedding or require sign-in.{" "}
+          <Anchor href={url.href} target="_blank" rel="noopener noreferrer">
+            Open {url.host} in a new tab
+          </Anchor>{" "}
+          or use Reload to try again.
+        </Alert>
+      )}
       <iframe
         // key: a reload or a sandbox change needs a fresh browsing context.
         key={`${reloads}:${config.sandbox}`}

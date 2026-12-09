@@ -54,6 +54,18 @@ const descriptor: WidgetDescriptor<TabsConfig> = {
   Icon: IconFolders,
   name: "Tabs",
   description: "Several widgets in one slot, one tab each",
+  help: {
+    summary: "Several widgets in one slot, one tab each.",
+    uses: [
+      "Group related widgets to save space",
+      "Add, remove and reorder tabs in Settings; a tab's name is its widget's title",
+    ],
+    technical: [
+      "Each tab holds an ordinary widget with its own settings",
+      "Only the tab on show is loaded",
+      "Tabs cannot contain tabs",
+    ],
+  },
   configSchema,
   defaultConfig: { tabs: [] },
   defaultSize: { w: 16, h: 12 },

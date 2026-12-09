@@ -1,10 +1,29 @@
-import { Anchor, Box, Center, Group, Loader, Paper, Stack, Text, Title } from "@mantine/core";
+import {
+  Anchor,
+  Box,
+  Center,
+  CloseButton,
+  Group,
+  Loader,
+  Paper,
+  SegmentedControl,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+  UnstyledButton,
+} from "@mantine/core";
 import { useLocalStorage } from "@mantine/hooks";
+import { IconChevronDown, IconSearch } from "@tabler/icons-react";
 import { getRouteApi, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import type { DashboardResponse } from "../api.ts";
 import { LayoutThumbnail } from "../dashboard/LayoutThumbnail.tsx";
 import { useIsMobile } from "../dashboard/mobile.ts";
+import { FAVORITES_KEY, type Filter, NAV_FILTER_KEY } from "../dashboard/nav-prefs.ts";
 import { RECENT_KEY } from "../dashboard/recent.ts";
+import { splitPath } from "../dashboard/tree.ts";
+import { HelpButton } from "../guides/GuideHost.tsx";
 import { useLiveEvents } from "../live-events.ts";
 import { Placeholder } from "../Placeholder.tsx";
 import { StaleNotice } from "../StaleNotice.tsx";
@@ -78,41 +97,152 @@ export const DashboardsPage = () => {
   return isMobile ? <MobileDashboards /> : <DesktopDashboards />;
 };
 
+const MobileCard = ({
+  d,
+  label,
+  folder,
+}: {
+  d: DashboardResponse;
+  label: string;
+  folder?: string;
+}) => (
+  <Paper
+    withBorder
+    p="md"
+    renderRoot={(props) => <Link to="/d/$dashboardId" params={{ dashboardId: d.id }} {...props} />}
+    style={{ textDecoration: "none", color: "inherit" }}
+  >
+    <Group wrap="nowrap" align="center" gap="sm">
+      <Box mih={0} style={{ flex: 1 }}>
+        {folder && (
+          <Text fz="xs" c="dimmed">
+            {folder}
+          </Text>
+        )}
+        <Text fw={600}>{label}</Text>
+      </Box>
+    </Group>
+  </Paper>
+);
+
 const MobileDashboards = () => {
   const all = route.useLoaderData();
-  const dashboards = all.filter((d) => !d.isTemplate);
+  const [query, setQuery] = useState("");
+  // Same keys as the desktop panel: favorites follow the device, not the view.
+  const [filter, setFilter] = useLocalStorage<Filter>({
+    key: NAV_FILTER_KEY,
+    defaultValue: "all",
+  });
+  const [favorites] = useLocalStorage<string[]>({ key: FAVORITES_KEY, defaultValue: [] });
+  // Everything is open until the user folds a section; the choice is remembered.
+  const [folded, setFolded] = useLocalStorage<string[]>({
+    key: "battlelog.mobile.folded",
+    defaultValue: [],
+  });
+  const q = query.trim().toLowerCase();
+  const dashboards = all.filter(
+    (d) =>
+      !d.isTemplate &&
+      (filter === "all" || favorites.includes(d.id)) &&
+      (!q || d.name.toLowerCase().includes(q)),
+  );
+  const byName = (a: { leaf: string }, b: { leaf: string }) =>
+    a.leaf.localeCompare(b.leaf, undefined, { numeric: true });
+  const entries = dashboards.map((d) => ({ d, ...splitPath(d.name) })).sort(byName);
+  // Nested folders share one header ("Ops / Medical"): indentation costs too
+  // much of a phone's width. Folders first, loose views last, as in the panel.
+  const sections = [...new Set(entries.map((e) => e.folder).filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true }),
+  );
+  const loose = entries.filter((e) => !e.folder);
+  const toggle = (folder: string) =>
+    setFolded((f) => (f.includes(folder) ? f.filter((x) => x !== folder) : [...f, folder]));
+  const searching = q || filter === "favorites";
+
   return (
     <Box p="md" h="calc(100dvh - 48px)" style={{ overflowY: "auto" }}>
+      <Stack gap="xs" mb="md">
+        <SegmentedControl
+          fullWidth
+          value={filter}
+          onChange={(v) => setFilter(v as Filter)}
+          data={[
+            { value: "all", label: "All" },
+            { value: "favorites", label: "Favorites" },
+          ]}
+        />
+        <TextInput
+          placeholder="Search"
+          aria-label="Search views"
+          leftSection={<IconSearch size={16} stroke={1.5} />}
+          value={query}
+          onChange={(e) => setQuery(e.currentTarget.value)}
+          rightSection={
+            query && <CloseButton aria-label="Clear search" onClick={() => setQuery("")} />
+          }
+        />
+      </Stack>
       {dashboards.length === 0 ? (
         <Placeholder
-          title="No views yet"
-          detail="Views are created and managed on a desktop screen."
+          title={q ? "No matches" : filter === "favorites" ? "No favorites" : "No views yet"}
+          detail={
+            q
+              ? "Try a different search."
+              : filter === "favorites"
+                ? "Star a view on a desktop screen to pin it here."
+                : "Views are created and managed on a desktop screen."
+          }
         />
-      ) : (
+      ) : searching ? (
+        // Flat with the folder as a subtitle: a match inside a folded section
+        // would be invisible.
         <Stack gap="xs">
-          {dashboards.map((d) => (
-            <Paper
-              key={d.id}
-              withBorder
-              p="md"
-              renderRoot={(props) => (
-                <Link to="/d/$dashboardId" params={{ dashboardId: d.id }} {...props} />
-              )}
-              style={{ textDecoration: "none", color: "inherit" }}
-            >
-              <Group wrap="nowrap" align="center" gap="sm">
-                <LayoutThumbnail widgets={d.widgets} />
-                <Box mih={0} style={{ flex: 1 }}>
-                  <Text fw={600}>{d.name}</Text>
-                  {d.description && (
-                    <Text fz="sm" c="dimmed" lineClamp={2}>
-                      {d.description}
-                    </Text>
-                  )}
-                </Box>
-              </Group>
-            </Paper>
+          {entries.map((e) => (
+            <MobileCard key={e.d.id} d={e.d} label={e.leaf} folder={e.folder || undefined} />
           ))}
+        </Stack>
+      ) : (
+        <Stack gap="lg">
+          {sections.map((folder) => {
+            const open = !folded.includes(folder);
+            return (
+              <Stack key={folder} gap="xs">
+                <UnstyledButton
+                  aria-expanded={open}
+                  onClick={() => toggle(folder)}
+                  mih={44}
+                  px={4}
+                  style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}
+                >
+                  <Text
+                    fz="xs"
+                    fw={600}
+                    c="dimmed"
+                    tt="uppercase"
+                    style={{ letterSpacing: "0.06em" }}
+                  >
+                    {folder}
+                  </Text>
+                  <IconChevronDown
+                    size={16}
+                    stroke={1.5}
+                    style={{ transform: open ? undefined : "rotate(-90deg)" }}
+                  />
+                </UnstyledButton>
+                {open &&
+                  entries
+                    .filter((e) => e.folder === folder)
+                    .map((e) => <MobileCard key={e.d.id} d={e.d} label={e.leaf} />)}
+              </Stack>
+            );
+          })}
+          {loose.length > 0 && (
+            <Stack gap="xs">
+              {loose.map((e) => (
+                <MobileCard key={e.d.id} d={e.d} label={e.leaf} />
+              ))}
+            </Stack>
+          )}
         </Stack>
       )}
     </Box>
@@ -145,6 +275,7 @@ const DesktopDashboards = () => {
 
         <LatestActivity />
       </Group>
+      <HelpButton guide="basics" />
     </Box>
   );
 };

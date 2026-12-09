@@ -28,7 +28,7 @@ import {
   IconTrash,
 } from "@tabler/icons-react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { useState, useTransition } from "react";
+import { type ReactNode, useState, useTransition } from "react";
 import type { DashboardResponse } from "../api.ts";
 import { api, dashboardsApi } from "../api.ts";
 import { formatDateTime } from "../time.ts";
@@ -351,7 +351,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
     });
   };
 
-  const rowMenu = (d: DashboardResponse) => (
+  const rowMenu = (d: DashboardResponse, extra?: ReactNode) => (
     <Menu position="bottom-end" shadow="md">
       <Menu.Target>
         <ActionIcon
@@ -366,6 +366,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
         </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
+        {extra}
         {!d.isTemplate && (
           <>
             {/* Templates are keyed by name for seeding, so renaming one would

@@ -1,7 +1,14 @@
-import { Anchor, AppShell, Burger, Group, Text, VisuallyHidden } from "@mantine/core";
+import { ActionIcon, Anchor, AppShell, Group, Menu, Text, VisuallyHidden } from "@mantine/core";
 import { useLocalStorage } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
-import { IconLoader2, IconPlugConnectedX, IconPointFilled } from "@tabler/icons-react";
+import {
+  IconLayoutSidebarLeftExpand,
+  IconLoader2,
+  IconPlugConnectedX,
+  IconPointFilled,
+  IconRss,
+  IconSettings,
+} from "@tabler/icons-react";
 import {
   createRootRoute,
   createRoute,
@@ -14,14 +21,17 @@ import {
 } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef } from "react";
 import { z } from "zod";
-import { type DashboardResponse, dashboardsApi } from "./api.ts";
+import { type DashboardResponse, dashboardsApi, rssApi } from "./api.ts";
 import { DashboardNav } from "./dashboard/DashboardNav.tsx";
 import { useIsMobile } from "./dashboard/mobile.ts";
 import { validateEventSearch } from "./event-filters.ts";
+import { GuideHost } from "./guides/GuideHost.tsx";
+import { useAutoGuide } from "./guides/store.ts";
 import { CONNECTION_LABEL, useConnectionState } from "./live-events.ts";
 import { DashboardPage } from "./pages/DashboardPage.tsx";
 import { DashboardsPage } from "./pages/DashboardsPage.tsx";
 import { EventExplorerPage } from "./pages/EventExplorerPage.tsx";
+import { RssFeedsPage } from "./pages/RssFeedsPage.tsx";
 import { Placeholder } from "./Placeholder.tsx";
 
 // The current page renders full-strength; elsewhere links stay dimmed.
@@ -77,7 +87,7 @@ const ConnectionIndicator = () => {
   }, [state]);
 
   return (
-    <Group gap={4} ml="auto" c={c} title={`Event stream: ${label}`} role="status">
+    <Group gap={4} wrap="nowrap" c={c} title={`Event stream: ${label}`} role="status">
       <Icon size={16} stroke={1.5} />
       {state === "live" ? (
         <VisuallyHidden>{label}</VisuallyHidden>
@@ -106,8 +116,16 @@ const Shell = ({
 }) => {
   // Phones already have their own switchers; the panel is a desktop affordance.
   const isMobile = useIsMobile();
-  const [navOpen, setNavOpen] = useLocalStorage({ key: "battlelog.nav-open", defaultValue: true });
+  const [navOpen, setNavOpen] = useLocalStorage({
+    key: "battlelog.nav-open",
+    defaultValue: true,
+    // Read synchronously: a collapsed panel must not flash open on reload.
+    getInitialValueInEffect: false,
+  });
   const hasNav = !!dashboards && !isMobile;
+  // First visit on this browser: the screen tour. Phones get the one-widget
+  // switcher, which the tour's pictures don't show.
+  useAutoGuide("basics", !isMobile);
   return (
     <AppShell
       header={{ height: 48 }}
@@ -119,29 +137,50 @@ const Shell = ({
       padding={0}
     >
       <AppShell.Header>
-        <Group h="100%" px="md" gap="lg" wrap="nowrap">
-          {hasNav && (
-            <Burger
-              size="sm"
-              opened={navOpen}
-              onClick={() => setNavOpen((v) => !v)}
-              aria-label={navOpen ? "Hide views panel" : "Show views panel"}
-            />
+        <Group h="100%" px={{ base: "xs", sm: "md" }} gap={isMobile ? "xs" : "lg"} wrap="nowrap">
+          {hasNav && !navOpen && (
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              onClick={() => setNavOpen(true)}
+              aria-label="Show views panel"
+            >
+              <IconLayoutSidebarLeftExpand size={18} stroke={1.5} />
+            </ActionIcon>
           )}
           <Text fw={700} style={{ letterSpacing: "0.04em" }}>
             BATTLELOG
           </Text>
           <NavLink to="/">Home</NavLink>
           <NavLink to="/events">Event Explorer</NavLink>
-          <ConnectionIndicator />
+          <Group ml="auto" gap="xs" wrap="nowrap">
+            <Menu position="bottom-end">
+              <Menu.Target>
+                <ActionIcon aria-label="Settings" title="Settings" variant="subtle" color="gray">
+                  <IconSettings size={19} />
+                </ActionIcon>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Item
+                  leftSection={<IconRss size={16} />}
+                  renderRoot={(props) => <Link to="/settings/rss-feeds" {...props} />}
+                >
+                  RSS Feeds
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+            <ConnectionIndicator />
+          </Group>
         </Group>
       </AppShell.Header>
       {hasNav && (
-        <AppShell.Navbar>
-          <DashboardNav dashboards={dashboards} />
+        // inert: collapsing only slides the panel away, its controls would stay tabbable.
+        <AppShell.Navbar aria-label="Views" inert={!navOpen}>
+          <DashboardNav dashboards={dashboards} onCollapse={() => setNavOpen(false)} />
         </AppShell.Navbar>
       )}
       <AppShell.Main>{children}</AppShell.Main>
+      <GuideHost />
     </AppShell>
   );
 };
@@ -286,8 +325,20 @@ export const eventExplorerRoute = createRoute({
   component: EventExplorerPage,
 });
 
+const rssFeedsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/settings/rss-feeds",
+  loader: async () => {
+    const res = await rssApi.$get();
+    if (!res.ok) throw new Error("Could not load RSS feeds.");
+    return res.json();
+  },
+  component: RssFeedsPage,
+});
+
 export const routeTree = rootRoute.addChildren([
   dashboardsRoute,
   dashboardRoute,
   eventExplorerRoute,
+  rssFeedsRoute,
 ]);

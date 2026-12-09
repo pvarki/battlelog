@@ -9,7 +9,7 @@ import { eventsEmitter } from "../../services/events/events.emitter.ts";
 import { matchesEventsFilter } from "../../services/events/events.filter.ts";
 import {
   ConcurrentUpdateError,
-  createEvent,
+  createEventWithRules,
   getEvent,
   getStreamCursor,
   listEvents,
@@ -36,8 +36,13 @@ import type {
 export const postEvent: RouteHandler<typeof postEventRoute> = async (c) => {
   // "anonymous" only when RM_MTLS_USER_ENFORCE is off (local dev without the proxy)
   const user = c.get("userCn") ?? "anonymous";
-  const row = await createEvent(toCreateInput(c.req.valid("json"), user));
-  return c.json(toApiEvent(row), 201);
+  const { row, managedWriteBacks } = await createEventWithRules(
+    toCreateInput(c.req.valid("json"), user),
+  );
+  return c.json(
+    { ...toApiEvent(row), ...(managedWriteBacks.length ? { managedWriteBacks } : {}) },
+    201,
+  );
 };
 
 export const patchEvent: RouteHandler<typeof patchEventRoute> = async (c) => {

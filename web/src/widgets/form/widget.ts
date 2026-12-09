@@ -78,7 +78,7 @@ const dataFieldSchema = z.object({
   /** Data-blob key. Empty falls back to the slugified label. */
   key: z.string().max(60).optional(),
   description: z.string().max(200).optional(),
-  input: z.enum(["text", "textarea", "number", "select", "checkbox", "event"]),
+  input: z.enum(["text", "textarea", "number", "select", "checkbox", "event", "images"]),
   /** Choices for input:"select". */
   options: z.array(z.string().min(1).max(60)).max(24).default([]),
   /** Query and write-back for input:"event", which stores a reference to the picked event. */
@@ -279,10 +279,22 @@ export const writeBackData = (
 export type PendingWriteBack = { label: string; target: EventReference; rules: WriteBack[] };
 
 /** Write-backs a submit with these values triggers: one per event field with a pick and rules. */
-export const pendingWriteBacks = (config: FormConfig, values: FormValues): PendingWriteBack[] =>
+export const pendingWriteBacks = (
+  config: FormConfig,
+  values: FormValues,
+  managed: string[][] = [],
+): PendingWriteBack[] =>
   config.fields.flatMap((f) => {
     const target = values[f.id];
-    const rules = f.kind === "data" && f.input === "event" ? f.eventSelect?.writeBack : undefined;
+    const rules =
+      f.kind === "data" && f.input === "event"
+        ? f.eventSelect?.writeBack.filter(
+            (r) =>
+              !managed.some(
+                ([reference, field]) => reference === dataKey(f) && field === r.field.trim(),
+              ),
+          )
+        : undefined;
     return rules?.some((r) => r.field.trim()) && isReference(target)
       ? [{ label: target.label, target, rules }]
       : [];
@@ -362,6 +374,20 @@ const descriptor: WidgetDescriptor<FormConfig> = {
   Icon: IconForms,
   name: "Form",
   description: "Post events to the feed from configurable fields",
+  help: {
+    summary: "Fill in fields and post a report as an event.",
+    uses: [
+      "Submit a standard report with the fields set up in Settings",
+      "Pick a related event from a list, and update it on submit",
+      "Edit a report you posted earlier, from the event feed",
+      "Print the form",
+    ],
+    technical: [
+      "Each submit creates one event of type form-<report type>",
+      "Fields map to the event's header, time, tags, source rating, location or data",
+      "Write-back fields update the picked event by adding a new version",
+    ],
+  },
   configSchema,
   defaultConfig: { reportType: "report", fields: [] },
   defaultSize: { w: 8, h: 10 },

@@ -7,6 +7,7 @@ import { seedTemplates } from "./db/seed-templates.ts";
 import { logger } from "./lib/logger.ts";
 import { startDroneWeatherImporter } from "./services/drone-weather/importer.ts";
 import { startEventsListener } from "./services/events/events.listener.ts";
+import { startRssPolling } from "./services/rss/importer.ts";
 
 const main = async () => {
   const app = createApp();
@@ -25,6 +26,7 @@ const main = async () => {
   await seedTemplates();
   const stopListener = await startEventsListener();
   const stopWeather = startDroneWeatherImporter();
+  const stopRss = startRssPolling();
 
   const server = serve({ fetch: app.fetch, port: ENV.PORT }, ({ port }) => {
     logger.info({ port }, "Server listening");
@@ -35,7 +37,7 @@ const main = async () => {
   const shutdown = async (signal: string) => {
     logger.info({ signal }, "Shutting down");
     server.close();
-    await Promise.all([stopWeather(), stopListener()]);
+    await Promise.all([stopRss(), stopWeather(), stopListener()]);
     process.exit(0);
   };
   process.on("SIGTERM", () => void shutdown("SIGTERM"));
