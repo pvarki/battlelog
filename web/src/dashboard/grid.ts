@@ -1,9 +1,6 @@
 import type { Widget } from "../api.ts";
 
-// Wall-display grid: fills the viewport exactly (no scrolling), sized for
-// FullHD. Rows/cols are fixed; cell size derives from the available space.
-// Shared, because anything drawing a dashboard's shape — the canvas itself and
-// the list thumbnails — has to agree on what the shape is measured against.
+// One viewport is 24 rows. Overflow rows retain the same height.
 export const GRID_COLS = 48;
 export const GRID_ROWS = 24;
 export const GRID_MARGIN = 8;
@@ -23,7 +20,14 @@ export type Block = {
  * older build (or a hand-edited import) could name a slot wider than the canvas,
  * and a thumbnail must not paint outside its frame.
  */
-export const layoutBlocks = (widgets: Widget[], cols = GRID_COLS, rows = GRID_ROWS): Block[] =>
+export const canvasRows = (widgets: Widget[]) =>
+  Math.max(GRID_ROWS, ...widgets.map(({ layout }) => layout.y + layout.h));
+
+export const layoutBlocks = (
+  widgets: Widget[],
+  cols = GRID_COLS,
+  rows = canvasRows(widgets),
+): Block[] =>
   widgets.map(({ id, layout }) => {
     const x = Math.min(Math.max(layout.x, 0), cols);
     const y = Math.min(Math.max(layout.y, 0), rows);

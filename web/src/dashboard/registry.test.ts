@@ -11,6 +11,16 @@ test("registry discovers widgets with unique, self-consistent descriptors", () =
   }
 });
 
+test("every widget explains itself behind its (i) button", () => {
+  for (const [type, { help }] of registry) {
+    expect(help.summary.trim(), type).not.toBe("");
+    // A hover summary is a few words, not a paragraph.
+    expect(help.summary.length, type).toBeLessThanOrEqual(80);
+    expect(help.uses.length, type).toBeGreaterThan(0);
+    expect(help.technical.length, type).toBeGreaterThan(0);
+  }
+});
+
 test("validateWidgetConfig flags unknown types and invalid configs", () => {
   expect(validateWidgetConfig("no-such-widget", {})).toEqual({
     ok: false,

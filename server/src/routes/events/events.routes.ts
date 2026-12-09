@@ -30,7 +30,11 @@ export const postEventRoute = createRoute({
     body: jsonContent(createEventRequestSchema, "Event to create"),
   },
   responses: {
-    201: jsonContent(eventResponseSchema, "Created event"),
+    201: jsonContent(
+      eventResponseSchema.extend({ managedWriteBacks: z.array(z.array(z.string())).optional() }),
+      "Created event",
+    ),
+    409: jsonContent(errorResponseSchema, "Event rule conflict"),
     400: jsonContent(errorResponseSchema, "Invalid input"),
     401: jsonContent(errorResponseSchema, "Client certificate identity required"),
     500: jsonContent(errorResponseSchema, "Server error"),

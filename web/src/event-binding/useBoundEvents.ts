@@ -1,3 +1,4 @@
+import { notifications } from "@mantine/notifications";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { api, type EventResponse } from "../api.ts";
 import { type BoundState, type BoundValue, resolveBound, setPath } from "./paths.ts";
@@ -99,6 +100,9 @@ export const useBoundEvents = (eventIds: string[], seed: EventResponse[] = []) =
         ownVersions.current.add(row.id);
         putHead(eventId, row);
       } else if (res.status === 409) {
+        const problem = await res.json();
+        if (problem.code === "rule_conflict")
+          notifications.show({ color: "red", message: problem.error });
         // Someone else saved first: show theirs; these edits are dropped.
         await reload(eventId).catch(() => {});
       } else {

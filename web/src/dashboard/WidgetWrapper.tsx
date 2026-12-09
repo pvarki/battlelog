@@ -3,11 +3,12 @@ import { IconDots } from "@tabler/icons-react";
 import { Component, type ReactNode, Suspense, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Widget } from "../api.ts";
-import { Placeholder } from "../Placeholder.tsx";
+import { Placeholder } from "../components/Placeholder.tsx";
 import { formatDateTime } from "../time.ts";
 import { getWidget, validateWidgetConfig } from "./registry.ts";
 import { configTitle } from "./widget-base.ts";
 import { WidgetHeaderSlotContext } from "./WidgetHeaderSlot.tsx";
+import { WidgetInfo } from "./WidgetInfo.tsx";
 
 const noop = () => {};
 
@@ -112,14 +113,16 @@ export const WidgetWrapper = ({
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
   const [headerActions, setHeaderActions] = useState(0);
   const hasHeader = editMode || !!title || headerActions > 0;
+  const info = descriptor && <WidgetInfo descriptor={descriptor} />;
 
   return (
     <Paper
       ref={paperRef}
       withBorder
       h="100%"
-      className={entering ? "widget-enter" : undefined}
+      className={entering ? "widget-chrome widget-enter" : "widget-chrome"}
       style={{
+        position: "relative",
         display: "flex",
         flexDirection: "column",
         // Edit mode must be visible from across the room: every widget
@@ -138,11 +141,15 @@ export const WidgetWrapper = ({
         <div className="print-doc-title">{printHeader.title}</div>
         <div className="print-doc-meta">Printed {printHeader.at}</div>
       </div>
+      {/* An untitled widget has no header outside edit mode: its (i) floats in
+          the corner and shows on hover, so a wall display stays clean. */}
+      {!hasHeader && info && <div className="widget-info-float screen-only">{info}</div>}
       {hasHeader && (
         <Group
           className="widget-drag-handle screen-only"
           justify="space-between"
           wrap="nowrap"
+          gap="xs"
           px="xs"
           py={4}
           style={{
@@ -150,25 +157,26 @@ export const WidgetWrapper = ({
             borderBottom: "1px solid var(--mantine-color-dark-4)",
           }}
         >
-          <div>
+          <div style={{ minWidth: 0 }}>
             {editMode && (
-              <Text fz="xs" c="dimmed">
+              <Text fz="xs" c="dimmed" truncate>
                 {typeName}
               </Text>
             )}
             {title && (
-              <Text fw={600} fz="sm" lh={1.2}>
+              <Text fw={600} fz="sm" lh={1.2} truncate title={title}>
                 {title}
               </Text>
             )}
           </div>
           <Group gap={2} wrap="nowrap">
             <div ref={setHeaderSlot} style={{ display: "contents" }} />
+            {info}
             {editMode && (
               <Menu position="bottom-end" onOpen={() => setPrintScope(readPrintScope())}>
                 <Menu.Target>
                   <ActionIcon variant="subtle" color="gray" size="sm" aria-label="Widget menu">
-                    <IconDots size={16} stroke={1.5} />
+                    <IconDots size={16} />
                   </ActionIcon>
                 </Menu.Target>
                 <Menu.Dropdown>
@@ -179,7 +187,7 @@ export const WidgetWrapper = ({
                     Reset size
                   </Menu.Item>
                   <Menu.Divider />
-                  <Menu.Item color="red" onClick={onRemove}>
+                  <Menu.Item color="danger" onClick={onRemove}>
                     Delete
                   </Menu.Item>
                 </Menu.Dropdown>

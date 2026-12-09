@@ -69,6 +69,7 @@ const blank = (field: VisibleField): { surface: ReactNode; wide: boolean } => {
     switch (field.input) {
       case "text":
         return { surface: <div className="print-line" />, wide: true };
+      case "images":
       case "textarea":
         return { surface: <div className="print-area" />, wide: true };
       case "number":
@@ -81,6 +82,7 @@ const blank = (field: VisibleField): { surface: ReactNode; wide: boolean } => {
         return { surface: null, wide: false };
       // Options come from live events, so paper gets a write-in line, not a stale list.
       case "event":
+      case "tak":
         return { surface: <div className="print-line" />, wide: true };
     }
   }

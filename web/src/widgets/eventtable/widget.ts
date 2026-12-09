@@ -36,7 +36,8 @@ const columnSchema = z.object({
   source: z.enum(["data", ...BUILTIN_SOURCES]).default("data"),
   /** Dot path into the event's `data`; used when source is "data". */
   field: z.string().max(200).default(""),
-  kind: z.enum(["text", "count", "choice", "boolean"]).default("text"),
+  kind: z.enum(["text", "count", "choice", "boolean", "images"]).default("text"),
+  width: z.number().int().min(48).max(1200).optional(),
   options: z.array(optionSchema).max(12).default([]),
   /** Data fields (and the header) only: cells write back to the event. */
   editable: z.boolean().default(false),
@@ -58,6 +59,8 @@ const configSchema = z
     allowSorting: z.boolean().default(true),
     /** Off: no filter buttons; default filters still apply, as a fixed view. */
     allowFiltering: z.boolean().default(true),
+    /** While the map has a TAK item selected (`?tak=`), only events linked to it. */
+    followTakSelection: z.boolean().optional(),
   })
   .strict();
 
@@ -72,6 +75,19 @@ const descriptor: WidgetDescriptor<EventTableConfig> = {
   Icon: IconTableColumn,
   name: "Event table",
   description: "One row per matching event, with typed and editable columns",
+  help: {
+    summary: "One row per matching event, with editable columns.",
+    uses: [
+      "Track a set of things (vehicles, units, tasks) as rows",
+      "Show event fields, or values from event data, as columns",
+      "Edit cells marked editable; sort and filter by column",
+    ],
+    technical: [
+      "Rows are the events the widget's query matches (type, tags, data)",
+      "Editing a cell saves a new version of that event; the old one is kept",
+      "Updates live when anyone changes those events",
+    ],
+  },
   configSchema,
   defaultConfig: {
     types: "",

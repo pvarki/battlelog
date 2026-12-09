@@ -3,6 +3,7 @@ import { lazy } from "react";
 import { z } from "zod";
 import type { WidgetDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
+import { eventFilterShape } from "../../event-binding/filter.ts";
 
 /** Built-in event fields a column can show, in canonical order. */
 export const FIELDS = ["time", "header", "type", "tags", "admiralty", "createdBy"] as const;
@@ -41,27 +42,12 @@ const columnSchema = z.preprocess(
 
 export type FeedColumn = z.infer<typeof columnSchema>;
 
-const dataFilterSchema = z
-  .object({
-    id: z.string().min(1).max(64),
-    /** Dot path into `data`, like a data column's. */
-    path: z.string().max(200).default(""),
-    value: z.string().max(200).default(""),
-  })
-  .strict();
-
-export type FeedDataFilter = z.infer<typeof dataFilterSchema>;
-
 const configSchema = z
   .object({
     ...baseWidgetConfig,
-    types: z.array(z.string().min(1)).optional(),
-    tags: z.array(z.string().min(1)).optional(),
-    /** Header substring, case-insensitive. */
-    search: z.string().optional(),
-    createdBy: z.string().optional(),
-    /** Exact-value matches on `data`; only applied while `types` is set (the server requires it). */
-    dataFilters: z.array(dataFilterSchema).max(10).optional(),
+    ...eventFilterShape,
+    /** While the map has a TAK item selected (`?tak=`), only events linked to it. */
+    followTakSelection: z.boolean().optional(),
     rows: z.number().int().min(1).max(100).default(10),
     columns: z
       .array(columnSchema)
@@ -82,13 +68,35 @@ export const labelFor = (col: FeedColumn): string => {
 const widthForLabel = (label: string): number =>
   Math.min(MAX_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, label.length * 8 + 32));
 
-export const columnWidth = (col: FeedColumn): number => col.width ?? widthForLabel(labelFor(col));
+/** Room for a field's usual content, which its short label would undersize. */
+const CONTENT_WIDTH: Partial<Record<Field, number>> = { time: 104, header: 160, type: 120 };
+
+export const columnWidth = (col: FeedColumn): number =>
+  col.width ??
+  Math.max(
+    widthForLabel(labelFor(col)),
+    col.source === "data" ? 0 : (CONTENT_WIDTH[col.source] ?? 0),
+  );
 
 const descriptor: WidgetDescriptor<FeedConfig> = {
   type: "feed",
   Icon: IconActivity,
   name: "Event feed",
   description: "Live event list with a configurable filter and columns",
+  help: {
+    summary: "Live list of events that match a filter.",
+    uses: [
+      "Follow new reports as they come in",
+      "Filter by type, tags, header text, author or data values",
+      "Pick and resize columns, including fields from event data",
+      "Click a row to open the event and its earlier versions",
+    ],
+    technical: [
+      "Queries the event log with the filter, newest first",
+      "Stays live over the server's event stream (SSE); new rows flash briefly",
+      "Read-only: the feed never changes events",
+    ],
+  },
   configSchema,
   defaultConfig: {
     rows: 10,

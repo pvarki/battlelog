@@ -40,6 +40,7 @@ export async function storeForecast(forecast: Forecast): Promise<void> {
         tags: [tag],
         limit: 1,
         offset: 0,
+        sort: "logged",
         includeHistory: false,
       },
       tx,

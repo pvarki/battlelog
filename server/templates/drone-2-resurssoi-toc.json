@@ -1,0 +1,860 @@
+{
+  "name": "Drone/2 - Resurssoi (TOC)",
+  "description": "Joukkueen/TOC:n näkymä: resursoi tehtävälle drooni, lentäjäpari ja lentokäytävä.",
+  "widgets": [
+    {
+      "id": "stream-1",
+      "type": "streams",
+      "config": {
+        "url": "/demo-streams/alfa.mp4",
+        "title": "Drone Team Alfa",
+        "sourceType": "auto"
+      },
+      "layout": {
+        "h": 6,
+        "w": 9,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "stream-2",
+      "type": "streams",
+      "config": {
+        "url": "/demo-streams/bravo.mp4",
+        "title": "Drone Team Bravo",
+        "sourceType": "auto"
+      },
+      "layout": {
+        "h": 6,
+        "w": 9,
+        "x": 9,
+        "y": 0
+      }
+    },
+    {
+      "id": "stream-3",
+      "type": "streams",
+      "config": {
+        "url": "/demo-streams/charlie.mp4",
+        "title": "Drone Team Charlie",
+        "sourceType": "auto"
+      },
+      "layout": {
+        "h": 6,
+        "w": 9,
+        "x": 0,
+        "y": 6
+      }
+    },
+    {
+      "id": "stream-4",
+      "type": "streams",
+      "config": {
+        "url": "/demo-streams/delta.mp4",
+        "title": "Drone Team Delta",
+        "sourceType": "auto"
+      },
+      "layout": {
+        "h": 6,
+        "w": 9,
+        "x": 0,
+        "y": 12
+      }
+    },
+    {
+      "id": "stream-5",
+      "type": "streams",
+      "config": {
+        "url": "/demo-streams/echo.mp4",
+        "title": "Drone Team Echo",
+        "sourceType": "auto"
+      },
+      "layout": {
+        "h": 6,
+        "w": 9,
+        "x": 0,
+        "y": 18
+      }
+    },
+    {
+      "id": "kalusto",
+      "type": "status",
+      "config": {
+        "title": "Kalusto",
+        "statuses": [
+          {
+            "id": "dronet",
+            "kind": "choice",
+            "group": {
+              "tags": "",
+              "field": "tila",
+              "types": "form-drone",
+              "layout": "list",
+              "labelField": "",
+              "properties": [],
+              "dataFilters": []
+            },
+            "label": "Dronet",
+            "options": [
+              {
+                "color": "green",
+                "value": "Ladattu"
+              },
+              {
+                "color": "blue",
+                "value": "Tehtävällä"
+              },
+              {
+                "color": "orange",
+                "value": "Odottaa latausta"
+              }
+            ],
+            "editable": true
+          },
+          {
+            "id": "7b19b0b2-675f-43ee-b72c-5ac380284893",
+            "kind": "choice",
+            "group": {
+              "tags": "",
+              "field": "",
+              "types": "form-jammer",
+              "layout": "list",
+              "labelField": "",
+              "properties": [],
+              "dataFilters": []
+            },
+            "label": "Jämmerit",
+            "options": [
+              {
+                "color": "green",
+                "value": "Vapaa"
+              },
+              {
+                "color": "yellow",
+                "value": "Tehtävällä"
+              },
+              {
+                "color": "red",
+                "value": "Huollossa"
+              }
+            ],
+            "editable": true
+          },
+          {
+            "id": "332986ee-6ea0-486d-9209-4b3a3bf7d22d",
+            "kind": "choice",
+            "group": {
+              "tags": "",
+              "field": "tila",
+              "types": "form-pilot-pair",
+              "layout": "list",
+              "labelField": "",
+              "properties": [],
+              "dataFilters": []
+            },
+            "label": "Lentäjäparit",
+            "options": [
+              {
+                "color": "green",
+                "value": "Käytettävissä"
+              },
+              {
+                "color": "blue",
+                "value": "Tehtävällä"
+              },
+              {
+                "color": "yellow",
+                "value": "Levossa"
+              },
+              {
+                "color": "gray",
+                "value": "Poissa"
+              }
+            ],
+            "editable": true
+          }
+        ]
+      },
+      "layout": {
+        "h": 6,
+        "w": 9,
+        "x": 9,
+        "y": 6
+      }
+    },
+    {
+      "id": "01a0715a-32ce-4a7c-b6e1-11ab3113a5d4",
+      "type": "tabs",
+      "config": {
+        "tabs": [
+          {
+            "id": "aktiiviset",
+            "type": "eventtable",
+            "config": {
+              "tags": "",
+              "title": "Tehtävät",
+              "types": "form-flight-task",
+              "sortBy": "created",
+              "columns": [
+                {
+                  "id": "tehtava",
+                  "kind": "text",
+                  "field": "",
+                  "label": "Tehtävänimi",
+                  "source": "header",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "alue",
+                  "kind": "text",
+                  "field": "alue",
+                  "label": "Alue",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "pari",
+                  "kind": "text",
+                  "field": "pari.label",
+                  "label": "Pari",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "lentotyyppi",
+                  "kind": "text",
+                  "field": "lentotyyppi",
+                  "label": "Lentotyyppi",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "drone",
+                  "kind": "text",
+                  "field": "drone.label",
+                  "label": "Drone",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "lentaja",
+                  "kind": "text",
+                  "field": "lentaja",
+                  "label": "Lentäjä",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "aloitus",
+                  "kind": "text",
+                  "field": "",
+                  "label": "Aloitus",
+                  "width": 74,
+                  "source": "time",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "tila",
+                  "kind": "choice",
+                  "field": "tila",
+                  "label": "Tila",
+                  "width": 93,
+                  "source": "data",
+                  "options": [
+                    {
+                      "color": "gray",
+                      "value": "Pyyntö"
+                    },
+                    {
+                      "color": "orange",
+                      "value": "Sääarvio"
+                    },
+                    {
+                      "color": "yellow",
+                      "value": "Kohdistettu"
+                    },
+                    {
+                      "color": "blue",
+                      "value": "Valmis lähtöön"
+                    },
+                    {
+                      "color": "blue",
+                      "value": "Lennossa"
+                    },
+                    {
+                      "color": "green",
+                      "value": "Raportoitu"
+                    },
+                    {
+                      "color": "red",
+                      "value": "Peruttu"
+                    }
+                  ],
+                  "editable": true,
+                  "defaultFilter": {
+                    "values": ["Pyyntö", "Sääarvio", "Kohdistettu", "Valmis lähtöön", "Lennossa"]
+                  }
+                },
+                {
+                  "id": "varaus",
+                  "kind": "text",
+                  "field": "varaus",
+                  "label": "Varaus",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "kaytava",
+                  "kind": "text",
+                  "field": "kaytava.label",
+                  "label": "Käytävä · korkeus",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "saa_arvio",
+                  "kind": "text",
+                  "field": "saa_arvio",
+                  "label": "Sää",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "hairinta_tarkistus",
+                  "kind": "text",
+                  "field": "hairinta_tarkistus",
+                  "label": "Häirintä",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                }
+              ],
+              "sortDir": "asc",
+              "rowLimit": 100,
+              "dataFilters": [],
+              "allowSorting": true,
+              "allowFiltering": true
+            }
+          },
+          {
+            "id": "1325b6a4-a84a-4e6b-9e00-30420eae038f",
+            "type": "eventtable",
+            "config": {
+              "tags": "",
+              "title": "Käytävät",
+              "types": "form-flight-corridor",
+              "sortBy": "h",
+              "columns": [
+                {
+                  "id": "h",
+                  "kind": "text",
+                  "field": "",
+                  "label": "Käytävä",
+                  "source": "header",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "reitti",
+                  "kind": "text",
+                  "field": "reitti",
+                  "label": "Reitti",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "tila",
+                  "kind": "choice",
+                  "field": "tila",
+                  "label": "Tila",
+                  "source": "data",
+                  "options": [
+                    {
+                      "color": "green",
+                      "value": "Vapaa"
+                    },
+                    {
+                      "color": "yellow",
+                      "value": "Varattu"
+                    },
+                    {
+                      "color": "red",
+                      "value": "Suljettu"
+                    }
+                  ],
+                  "editable": true
+                },
+                {
+                  "id": "pari",
+                  "kind": "text",
+                  "field": "pari.label",
+                  "label": "Pari",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "huomio",
+                  "kind": "text",
+                  "field": "huomio",
+                  "label": "Huomiot",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                }
+              ],
+              "sortDir": "asc",
+              "rowLimit": 100,
+              "dataFilters": [],
+              "allowSorting": true,
+              "allowFiltering": true
+            }
+          },
+          {
+            "id": "73c40de0-436e-4697-9e6e-3185e191d439",
+            "type": "eventtable",
+            "config": {
+              "tags": "",
+              "title": "Korkeuspaikat",
+              "types": "form-corridor-slot",
+              "sortBy": "korkeus",
+              "columns": [
+                {
+                  "id": "kaytava",
+                  "kind": "text",
+                  "field": "kaytava",
+                  "label": "Käytävä",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "korkeus",
+                  "kind": "text",
+                  "field": "korkeus",
+                  "label": "Korkeus (m)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "tila",
+                  "kind": "choice",
+                  "field": "tila",
+                  "label": "Tila",
+                  "source": "data",
+                  "options": [
+                    {
+                      "color": "green",
+                      "value": "Vapaa"
+                    },
+                    {
+                      "color": "yellow",
+                      "value": "Varattu"
+                    },
+                    {
+                      "color": "red",
+                      "value": "Suljettu"
+                    }
+                  ],
+                  "editable": true
+                },
+                {
+                  "id": "h",
+                  "kind": "text",
+                  "field": "",
+                  "label": "Paikka",
+                  "source": "header",
+                  "options": [],
+                  "editable": false
+                }
+              ],
+              "sortDir": "asc",
+              "rowLimit": 500,
+              "dataFilters": [],
+              "allowSorting": true,
+              "allowFiltering": true
+            }
+          }
+        ],
+        "title": "Tehtävät ja käytävät"
+      },
+      "layout": {
+        "h": 8,
+        "w": 20,
+        "x": 18,
+        "y": 0
+      }
+    },
+    {
+      "id": "muistiinpanot",
+      "type": "note",
+      "config": {
+        "title": "Muistiinpanot"
+      },
+      "layout": {
+        "h": 12,
+        "w": 9,
+        "x": 9,
+        "y": 12
+      }
+    },
+    {
+      "id": "d1b39f35-c4d9-4fd3-b3f3-5dbcb4e6eb8c",
+      "type": "tabs",
+      "config": {
+        "tabs": [
+          {
+            "id": "1df229f3-7874-4d8b-b5d1-fde370d39df1",
+            "type": "form",
+            "config": {
+              "title": "Sää, häirintä ja kohdistus",
+              "fields": [
+                {
+                  "id": "header",
+                  "kind": "event",
+                  "field": "header",
+                  "label": "Tehtävänimi (valitse riviltä)",
+                  "required": true
+                },
+                {
+                  "id": "tila",
+                  "key": "tila",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Tila",
+                  "options": [
+                    "Pyyntö",
+                    "Sääarvio",
+                    "Kohdistettu",
+                    "Valmis lähtöön",
+                    "Lennossa",
+                    "Raportoitu",
+                    "Peruttu"
+                  ],
+                  "required": true
+                },
+                {
+                  "id": "varaus",
+                  "key": "varaus",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Varaus (varaa ja vapauttaa resurssit)",
+                  "options": ["Ei varausta", "Varattu", "Palautettu", "Peruttu"]
+                },
+                {
+                  "id": "saa_arvio",
+                  "key": "saa_arvio",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Sää / olosuhteet",
+                  "options": ["go", "odota", "no-go"],
+                  "required": true
+                },
+                {
+                  "id": "ennuste_lampotila",
+                  "key": "ennuste_lampotila",
+                  "kind": "data",
+                  "input": "number",
+                  "label": "Ennuste: lämpötila (°C)",
+                  "options": []
+                },
+                {
+                  "id": "ennuste_tuuli",
+                  "key": "ennuste_tuuli",
+                  "kind": "data",
+                  "input": "number",
+                  "label": "Ennuste: tuuli (m/s)",
+                  "options": []
+                },
+                {
+                  "id": "hairinta_tarkistus",
+                  "key": "hairinta_tarkistus",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Häirintätarkistus",
+                  "options": ["ei häiriöitä", "epävarma", "häiriöitä"],
+                  "required": true
+                },
+                {
+                  "id": "kaytava",
+                  "key": "kaytava",
+                  "kind": "data",
+                  "input": "event",
+                  "label": "Käytävä ja korkeus (vain vapaat)",
+                  "options": [],
+                  "required": false,
+                  "eventSelect": {
+                    "tags": "",
+                    "types": "form-corridor-slot",
+                    "emptyText": "Ei vapaita korkeuspaikkoja",
+                    "writeBack": [],
+                    "labelField": "",
+                    "dataFilters": [
+                      {
+                        "id": "f",
+                        "path": "tila",
+                        "value": "Vapaa"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "drone",
+                  "key": "drone",
+                  "kind": "data",
+                  "input": "event",
+                  "label": "Drone",
+                  "options": [],
+                  "eventSelect": {
+                    "tags": "",
+                    "types": "form-drone",
+                    "emptyText": "",
+                    "writeBack": [],
+                    "labelField": "",
+                    "dataFilters": [
+                      {
+                        "id": "f",
+                        "path": "tila",
+                        "value": "Ladattu"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "pari",
+                  "key": "pari",
+                  "kind": "data",
+                  "input": "event",
+                  "label": "Lentäjäpari",
+                  "options": [],
+                  "eventSelect": {
+                    "tags": "",
+                    "types": "form-pilot-pair",
+                    "emptyText": "",
+                    "writeBack": [],
+                    "labelField": "",
+                    "dataFilters": []
+                  }
+                },
+                {
+                  "id": "toc_huomio",
+                  "key": "toc_huomio",
+                  "kind": "data",
+                  "input": "textarea",
+                  "label": "TOC:n huomio",
+                  "options": []
+                }
+              ],
+              "allowEdit": true,
+              "reportType": "flight-task",
+              "submitLabel": "Tallenna"
+            }
+          },
+          {
+            "id": "147f5924-8ada-4a91-a5cf-a98fdde2a516",
+            "type": "form",
+            "config": {
+              "title": "Lentokäytävä",
+              "fields": [
+                {
+                  "id": "header",
+                  "kind": "event",
+                  "field": "header",
+                  "label": "Käytävän tunnus",
+                  "required": true
+                },
+                {
+                  "id": "reitti",
+                  "key": "reitti",
+                  "kind": "data",
+                  "input": "textarea",
+                  "label": "Reitti (tilat järjestyksessä)",
+                  "options": [],
+                  "required": true
+                },
+                {
+                  "id": "tila",
+                  "key": "tila",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Tila",
+                  "options": ["Vapaa", "Varattu", "Suljettu"],
+                  "required": true
+                },
+                {
+                  "id": "pari",
+                  "key": "pari",
+                  "kind": "data",
+                  "input": "event",
+                  "label": "Varattu parille",
+                  "options": [],
+                  "eventSelect": {
+                    "tags": "",
+                    "types": "form-pilot-pair",
+                    "emptyText": "",
+                    "writeBack": [],
+                    "labelField": "",
+                    "dataFilters": []
+                  }
+                },
+                {
+                  "id": "huomio",
+                  "key": "huomio",
+                  "kind": "data",
+                  "input": "textarea",
+                  "label": "Esteet ja huomiot",
+                  "options": []
+                }
+              ],
+              "allowEdit": true,
+              "reportType": "flight-corridor",
+              "submitLabel": "Tallenna"
+            }
+          },
+          {
+            "id": "17c8089f-9e52-4e6d-b258-5f52eb2314a2",
+            "type": "form",
+            "config": {
+              "title": "Korkeuspaikka",
+              "fields": [
+                {
+                  "id": "header",
+                  "kind": "event",
+                  "field": "header",
+                  "label": "Paikan nimi (esim. K1 · 40 m)",
+                  "required": true
+                },
+                {
+                  "id": "kaytava",
+                  "key": "kaytava",
+                  "kind": "data",
+                  "input": "text",
+                  "label": "Käytävän tunnus",
+                  "options": [],
+                  "required": true
+                },
+                {
+                  "id": "korkeus",
+                  "key": "korkeus",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Korkeus (m)",
+                  "options": [
+                    "1.0",
+                    "1.5",
+                    "2.0",
+                    "10",
+                    "40",
+                    "60",
+                    "80",
+                    "100",
+                    "150",
+                    "200",
+                    "500",
+                    "750",
+                    "1000"
+                  ],
+                  "required": true
+                },
+                {
+                  "id": "tila",
+                  "key": "tila",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Tila",
+                  "options": ["Vapaa", "Varattu", "Suljettu"],
+                  "required": true
+                }
+              ],
+              "allowEdit": true,
+              "reportType": "corridor-slot",
+              "submitLabel": "Tallenna"
+            }
+          }
+        ],
+        "title": "Kohdistus"
+      },
+      "layout": {
+        "h": 8,
+        "w": 10,
+        "x": 38,
+        "y": 0
+      }
+    },
+    {
+      "id": "64142997-f789-46bd-a7d3-f0138bb94eda",
+      "type": "iframe",
+      "config": {
+        "url": "https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=°C&metricWind=m/s&zoom=9&overlay=wind&product=ecmwf&level=surface&lat=60.072&lon=24.957&detailLat=60.154&detailLon=24.951&detail=true&message=true",
+        "sandbox": "standard",
+        "refreshSeconds": 300
+      },
+      "layout": {
+        "h": 8,
+        "w": 30,
+        "x": 18,
+        "y": 8
+      }
+    },
+    {
+      "id": "656f018b-9a01-472f-8853-71b8d7a1841e",
+      "type": "drone-weather",
+      "config": {
+        "geoid": "658225"
+      },
+      "layout": {
+        "h": 8,
+        "w": 30,
+        "x": 18,
+        "y": 16
+      }
+    },
+    {
+      "id": "50851555-1a94-42ce-8e6f-a368e309884d",
+      "type": "drone-weather",
+      "config": {},
+      "layout": {
+        "h": 20,
+        "w": 36,
+        "x": 0,
+        "y": 64
+      }
+    },
+    {
+      "id": "50b778d1-8642-42d3-bf3b-af08c4610533",
+      "type": "drone-weather",
+      "config": {},
+      "layout": {
+        "h": 20,
+        "w": 36,
+        "x": 0,
+        "y": 84
+      }
+    },
+    {
+      "id": "cea18479-89b8-4963-b4f7-427b66180776",
+      "type": "drone-weather",
+      "config": {},
+      "layout": {
+        "h": 20,
+        "w": 36,
+        "x": 0,
+        "y": 104
+      }
+    }
+  ],
+  "templateEvents": []
+}

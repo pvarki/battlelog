@@ -63,7 +63,13 @@ export const eventResponseSchema = z
   .openapi("Event");
 export type EventResponse = z.infer<typeof eventResponseSchema>;
 
-export const errorResponseSchema = z.object({ error: z.string() }).openapi("ErrorResponse");
+export const errorResponseSchema = z
+  .object({
+    error: z.string(),
+    code: z.string().optional(),
+    resourceId: z.string().uuid().optional(),
+  })
+  .openapi("ErrorResponse");
 
 /** Comma-separated list query param, validated per-item after splitting. */
 const csvParam = <T extends z.ZodTypeAny>(item: T) =>
@@ -100,6 +106,15 @@ export const eventsQuerySchema = z.object({
     })
     .pipe(z.record(z.string().min(1), z.string()))
     .optional(),
+  /** Only events with a map position. */
+  located: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((v) => v === "true" || undefined),
+  /** Events linked to this TAK item (`data.tak.uid`). */
+  takUid: z.string().min(1).optional(),
+  /** Happened at or after: the event time, or when logged for events without one. */
+  occurredFrom: z.coerce.date().optional(),
   eventTimeFrom: z.coerce.date().optional(),
   eventTimeTo: z.coerce.date().optional(),
   createdAtFrom: z.coerce.date().optional(),
@@ -111,6 +126,8 @@ export const eventsQuerySchema = z.object({
   offset: z.coerce.number().int().min(0).default(0),
   /** Keyset pagination: pass the previous page's last id to get older rows. Ignores offset. */
   cursor: z.string().uuid().optional(),
+  /** `logged` (default): newest logged first. `happened`: newest event time first, logged time for events without one. */
+  sort: z.enum(["logged", "happened"]).default("logged"),
   includeHistory: z
     .enum(["true", "false"])
     .optional()
