@@ -1,8 +1,8 @@
 import { ActionIcon, Alert, Anchor, Button, Group, Tooltip } from "@mantine/core";
 import { IconExternalLink, IconRefresh } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
+import { Placeholder } from "../../components/Placeholder.tsx";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
-import { Placeholder } from "../../Placeholder.tsx";
 import { embeddableUrl, type IframeConfig, isAppOrigin, sandboxFor } from "./widget.ts";
 
 const IframeView = ({ config, editMode, onConfigure }: WidgetViewProps<IframeConfig>) => {

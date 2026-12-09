@@ -21,6 +21,7 @@ import { getCompactor, GridLayout, type Layout } from "react-grid-layout";
 import { absoluteStrategy } from "react-grid-layout/core";
 import type { DashboardResponse, Widget } from "../api.ts";
 import { api, dashboardsApi } from "../api.ts";
+import { Placeholder } from "../components/Placeholder.tsx";
 import { DashboardWidgetsContext } from "../dashboard/DashboardWidgetsContext.ts";
 import { canvasRows, GRID_COLS, GRID_MARGIN, GRID_ROWS } from "../dashboard/grid.ts";
 import {
@@ -31,11 +32,10 @@ import {
   type Snapshot,
   step,
 } from "../dashboard/history.ts";
-import { useIsMobile } from "../dashboard/mobile.ts";
 import { MobileSwitcher } from "../dashboard/MobileSwitcher.tsx";
 import { firstFreeSlot } from "../dashboard/placement.ts";
 import { rememberOpened } from "../dashboard/recent.ts";
-import { getWidget, registry } from "../dashboard/registry.ts";
+import { getWidget, mapChildWidgets, registry } from "../dashboard/registry.ts";
 import { TEMPLATE_TAG, templateEventFor, widgetEventPointers } from "../dashboard/transfer.ts";
 import { splitPath } from "../dashboard/tree.ts";
 import { DOC_STATUS_LABEL, type DocStatus } from "../dashboard/useEventDocument.ts";
@@ -43,9 +43,8 @@ import { WidgetConfigPanel } from "../dashboard/WidgetConfigPanel.tsx";
 import { WidgetWrapper } from "../dashboard/WidgetWrapper.tsx";
 import { HelpButton } from "../guides/GuideHost.tsx";
 import { useAutoGuide } from "../guides/store.ts";
-import { Placeholder } from "../Placeholder.tsx";
 import { useWakeLock } from "../use-wake-lock.ts";
-import { TABS_TYPE, withFreshTabIds } from "../widgets/tabs/widget.ts";
+import { useIsMobile } from "../viewport.ts";
 
 const route = getRouteApi("/d/$dashboardId");
 
@@ -398,7 +397,8 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
     if (!slot) return;
     const id = crypto.randomUUID();
     setEnteringId(id);
-    const config = w.type === TABS_TYPE ? withFreshTabIds(w.config) : w.config;
+    // Child ids key template documents and mobile entries, so a copy must not reuse them.
+    const config = mapChildWidgets(w, (child) => ({ ...child, id: crypto.randomUUID() }));
     persist([...widgets, { ...w, id, config, layout: { ...w.layout, ...slot } }]);
   };
 

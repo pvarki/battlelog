@@ -5,6 +5,11 @@ test("defaultConfig validates against configSchema", () => {
   expect(descriptor.configSchema.safeParse(descriptor.defaultConfig).success).toBe(true);
 });
 
+test("following the map selection is a valid option", () => {
+  const config = { ...descriptor.defaultConfig, followTakSelection: true };
+  expect(descriptor.configSchema.parse(config).followTakSelection).toBe(true);
+});
+
 test("schema migrates legacy string columns to column objects", () => {
   const parsed = descriptor.configSchema.safeParse({ columns: ["time", "header"] });
   expect(parsed.success && parsed.data.columns).toEqual([
@@ -38,9 +43,9 @@ test("schema accepts bounded column widths", () => {
   ).toBe(false);
 });
 
-test("columnWidth defaults to the visible header text width until overridden", () => {
-  expect(columnWidth({ id: "time", label: "", source: "time", dataPath: "" })).toBe(72);
-  expect(columnWidth({ id: "header", label: "", source: "header", dataPath: "" })).toBe(80);
+test("columnWidth defaults to the header text or the field's usual content, until overridden", () => {
+  expect(columnWidth({ id: "time", label: "", source: "time", dataPath: "" })).toBe(104);
+  expect(columnWidth({ id: "header", label: "", source: "header", dataPath: "" })).toBe(160);
   expect(columnWidth({ id: "desk", label: "Desk", source: "data", dataPath: "desk" })).toBe(72);
   expect(
     columnWidth({

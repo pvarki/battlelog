@@ -13,20 +13,20 @@ import {
   Title,
   UnstyledButton,
 } from "@mantine/core";
-import { useLocalStorage } from "@mantine/hooks";
 import { IconChevronDown, IconSearch } from "@tabler/icons-react";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { DashboardResponse } from "../api.ts";
+import { Placeholder } from "../components/Placeholder.tsx";
+import { StaleNotice } from "../components/StaleNotice.tsx";
 import { LayoutThumbnail } from "../dashboard/LayoutThumbnail.tsx";
-import { useIsMobile } from "../dashboard/mobile.ts";
 import { FAVORITES_KEY, type Filter, NAV_FILTER_KEY } from "../dashboard/nav-prefs.ts";
 import { RECENT_KEY } from "../dashboard/recent.ts";
 import { splitPath } from "../dashboard/tree.ts";
+import { useLiveEvents } from "../events/live-events.ts";
 import { HelpButton } from "../guides/GuideHost.tsx";
-import { useLiveEvents } from "../live-events.ts";
-import { Placeholder } from "../Placeholder.tsx";
-import { StaleNotice } from "../StaleNotice.tsx";
+import { useStoredSetting } from "../stored-setting.ts";
+import { useIsMobile } from "../viewport.ts";
 import { FeedTable } from "../widgets/feed/View.tsx";
 import type { FeedColumn } from "../widgets/feed/widget.ts";
 
@@ -129,13 +129,13 @@ const MobileDashboards = () => {
   const all = route.useLoaderData();
   const [query, setQuery] = useState("");
   // Same keys as the desktop panel: favorites follow the device, not the view.
-  const [filter, setFilter] = useLocalStorage<Filter>({
+  const [filter, setFilter] = useStoredSetting<Filter>({
     key: NAV_FILTER_KEY,
     defaultValue: "all",
   });
-  const [favorites] = useLocalStorage<string[]>({ key: FAVORITES_KEY, defaultValue: [] });
+  const [favorites] = useStoredSetting<string[]>({ key: FAVORITES_KEY, defaultValue: [] });
   // Everything is open until the user folds a section; the choice is remembered.
-  const [folded, setFolded] = useLocalStorage<string[]>({
+  const [folded, setFolded] = useStoredSetting<string[]>({
     key: "battlelog.mobile.folded",
     defaultValue: [],
   });
@@ -253,7 +253,7 @@ const MobileDashboards = () => {
 // full list live in the side panel.
 const DesktopDashboards = () => {
   const all = route.useLoaderData();
-  const [recentIds] = useLocalStorage<string[]>({ key: RECENT_KEY, defaultValue: [] });
+  const [recentIds] = useStoredSetting<string[]>({ key: RECENT_KEY, defaultValue: [] });
   const views = all.filter((d) => !d.isTemplate);
   const recent = recentIds
     .map((id) => views.find((d) => d.id === id))

@@ -23,7 +23,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
-import { useIsMobile } from "../dashboard/mobile.ts";
+import { useIsMobile } from "../viewport.ts";
 import { DisableGuidesButton } from "./DisableGuidesButton.tsx";
 import { type Guide, type GuideId, GUIDES } from "./guides.ts";
 import { closeGuide, openGuide, useGuideState } from "./store.ts";

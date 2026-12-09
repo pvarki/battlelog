@@ -17,21 +17,24 @@ import { IconChevronDown, IconChevronUp, IconFilter, IconFilterOff } from "@tabl
 import { getRouteApi } from "@tanstack/react-router";
 import { useState } from "react";
 import type { EventResponse } from "../../api.ts";
+import { Placeholder } from "../../components/Placeholder.tsx";
+import { StaleNotice } from "../../components/StaleNotice.tsx";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { ValueCell } from "../../event-binding/cells.tsx";
 import {
   activeDataFilters,
   type EventFilter,
   matchesEventFilter,
+  queryFor,
 } from "../../event-binding/filter.ts";
 import { type BoundState, getPath } from "../../event-binding/paths.ts";
 import { type EventQuery, queryFilter } from "../../event-binding/query.ts";
 import { HEADER_FIELD, useBoundEvents } from "../../event-binding/useBoundEvents.ts";
-import { useLiveEvents } from "../../live-events.ts";
+import { useLiveEvents } from "../../events/live-events.ts";
 import { readImages } from "../../media/images.ts";
-import { Placeholder } from "../../Placeholder.tsx";
-import { StaleNotice } from "../../StaleNotice.tsx";
+import { linkedTo } from "../../tak/links.ts";
 import { formatShortDateTime } from "../../time.ts";
+import { TakSelectionPill } from "../feed/TakSelectionPill.tsx";
 import { ColumnResize } from "./ColumnResize.tsx";
 import { FilterInput } from "./FilterInput.tsx";
 import { ImageCell } from "./ImageCell.tsx";
@@ -139,24 +142,34 @@ const EventTable = ({
   const [sessionFilters, setFilters] = useState<Record<string, ColumnFilter> | null>(null);
   const filters = (config.allowFiltering && sessionFilters) || defaultFilters(config.columns);
   const search = config.allowFiltering ? debounced : "";
+  const { tak } = dashboardRoute.useSearch();
+  const followed = config.followTakSelection ? tak : undefined;
+  const link = followed ? linkedTo(followed) : undefined;
   const { events, failed } = useLiveEvents({
     limit: config.rowLimit,
-    tableQuery: {
-      types: filter.types ?? [],
-      tags: filter.tags,
-      data: activeDataFilters(filter),
-      search,
-      limit: config.rowLimit,
-      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      columns: config.columns.map((col) => ({
-        source: col.source,
-        field: col.field,
-        kind: col.kind,
-        filter: filters[col.id],
-      })),
-    },
+    // Following a TAK item narrows the server query too, so the table skips the
+    // column-table endpoint and filters those columns client-side instead.
+    ...(link
+      ? { query: { ...queryFor(filter), ...link.query } }
+      : {
+          tableQuery: {
+            types: filter.types ?? [],
+            tags: filter.tags,
+            data: activeDataFilters(filter),
+            search,
+            limit: config.rowLimit,
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            columns: config.columns.map((col) => ({
+              source: col.source,
+              field: col.field,
+              kind: col.kind,
+              filter: filters[col.id],
+            })),
+          },
+        }),
     match: (event) => {
       if (!matchesEventFilter(event, filter)) return false;
+      if (link && !link.match(event)) return false;
       let found = !search;
       return (
         config.columns.every((col) => {
@@ -185,6 +198,7 @@ const EventTable = ({
       </Center>
     );
   }
+  const pill = followed ? <TakSelectionPill uid={followed} events={events} /> : undefined;
 
   const configuredOrder = { by: config.sortBy, dir: config.sortDir };
   const order = (config.allowSorting && sort) || configuredOrder;
@@ -225,6 +239,11 @@ const EventTable = ({
   const minWidth = widths.reduce<number>((sum, w) => sum + (w ?? 96), 0);
   return (
     <Box h="100%" style={{ position: "relative", display: "flex", flexDirection: "column" }}>
+      {pill && (
+        <Box px="xs" pt={4}>
+          {pill}
+        </Box>
+      )}
       {config.allowFiltering && (
         <TextInput
           mx="xs"

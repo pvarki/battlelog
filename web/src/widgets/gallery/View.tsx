@@ -1,15 +1,15 @@
 import { Box, Loader, Text } from "@mantine/core";
+import { Placeholder } from "../../components/Placeholder.tsx";
+import { StaleNotice } from "../../components/StaleNotice.tsx";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { DOC_STATUS_LABEL, useWidgetDocument } from "../../dashboard/useEventDocument.ts";
 import { type EventFilter, matchesEventFilter, queryFor } from "../../event-binding/filter.ts";
 import { getPath } from "../../event-binding/paths.ts";
 import { queryFilter } from "../../event-binding/query.ts";
-import { useLiveEvents } from "../../live-events.ts";
+import { useLiveEvents } from "../../events/live-events.ts";
 import { ImageLibrary } from "../../media/ImageLibrary.tsx";
 import { readImages } from "../../media/images.ts";
 import { ImageEditor, ImageStrip } from "../../media/Images.tsx";
-import { Placeholder } from "../../Placeholder.tsx";
-import { StaleNotice } from "../../StaleNotice.tsx";
 import { type GalleryConfig, galleryDocument } from "./widget.ts";
 
 function Curated(props: WidgetViewProps<GalleryConfig>) {

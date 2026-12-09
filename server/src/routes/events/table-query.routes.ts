@@ -34,6 +34,7 @@ export async function tableRows(query: TableQuery) {
       search: undefined,
       limit: query.limit,
       offset: 0,
+      sort: "logged",
       includeHistory: false,
     }),
   ];

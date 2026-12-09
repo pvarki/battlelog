@@ -15,7 +15,6 @@ import {
   TextInput,
   UnstyledButton,
 } from "@mantine/core";
-import { useLocalStorage } from "@mantine/hooks";
 import {
   IconArrowsMove,
   IconChevronRight,
@@ -28,6 +27,7 @@ import {
 import { Link, useParams, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import type { DashboardResponse } from "../api.ts";
+import { useStoredSetting } from "../stored-setting.ts";
 import { FAVORITES_KEY, type Filter, NAV_FILTER_KEY } from "./nav-prefs.ts";
 import { RuleManager } from "./RuleManager.tsx";
 import { buildTree, splitPath, type TreeNode } from "./tree.ts";
@@ -195,12 +195,12 @@ export const DashboardNav = ({
   const { dashboardId } = useParams({ strict: false });
   const [query, setQuery] = useState("");
   const { newMenu, rowMenu, modals, errorText } = useDashboardManager(dashboards);
-  const [filter, setFilter] = useLocalStorage<Filter>({
+  const [filter, setFilter] = useStoredSetting<Filter>({
     key: NAV_FILTER_KEY,
     defaultValue: "all",
   });
   // Per device on purpose: the shared folder structure is the team's, stars are yours.
-  const [favorites, setFavorites] = useLocalStorage<string[]>({
+  const [favorites, setFavorites] = useStoredSetting<string[]>({
     key: FAVORITES_KEY,
     defaultValue: [],
   });
