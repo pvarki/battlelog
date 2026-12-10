@@ -33,3 +33,9 @@ export const TOGGLED_GROUPS = [
   "alerts",
   "other",
 ] as const;
+
+/**
+ * The Data Sync feeds a new map shows, and so subscribes to: the Deploy App
+ * creates RECON on every deployment as its default channel.
+ */
+export const DEFAULT_FEEDS = ["RECON"];

@@ -4,7 +4,12 @@ import { z } from "zod";
 import type { WidgetDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
 import { GROUP_LABEL } from "../../tak/core/overlays.ts";
-import { CARD_ACTIONS, MAP_CONTROLS, type MapControl } from "../../tak/view-options.ts";
+import {
+  CARD_ACTIONS,
+  DEFAULT_FEEDS,
+  MAP_CONTROLS,
+  type MapControl,
+} from "../../tak/view-options.ts";
 
 const overlayGroups = z.array(
   z.string().refine((key) => Object.hasOwn(GROUP_LABEL, key), "Unknown overlay group"),
@@ -143,7 +148,7 @@ const descriptor: WidgetDescriptor<MapConfig> = {
   name: "Map",
   description: "The TAK picture as a view you set up: what it shows, what viewers can do",
   configSchema,
-  defaultConfig: { display: "normal", missions: [] },
+  defaultConfig: { display: "normal", missions: DEFAULT_FEEDS },
   defaultSize: { w: 16, h: 12 },
   minSize: { w: 6, h: 5 },
   View: lazy(() => import("./View.tsx")),
