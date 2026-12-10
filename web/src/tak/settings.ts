@@ -4,6 +4,7 @@ import { DEFAULT_BASEMAP } from "./map/basemaps.ts";
 import type { CustomSource } from "./map/custom-sources.ts";
 import { SAVING_KEY } from "./picture-cache.ts";
 import { DEFAULT_ROLE, DEFAULT_TEAM } from "./position/self-sa.ts";
+import { DEFAULT_FEEDS } from "./view-options.ts";
 
 /** Per-viewer map preferences, remembered in this browser only. */
 export const useMapSettings = () => {
@@ -49,7 +50,7 @@ export const useMapSettings = () => {
     setHiddenList((list) => (list.includes(key) ? list.filter((k) => k !== key) : [...list, key]));
   const [shownMissionList, setShownMissionList] = useStoredSetting<string[]>({
     key: "battlelog.tak.shownMissions",
-    defaultValue: [],
+    defaultValue: DEFAULT_FEEDS,
   });
   const shownMissions = new Set(shownMissionList);
   const toggleMission = (name: string) =>
