@@ -96,7 +96,6 @@ type Props = {
 /** ATAK's 2525 point dropper: common symbols one click away, the rest by search. */
 export const SymbolPicker = ({ value, onChange, name }: Props) => {
   const [query, setQuery] = useState("");
-  const [clicked, setClicked] = useState<string>();
   const results = searchSymbols(query);
   const landUnit = isLandUnit(value.symbol);
   const pick = (symbol: CatalogueSymbol) => onChange({ ...value, symbol, headquarters: false });
@@ -105,16 +104,9 @@ export const SymbolPicker = ({ value, onChange, name }: Props) => {
     choice: {
       ...value,
       symbol: quick.symbol,
-      affiliation: quick.affiliation ?? value.affiliation,
       headquarters: !!quick.headquarters,
     } satisfies SymbolChoice,
   }));
-  // Quick symbols follow the chosen affiliation, so "Infantry" set to Hostile is the same
-  // symbol as "Hostile infantry": mark only one, the one clicked if it still matches.
-  const matching = quickChoices
-    .filter(({ choice }) => sidcOf(choice) === sidcOf(value))
-    .map(({ label }) => label);
-  const selectedQuick = clicked && matching.includes(clicked) ? clicked : matching[0];
 
   return (
     <Group align="flex-start" gap="md" wrap="nowrap">
@@ -125,11 +117,8 @@ export const SymbolPicker = ({ value, onChange, name }: Props) => {
               key={label}
               label={label}
               choice={choice}
-              selected={label === selectedQuick}
-              onClick={() => {
-                setClicked(label);
-                onChange(choice);
-              }}
+              selected={sidcOf(choice) === sidcOf(value)}
+              onClick={() => onChange(choice)}
             />
           ))}
         </SimpleGrid>
