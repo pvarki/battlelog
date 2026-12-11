@@ -8,6 +8,10 @@ test("defaultConfig validates against configSchema", () => {
   expect(parses(descriptor.defaultConfig)).toBe(true);
 });
 
+test("a new map widget shows the Deploy App's RECON feed", () => {
+  expect(descriptor.defaultConfig.missions).toEqual(["RECON"]);
+});
+
 test("an empty config is a normal view with the default controls", () => {
   const config = descriptor.configSchema.parse({}) as MapConfig;
   expect(config).toEqual({ display: "normal", missions: [] });

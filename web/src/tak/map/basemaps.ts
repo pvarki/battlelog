@@ -39,8 +39,8 @@ const mml = (label: string, wmtsLayer: string, format: "png" | "jpg", kapsiLayer
 });
 
 const BASEMAPS = {
-  topographic: mml("MML topographic", "maastokartta", "png", "peruskartta"),
   background: mml("MML background", "taustakartta", "png", "taustakartta"),
+  topographic: mml("MML topographic", "maastokartta", "png", "peruskartta"),
   // ponytail: ortokuva's WMTS format (jpg) is unverified without a key; check on first keyed run.
   orthophoto: mml("MML orthophoto", "ortokuva", "jpg", "ortokuva"),
   osm: {
@@ -60,7 +60,8 @@ export const BUILTIN_SOURCES: MapSource[] = Object.entries(BASEMAPS).map(
   }),
 );
 
-export const DEFAULT_BASEMAP = "topographic";
+// The plain background map: markers read clearly on it, unlike the busy topographic one.
+export const DEFAULT_BASEMAP = "background";
 
 /** Every map this viewer can choose: built in, added by URL, offline files, and from TAK. */
 export const useMapSources = (
