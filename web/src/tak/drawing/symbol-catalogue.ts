@@ -476,17 +476,17 @@ const catalogued = (id: string): CatalogueSymbol => {
   return symbol;
 };
 
+/** A quick symbol takes the affiliation chosen in the picker, so the grid shows one side at a time. */
 export type QuickSymbol = {
   label: string;
   symbol: CatalogueSymbol;
-  affiliation?: Affiliation;
   headquarters?: boolean;
 };
 
 const quick = (
   label: string,
   id: string,
-  preset: Pick<QuickSymbol, "affiliation" | "headquarters"> = {},
+  preset: Pick<QuickSymbol, "headquarters"> = {},
 ): QuickSymbol => ({ label, symbol: catalogued(id), ...preset });
 
 /** What a drone-heavy Finnish unit places most, one click each. */
@@ -508,9 +508,8 @@ export const QUICK_SYMBOLS: QuickSymbol[] = [
   quick("Engineer", "10140700"),
   quick("Medical", "10161300"),
   quick("Supply", "10160200"),
-  quick("Hostile vehicle", "15120000", { affiliation: "h" }),
-  quick("Hostile position", "25160205", { affiliation: "h" }),
-  quick("Hostile infantry", "10121100", { affiliation: "h" }),
+  quick("Vehicle", "15120000"),
+  quick("Combat outpost", "25160205"),
 ];
 
 /** Symbols with every word of the query in their name or group. */

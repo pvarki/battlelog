@@ -106,28 +106,28 @@ export const SymbolPicker = ({ value, onChange, name }: Props) => {
   const results = searchSymbols(query);
   const landUnit = isLandUnit(value.symbol);
   const pick = (symbol: CatalogueSymbol) => onChange({ ...value, symbol, headquarters: false });
+  const quickChoices = QUICK_SYMBOLS.map((quick) => ({
+    label: quick.label,
+    choice: {
+      ...value,
+      symbol: quick.symbol,
+      headquarters: !!quick.headquarters,
+    } satisfies SymbolChoice,
+  }));
 
   return (
     <Group align="flex-start" gap="md" wrap="nowrap">
       <Stack gap="xs" style={{ flex: 1, minWidth: 0 }}>
         <SimpleGrid cols={5} spacing={4} verticalSpacing={4}>
-          {QUICK_SYMBOLS.map((quick) => {
-            const choice: SymbolChoice = {
-              ...value,
-              symbol: quick.symbol,
-              affiliation: quick.affiliation ?? value.affiliation,
-              headquarters: !!quick.headquarters,
-            };
-            return (
-              <SymbolButton
-                key={quick.label}
-                label={quick.label}
-                choice={choice}
-                selected={sidcOf(choice) === sidcOf(value)}
-                onClick={() => onChange(choice)}
-              />
-            );
-          })}
+          {quickChoices.map(({ label, choice }) => (
+            <SymbolButton
+              key={label}
+              label={label}
+              choice={choice}
+              selected={sidcOf(choice) === sidcOf(value)}
+              onClick={() => onChange(choice)}
+            />
+          ))}
         </SimpleGrid>
         <TextInput
           size="xs"
