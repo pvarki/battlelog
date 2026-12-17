@@ -159,7 +159,6 @@ export const CorridorForm = ({
       : newDraft({
           names,
           lastUnit: lastUnit || undefined,
-          feeds: [],
           now,
           zone: browserZone(),
         }),
