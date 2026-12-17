@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, vi } from "vitest";
 import { toChange } from "../cot.ts";
 import type { CotEvent } from "../protocol/cot-event.ts";
 import { takStore } from "../session.ts";
@@ -6,6 +7,19 @@ import { takStore } from "../session.ts";
 export const corridorUid = (n = 0) => `uavops.cor.${n.toString(16).padStart(32, "0")}`;
 
 export const nowS = () => Math.floor(Date.now() / 1000);
+
+/**
+ * Stops the clock for every test in the file: these tests compare whole seconds read at different
+ * moments, which a second ticking over in between would make differ. Timers keep running.
+ */
+export const stopClock = () => {
+  beforeEach(() => {
+    vi.setSystemTime(new Date("2026-12-17T12:05:00.900Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+};
 
 /** A valid u-d-f corridor detail whose mod is `mod`, valid from 100 s ago for an hour. */
 export const corridorDetail = (mod = nowS() - 50, t1 = nowS() + 3600) =>
