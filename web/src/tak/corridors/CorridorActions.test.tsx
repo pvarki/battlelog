@@ -20,7 +20,8 @@ vi.mock("../missions/writes.ts", async (importOriginal) => ({
 }));
 vi.mock("./units.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./units.ts")>()),
-  loadUnits: async () => [{ id: "k-j1", path: "1K / 1J", parent: "k" }],
+  // TAK never answers: ending mustn't wait on the unit list.
+  loadUnits: () => new Promise(() => {}),
 }));
 
 const NOW = Date.parse("2026-12-17T12:07:42.500Z");
@@ -85,6 +86,13 @@ const press = (el: HTMLElement) => act(async () => el.click());
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 beforeEach(() => {
   vi.setSystemTime(NOW);
+  localStorage.setItem(
+    "battlelog.tak.units",
+    JSON.stringify([
+      { id: "k", path: "1K" },
+      { id: "k-j1", path: "1K / 1J", parent: "k" },
+    ]),
+  );
   mocks.addItem.mockReset().mockResolvedValue();
   for (const fn of Object.values(handlers)) fn.mockReset();
   const host = document.createElement("div");
@@ -97,6 +105,7 @@ afterEach(async () => {
     root.unmount();
   });
   document.body.innerHTML = "";
+  localStorage.clear();
   vi.useRealTimers();
 });
 
@@ -160,4 +169,20 @@ test("ending in a plan stages it and leaves the feeds to publishing", async () =
   });
   expect(submitAll).toHaveBeenCalledOnce();
   expect(mocks.addItem).not.toHaveBeenCalled();
+});
+
+test("ending names the unit from the list already kept, or by its id, without asking TAK", async () => {
+  const item = corridorItem();
+  const submitAll = vi.fn<CorridorWrites["submitAll"]>(async (events) => events.map(() => true));
+  const writes = {
+    sender,
+    clientUid: sender.uid,
+    missions: [],
+    planActive: false,
+    submitAll,
+  };
+  localStorage.clear();
+  await endCorridor(item, writes);
+  const [[event] = []] = submitAll.mock.calls[0] ?? [];
+  expect(event?.detail).toContain("corridor for k-j1");
 });
