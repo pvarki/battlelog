@@ -3,10 +3,12 @@ import {
   type Corridor,
   encodeCorridor,
   ended,
+  isZone,
   nextChange,
   parseCorridor,
   stateAt,
   versionOf,
+  zoneCacheSize,
 } from "./card.ts";
 import examples from "./corridor-format.txt?raw";
 import { isText } from "./text.ts";
@@ -150,4 +152,18 @@ test("the name and callsign text rule", () => {
   expect(isText("a\u0301\u0302\u0303", 32)).toBe(false);
   expect(isText("😀", 32)).toBe(false);
   expect(isText("a".repeat(33), 32)).toBe(false);
+});
+
+test("an unknown zone name can't grow the cache without limit", () => {
+  for (let i = 0; i < 2000; i++) expect(isZone(`Nowhere/Place${i}`)).toBe(false);
+  expect(zoneCacheSize()).toBeLessThanOrEqual(1000);
+  expect(isZone("Europe/Helsinki")).toBe(true);
+  expect(isZone("Nowhere/Place0")).toBe(false);
+});
+
+test("a comment may exceed the value limit, any other value may not", () => {
+  const base = "v=1;k=cor;on=k;t0=1797509100;t1=1797552300;by=HQ-1;mod=1797509100";
+  const parse = (text: string) => parseCorridor(attributesOf(text), UID, "u-d-f", 1797509100);
+  expect(parse(`${base};cmt=${"x".repeat(200)}`)).toBeDefined();
+  expect(parse(`${base};zzz=${"x".repeat(65)}`)).toBeUndefined();
 });
