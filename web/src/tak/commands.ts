@@ -1,10 +1,11 @@
 import { notifications } from "@mantine/notifications";
 import { useSyncExternalStore } from "react";
+import { reissueCorridor } from "./corridors/reissue.ts";
 import { type CotEvent, type Geofence, type TakItem, toChange } from "./cot.ts";
 import { childNamed } from "./protocol/cot-event.ts";
 import { escapeXml } from "./protocol/cot-xml.ts";
 import { fetchLatestCot, publicContentUrl, uploadFile } from "./rest.ts";
-import { sendCot } from "./session.ts";
+import { sendCot, takStore } from "./session.ts";
 
 /**
  * Changes to existing TAK items. An edit rewrites only the detail elements it
@@ -72,13 +73,17 @@ export const editEvent = (
 ): CotEvent => {
   const doc = parseDetail(item.event.detail);
   edit(doc.documentElement);
-  return {
-    ...item.event,
-    time: now,
-    start: now,
-    stale: now + lifetimeOf(item.type),
-    detail: serializeChildren(doc.documentElement),
-  };
+  return reissueCorridor(
+    {
+      ...item.event,
+      time: now,
+      start: now,
+      stale: now + lifetimeOf(item.type),
+      detail: serializeChildren(doc.documentElement),
+    },
+    now,
+    takStore.recordOf(item.uid)?.item?.corridor?.mod,
+  );
 };
 
 const UNKNOWN = 9_999_999;

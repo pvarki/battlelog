@@ -76,3 +76,28 @@ test("a step is named after its item, or by how many items it changed", () => {
   };
   expect(describeStep(step)).toBe("2 items");
 });
+
+const nowS = Math.floor(Date.now() / 1000);
+const corridorDetail = `<link point="60,22"/><link point="60,23"/><link point="61,23"/><link point="60,22"/><__uavops v="2" k="cor" on="k-j1" t0="${nowS - 100}" t1="${nowS + 3600}" by="HQ-1" mod="${nowS - 50}" typ="road"/>`;
+const corridorUid = "uavops.cor.0123456789abcdef0123456789abcdef";
+const corridorAttr = (event: CotEvent, name: string) =>
+  new DOMParser()
+    .parseFromString(`<d>${event.detail}</d>`, "application/xml")
+    .getElementsByTagName("__uavops")[0]
+    ?.getAttribute(name);
+
+test("undoing a corridor edit raises mod so phones take it, keeping its validity", () => {
+  const event: CotEvent = {
+    ...marker(corridorUid, 60),
+    type: "u-d-f",
+    time: Date.now(),
+    detail: corridorDetail,
+  };
+  const before = itemOf(event);
+  const step: UndoStep = { changes: [{ before, after: event }] };
+  const [out] = undoEvents(step, anything, Date.now() + 5_000);
+  expect(Number(corridorAttr(out as CotEvent, "mod"))).toBeGreaterThan(nowS - 50);
+  for (const name of ["on", "t0", "t1"]) {
+    expect(corridorAttr(out as CotEvent, name)).toBe(corridorAttr(event, name));
+  }
+});
