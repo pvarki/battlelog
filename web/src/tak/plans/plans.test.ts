@@ -11,6 +11,7 @@ import {
   editPlan,
   exportPlan,
   importPlan,
+  reissuePlan,
 } from "./plans.ts";
 
 bindPlanAccount("Fixture");
@@ -115,4 +116,30 @@ test("a group edit adds, replaces and removes drafts at once, keeping each item'
   expect(draftOf(plan, "a")).toEqual({ event: at("a", 2), basedOn: 100 });
   expect(draftOf(plan, "b")).toBeUndefined();
   expect(draftOf(plan, "c")?.event.time).toBe(2);
+});
+
+const nowS = Math.floor(Date.now() / 1000);
+const corridorDetail = `<link point="60,22"/><link point="60,23"/><link point="61,23"/><link point="60,22"/><__uavops v="2" k="cor" on="k-j1" t0="${nowS - 100}" t1="${nowS + 3600}" by="HQ-1" mod="${nowS - 50}" typ="road"/>`;
+const corridorUid = "uavops.cor.0123456789abcdef0123456789abcdef";
+const corridorAttr = (event: CotEvent, name: string) =>
+  new DOMParser()
+    .parseFromString(`<d>${event.detail}</d>`, "application/xml")
+    .getElementsByTagName("__uavops")[0]
+    ?.getAttribute(name);
+
+test("re-issuing a plan raises a draft corridor's mod and keeps it from going stale early", () => {
+  const t1 = nowS + 6 * 86_400;
+  const draft: CotEvent = {
+    ...event,
+    uid: corridorUid,
+    time: Date.now(),
+    start: Date.now(),
+    stale: Date.now() + 86_400_000,
+    detail: corridorDetail.replace(/t1="\d+"/, `t1="${t1}"`),
+  };
+  const plan = { ...createPlan("K"), entries: [{ event: draft }] };
+  const later = Date.now() + 5_000;
+  const [entry] = reissuePlan(plan, later).entries;
+  expect(Number(corridorAttr(entry?.event as CotEvent, "mod"))).toBeGreaterThan(nowS - 50);
+  expect(entry?.event.stale).toBeGreaterThanOrEqual(t1 * 1000);
 });
