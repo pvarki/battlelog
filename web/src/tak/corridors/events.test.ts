@@ -1,0 +1,245 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { type Position, type TakItem, toChange } from "../cot.ts";
+import type { CotEvent } from "../protocol/cot-event.ts";
+import { CORRIDOR_UID } from "./card.ts";
+import {
+  areaProblem,
+  CORRIDOR_COLOR,
+  type CorridorFields,
+  changesVersion,
+  editCorridorEvent,
+  endCorridorEvent,
+  needsReplacing,
+  newCorridorEvent,
+  remarksOf,
+} from "./events.ts";
+
+const NOW = 1_800_000_000_000;
+const nowS = NOW / 1000;
+
+// toChange refuses events dated ahead of the clock.
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW + 3_600_000 });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+const sender = { uid: "BattleLog-Eversti", callsign: "Eversti-BL" };
+const square: Position[] = [
+  [22, 60],
+  [22.1, 60],
+  [22.1, 60.1],
+  [22, 60.1],
+];
+const fields: CorridorFields = {
+  name: "K1",
+  type: "air",
+  unit: "k-j1",
+  t0: nowS,
+  t1: nowS + 43_200,
+};
+const daily: CorridorFields = {
+  ...fields,
+  name: "Tunnel",
+  type: "under",
+  daily: {
+    periods: [
+      [360, 600],
+      [1320, 120],
+    ],
+    zone: "Europe/Helsinki",
+  },
+};
+
+const itemOf = (event: CotEvent): TakItem => {
+  const change = toChange(event);
+  if (change?.kind !== "upsert") throw new Error("expected upsert");
+  return change.item;
+};
+const uavops = (event: CotEvent) =>
+  new DOMParser()
+    .parseFromString(`<d>${event.detail}</d>`, "application/xml")
+    .getElementsByTagName("__uavops")[0] as Element;
+const attrs = (event: CotEvent) =>
+  Object.fromEntries(Array.from(uavops(event).attributes, (a) => [a.name, a.value]));
+const detailOf = (event: CotEvent) =>
+  new DOMParser().parseFromString(`<d>${event.detail}</d>`, "application/xml").documentElement;
+const value = (event: CotEvent, name: string) =>
+  detailOf(event).getElementsByTagName(name)[0]?.getAttribute("value");
+
+test("a new v1 corridor reads back with its fields, a closed polygon and the plugin's style", () => {
+  const event = newCorridorEvent(fields, square, sender, "1K / 1J", NOW);
+  expect(event.uid).toMatch(CORRIDOR_UID);
+  expect(newCorridorEvent(fields, square, sender, "1K", NOW).uid).not.toBe(event.uid);
+  expect(event.type).toBe("u-d-f");
+  expect(event.stale).toBe(NOW + 86_400_000);
+  const item = itemOf(event);
+  expect(item.callsign).toBe("K1");
+  expect(item.corridor).toMatchObject({ unit: "k-j1", t0: nowS, t1: nowS + 43_200, type: "air" });
+  expect(item.corridor?.daily).toBeUndefined();
+  expect(item.geometry).toEqual({ type: "Polygon", coordinates: [[...square, square[0]]] });
+  expect(item.stroke).toEqual({ color: CORRIDOR_COLOR.air.toLowerCase(), opacity: 1 });
+  expect(item.strokeWidth).toBe(3);
+  expect(item.fill?.color).toBe(CORRIDOR_COLOR.air.toLowerCase());
+  expect(item.fill?.opacity).toBeCloseTo(0.15, 1);
+  expect(event.detail).toContain("<archive/>");
+  expect(Object.keys(attrs(event))).toEqual(["v", "k", "on", "t0", "t1", "by", "mod"]);
+  expect(attrs(event).by).toBe("Eversti-BL");
+  expect(attrs(event).mod).toBe(String(nowS));
+});
+
+test("a stale time later than a day covers a long validity", () => {
+  const long = { ...fields, t1: nowS + 5 * 86_400 };
+  expect(newCorridorEvent(long, square, sender, "1K", NOW).stale).toBe((nowS + 5 * 86_400) * 1000);
+});
+
+test("anything but plain air is v2 with its type, hours and zone", () => {
+  const event = newCorridorEvent(daily, square, sender, "1K", NOW);
+  expect(attrs(event)).toMatchObject({
+    v: "2",
+    typ: "under",
+    day: "0600-1000,2200-0200",
+    tz: "Europe/Helsinki",
+  });
+  expect(itemOf(event).corridor?.daily?.zone).toBe("Europe/Helsinki");
+  expect(itemOf(event).stroke?.color).toBe("#ac8e68");
+  expect(attrs(newCorridorEvent({ ...fields, type: "road" }, square, sender, "1K", NOW)).v).toBe(
+    "2",
+  );
+});
+
+test("by is cut to 24 characters, and is ? for a callsign that isn't text", () => {
+  const long = { uid: "u", callsign: "A".repeat(30) };
+  expect(attrs(newCorridorEvent(fields, square, long, "1K", NOW)).by).toBe("A".repeat(24));
+  const bad = { uid: "u", callsign: "a|b" };
+  expect(attrs(newCorridorEvent(fields, square, bad, "1K", NOW)).by).toBe("?");
+  const none = { uid: "u", callsign: "" };
+  expect(attrs(newCorridorEvent(fields, square, none, "1K", NOW)).by).toBe("?");
+});
+
+test("a name and unit with markup characters survive", () => {
+  const name = `<&"'>`;
+  const event = newCorridorEvent({ ...fields, name }, square, sender, `A<b>&"`, NOW);
+  expect(itemOf(event).callsign).toBe(name);
+  expect(itemOf(event).remarks).toContain(`A<b>&"`);
+});
+
+test("areaProblem", () => {
+  const ring = (n: number): Position[] =>
+    Array.from({ length: n }, (_, i) => [
+      Math.cos((2 * Math.PI * i) / n),
+      Math.sin((2 * Math.PI * i) / n),
+    ]);
+  expect(areaProblem(ring(3))).toBeUndefined();
+  expect(areaProblem(ring(200))).toBeUndefined();
+  expect(areaProblem(ring(2))).toMatch(/3/);
+  expect(areaProblem(ring(201))).toMatch(/200/);
+  const bowtie: Position[] = [
+    [0, 0],
+    [1, 1],
+    [1, 0],
+    [0, 1],
+  ];
+  expect(areaProblem(bowtie)).toMatch(/cross/);
+  const concave: Position[] = [
+    [0, 0],
+    [4, 0],
+    [4, 4],
+    [2, 1],
+    [0, 4],
+  ];
+  expect(areaProblem(concave)).toBeUndefined();
+});
+
+test("an edit keeps uid, vertices and other detail, and raises mod", () => {
+  const made = newCorridorEvent(fields, square, sender, "1K", NOW);
+  const withExtra = {
+    ...made,
+    detail: made.detail.replace(/<__uavops ([^/]*)\/>/, `<__uavops $1 zz="keep"/><__other a="b"/>`),
+  };
+  const item = itemOf(withExtra);
+  const later = NOW + 5000;
+  const editor = { uid: "BattleLog-Other", callsign: "Other-BL" };
+  const edited = editCorridorEvent(
+    item,
+    { ...fields, name: "K1b", type: "road", t1: nowS + 100 },
+    editor,
+    "1K",
+    later,
+  );
+  expect(edited.uid).toBe(made.uid);
+  expect(itemOf(edited).geometry).toEqual(item.geometry);
+  expect(edited.detail).toContain('<__other a="b"/>');
+  expect(attrs(edited)).toMatchObject({ zz: "keep", by: "Other-BL", v: "2", typ: "road" });
+  expect(Number(attrs(edited).mod)).toBeGreaterThan(Number(attrs(withExtra).mod));
+  expect(itemOf(edited).callsign).toBe("K1b");
+  expect(itemOf(edited).stroke?.color).toBe("#ff9f0a");
+  expect(value(edited, "color")).toBe(value(edited, "strokeColor"));
+});
+
+test("an edit that stays the same type leaves the colour alone", () => {
+  const made = newCorridorEvent(fields, square, sender, "1K", NOW);
+  const recoloured = {
+    ...made,
+    detail: made.detail.replace(/(<strokeColor value=")[^"]*/, "$11234"),
+  };
+  const edited = editCorridorEvent(itemOf(recoloured), { ...fields, name: "X" }, sender, "1K", NOW);
+  expect(value(edited, "strokeColor")).toBe("1234");
+});
+
+test("v2 to v1 removes typ, day and tz", () => {
+  const made = newCorridorEvent(daily, square, sender, "1K", NOW);
+  const edited = editCorridorEvent(itemOf(made), fields, sender, "1K", NOW + 1000);
+  const a = attrs(edited);
+  expect(a.v).toBe("1");
+  expect(a.typ).toBeUndefined();
+  expect(a.day).toBeUndefined();
+  expect(a.tz).toBeUndefined();
+  expect(itemOf(edited).stroke?.color).toBe("#0a84ff");
+});
+
+test("ending reads as ended at once and says so", () => {
+  const made = newCorridorEvent(fields, square, sender, "1K / 1J", NOW);
+  const end = NOW + 60_000;
+  const event = endCorridorEvent(itemOf(made), sender, "1K / 1J", end);
+  const c = itemOf(event).corridor;
+  expect(c?.t1).toBe(end / 1000 - 1);
+  expect(c?.t0).toBe(Math.min(nowS, end / 1000 - 2));
+  expect(Number(attrs(event).mod)).toBeGreaterThan(nowS);
+  expect(itemOf(event).remarks).toMatch(/ended/i);
+  expect(itemOf(event).remarks).not.toMatch(/open/i);
+  const early = newCorridorEvent(
+    { ...fields, t0: nowS + 3600, t1: nowS + 7200 },
+    square,
+    sender,
+    "1K",
+    NOW,
+  );
+  expect(itemOf(endCorridorEvent(itemOf(early), sender, "1K", end)).corridor?.t0).toBe(
+    end / 1000 - 2,
+  );
+});
+
+test("version changes", () => {
+  const v1 = itemOf(newCorridorEvent(fields, square, sender, "1K", NOW)).corridor;
+  const v2 = itemOf(newCorridorEvent(daily, square, sender, "1K", NOW)).corridor;
+  if (!v1 || !v2) throw new Error("corridors");
+  expect(needsReplacing(v1, daily)).toBe(true);
+  expect(needsReplacing(v2, fields)).toBe(false);
+  expect(needsReplacing(v1, fields)).toBe(false);
+  expect(needsReplacing(v2, daily)).toBe(false);
+  expect(changesVersion(v1, daily)).toBe(true);
+  expect(changesVersion(v2, fields)).toBe(true);
+  expect(changesVersion(v1, fields)).toBe(false);
+  expect(changesVersion(v2, daily)).toBe(false);
+});
+
+test("remarks start with the date-time group and hold unit, type and hours", () => {
+  const text = remarksOf(daily, "1K / 1J", Date.UTC(2026, 11, 17, 12, 5));
+  expect(text.split("\n")[0]).toBe("171205ZDEC26");
+  for (const part of ["1K / 1J", "Underground", "0600-1000", "2200-0200", "Europe/Helsinki"]) {
+    expect(text).toContain(part);
+  }
+  expect(remarksOf(fields, "1K", NOW)).toContain("Air");
+});
