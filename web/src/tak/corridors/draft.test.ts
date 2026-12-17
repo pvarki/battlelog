@@ -29,9 +29,9 @@ const units = [
 ];
 
 const fresh = (over: Partial<Parameters<typeof newDraft>[0]> = {}) =>
-  newDraft({ names: [], feeds: [], now: NOW, zone: "Europe/Helsinki", ...over });
+  newDraft({ names: [], now: NOW, zone: "Europe/Helsinki", ...over });
 
-const valid: CorridorDraft = { ...fresh({ feeds: ["UAV"] }), unit: "k-j1" };
+const valid: CorridorDraft = { ...fresh(), unit: "k-j1", feed: "UAV" };
 
 const check = (over: Partial<CorridorDraft> = {}, ctx = {}) =>
   checkDraft({ ...valid, ...over }, { points: square, now: NOW, units, needsFeed: true, ...ctx });
@@ -77,10 +77,14 @@ test("a zone the plugin wouldn't know becomes UTC", () => {
 });
 
 test("the last feed is preselected, else UAV, and only when it can be written", () => {
-  expect(fresh({ feeds: ["A", "UAV"] }).feed).toBe("UAV");
-  expect(fresh({ feeds: ["A", "UAV"], lastFeed: "A" }).feed).toBe("A");
-  expect(fresh({ feeds: ["A", "UAV"], lastFeed: "gone" }).feed).toBe("UAV");
+  expect(defaultFeed(["A", "UAV"])).toBe("UAV");
+  expect(defaultFeed(["A", "UAV"], "A")).toBe("A");
+  expect(defaultFeed(["A", "UAV"], "gone")).toBe("UAV");
   expect(defaultFeed(["A"], "gone")).toBeUndefined();
+});
+
+test("a new draft leaves the feed to the form, which knows when roles have arrived", () => {
+  expect(fresh().feed).toBeUndefined();
 });
 
 test("a valid draft has no errors and gives the fields in epoch seconds", () => {
