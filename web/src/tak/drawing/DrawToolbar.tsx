@@ -19,6 +19,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import type { ReactNode } from "react";
+import { useKeymap } from "../keys/useKeymap.ts";
 import type { SymbolChoice } from "./symbol-catalogue.ts";
 import { SymbolPickerButton } from "./SymbolPicker.tsx";
 import { hintFor, type TacticalGraphic } from "./tactical-graphics.ts";
@@ -43,6 +44,10 @@ const isMenuTool = (tool: Tool | undefined) => MENU_TOOLS.some((id) => id === to
 // Grouped under one Shape menu to keep the toolbar to one row on a narrow map.
 const SHAPE_TOOLS = ["line", "polygon", "rectangle", "circle"] as const satisfies Tool[];
 const isShapeTool = (tool: Tool | undefined) => SHAPE_TOOLS.some((id) => id === tool);
+
+/** Their own menu, so later drone tools are added to this one list. */
+export const DRONE_TOOLS = ["corridor"] as const satisfies Tool[];
+const isDroneTool = (tool: Tool | undefined) => DRONE_TOOLS.some((id) => id === tool);
 
 const HINT: Record<Tool, string> = {
   marker: "Click where the marker goes.",
@@ -204,6 +209,49 @@ export const DrawToolbar = ({
   </Paper>
 );
 
+// The button keeps its own title while a tool is active: the hint under the toolbar names the tool.
+const DroneToolsMenu = ({
+  tool,
+  onChoose,
+  disabledReason,
+}: Pick<Props, "onChoose" | "disabledReason"> & { tool: Tool | undefined }) => {
+  const { shortcutOf } = useKeymap();
+  const active = isDroneTool(tool);
+  return (
+    <Menu position="bottom-start" withinPortal>
+      <Menu.Target>
+        <Button
+          size="compact-xs"
+          variant={active ? "filled" : "subtle"}
+          color={active ? "primary" : "gray"}
+          leftSection={<IconDrone size={14} />}
+          rightSection={<IconChevronDown size={14} />}
+          disabled={!!disabledReason}
+          title={disabledReason ?? "Drone tools"}
+        >
+          <span className="tak-tool-label">Drone tools</span>
+        </Button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        {DRONE_TOOLS.map((id) => {
+          const Icon = ICONS[id];
+          const key = shortcutOf(`draw.${id}`);
+          return (
+            <Menu.Item
+              key={id}
+              leftSection={<Icon size={14} />}
+              rightSection={key && <Kbd size="xs">{key}</Kbd>}
+              onClick={() => onChoose(tool === id ? undefined : id)}
+            >
+              {TOOLS[id].label}
+            </Menu.Item>
+          );
+        })}
+      </Menu.Dropdown>
+    </Menu>
+  );
+};
+
 const ToolButtons = ({
   tool,
   graphic,
@@ -235,7 +283,7 @@ const ToolButtons = ({
         </Text>
       )}
       <Divider orientation="vertical" />
-      {(["marker", "shape", "route", "corridor"] as const).map((id) => {
+      {(["marker", "shape", "route"] as const).map((id) => {
         if (id === "shape") {
           const active = isShapeTool(tool) && !graphic ? tool : undefined;
           const Icon = active ? ICONS[active] : IconShape;
@@ -297,6 +345,11 @@ const ToolButtons = ({
       <TacticalGraphicPicker
         value={graphic}
         onChange={onChooseGraphic}
+        disabledReason={disabledReason}
+      />
+      <DroneToolsMenu
+        tool={tool && !graphic && !symbol ? tool : undefined}
+        onChoose={onChoose}
         disabledReason={disabledReason}
       />
       <Divider orientation="vertical" />
