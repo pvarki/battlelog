@@ -10,7 +10,7 @@ import {
   type PlansState,
 } from "./plans/plans.ts";
 import { takStore } from "./session.ts";
-import { type UndoStep, withStep } from "./undo.ts";
+import { type UndoStep, withoutItem, withStep } from "./undo.ts";
 
 /**
  * Map changes are kept in this browser, in the active plan or else in My
@@ -52,9 +52,13 @@ export const useTakWrites = ({
     editPlan(plan, { add, remove });
   };
   const [undoSteps, setUndoSteps] = useState<UndoStep[]>([]);
-  /** Stages one action's changes and remembers how to take them back. */
-  const submitAll = (events: CotEvent[]) => {
-    if (events.length === 0 || writeReason) return;
+  /**
+   * Stages one action's changes and remembers how to take them back; says per event whether
+   * it was staged. `undo: false` records nothing, for a change that undo could not safely reverse.
+   */
+  const submitAll = (events: CotEvent[], { undo = true } = {}): Promise<boolean[]> => {
+    if (writeReason) return Promise.resolve(events.map(() => false));
+    if (events.length === 0) return Promise.resolve([]);
     const plan = target();
     // From the store and the stored plan: two quick changes would both see the last render's state.
     const changes = events.map((after) => {
@@ -66,8 +70,9 @@ export const useTakWrites = ({
         missionItem(after.uid);
       return { before, after, draft };
     });
-    setUndoSteps((steps) => withStep(steps, { planId: plan.id, changes }));
+    if (undo) setUndoSteps((steps) => withStep(steps, { planId: plan.id, changes }));
     stageAll(plan, events);
+    return Promise.resolve(events.map(() => true));
   };
   /** Keeps the photo with the item's draft here; nothing is uploaded. */
   const attachPhoto = (item: TakItem, photo: File) => {
@@ -85,7 +90,9 @@ export const useTakWrites = ({
       ],
     });
   };
-  const submit = (event: CotEvent) => submitAll([event]);
+  /** Drops a corridor's earlier undo steps, for when it changed version. */
+  const forget = (uid: string) => setUndoSteps((steps) => withoutItem(steps, uid));
+  const submit = (event: CotEvent) => void submitAll([event]);
   const readOnlyReason = (item: TakItem) => {
     if (writeReason) return writeReason;
     if (item.team) return "A TAK user's own position comes from their device";
@@ -120,6 +127,7 @@ export const useTakWrites = ({
     writeReason,
     submitAll,
     submit,
+    forget,
     attachPhoto,
     readOnlyReason,
     canChange,
