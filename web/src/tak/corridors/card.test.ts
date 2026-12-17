@@ -167,3 +167,43 @@ test("a comment may exceed the value limit, any other value may not", () => {
   expect(parse(`${base};cmt=${"x".repeat(200)}`)).toBeDefined();
   expect(parse(`${base};zzz=${"x".repeat(65)}`)).toBeUndefined();
 });
+
+test("a zone in the wrong case is refused, ordinary aliases are not", () => {
+  for (const zone of ["europe/helsinki", "EUROPE/helsinki", "Europe/HELSINKI", "utc"]) {
+    expect(isZone(zone), zone).toBe(false);
+  }
+  for (const zone of [
+    "Europe/Helsinki",
+    "Europe/Kiev",
+    "Asia/Calcutta",
+    "UTC",
+    "US/Pacific",
+    "EST5EDT",
+    "Etc/GMT+5",
+    "America/Port-au-Prince",
+  ]) {
+    expect(isZone(zone), zone).toBe(true);
+  }
+});
+
+test("a full cache of unknown zones leaves real zones cheap", () => {
+  for (let i = 0; i < 5000; i++) isZone(i % 2 ? `Nowhere/Place${i}` : `europe/helsinki${i}`);
+  for (const variant of ["europe/kiev", "EUROPE/Kiev", "asia/calcutta"]) isZone(variant);
+  expect(zoneCacheSize()).toBeLessThanOrEqual(3000);
+  const Real = Intl.DateTimeFormat;
+  const made: string[] = [];
+  Intl.DateTimeFormat = class extends Real {
+    constructor(locale?: string | string[], options?: Intl.DateTimeFormatOptions) {
+      super(locale, options);
+      made.push(String(options?.timeZone));
+    }
+  } as typeof Intl.DateTimeFormat;
+  try {
+    for (let i = 0; i < 20; i++) expect(isZone("Asia/Tokyo")).toBe(true);
+    expect(made.length).toBeLessThanOrEqual(1);
+    for (let i = 0; i < 20; i++) expect(isZone("Europe/Kiev")).toBe(true);
+    expect(made.length).toBeLessThanOrEqual(2);
+  } finally {
+    Intl.DateTimeFormat = Real;
+  }
+});

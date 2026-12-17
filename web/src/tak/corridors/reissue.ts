@@ -1,4 +1,5 @@
 import { type CotEvent, childNamed } from "../protocol/cot-event.ts";
+import { takStore } from "../session.ts";
 import { CORRIDOR_SHAPE, CORRIDOR_UID, parseCorridor } from "./card.ts";
 
 const DAY_MS = 86_400_000;
@@ -39,3 +40,9 @@ export const reissueCorridor = (event: CotEvent, now = Date.now(), heldMod?: num
       .join(""),
   };
 };
+
+/** `reissueCorridor`, outdating the copy this session holds of it too; ordinary events cost nothing. */
+export const reissueHeld = (event: CotEvent, now = Date.now()): CotEvent =>
+  event.type !== CORRIDOR_SHAPE || !CORRIDOR_UID.test(event.uid)
+    ? event
+    : reissueCorridor(event, now, takStore.recordOf(event.uid)?.item?.corridor?.mod);
