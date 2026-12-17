@@ -6,6 +6,7 @@ import {
   corridorUid,
   hold,
   nowS,
+  stopClock,
 } from "./corridors/test-corridor.ts";
 import { type CotEvent, type TakItem, toChange } from "./cot.ts";
 import {
@@ -16,6 +17,8 @@ import {
   withoutItem,
   withStep,
 } from "./undo.ts";
+
+stopClock();
 
 const marker = (uid: string, lat: number): CotEvent => ({
   uid,

@@ -6,9 +6,12 @@ import {
   corridorUid,
   hold,
   nowS,
+  stopClock,
 } from "../corridors/test-corridor.ts";
 import { type CotEvent, type TakItem, toChange } from "../cot.ts";
 import { centreOfItems, movedEvent, offsetBetween } from "./move-items.ts";
+
+stopClock();
 
 const base: Omit<CotEvent, "type" | "detail"> = {
   uid: "x",

@@ -6,10 +6,13 @@ import {
   corridorUid,
   hold,
   nowS,
+  stopClock,
 } from "../corridors/test-corridor.ts";
 import { type CotEvent, type TakItem, toChange } from "../cot.ts";
 import { distance } from "../geo.ts";
 import { circleCentre, editGeometryEvent, editTarget } from "./edit-geometry.ts";
+
+stopClock();
 
 const base: Omit<CotEvent, "type" | "detail"> = {
   uid: "x",
