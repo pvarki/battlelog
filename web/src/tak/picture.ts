@@ -1,6 +1,6 @@
 import { type CotEvent, type TakItem, toChange } from "./cot.ts";
 import type { MissionsState } from "./missions/store.ts";
-import type { Plan } from "./plans/plans.ts";
+import { draftOf, type Plan } from "./plans/plans.ts";
 import { takStore } from "./session.ts";
 
 /**
@@ -130,5 +130,12 @@ export const workspacePicture = ({
     }
   };
   const currentItem = (uid: string) => items.find((i) => i.uid === uid) ?? missionItem(uid);
-  return { items, missionItem, currentItem };
+  /**
+   * Whether TAK has the item, rather than only the active plan. The plan entry's base says so even
+   * after a reload, when the item may be in no loaded feed and not in the live picture.
+   */
+  const onTak = (uid: string) =>
+    (!!activePlan && draftOf(activePlan, uid)?.basedOn !== undefined) ||
+    !!(takStore.get(uid) ?? missionItem(uid));
+  return { items, missionItem, currentItem, onTak };
 };

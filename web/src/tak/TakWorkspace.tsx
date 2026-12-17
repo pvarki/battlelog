@@ -260,7 +260,7 @@ const AccountWorkspace = ({
     selectedEvent,
     truncatedLayers,
   } = useShownEventLayers({ shownLayerIds, replayAt: replayFrame?.at, selectedEventId });
-  const { items, missionItem, currentItem } = workspacePicture({
+  const { items, missionItem, currentItem, onTak } = workspacePicture({
     replaying,
     replayItems: replayFrame?.items,
     selfUid: takSender(callsign).uid,
@@ -409,7 +409,7 @@ const AccountWorkspace = ({
     planName: targetName,
     disabledReason: writeReason,
     currentItem,
-    onTak: (uid) => !!(takStore.get(uid) ?? missionItem(uid)),
+    onTak,
     submitAll,
     forget,
   };
