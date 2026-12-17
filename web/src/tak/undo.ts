@@ -25,6 +25,12 @@ export type UndoStep = {
 export const withStep = (steps: readonly UndoStep[], step: UndoStep): UndoStep[] =>
   [...steps, step].slice(-UNDO_DEPTH);
 
+/** The steps without one item's changes; a step left with none goes too. */
+export const withoutItem = (steps: readonly UndoStep[], uid: string): UndoStep[] =>
+  steps
+    .map((step) => ({ ...step, changes: step.changes.filter((c) => c.after.uid !== uid) }))
+    .filter((step) => step.changes.length > 0);
+
 const createdItem = (event: CotEvent) => {
   const change = toChange(event);
   return change?.kind === "upsert" ? change.item : undefined;

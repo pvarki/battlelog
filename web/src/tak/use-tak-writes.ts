@@ -3,7 +3,7 @@ import { publish } from "./commands.ts";
 import { type CotEvent, type TakItem, toChange } from "./cot.ts";
 import { draftOf, editPlan, type Plan, type PlanEntry } from "./plans/plans.ts";
 import { type TakStatus, takStore } from "./session.ts";
-import { undoEvents, type UndoStep, withStep } from "./undo.ts";
+import { undoEvents, type UndoStep, withoutItem, withStep } from "./undo.ts";
 
 /** Changes to TAK items, into the active plan or straight to TAK, and undoing them. */
 export const useTakWrites = ({
@@ -22,10 +22,9 @@ export const useTakWrites = ({
   connection: TakStatus["connection"];
 }) => {
   /** Where new items and changes go: the active plan, in one save, or straight to TAK. */
-  const sendAll = (events: CotEvent[]) => {
+  const sendAll = (events: CotEvent[]): Promise<boolean[]> => {
     if (!activePlan) {
-      for (const event of events) void publish(event);
-      return;
+      return Promise.all(events.map((event) => publish(event).catch(() => false)));
     }
     const add: PlanEntry[] = [];
     const remove: string[] = [];
@@ -37,11 +36,17 @@ export const useTakWrites = ({
       else add.push({ event, basedOn: existing?.time });
     }
     editPlan(activePlan, { add, remove });
+    return Promise.resolve(events.map(() => true));
   };
   const [undoSteps, setUndoSteps] = useState<UndoStep[]>([]);
-  /** Sends one action's writes and remembers how to take them back. */
-  const submitAll = (events: CotEvent[]) => {
-    if (events.length === 0 || blockedReason) return;
+  /**
+   * Sends one action's writes and remembers how to take them back; says per event whether
+   * TAK confirmed it (a plan always does). `undo: false` records nothing, for a change
+   * that undo could not safely reverse.
+   */
+  const submitAll = (events: CotEvent[], { undo = true } = {}): Promise<boolean[]> => {
+    if (blockedReason) return Promise.resolve(events.map(() => false));
+    if (events.length === 0) return Promise.resolve([]);
     // From the store and the stored plan: two quick changes would both see the last render's state.
     const changes = events.map((after) => {
       const draft = activePlan ? (draftOf(activePlan, after.uid) ?? null) : undefined;
@@ -52,10 +57,12 @@ export const useTakWrites = ({
         missionItem(after.uid);
       return { before, after, draft };
     });
-    setUndoSteps((steps) => withStep(steps, { planId: activePlan?.id, changes }));
-    sendAll(events);
+    if (undo) setUndoSteps((steps) => withStep(steps, { planId: activePlan?.id, changes }));
+    return sendAll(events);
   };
-  const submit = (event: CotEvent) => submitAll([event]);
+  /** Drops a corridor's earlier undo steps, for when it changed version. */
+  const forget = (uid: string) => setUndoSteps((steps) => withoutItem(steps, uid));
+  const submit = (event: CotEvent) => void submitAll([event]);
   const readOnlyReason = (item: TakItem) => {
     if (blockedReason) return blockedReason;
     if (item.team) return "A TAK user's own position comes from their device";
@@ -90,7 +97,7 @@ export const useTakWrites = ({
       editPlan(activePlan, { add, remove });
       return;
     }
-    sendAll(undoEvents(latestStep, canChange));
+    void sendAll(undoEvents(latestStep, canChange));
   };
-  return { submitAll, submit, readOnlyReason, canChange, latestStep, undoReason, undo };
+  return { submitAll, submit, forget, readOnlyReason, canChange, latestStep, undoReason, undo };
 };

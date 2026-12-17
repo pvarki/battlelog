@@ -259,7 +259,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const deletableItems = groupItems.filter(canChange);
   const moveGroupTo = (target: Position) => {
     const by = offsetBetween(centreOfItems(movableItems), target);
-    submitAll(movableItems.map((item) => movedEvent(item, by)));
+    void submitAll(movableItems.map((item) => movedEvent(item, by)));
     tools.stopMode();
   };
   const movedPreview = (target: Position) => {
@@ -815,7 +815,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                     onMove={tools.startMove}
                     onCancelMove={tools.stopMode}
                     onDelete={() => {
-                      submitAll(deletableItems.map((item) => deleteEvent(item)));
+                      void submitAll(deletableItems.map((item) => deleteEvent(item)));
                       clearGroup();
                     }}
                     onClear={clearGroup}
