@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { type CotEvent, toChange } from "./cot.ts";
 
 const base: CotEvent = {
@@ -341,4 +341,49 @@ test("a bullseye is in metres whatever units ATAK shows it in, and range rings i
 test("a bullseye without a radius is just a point", () => {
   const change = toChange({ ...base, type: "u-r-b-bullseye", detail: "<bullseye/>" });
   expect(change?.kind === "upsert" && change.item.bullseye).toBeUndefined();
+});
+
+describe("corridors", () => {
+  const nowS = Math.floor(Date.now() / 1000);
+  const element = (extra = "") =>
+    `<__uavops v="1" k="cor" on="k-j1" t0="${nowS}" t1="${nowS + 3600}" by="HQ-1" mod="${nowS}"${extra}/>`;
+  const corner = (i: number) => `<link point="${60 + (i % 2) * 0.01},${25 + i * 0.0001}"/>`;
+  const ring = (corners: number) => {
+    const points = Array.from({ length: corners }, (_, i) => corner(i));
+    return [...points, points[0]].join("");
+  };
+  const corridor = (detail: string, event: Partial<CotEvent> = {}) =>
+    upsert({
+      type: "u-d-f",
+      uid: "uavops.cor.0123456789abcdef0123456789abcdef",
+      time: Date.now(),
+      detail,
+      ...event,
+    });
+
+  test("a u-d-f with a valid element is a corridor", () => {
+    const item = corridor(`${element()}${ring(4)}`);
+    expect(item.corridor).toMatchObject({ unit: "k-j1", by: "HQ-1", type: "air" });
+    expect(item.geometry.type).toBe("Polygon");
+  });
+
+  test("anything else stays an ordinary item", () => {
+    const cases: [string, Partial<CotEvent>][] = [
+      [`${element(' typ="rail"').replace('v="1"', 'v="2"')}${ring(4)}`, {}],
+      [`${element()}${ring(4)}`, { uid: "uavops.cor.XYZ" }],
+      [`${element()}${ring(4)}`, { type: "b-m-p-s-m" }],
+      [`${element()}${ring(2)}`, {}],
+      [`${element()}${ring(201)}`, {}],
+      [`${element()}${ring(3).replace(/<link[^>]*>$/, '<link point="1,1"/>')}`, {}],
+    ];
+    for (const [detail, event] of cases) {
+      const item = corridor(detail, event);
+      expect(item.corridor, detail.slice(0, 60)).toBeUndefined();
+    }
+  });
+
+  test("200 corners are still a corridor", () => {
+    expect(corridor(`${element()}${ring(200)}`).corridor).toBeDefined();
+    expect(corridor(`${element()}${ring(3)}`).corridor).toBeDefined();
+  });
 });
