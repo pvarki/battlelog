@@ -40,25 +40,38 @@ const PERIOD = /^([01]\d|2[0-3])([0-5]\d)-([01]\d|2[0-3])([0-5]\d)$/;
 
 export const versionOf = (c: Corridor): 1 | 2 => (c.type === "air" && !c.daily ? 1 : 2);
 
-const formatters = new Map<string, Intl.DateTimeFormat | null>();
+// Zones come from other people's events: the cache of what this runtime knows and doesn't is bounded.
+const MAX_KNOWN_ZONES = 700;
+const MAX_UNKNOWN_ZONES = 256;
+const formatters = new Map<string, Intl.DateTimeFormat>();
+const unknownZones = new Set<string>();
+
+/** For tests. */
+export const zoneCacheSize = () => formatters.size + unknownZones.size;
+
 /** One formatter per zone; null for a zone this runtime doesn't know. */
 const formatterFor = (zone: string): Intl.DateTimeFormat | null => {
   const known = formatters.get(zone);
-  if (known !== undefined) return known;
-  let made: Intl.DateTimeFormat | null = null;
+  if (known) return known;
+  if (unknownZones.has(zone)) return null;
   try {
-    made = new Intl.DateTimeFormat("en-US", {
+    const made = new Intl.DateTimeFormat("en-US", {
       timeZone: zone,
       hourCycle: "h23",
       hour: "numeric",
       minute: "numeric",
       second: "numeric",
     });
+    if (formatters.size < MAX_KNOWN_ZONES) formatters.set(zone, made);
+    return made;
   } catch {
-    // An unknown zone throws.
+    // An unknown zone throws. Remember the latest few so a repeat costs nothing; the oldest are forgotten.
+    if (unknownZones.size >= MAX_UNKNOWN_ZONES) {
+      unknownZones.delete(unknownZones.values().next().value as string);
+    }
+    unknownZones.add(zone);
+    return null;
   }
-  formatters.set(zone, made);
-  return made;
 };
 
 export const isZone = (zone: string): boolean => ZONE.test(zone) && formatterFor(zone) !== null;
@@ -122,7 +135,7 @@ export const parseCorridor = (
   const keys = Object.keys(attributes);
   if (
     keys.length > MAX_ATTRIBUTES ||
-    keys.some((k) => (attributes[k] as string).length > MAX_VALUE)
+    keys.some((k) => k !== "cmt" && (attributes[k] as string).length > MAX_VALUE)
   ) {
     return undefined;
   }
