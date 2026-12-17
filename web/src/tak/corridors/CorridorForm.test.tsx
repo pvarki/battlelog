@@ -15,13 +15,18 @@ import type { useUnits } from "./units.ts";
 
 const mocks = vi.hoisted(() => ({
   subscriptions: new Map<string, Subscription | null>(),
+  /** Feeds TAK never answers about. */
+  silent: new Set<string>(),
   addItem: vi.fn<(feed: string, uid: string, clientUid: string) => Promise<void>>(),
   units: {} as ReturnType<typeof useUnits>,
 }));
 vi.mock("../missions/writes.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../missions/writes.ts")>()),
   useSubscriptions: () => mocks.subscriptions,
-  loadSubscription: async (feed: string) => mocks.subscriptions.get(feed) ?? null,
+  loadSubscription: (feed: string) =>
+    mocks.silent.has(feed)
+      ? new Promise(() => {})
+      : Promise.resolve(mocks.subscriptions.get(feed) ?? null),
   addItem: mocks.addItem,
 }));
 vi.mock("./units.ts", async (importOriginal) => ({
@@ -165,6 +170,7 @@ beforeEach(() => {
     ["Read", { token: "t", role: "MISSION_READONLY_SUBSCRIBER" }],
     ["Other", null],
   ]);
+  mocks.silent.clear();
   mocks.addItem.mockReset().mockResolvedValue();
   submitAll.mockReset().mockImplementation(async (events) => events.map(() => true));
   for (const fn of [forget, onClose, onLook]) fn.mockReset();
@@ -459,6 +465,22 @@ test("replacing is refused when a feed holding it can't be written, naming the f
   await press(field("Road"));
   expect(text()).toContain("You can't add to Read.");
   expect(button("Send").disabled).toBe(true);
+});
+
+test("a feed TAK never answers about stops the wait with a message and Retry", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const item = corridorItem();
+  mocks.silent.add("UAV");
+  await open({ item }, heldIn(item, "UAV"));
+  expect(text()).toContain("Checking the corridor's feeds…");
+  await act(async () => vi.advanceTimersByTime(15_000));
+  expect(text()).not.toContain("Checking the corridor's feeds…");
+  expect(text()).toContain("TAK hasn't said whether you can add to UAV.");
+  expect(button("Send").disabled).toBe(true);
+  mocks.silent.clear();
+  await press(button("Retry checking feeds"));
+  expect(text()).not.toContain("TAK hasn't said");
+  expect(button("Send").disabled).toBe(false);
 });
 
 test("a corridor deleted meanwhile can't be edited back into being", async () => {
