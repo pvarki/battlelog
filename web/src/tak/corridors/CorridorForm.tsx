@@ -63,6 +63,8 @@ export type CorridorContext = {
   disabledReason: string | undefined;
   /** The item as it is now: others may change it while the form is open. */
   currentItem: (uid: string) => TakItem | undefined;
+  /** Whether TAK has the item, live or in a feed, rather than only the active plan. */
+  onTak: (uid: string) => boolean;
 } & Pick<ReturnType<typeof useTakWrites>, "submitAll" | "forget">;
 
 type Props = CorridorContext & {
@@ -120,6 +122,7 @@ export const CorridorForm = ({
   planName,
   disabledReason,
   currentItem,
+  onTak,
   submitAll,
   forget,
 }: Props) => {
@@ -193,8 +196,10 @@ export const CorridorForm = ({
     daily: draft.daily ? { periods: [], zone: draft.zone } : undefined,
   };
   const before = item?.corridor ?? opened?.corridor;
-  const replacing = !endedOld && !!before && needsReplacing(before, kind);
-  const noUndo = !endedOld && !!before && changesVersion(before, kind);
+  // A draft no phone has ever had has nothing to end: any change to it is an ordinary edit.
+  const unsent = !!item?.draft && !onTak(item.uid);
+  const replacing = !endedOld && !unsent && !!before && needsReplacing(before, kind);
+  const noUndo = !endedOld && !unsent && !!before && changesVersion(before, kind);
   const blocked =
     disabledReason ??
     (opened && !item && !endedOld
@@ -229,7 +234,7 @@ export const CorridorForm = ({
         : draft.feed
           ? [draft.feed]
           : [];
-    const sent = await send({ fields: ready, points, item, feeds, units });
+    const sent = await send({ fields: ready, points, item, unsent, feeds, units });
     if (!sent) return;
     if (!opened) {
       setLastUnit(ready.unit);

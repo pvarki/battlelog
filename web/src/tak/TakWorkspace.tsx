@@ -120,6 +120,7 @@ import {
   holdPositionSharing,
   sendCot,
   setTakPresence,
+  takStore,
   useTakItems,
   useTakStatus,
   useTakTracks,
@@ -376,6 +377,7 @@ const AccountWorkspace = ({
     planName: targetName,
     disabledReason: writeReason,
     currentItem,
+    onTak: (uid) => !!(takStore.get(uid) ?? missionItem(uid)),
     submitAll,
     forget,
   };
