@@ -30,7 +30,7 @@ import { AttachPhoto } from "./AttachPhoto.tsx";
 import { EditItem } from "./EditItem.tsx";
 import { isPointItem, itemActions } from "./item-actions.ts";
 import { headerFacts, typeLine } from "./item-summary.ts";
-import { ItemActionBar } from "./ItemActionBar.tsx";
+import { type CorridorEdits, ItemActionBar } from "./ItemActionBar.tsx";
 import { ItemFields } from "./ItemFields.tsx";
 import { LogThis } from "./LogThis.tsx";
 import { RouteSection } from "./RouteSection.tsx";
@@ -79,6 +79,8 @@ type Props = {
   onSelectItem: (uid: string) => void;
   /** Lists the items carrying a hashtag. */
   onTag: (tag: string) => void;
+  /** For a corridor: its form and ending it. */
+  corridorEdits?: CorridorEdits;
   onCenter: () => void;
   /** Whether the map is locked on this item. */
   following: boolean;
@@ -127,6 +129,7 @@ export const ItemDetails = ({
   items,
   onSelectItem,
   onTag,
+  corridorEdits,
   onCenter,
   following,
   onFollow,
@@ -232,6 +235,7 @@ export const ItemDetails = ({
         onEditShape={onEditShape}
         editShapeLoading={editShapeLoading}
         {...fromMap}
+        corridor={corridorEdits && { ...corridorEdits, readOnlyReason }}
       />
       {readOnlyReason && !editing && (
         <Text fz="xs" c="dimmed" role="note">

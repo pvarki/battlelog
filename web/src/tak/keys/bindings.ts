@@ -42,6 +42,7 @@ export const ACTIONS: KeyAction[] = [
   drawer("checklists", "Checklists", "7"),
   drawer("settings", "Settings", "8"),
   drawer("notifications", "Updates", "9"),
+  drawer("drones", "Drones", "0"),
   { id: "drawingTools", label: "Drawing tools", group: "Draw", defaults: ["d"] },
   { id: "draw.marker", label: "Mark (palette)", group: "Draw", defaults: ["m"] },
   { id: "draw.route", label: "Route", group: "Draw", defaults: ["shift+r"] },

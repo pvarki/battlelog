@@ -212,3 +212,16 @@ test("a shape's ring edits its shape and has no rings, track or lock", () => {
     "delete",
   ]);
 });
+
+test("a corridor has its own edits: no generic edit or photo, as the form writes its remarks", () => {
+  const corridor = item("u-d-f", {
+    corridor: { unit: "k", t0: 0, t1: 10, by: "HQ", mod: 1, type: "air" },
+  });
+  expect(itemActions(corridor, ctx)).toMatchObject({
+    edit: false,
+    attachPhoto: false,
+    delete: true,
+    send: true,
+    addToFeed: true,
+  });
+});

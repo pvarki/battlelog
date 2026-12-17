@@ -22,8 +22,11 @@ import { useTakSession } from "./connect.ts";
 import { ContactsDrawer } from "./contacts/ContactsDrawer.tsx";
 import { recipientGroups } from "./contacts/SendTo.tsx";
 import { formatCoord } from "./coords.ts";
-import type { CorridorContext } from "./corridors/CorridorForm.tsx";
+import { endCorridor, sendCorridorChange } from "./corridors/CorridorActions.tsx";
+import { type CorridorContext, CorridorForm, LAST_FEED_KEY } from "./corridors/CorridorForm.tsx";
+import { areaProblem } from "./corridors/events.ts";
 import { type Position, type TakItem, toChange } from "./cot.ts";
+import { DronesDrawer } from "./DronesDrawer.tsx";
 import { sendTestMarker } from "./dev-test-write.ts";
 import { nextBrightness } from "./display.ts";
 import { TouchDensity } from "./DisplayControls.tsx";
@@ -218,7 +221,17 @@ const AccountWorkspace = ({
   const [openPlan, setOpenPlan] = useState<string>();
   const [settingsPage, setSettingsPage] = useState<SettingsPage>();
   const browsedMission = drawer === "missions" ? openMission : undefined;
-  useMissionsSync([...shownMissions, ...(browsedMission ? [browsedMission] : [])], clientUid);
+  const [corridorFeed] = useStoredSetting({ key: LAST_FEED_KEY, defaultValue: "" });
+  // The Drones drawer lists the feed corridors last went to, even when the map doesn't show it.
+  const listedFeed = drawer === "drones" && corridorFeed ? corridorFeed : undefined;
+  useMissionsSync(
+    [
+      ...shownMissions,
+      ...(browsedMission ? [browsedMission] : []),
+      ...(listedFeed ? [listedFeed] : []),
+    ],
+    clientUid,
+  );
   useMissionSubscriptions([...shownMissions], clientUid);
   const missions = useMissions();
   const plans = usePlans();
@@ -369,6 +382,25 @@ const AccountWorkspace = ({
     .sort((a, b) => a.callsign.localeCompare(b.callsign));
   const nameFor = (label: string) =>
     `${label} ${liveItems.filter((i) => i.callsign?.startsWith(`${label} `)).length + 1}`;
+  const [corridorForm, setCorridorForm] = useState<{ item: TakItem; reopen: boolean }>();
+  const corridorWrites = {
+    sender,
+    clientUid: writerUid,
+    missions: missions.missions ?? [],
+    // Every change is staged in a plan or My drafts; feeds hear of it when it is sent.
+    planActive: true,
+    submitAll,
+  };
+  const listedFeedContents = listedFeed ? missions.contents.get(listedFeed) : undefined;
+  const corridorItems =
+    listedFeedContents?.kind === "loaded" && !replaying
+      ? [
+          ...items,
+          ...listedFeedContents.items.filter(
+            (i) => i.corridor && (takStore.deletedAt(i.uid) ?? -1) < i.time,
+          ),
+        ]
+      : items;
   const corridors: CorridorContext = {
     sender,
     clientUid: writerUid,
@@ -873,6 +905,8 @@ const AccountWorkspace = ({
         open={openPlan}
         onOpen={setOpenPlan}
       />
+    ) : id === "drones" ? (
+      <DronesDrawer items={corridorItems} selectedUid={selectedUid} onPick={pick} />
     ) : id === "checklists" ? (
       <ChecklistsDrawer
         writer={writerUid ? sender : undefined}
@@ -1024,6 +1058,13 @@ const AccountWorkspace = ({
       items={items}
       onSelectItem={setSelectedUid}
       onTag={showTagged}
+      corridorEdits={
+        selected.corridor && {
+          onEdit: () => setCorridorForm({ item: selected, reopen: false }),
+          onReopen: () => setCorridorForm({ item: selected, reopen: true }),
+          onEnd: () => void endCorridor(selected, corridorWrites),
+        }
+      }
       onCenter={() => centreOn(selected)}
       following={lock?.uid === selected.uid}
       onFollow={() => (lock?.uid === selected.uid ? unlock(false) : lockOnItem(selected))}
@@ -1443,11 +1484,23 @@ const AccountWorkspace = ({
                   onSave: () => {
                     const uid = drawing.editing?.uid;
                     const edited = drawing.edited();
-                    drawing.clear();
-                    if (!uid || !edited) return;
                     // From the item as it is now: what others changed while this was reshaped stays.
                     const current = items.find((i) => i.uid === uid);
-                    if (current) submit(editGeometryEvent(current, edited));
+                    // Phones refuse a corridor outline like this: the edit stays open to fix it.
+                    const problem =
+                      current?.corridor && edited?.kind === "polygon"
+                        ? areaProblem(edited.points)
+                        : undefined;
+                    if (problem) return notifications.show({ color: "warning", message: problem });
+                    drawing.clear();
+                    if (!uid || !edited) return;
+                    if (current?.corridor)
+                      void sendCorridorChange(
+                        editGeometryEvent(current, edited),
+                        labelOf(current),
+                        corridorWrites,
+                      );
+                    else if (current) submit(editGeometryEvent(current, edited));
                     else
                       notifications.show({
                         color: "warning",
@@ -1597,6 +1650,13 @@ const AccountWorkspace = ({
       )}
 
       {drawingDialog}
+      {corridorForm && (
+        <CorridorForm
+          {...corridors}
+          subject={corridorForm}
+          onClose={() => setCorridorForm(undefined)}
+        />
+      )}
       <StatusBar
         elevationMap={map}
         dem={dem}

@@ -21,6 +21,7 @@ import {
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 import type { WriteState } from "../commands.ts";
 import { type RecipientGroup, SendTo } from "../contacts/SendTo.tsx";
+import { CorridorActions } from "../corridors/CorridorActions.tsx";
 import type { CotEvent, TakItem } from "../cot.ts";
 import type { RingsKind } from "../drawing/rings-look.ts";
 import { takSender } from "../identity.ts";
@@ -81,9 +82,13 @@ type Props = {
   /** An action chosen elsewhere (the map's ring) that this bar's dialogs carry out once. */
   request?: MoreAction;
   onRequestHandled?: () => void;
+  /** A corridor's own edits, which take the place of Edit and Shape. */
+  corridor?: CorridorEdits & { readOnlyReason: string | undefined };
   /** While the item is edited: the buttons go, but open dialogs and their choices stay. */
   hidden?: boolean;
 };
+
+export type CorridorEdits = { onEdit: () => void; onReopen: () => void; onEnd: () => void };
 
 /**
  * The item's buttons and More menu, and the dialogs they open: three buttons
@@ -117,6 +122,7 @@ export const ItemActionBar = ({
   onRangeBearing,
   request,
   onRequestHandled,
+  corridor,
   hidden,
 }: Props) => {
   const [dialog, setDialog] = useState<"delete" | "send">();
@@ -130,7 +136,8 @@ export const ItemActionBar = ({
   };
   const slots = itemSlots(item);
   const more = moreActions(item, actions, {
-    canMove: !!onEditShape,
+    // A corridor's area is reshaped from its own actions.
+    canMove: !!onEditShape && !(item.corridor && corridor),
     bloodhound: !!bloodhound,
     rangeBearing: !!onRangeBearing,
     rings: !!onRings,
@@ -192,6 +199,15 @@ export const ItemActionBar = ({
           </Button>
         );
       case "edit":
+        if (item.corridor && corridor)
+          return (
+            <CorridorActions
+              item={item}
+              {...corridor}
+              onEditArea={onEditShape}
+              editAreaLoading={editShapeLoading}
+            />
+          );
         return (
           <Tooltip label={readOnlyReason} disabled={actions.edit} withArrow>
             <Button
