@@ -97,7 +97,18 @@ const columns = (line: string, count: number): string[] => {
  * line, the checksum and `odmain_orbat` are judged: sections after the ORBAT may be ones a later
  * plugin writes. Throws on any violation of the contract.
  */
-export const parseSetup = (text: string): Unit[] => {
+export const parseSetup = (text: string): Unit[] => readSetup(text).units;
+
+/** What SetupInbox.ORDER ranks a setup by, from its meta line. */
+type Meta = {
+  version: string;
+  published: string;
+  publisher: string;
+  setupId: string;
+  checksum: string;
+};
+
+const readSetup = (text: string): { units: Unit[]; meta: Meta } => {
   if (text.length > MAX_TEXT) throw new Error("setup is too long");
   const lines = text.split("\n");
   const [format, version, published, publisher, setupId, checksum] = columns(lines[0] as string, 6);
@@ -109,6 +120,13 @@ export const parseSetup = (text: string): Unit[] => {
     !/^[a-z0-9]{8}$/.test(setupId as string)
   )
     throw new Error("setup meta line is not format 1");
+  const meta = {
+    version: version as string,
+    published: published as string,
+    publisher: publisher as string,
+    setupId: setupId as string,
+    checksum: checksum as string,
+  };
   const rest = lines.slice(1);
   if (crc32(new TextEncoder().encode(rest.join("\n"))) !== checksum)
     throw new Error("setup checksum doesn't match");
@@ -136,7 +154,7 @@ export const parseSetup = (text: string): Unit[] => {
     units.push(unit);
     byId.set(id, unit);
   }
-  return units;
+  return { units, meta };
 };
 
 const readStored = (): Unit[] | undefined => {
@@ -174,7 +192,24 @@ const store = (units: Unit[]) => {
   }
 };
 
-const setupFrom = (zip: Uint8Array): string => {
+// Numbers of up to 18 digits with no leading zero, which a JS number can't hold exactly.
+const byNumber = (a: string, b: string) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);
+const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** The plugin's SetupInbox.ORDER: version, then published, publisher, setup id and checksum. */
+const byOrder = (a: Meta, b: Meta) =>
+  byNumber(a.version, b.version) ||
+  byNumber(a.published, b.published) ||
+  byText(a.publisher, b.publisher) ||
+  byText(a.setupId, b.setupId) ||
+  byText(a.checksum, b.checksum);
+
+/**
+ * TAK's download holds every file ever published to the profile, so, as the plugin does, take the
+ * setup that ORDER puts last among those that can be read. A file that can't be is skipped; only
+ * a download with none readable fails.
+ */
+const setupFrom = (zip: Uint8Array): Unit[] => {
   let entries = 0;
   const files = unzipCapped(
     zip,
@@ -184,9 +219,24 @@ const setupFrom = (zip: Uint8Array): string => {
     },
     { maxEntryBytes: MAX_ENTRY_BYTES, maxTotalBytes: MAX_ZIP_BYTES },
   );
-  const file = Object.values(files)[0];
-  if (!file) throw new Error("setup zip has no odmain-setup.txt");
-  return new TextDecoder("utf-8", { fatal: true }).decode(file);
+  let best: { units: Unit[]; meta: Meta } | undefined;
+  const found = Object.values(files);
+  for (const file of found) {
+    try {
+      const read = readSetup(new TextDecoder("utf-8", { fatal: true }).decode(file));
+      if (!best || byOrder(read.meta, best.meta) > 0) best = read;
+    } catch {
+      // unreadable: counted below, not fatal
+    }
+  }
+  if (!best) {
+    throw new Error(
+      found.length === 0
+        ? "setup zip has no odmain-setup.txt"
+        : `no readable setup: ${found.length} found, ${found.length} couldn't be read`,
+    );
+  }
+  return best.units;
 };
 
 type Loaded = { units: Unit[]; refused: boolean };
@@ -201,7 +251,7 @@ const load = async (signal?: AbortSignal): Promise<Loaded> => {
       refused = status === 401 || status === 403;
       failure = new TakRequestError(PROFILE, status);
     } else {
-      const units = parseSetup(setupFrom(bytes));
+      const units = setupFrom(bytes);
       store(units);
       return { units, refused: false };
     }
@@ -239,7 +289,10 @@ export const useUnits = (): {
       ({ units, refused }) => setState({ units, failed: false, refused }),
       (err: unknown) => {
         if (abort.signal.aborted) return;
-        console.warn("TAK unit list failed to load", err);
+        console.warn(
+          `TAK unit list failed to load: ${err instanceof Error ? err.message : String(err)}`,
+          err,
+        );
         const status = err instanceof TakRequestError ? err.status : 0;
         setState({ failed: true, refused: status === 401 || status === 403 });
       },
