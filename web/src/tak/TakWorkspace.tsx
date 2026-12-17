@@ -65,6 +65,7 @@ import {
   loadTrack,
   sendCot,
   setTakPresence,
+  takStore,
   useTakItems,
   useTakStatus,
   useTakTracks,
@@ -248,6 +249,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     planName: activePlan?.name,
     disabledReason: activePlan ? blockedReason : drawReason,
     currentItem,
+    onTak: (uid) => !!(takStore.get(uid) ?? missionItem(uid)),
     submitAll,
     forget,
   };

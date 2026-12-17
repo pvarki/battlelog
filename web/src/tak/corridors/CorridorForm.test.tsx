@@ -101,6 +101,7 @@ const open = async (
           currentItem={(uid) =>
             "item" in subject && subject.item.uid === uid ? subject.item : undefined
           }
+          onTak={() => true}
           submitAll={submitAll}
           forget={forget}
           onClose={onClose}
@@ -425,6 +426,22 @@ test("replacing is refused in a plan", async () => {
   await press(field("Road"));
   expect(text()).toContain("Switch to Live to make this change.");
   expect(button("Add to Alpha").disabled).toBe(true);
+});
+
+test("a corridor only drafted in the plan, never on TAK, turns v2 as an ordinary edit", async () => {
+  const item: TakItem = { ...corridorItem(), draft: true };
+  await open({ item }, { planName: "Alpha", onTak: () => false });
+  await press(field("Road"));
+  expect(text()).not.toContain("Switch to Live");
+  expect(text()).not.toContain("Phones will see this as a new corridor");
+  expect(text()).not.toContain("This can't be undone.");
+  await press(button("Add to Alpha"));
+  const [event] = sentEvents();
+  expect(sentEvents()).toHaveLength(1);
+  expect(event?.uid).toBe(item.uid);
+  expect(corridorAttr(event as CotEvent, "typ")).toBe("road");
+  expect(submitAll.mock.calls[0]?.[1]).toEqual({ undo: true });
+  expect(forget).not.toHaveBeenCalled();
 });
 
 test("replacing is refused when a feed holding it can't be written, naming the feed", async () => {
