@@ -8,7 +8,14 @@ import {
   nowS,
 } from "./corridors/test-corridor.ts";
 import { type CotEvent, type TakItem, toChange } from "./cot.ts";
-import { describeStep, UNDO_DEPTH, undoEvents, type UndoStep, withStep } from "./undo.ts";
+import {
+  describeStep,
+  UNDO_DEPTH,
+  undoEvents,
+  type UndoStep,
+  withoutItem,
+  withStep,
+} from "./undo.ts";
 
 const marker = (uid: string, lat: number): CotEvent => ({
   uid,
@@ -100,4 +107,17 @@ test("undoing a corridor edit outdates the held copy, even one ahead of this clo
   for (const name of ["on", "t0", "t1"]) {
     expect(corridorAttr(out as CotEvent, name)).toBe(corridorAttr(event, name));
   }
+});
+
+test("withoutItem drops one item's changes and a step left empty", () => {
+  const two: UndoStep = {
+    changes: [
+      { before: undefined, after: marker("a", 60) },
+      { before: undefined, after: marker("b", 60) },
+    ],
+  };
+  const only: UndoStep = { changes: [{ before: undefined, after: marker("a", 61) }] };
+  const left = withoutItem([two, only], "a");
+  expect(left).toHaveLength(1);
+  expect(left[0]?.changes.map((c) => c.after.uid)).toEqual(["b"]);
 });
