@@ -180,7 +180,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     selectedEvent,
     truncatedLayers,
   } = useShownEventLayers({ shownLayerIds, replayAt: replayFrame?.at, selectedEventId });
-  const { items, missionItem, currentItem } = workspacePicture({
+  const { items, missionItem, currentItem, onTak } = workspacePicture({
     replaying,
     replayItems: replayFrame?.items,
     selfUid: takSender(callsign).uid,
@@ -280,7 +280,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     planName: activePlan?.name,
     disabledReason: activePlan ? blockedReason : drawReason,
     currentItem,
-    onTak: (uid) => !!(takStore.get(uid) ?? missionItem(uid)),
+    onTak,
     submitAll,
     forget,
   };
