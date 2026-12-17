@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
 import { crc32 } from "node:zlib";
 import { strToU8, zipSync } from "fflate";
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { BUILT_IN_UNITS, loadUnits, parseSetup, unitLabel } from "./units.ts";
+import { BUILT_IN_UNITS, loadUnits, parseSetup, unitLabel, useUnits } from "./units.ts";
 
 const COMPANY = "10031000151211000000";
 const PLATOON = "10031000141211000000";
@@ -145,27 +147,31 @@ test("a malformed setup from TAK is a failure, not a crash, and the stored list 
   await expect(loadUnits()).rejects.toThrow();
 });
 
-test("the zip limits hold: 16 entries, 512 KiB each, and an oversize download", async () => {
+const zipWith = (files: Record<string, Uint8Array>) => zipSync(files) as Uint8Array<ArrayBuffer>;
+
+test("a zip of 16 entries is read, 17 is refused", async () => {
   const entries = (n: number) =>
     Object.fromEntries(
       Array.from({ length: n }, (_, i) => [`file${i}/x${i}.txt`, strToU8("x")] as const),
     );
-  const text = strToU8(published());
-  const withSetup = (extra: Record<string, Uint8Array>) =>
-    zipSync({ ...extra, "file99/odmain-setup.txt": text }) as Uint8Array<ArrayBuffer>;
-  vi.stubGlobal("fetch", answer(200, withSetup(entries(15))));
+  const setup = { "file99/odmain-setup.txt": strToU8(published()) };
+  vi.stubGlobal("fetch", answer(200, zipWith({ ...entries(15), ...setup })));
   expect(await loadUnits()).toHaveLength(3);
   localStorage.clear();
-  vi.stubGlobal("fetch", answer(200, withSetup(entries(16))));
+  vi.stubGlobal("fetch", answer(200, zipWith({ ...entries(16), ...setup })));
   await expect(loadUnits()).rejects.toThrow();
-  const big = strToU8(`${published()}\n${"x".repeat(512 * 1024)}`);
-  vi.stubGlobal(
-    "fetch",
-    answer(200, zipSync({ "file0/odmain-setup.txt": big }) as Uint8Array<ArrayBuffer>),
-  );
-  await expect(loadUnits()).rejects.toThrow();
+});
+
+test("an entry that inflates past 512 KiB is stopped by the zip limit", async () => {
+  // The refusal's message tells the zip limit ("expands too large") from the 136 KiB text cap ("too long").
+  const entry = strToU8(`${published()}\n${"x".repeat(513 * 1024)}`);
+  vi.stubGlobal("fetch", answer(200, zipWith({ "file0/odmain-setup.txt": entry })));
+  await expect(loadUnits()).rejects.toThrow(/expands too large/);
+});
+
+test("a download over 4 MiB is refused", async () => {
   vi.stubGlobal("fetch", answer(200, new Uint8Array(4 * 1024 * 1024 + 1)));
-  await expect(loadUnits()).rejects.toThrow();
+  await expect(loadUnits()).rejects.toThrow(/over/);
 });
 
 test("a stored list that isn't a list of units is not used", async () => {
@@ -176,6 +182,7 @@ test("a stored list that isn't a list of units is not used", async () => {
     '[{"id":"k","path":1}]',
     '[{"id":"a b","path":"x"}]',
     '[{"id":"c","path":"x","parent":"k"}]',
+    '[{"id":"k","path":"1K\\u0007"}]',
   ]) {
     localStorage.setItem(STORED, stored);
     await expect(loadUnits()).rejects.toThrow();
@@ -198,4 +205,99 @@ test("a unit shows as its path, or the raw id when unknown", () => {
   expect(unitLabel(units, "k-j1")).toBe("1K / 1J");
   expect(unitLabel(units, "gone")).toBe("gone");
   expect(unitLabel(undefined, "k-j1")).toBe("k-j1");
+});
+
+test("stored units come back as clean objects without extra fields", async () => {
+  vi.stubGlobal("fetch", answer(500));
+  localStorage.setItem(STORED, JSON.stringify([{ id: "k", path: "1K", evil: "x" }]));
+  expect(await loadUnits()).toEqual([{ id: "k", path: "1K" }]);
+});
+
+test("the built-in list handed out can't be changed for the next caller", async () => {
+  vi.stubGlobal("fetch", answer(404));
+  (await loadUnits()).pop();
+  expect(await loadUnits()).toEqual(BUILT_IN_UNITS);
+  expect(BUILT_IN_UNITS).toHaveLength(46);
+});
+
+type Hook = ReturnType<typeof useUnits>;
+let root: Root | undefined;
+let latest: Hook | undefined;
+const Probe = () => {
+  latest = useUnits();
+  return null;
+};
+const mount = async () => {
+  latest = undefined;
+  root = createRoot(document.createElement("div"));
+  await act(async () => root?.render(createElement(Probe)));
+};
+afterEach(async () => {
+  await act(async () => root?.unmount());
+  root = undefined;
+});
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const settled = () => vi.waitFor(() => expect(latest?.units || latest?.failed).toBeTruthy());
+
+test("useUnits gives the units, not failed, not refused", async () => {
+  vi.stubGlobal("fetch", answer(200, zipOf(published())));
+  await mount();
+  await settled();
+  expect(latest).toMatchObject({ failed: false, refused: false });
+  expect(latest?.units).toHaveLength(3);
+});
+
+test("useUnits: a refusal with nothing stored is failed and refused", async () => {
+  vi.stubGlobal("fetch", answer(403));
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  await mount();
+  await settled();
+  expect(latest).toMatchObject({ failed: true, refused: true });
+  expect(latest?.units).toBeUndefined();
+});
+
+test("useUnits: a refusal with a stored list uses it and says refused", async () => {
+  vi.stubGlobal("fetch", answer(200, zipOf(published())));
+  await loadUnits();
+  vi.stubGlobal("fetch", answer(401));
+  await mount();
+  await settled();
+  expect(latest).toMatchObject({ failed: false, refused: true });
+  expect(latest?.units).toHaveLength(3);
+});
+
+test("useUnits: another failure is failed but not refused", async () => {
+  vi.stubGlobal("fetch", answer(500));
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  await mount();
+  await settled();
+  expect(latest).toMatchObject({ failed: true, refused: false });
+});
+
+test("useUnits: retry asks again and recovers", async () => {
+  vi.stubGlobal("fetch", answer(403));
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  await mount();
+  await settled();
+  expect(latest?.failed).toBe(true);
+  vi.stubGlobal("fetch", answer(200, zipOf(published())));
+  await act(async () => latest?.retry());
+  await vi.waitFor(() => expect(latest?.units).toHaveLength(3));
+  expect(latest).toMatchObject({ failed: false, refused: false });
+});
+
+test("useUnits: unmounting aborts the request", async () => {
+  let signal: AbortSignal | undefined;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, init?: RequestInit) => {
+      signal = init?.signal as AbortSignal;
+      return new Promise<Response>(() => {});
+    }),
+  );
+  await mount();
+  expect(signal?.aborted).toBe(false);
+  await act(async () => root?.unmount());
+  expect(signal?.aborted).toBe(true);
 });
