@@ -13,7 +13,11 @@ type Io = {
 const confirmed = (io: Io, event: CotEvent) => io.publish(event).catch(() => false);
 
 /** Adds the item to each feed, one failing not stopping the rest; returns the feeds that failed. */
-export const addToFeeds = async (uid: string, feeds: string[], io: Io): Promise<string[]> => {
+export const addToFeeds = async (
+  uid: string,
+  feeds: string[],
+  io: Pick<Io, "addItem">,
+): Promise<string[]> => {
   const failed: string[] = [];
   for (const feed of feeds) {
     try {

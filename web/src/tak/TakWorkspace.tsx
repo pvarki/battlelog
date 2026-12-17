@@ -17,6 +17,7 @@ import { CommandBar, openCommandBar } from "./commands/CommandBar.tsx";
 import { useTakSession } from "./connect.ts";
 import { ContactsDrawer } from "./contacts/ContactsDrawer.tsx";
 import { recipientGroups } from "./contacts/SendTo.tsx";
+import type { CorridorContext } from "./corridors/CorridorForm.tsx";
 import { type Position, type TakItem, toChange } from "./cot.ts";
 import { sendTestMarker } from "./dev-test-write.ts";
 import { DrawToolbar, UndoButton } from "./drawing/DrawToolbar.tsx";
@@ -174,7 +175,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     shownMissions,
     activePlan,
   });
-  const { submitAll, submit, readOnlyReason, canChange, latestStep, undoReason, undo } =
+  const { submitAll, submit, forget, readOnlyReason, canChange, latestStep, undoReason, undo } =
     useTakWrites({
       activePlan,
       plans: plans.plans,
@@ -239,12 +240,23 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     .sort((a, b) => a.callsign.localeCompare(b.callsign));
   const nameFor = (label: string) =>
     `${label} ${liveItems.filter((i) => i.callsign?.startsWith(`${label} `)).length + 1}`;
+  const corridors: CorridorContext = {
+    sender,
+    clientUid: writerUid,
+    names: items.flatMap((i) => i.callsign ?? []),
+    missions,
+    planName: activePlan?.name,
+    disabledReason: activePlan ? blockedReason : drawReason,
+    currentItem,
+    submitAll,
+    forget,
+  };
   const {
     previewOf: drawingPreview,
     dialog: drawingDialog,
     setTacticalLook,
     setRingsLook,
-  } = useDrawingWorkflow({ drawing, sender, nameFor, submit, submitLabel });
+  } = useDrawingWorkflow({ drawing, sender, nameFor, submit, submitLabel, corridors });
   const tools = useMapTools({
     drawing,
     measure,
@@ -369,6 +381,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     "draw.marker": () => startTool("marker"),
     "draw.route": () => startTool("route"),
     "draw.polygon": () => startTool("polygon"),
+    "draw.corridor": () => startTool("corridor"),
     measure: () => {
       setDrawOpen(true);
       tools.toggleMeasure();

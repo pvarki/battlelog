@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import {
+  ACTIONS,
   actionFor,
   assign,
   bindingOf,
@@ -30,6 +31,12 @@ test("a press becomes a binding; Shift counts only with letters", () => {
   expect(press("z", { meta: true })).toBe("mod+z");
   expect(press("ö")).toBe("ö");
   expect(press("Shift", { shift: true })).toBeUndefined();
+});
+
+test("no two actions share a default key", () => {
+  const keys = ACTIONS.flatMap((a) => a.defaults);
+  expect(new Set(keys).size).toBe(keys.length);
+  expect(actionFor(keymapOf({}), "k")).toBe("draw.corridor");
 });
 
 test("the viewer's changes win over the defaults", () => {

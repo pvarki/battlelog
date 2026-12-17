@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { type CorridorContext, CorridorForm } from "../corridors/CorridorForm.tsx";
+import { type CorridorFields, corridorStyle } from "../corridors/events.ts";
 import { type CotEvent, type Position, type TakItem, toChange } from "../cot.ts";
 import type { takSender } from "../identity.ts";
 import {
@@ -43,12 +45,14 @@ export const useDrawingWorkflow = ({
   nameFor,
   submit,
   submitLabel,
+  corridors,
 }: {
   drawing: ReturnType<typeof useDrawing>;
   sender: ReturnType<typeof takSender>;
   nameFor: (label: string) => string;
   submit: (event: CotEvent) => void;
   submitLabel: string;
+  corridors: CorridorContext;
 }) => {
   const [tacticalLook, setTacticalLook] = useState<TacticalLook>();
   const pointsOf = (shape: Drawn | undefined) => (shape && "points" in shape ? shape.points : []);
@@ -58,6 +62,7 @@ export const useDrawingWorkflow = ({
       ? newTacticalGraphicEvent(drawing.graphic, points, tacticalLook, sender, Date.now(), uid)
       : undefined;
   const [chosenStyle, setChosenStyle] = useState<ShapeStyle>();
+  const [corridorLook, setCorridorLook] = useState<Pick<CorridorFields, "name" | "type">>();
   const ringsKind =
     drawing.tool === "rings" || drawing.tool === "bullseye" ? drawing.tool : undefined;
   const [ringsLook, setRingsLook] = useState<RingsLook>();
@@ -99,10 +104,16 @@ export const useDrawingWorkflow = ({
           : shape && shape.kind !== "marker" && shape.kind !== "route"
             ? newShapeEvent(
                 shape,
-                (drawing.drawn && chosenStyle) || {
-                  ...PREVIEW_STYLE,
-                  name: nameFor(KIND_NAME[shape.kind]),
-                },
+                drawing.tool === "corridor"
+                  ? corridorStyle({
+                      // Without a name the map would show the preview's uid.
+                      name: (drawing.drawn && corridorLook?.name) || "Corridor",
+                      type: (drawing.drawn && corridorLook?.type) || "air",
+                    })
+                  : (drawing.drawn && chosenStyle) || {
+                      ...PREVIEW_STYLE,
+                      name: nameFor(KIND_NAME[shape.kind]),
+                    },
                 sender,
                 Date.now(),
                 "preview",
@@ -166,6 +177,18 @@ export const useDrawingWorkflow = ({
       }}
     />
   );
-  const dialog = drawing.graphic ? tacticalDialog : ringsDialog || newItemDialog;
+  const corridorForm = drawing.tool === "corridor" && drawing.drawn && (
+    <CorridorForm
+      {...corridors}
+      subject={{ points: pointsOf(drawing.drawn) }}
+      onLook={setCorridorLook}
+      onClose={drawing.clear}
+    />
+  );
+  const dialog = drawing.graphic
+    ? tacticalDialog
+    : drawing.tool === "corridor"
+      ? corridorForm
+      : ringsDialog || newItemDialog;
   return { previewOf, dialog, setTacticalLook, setRingsLook };
 };
