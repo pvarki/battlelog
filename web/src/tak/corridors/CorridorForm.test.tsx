@@ -424,6 +424,21 @@ test("when only the end lands, the form says so and Retry sends only the new one
   expect(onClose).toHaveBeenCalledOnce();
 });
 
+test("leaving after only the end landed asks first, saying no corridor is open", async () => {
+  const item = corridorItem();
+  submitAll.mockResolvedValueOnce([true]).mockResolvedValueOnce([false]);
+  await open({ item }, heldIn(item, "UAV"));
+  await press(field("Road"));
+  await press(button("Send"));
+  await press(button("Cancel"));
+  expect(onClose).not.toHaveBeenCalled();
+  expect(text()).toContain(
+    "The old corridor has already ended, and the new one wasn't sent. If you leave now, no corridor is open in its place.",
+  );
+  await press(button("Leave"));
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
 test("when the end isn't confirmed, nothing new goes out", async () => {
   const item = corridorItem();
   submitAll.mockResolvedValueOnce([false]);
