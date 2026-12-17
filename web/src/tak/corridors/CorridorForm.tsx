@@ -80,11 +80,18 @@ type Field = keyof DraftErrors;
 const cornersOf = (item: TakItem): Position[] =>
   item.geometry.type === "Polygon" ? (item.geometry.coordinates[0] ?? []).slice(0, -1) : [];
 
+// How long TAK gets to say what this user may do in a feed before the form stops waiting.
+const FEED_WAIT_MS = 15_000;
+
 /** Which of these feeds this user may add to, and which TAK hasn't answered about yet. */
 const useFeedAccess = (feeds: string[], clientUid: string | undefined) => {
   const subscriptions = useSubscriptions();
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
+  const [round, setRound] = useState(0);
   const key = feeds.join("\n");
+  // The round and feeds whose wait ran out; another round, or other feeds, wait afresh.
+  const [lateFor, setLateFor] = useState<string>();
+  const asking = `${round}\n${key}`;
   useEffect(() => {
     if (!clientUid || !key) return;
     let current = true;
@@ -94,16 +101,21 @@ const useFeedAccess = (feeds: string[], clientUid: string | undefined) => {
         .catch(() => undefined)
         .then(() => current && setAnswered((before) => new Set(before).add(feed)));
     }
+    const timer = setTimeout(() => setLateFor(`${round}\n${key}`), FEED_WAIT_MS);
     return () => {
       current = false;
+      clearTimeout(timer);
     };
-  }, [key, clientUid]);
+  }, [key, clientUid, round]);
   return {
     writable: feeds.filter((feed) => {
       const subscription = subscriptions.get(feed);
       return !!subscription && canWriteAs(subscription.role);
     }),
     pending: feeds.filter((feed) => !answered.has(feed)),
+    /** TAK hasn't answered in time: the form says so instead of waiting on. */
+    late: lateFor === asking,
+    retry: () => setRound((r) => r + 1),
   };
 };
 
@@ -173,7 +185,12 @@ export const CorridorForm = ({
   const item = current?.corridor ? current : undefined;
   const points = "points" in subject ? subject.points : cornersOf(item ?? subject.item);
 
-  const { writable, pending } = useFeedAccess(
+  const {
+    writable,
+    pending,
+    late,
+    retry: retryFeeds,
+  } = useFeedAccess(
     (missions.missions ?? []).map((m) => m.name),
     clientUid,
   );
@@ -181,7 +198,10 @@ export const CorridorForm = ({
   const unwritable = holding.filter((feed) => !writable.includes(feed) && !pending.includes(feed));
   const needsFeed = !planName && holding.length === 0;
   // Roles arrive one by one: UAV isn't preselected while the last feed used may still turn up.
-  const preselected = pending.includes(lastFeed) ? undefined : defaultFeed(writable, lastFeed);
+  const preselected =
+    pending.includes(lastFeed) && !late ? undefined : defaultFeed(writable, lastFeed);
+  const unanswered = holding.filter((f) => pending.includes(f));
+  const noAnswer = `TAK hasn't said whether you can add to ${unanswered.join(", ")}.`;
   const feed = typed.feed === undefined ? preselected : writable.find((f) => f === typed.feed);
   const draft = { ...typed, feed };
 
@@ -208,8 +228,10 @@ export const CorridorForm = ({
         ? replacing
           ? "Switch to Live to make this change."
           : undefined
-        : holding.some((f) => pending.includes(f))
-          ? "Checking the corridor's feeds…"
+        : unanswered.length > 0
+          ? late
+            ? noAnswer
+            : "Checking the corridor's feeds…"
           : replacing && unwritable.length > 0
             ? `You can't add to ${unwritable.join(", ")}. Phones on that feed would lose this corridor and not get the new one.`
             : undefined);
@@ -413,7 +435,7 @@ export const CorridorForm = ({
                         ? "Choose a feed"
                         : missions.missions === null && missions.listFailed
                           ? ""
-                          : missions.missions === null || pending.length > 0
+                          : missions.missions === null || (pending.length > 0 && !late)
                             ? "Loading feeds…"
                             : "No feeds you can add to"
                     }
@@ -472,9 +494,12 @@ export const CorridorForm = ({
               </Alert>
             )}
             {blocked && (
-              <Text fz="xs" c="warning.4" role="status">
-                {blocked}
-              </Text>
+              <div>
+                <Text fz="xs" c="warning.4" role="status">
+                  {blocked}
+                </Text>
+                {blocked === noAnswer && <RetryButton what="checking feeds" onClick={retryFeeds} />}
+              </div>
             )}
             <Group justify="flex-end" gap="xs">
               <Button size="xs" variant="default" onClick={onClose} disabled={sending}>
