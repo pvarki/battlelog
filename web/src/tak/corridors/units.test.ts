@@ -35,8 +35,19 @@ const answer = (status: number, body?: Uint8Array<ArrayBuffer>) =>
   vi.fn(async (_url: string) => new Response(body ?? null, { status }));
 
 const STORED = "battlelog.tak.units";
+const UID = "BattleLog-Alpha 1";
 
-beforeEach(() => localStorage.clear());
+// Who the page says it is; `undefined` while that is still being found out.
+const who = vi.hoisted(() => ({ callsign: "Alpha 1" as string | null | undefined }));
+vi.mock("../identity.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../identity.ts")>()),
+  useCallsign: () => who.callsign,
+}));
+
+beforeEach(() => {
+  localStorage.clear();
+  who.callsign = "Alpha 1";
+});
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -102,44 +113,90 @@ test("the built-in company has the main plugin's units", () => {
 test("a published list is loaded and kept as the last good one", async () => {
   const fetchMock = answer(200, zipOf(published()));
   vi.stubGlobal("fetch", fetchMock);
-  expect(await loadUnits()).toHaveLength(3);
+  expect(await loadUnits(UID)).toHaveLength(3);
   expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
     "/Marti/api/device/profile/tool/odmain-setup",
   );
   expect(JSON.parse(localStorage.getItem(STORED) as string)).toHaveLength(3);
 });
 
+test("the request carries the uid BattleLog speaks as, URL-encoded", async () => {
+  const fetchMock = answer(200, zipOf(published()));
+  vi.stubGlobal("fetch", fetchMock);
+  await loadUnits("BattleLog-Ä & 1/2");
+  expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(
+    /\/Marti\/api\/device\/profile\/tool\/odmain-setup\?clientUid=BattleLog-%C3%84\+%26\+1%2F2$/,
+  );
+});
+
+test("useUnits asks with the uid made from the callsign", async () => {
+  const fetchMock = answer(200, zipOf(published()));
+  vi.stubGlobal("fetch", fetchMock);
+  await mount();
+  await settled();
+  expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
+    `?clientUid=${new URLSearchParams({ clientUid: UID }).get("clientUid")?.replace(" ", "+")}`,
+  );
+});
+
+test("useUnits sends nothing without a callsign, and is not failed", async () => {
+  const fetchMock = answer(200, zipOf(published()));
+  vi.stubGlobal("fetch", fetchMock);
+  for (const callsign of [undefined, null]) {
+    who.callsign = callsign;
+    await mount();
+    await act(async () => {});
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(latest).toMatchObject({ failed: false, refused: false });
+    expect(latest?.units).toBeUndefined();
+    await act(async () => root?.unmount());
+  }
+});
+
+test("useUnits loads once the callsign arrives, with one request", async () => {
+  const fetchMock = answer(200, zipOf(published()));
+  vi.stubGlobal("fetch", fetchMock);
+  who.callsign = undefined;
+  await mount();
+  expect(fetchMock).not.toHaveBeenCalled();
+  who.callsign = "Alpha 1";
+  await act(async () => root?.render(createElement(Probe)));
+  await vi.waitFor(() => expect(latest?.units).toHaveLength(3));
+  await act(async () => root?.render(createElement(Probe)));
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
 test.each([204, 404])(
   "TAK's %i means no setup is published: the built-in company",
   async (status) => {
     vi.stubGlobal("fetch", answer(status));
-    expect(await loadUnits()).toEqual(BUILT_IN_UNITS);
+    expect(await loadUnits(UID)).toEqual(BUILT_IN_UNITS);
   },
 );
 
 test("a TAK failure gives the last good list, or throws with none", async () => {
   vi.stubGlobal("fetch", answer(200, zipOf(published())));
-  const good = await loadUnits();
+  const good = await loadUnits(UID);
   vi.stubGlobal("fetch", answer(500));
-  expect(await loadUnits()).toEqual(good);
+  expect(await loadUnits(UID)).toEqual(good);
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
-  expect(await loadUnits()).toEqual(good);
+  expect(await loadUnits(UID)).toEqual(good);
   localStorage.clear();
-  await expect(loadUnits()).rejects.toThrow();
+  await expect(loadUnits(UID)).rejects.toThrow();
 });
 
 test("a 401 or 403 is a refusal, and still gives the last good list", async () => {
   vi.stubGlobal("fetch", answer(200, zipOf(published())));
-  const good = await loadUnits();
+  const good = await loadUnits(UID);
   vi.stubGlobal("fetch", answer(403));
-  expect(await loadUnits()).toEqual(good);
+  expect(await loadUnits(UID)).toEqual(good);
   localStorage.clear();
-  await expect(loadUnits()).rejects.toMatchObject({ status: 403 });
+  await expect(loadUnits(UID)).rejects.toMatchObject({ status: 403 });
 });
 
 test("a malformed setup from TAK is a failure, not a crash, and the stored list stays", async () => {
   vi.stubGlobal("fetch", answer(200, zipOf(published())));
-  const good = await loadUnits();
+  const good = await loadUnits(UID);
   for (const body of [
     zipOf(published(undefined, { sum: "00000000" })),
     zipOf("not a setup"),
@@ -147,10 +204,10 @@ test("a malformed setup from TAK is a failure, not a crash, and the stored list 
     new Uint8Array([1, 2, 3, 4, 5]),
   ]) {
     vi.stubGlobal("fetch", answer(200, body));
-    expect(await loadUnits()).toEqual(good);
+    expect(await loadUnits(UID)).toEqual(good);
   }
   localStorage.clear();
-  await expect(loadUnits()).rejects.toThrow();
+  await expect(loadUnits(UID)).rejects.toThrow();
 });
 
 const zipWith = (files: Record<string, Uint8Array>) => zipSync(files) as Uint8Array<ArrayBuffer>;
@@ -162,22 +219,22 @@ test("a zip of 16 entries is read, 17 is refused", async () => {
     );
   const setup = { "file99/odmain-setup.txt": strToU8(published()) };
   vi.stubGlobal("fetch", answer(200, zipWith({ ...entries(15), ...setup })));
-  expect(await loadUnits()).toHaveLength(3);
+  expect(await loadUnits(UID)).toHaveLength(3);
   localStorage.clear();
   vi.stubGlobal("fetch", answer(200, zipWith({ ...entries(16), ...setup })));
-  await expect(loadUnits()).rejects.toThrow();
+  await expect(loadUnits(UID)).rejects.toThrow();
 });
 
 test("an entry that inflates past 512 KiB is stopped by the zip limit", async () => {
   // The refusal's message tells the zip limit ("expands too large") from the 136 KiB text cap ("too long").
   const entry = strToU8(`${published()}\n${"x".repeat(513 * 1024)}`);
   vi.stubGlobal("fetch", answer(200, zipWith({ "file0/odmain-setup.txt": entry })));
-  await expect(loadUnits()).rejects.toThrow(/expands too large/);
+  await expect(loadUnits(UID)).rejects.toThrow(/expands too large/);
 });
 
 test("a download over 4 MiB is refused", async () => {
   vi.stubGlobal("fetch", answer(200, new Uint8Array(4 * 1024 * 1024 + 1)));
-  await expect(loadUnits()).rejects.toThrow(/over/);
+  await expect(loadUnits(UID)).rejects.toThrow(/over/);
 });
 
 test("a stored list that isn't a list of units is not used", async () => {
@@ -191,7 +248,7 @@ test("a stored list that isn't a list of units is not used", async () => {
     '[{"id":"k","path":"1K\\u0007"}]',
   ]) {
     localStorage.setItem(STORED, stored);
-    await expect(loadUnits()).rejects.toThrow();
+    await expect(loadUnits(UID)).rejects.toThrow();
   }
 });
 
@@ -201,9 +258,9 @@ test("blocked storage doesn't stop loading", async () => {
   };
   vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked });
   vi.stubGlobal("fetch", answer(200, zipOf(published())));
-  expect(await loadUnits()).toHaveLength(3);
+  expect(await loadUnits(UID)).toHaveLength(3);
   vi.stubGlobal("fetch", answer(500));
-  await expect(loadUnits()).rejects.toThrow();
+  await expect(loadUnits(UID)).rejects.toThrow();
 });
 
 test("a unit shows as its path, or the raw id when unknown", () => {
@@ -216,13 +273,13 @@ test("a unit shows as its path, or the raw id when unknown", () => {
 test("stored units come back as clean objects without extra fields", async () => {
   vi.stubGlobal("fetch", answer(500));
   localStorage.setItem(STORED, JSON.stringify([{ id: "k", path: "1K", evil: "x" }]));
-  expect(await loadUnits()).toEqual([{ id: "k", path: "1K" }]);
+  expect(await loadUnits(UID)).toEqual([{ id: "k", path: "1K" }]);
 });
 
 test("the built-in list handed out can't be changed for the next caller", async () => {
   vi.stubGlobal("fetch", answer(404));
-  (await loadUnits()).pop();
-  expect(await loadUnits()).toEqual(BUILT_IN_UNITS);
+  (await loadUnits(UID)).pop();
+  expect(await loadUnits(UID)).toEqual(BUILT_IN_UNITS);
   expect(BUILT_IN_UNITS).toHaveLength(46);
 });
 
@@ -265,7 +322,7 @@ test("useUnits: a refusal with nothing stored is failed and refused", async () =
 
 test("useUnits: a refusal with a stored list uses it and says refused", async () => {
   vi.stubGlobal("fetch", answer(200, zipOf(published())));
-  await loadUnits();
+  await loadUnits(UID);
   vi.stubGlobal("fetch", answer(401));
   await mount();
   await settled();
@@ -314,7 +371,7 @@ describe("a download of every setup ever published", () => {
     zipWith(Object.fromEntries(Object.entries(files).map(([n, t]) => [n, strToU8(t)])));
   const pathOf = async (files: Record<string, string>) => {
     vi.stubGlobal("fetch", answer(200, download(files)));
-    return (await loadUnits())[0]?.path;
+    return (await loadUnits(UID))[0]?.path;
   };
 
   test("an old unreadable entry first doesn't hide the good one after it", async () => {
@@ -334,7 +391,7 @@ describe("a download of every setup ever published", () => {
         }),
       ),
     );
-    expect((await loadUnits())[0]?.path).toBe("A");
+    expect((await loadUnits(UID))[0]?.path).toBe("A");
   });
 
   test("the higher version wins, in either order", async () => {
@@ -377,7 +434,7 @@ describe("a download of every setup ever published", () => {
       "fetch",
       answer(200, download({ "file0/odmain-setup.txt": "x", "file1/odmain-setup.txt": "y" })),
     );
-    await expect(loadUnits()).rejects.toThrow(/2 found, 2 couldn't be read/);
+    await expect(loadUnits(UID)).rejects.toThrow(/2 found, 2 couldn't be read/);
   });
 
   test("an entry not named file<N>/odmain-setup.txt is ignored", async () => {

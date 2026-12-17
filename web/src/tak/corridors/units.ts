@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { takSender, useCallsign } from "../identity.ts";
 import { TakRequestError, takGetBytes } from "../rest.ts";
 import { unzipCapped } from "../zip.ts";
 
@@ -241,15 +242,17 @@ const setupFrom = (zip: Uint8Array): Unit[] => {
 
 type Loaded = { units: Unit[]; refused: boolean };
 
-const load = async (signal?: AbortSignal): Promise<Loaded> => {
+const load = async (clientUid: string, signal?: AbortSignal): Promise<Loaded> => {
+  // TAK's tool-profile endpoint wants to know which client is asking, as OpenDefence Main tells it.
+  const path = `${PROFILE}?${new URLSearchParams({ clientUid })}`;
   let failure: Error;
   let refused = false;
   try {
-    const { status, bytes } = await takGetBytes(PROFILE, signal, MAX_ZIP_BYTES);
+    const { status, bytes } = await takGetBytes(path, signal, MAX_ZIP_BYTES);
     if (status === 204 || status === 404) return { units: [...BUILT_IN_UNITS], refused: false };
     if (status < 200 || status >= 300) {
       refused = status === 401 || status === 403;
-      failure = new TakRequestError(PROFILE, status);
+      failure = new TakRequestError(path, status);
     } else {
       const units = setupFrom(bytes);
       store(units);
@@ -265,11 +268,14 @@ const load = async (signal?: AbortSignal): Promise<Loaded> => {
 };
 
 /** The units on TAK Server; else the last good list; else (TAK or its setup failing) throws. */
-export const loadUnits = async (): Promise<Unit[]> => (await load()).units;
+export const loadUnits = async (clientUid: string): Promise<Unit[]> =>
+  (await load(clientUid)).units;
 
 /**
- * The units for a form. `refused` is true when TAK's last answer was 401 or 403, whether or not
- * a stored list is standing in; `failed` when there is no list at all.
+ * The units for a form, asked for as BattleLog's uid on TAK; until the callsign that makes it is
+ * known nothing is asked and the list is simply not there yet, not failed. `refused` is true when
+ * TAK's last answer was 401 or 403, whether or not a stored list is standing in; `failed` when
+ * there is no list at all.
  */
 export const useUnits = (): {
   units?: Unit[];
@@ -282,10 +288,13 @@ export const useUnits = (): {
     refused: false,
   });
   const [attempt, setAttempt] = useState(0);
+  const callsign = useCallsign();
+  const clientUid = callsign ? takSender(callsign).uid : undefined;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` is what a retry changes
   useEffect(() => {
+    if (!clientUid) return;
     const abort = new AbortController();
-    load(abort.signal).then(
+    load(clientUid, abort.signal).then(
       ({ units, refused }) => setState({ units, failed: false, refused }),
       (err: unknown) => {
         if (abort.signal.aborted) return;
@@ -298,7 +307,7 @@ export const useUnits = (): {
       },
     );
     return () => abort.abort();
-  }, [attempt]);
+  }, [attempt, clientUid]);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   return { ...state, retry };
 };
