@@ -20,6 +20,8 @@ type Request = {
   points: Position[];
   /** The corridor being changed, as it is now; undefined for a new one. */
   item: TakItem | undefined;
+  /** The item is a plan's draft TAK has never had, so even a version change only edits it. */
+  unsent?: boolean;
   /** Where it goes once TAK has it; none in a plan. */
   feeds: string[];
   units: Unit[];
@@ -67,12 +69,12 @@ export const useSendCorridor = ({
     },
   });
 
-  const attempt = async ({ fields, points, item, feeds, units }: Request) => {
+  const attempt = async ({ fields, points, item, unsent = false, feeds, units }: Request) => {
     const unitName = unitLabel(units, fields.unit);
     // What phones may hold already: an unconfirmed try can have reached them all the same.
     const previous = item && !endedOld ? item : tried.current;
     const before = previous?.corridor;
-    const replacing = !!previous && !!before && needsReplacing(before, fields);
+    const replacing = !unsent && !!previous && !!before && needsReplacing(before, fields);
     // Ending an unconfirmed try uses up its uid.
     if (!newUid.current || (replacing && previous === tried.current))
       newUid.current = newCorridorUid();
@@ -100,7 +102,7 @@ export const useSendCorridor = ({
       return ENDED_ONLY;
     }
     if (item && !endedOld) {
-      const undoable = !before || !changesVersion(before, fields);
+      const undoable = unsent || !before || !changesVersion(before, fields);
       if (!undoable) forget(item.uid);
       const event = editCorridorEvent(item, fields, sender, unitName);
       const { stored, missingFeeds } = await sendCorridor(event, feeds, io(undoable && first()));
