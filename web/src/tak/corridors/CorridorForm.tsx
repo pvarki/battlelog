@@ -18,6 +18,7 @@ import { notifications } from "@mantine/notifications";
 import { IconPlus, IconX } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { SectionHeading } from "../../components/SectionHeading.tsx";
 import { useStoredSetting } from "../../stored-setting.ts";
 import { useNow } from "../../use-now.ts";
@@ -286,6 +287,14 @@ export const CorridorForm = ({
     onClose();
   };
 
+  // With the old one ended and the new one not on TAK, leaving would leave no corridor open.
+  const [askLeave, setAskLeave] = useState(false);
+  const leave = () => {
+    if (sending) return;
+    if (endedOld) setAskLeave(true);
+    else onClose();
+  };
+
   const unitsProblem = unitsFailed
     ? unitsRefused
       ? "TAK refused to share the unit list"
@@ -298,9 +307,7 @@ export const CorridorForm = ({
   return (
     <Modal
       opened
-      onClose={() => {
-        if (!sending) onClose();
-      }}
+      onClose={leave}
       title={opened ? `${reopen ? "Reopen" : "Edit"} ${labelOf(opened)}` : "New corridor"}
       // A stray click must not throw away the drawing and everything typed.
       closeOnClickOutside={false}
@@ -502,7 +509,7 @@ export const CorridorForm = ({
               </div>
             )}
             <Group justify="flex-end" gap="xs">
-              <Button size="xs" variant="default" onClick={onClose} disabled={sending}>
+              <Button size="xs" variant="default" onClick={leave} disabled={sending}>
                 Cancel
               </Button>
               <Button size="xs" type="submit" loading={sending} disabled={!fields || !!blocked}>
@@ -512,6 +519,16 @@ export const CorridorForm = ({
           </Stack>
         </Fieldset>
       </form>
+      <ConfirmDialog
+        opened={askLeave}
+        onClose={() => setAskLeave(false)}
+        title="Leave without the new corridor?"
+        confirmLabel="Leave"
+        onConfirm={onClose}
+      >
+        The old corridor has already ended, and the new one wasn't sent. If you leave now, no
+        corridor is open in its place.
+      </ConfirmDialog>
     </Modal>
   );
 };
