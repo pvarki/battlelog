@@ -7,6 +7,7 @@ import {
   corridorUid,
   hold,
   nowS,
+  stopClock,
 } from "../corridors/test-corridor.ts";
 import type { CotEvent } from "../cot.ts";
 import { parseCotXml, serializeCot } from "../protocol/cot-xml.ts";
@@ -20,6 +21,8 @@ import {
   missionChanges,
   reissuePlan,
 } from "./plans.ts";
+
+stopClock();
 
 const sender = { uid: "BattleLog-Eversti", callsign: "Eversti" };
 
