@@ -96,7 +96,7 @@ const localSeconds = (zone: string, atS: number): number => {
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const hhmm = (minutes: number) => `${pad(Math.floor(minutes / 60))}${pad(minutes % 60)}`;
+export const hhmm = (minutes: number) => `${pad(Math.floor(minutes / 60))}${pad(minutes % 60)}`;
 
 /** Why these periods are refused: 1 to 6, each start before the next, none overlapping or touching, none empty. */
 export const periodsProblem = (periods: [number, number][]): string | undefined => {
