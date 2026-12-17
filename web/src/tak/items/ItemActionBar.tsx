@@ -16,6 +16,7 @@ import {
 import { useState } from "react";
 import type { WriteState } from "../commands.ts";
 import { type RecipientGroup, SendTo } from "../contacts/SendTo.tsx";
+import { CorridorActions } from "../corridors/CorridorActions.tsx";
 import type { CotEvent, TakItem } from "../cot.ts";
 import { hasPosition, labelOf } from "../items.ts";
 import { AddToMission } from "../missions/AddToMission.tsx";
@@ -48,9 +49,13 @@ type Props = {
   /** Starts moving or reshaping the item on the map; undefined when its geometry can't be edited. */
   onEditShape: (() => void) | undefined;
   editShapeLoading: boolean;
+  /** A corridor's own edits, which take the place of Edit and Shape. */
+  corridor?: CorridorEdits & { readOnlyReason: string | undefined };
   /** While the item is edited: the buttons go, but open dialogs and their choices stay. */
   hidden?: boolean;
 };
+
+export type CorridorEdits = { onEdit: () => void; onReopen: () => void; onEnd: () => void };
 
 /** The item's buttons and More menu, and the dialogs they open. */
 export const ItemActionBar = ({
@@ -70,6 +75,7 @@ export const ItemActionBar = ({
   onMarkDestroyed,
   onEditShape,
   editShapeLoading,
+  corridor,
   hidden,
 }: Props) => {
   const [loggingAt, setLoggingAt] = useState<number>();
@@ -96,6 +102,14 @@ export const ItemActionBar = ({
           >
             Centre
           </Button>
+          {item.corridor && corridor && (
+            <CorridorActions
+              item={item}
+              {...corridor}
+              onEditArea={onEditShape}
+              editAreaLoading={editShapeLoading}
+            />
+          )}
           {actions.edit && (
             <Button
               variant="default"

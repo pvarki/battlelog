@@ -1,0 +1,159 @@
+import { Group, Select, Stack, Text, UnstyledButton } from "@mantine/core";
+import { useState } from "react";
+import { Placeholder } from "../../components/Placeholder.tsx";
+import { SectionHeading } from "../../components/SectionHeading.tsx";
+import { useNow } from "../../use-now.ts";
+import type { TakItem } from "../cot.ts";
+import { labelOf } from "../items.ts";
+import { CORRIDOR_TYPES, type CorridorState, type CorridorType } from "./card.ts";
+import { CORRIDOR_COLOR, CORRIDOR_TYPE_LABEL } from "./events.ts";
+import { CORRIDOR_STATES, type CorridorFilter, type CorridorRow, corridorRows } from "./list.ts";
+import { unitLabel, useUnits } from "./units.ts";
+
+const STATE_HEADING: Record<CorridorState, string> = {
+  open: "Open now",
+  closed: "Closed now",
+  upcoming: "Upcoming",
+  ended: "Ended",
+};
+
+// Short enough for a row; the form and the details say "Underground".
+const SHORT_TYPE: Record<CorridorType, string> = { ...CORRIDOR_TYPE_LABEL, under: "Under" };
+
+type Props = {
+  /** The live picture, shown feeds and the feed last used for corridors; a uid may come twice. */
+  items: TakItem[];
+  selectedUid: string | undefined;
+  /** Selects the corridor and centres the map on it. */
+  onPick: (item: TakItem) => void;
+};
+
+const Row = ({
+  row,
+  unit,
+  selected,
+  onPick,
+}: {
+  row: CorridorRow;
+  unit: string;
+  selected: boolean;
+  onPick: () => void;
+}) => {
+  const { item, corridor, state, note } = row;
+  return (
+    <UnstyledButton
+      className="tak-row"
+      data-selected={selected || undefined}
+      data-faded={state === "ended" || undefined}
+      aria-current={selected || undefined}
+      onClick={onPick}
+    >
+      <Group gap="xs" wrap="nowrap">
+        {/* Filled while open; the type is also written out, so colour isn't the only sign. */}
+        <span
+          aria-hidden
+          style={{
+            width: 10,
+            height: 10,
+            flexShrink: 0,
+            borderRadius: "50%",
+            border: `2px solid ${CORRIDOR_COLOR[corridor.type]}`,
+            background: state === "open" ? CORRIDOR_COLOR[corridor.type] : "transparent",
+          }}
+        />
+        <Text fz="sm" fw={500} truncate style={{ flex: 1, minWidth: 0 }}>
+          {labelOf(item)}
+        </Text>
+        <Text fz="xs" c="dimmed" style={{ flexShrink: 0 }}>
+          {SHORT_TYPE[corridor.type]}
+        </Text>
+        <Text fz="xs" c="dimmed" truncate style={{ maxWidth: "30%" }}>
+          {unit}
+        </Text>
+        <Text fz="xs" c="dimmed" className="tak-mono" style={{ flexShrink: 0 }}>
+          {note}
+        </Text>
+      </Group>
+    </UnstyledButton>
+  );
+};
+
+/** The Drones drawer's Corridors tab: every corridor known, by whether it is open now. */
+export const CorridorsDrawer = ({ items, selectedUid, onPick }: Props) => {
+  const [filter, onFilter] = useState<CorridorFilter>({});
+  // Corridors open and close by the clock, so the list moves on its own.
+  const now = useNow(15_000);
+  const { units } = useUnits();
+  const rows = corridorRows(items, Math.floor(now / 1000), filter);
+  const any = CORRIDOR_STATES.some((state) => rows[state].length > 0);
+  // Every unit that has a corridor, whatever the filters, so a filter can always be undone.
+  const unitIds = new Set([
+    ...items.flatMap((i) => (i.corridor ? [i.corridor.unit] : [])),
+    ...(filter.unit ? [filter.unit] : []),
+  ]);
+  const unitOptions = [...unitIds]
+    .map((id) => ({ value: id, label: unitLabel(units, id) }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  const filtered = !!(filter.type || filter.unit);
+
+  return (
+    <Stack gap="xs">
+      <Group gap="xs" grow>
+        <Select
+          size="xs"
+          aria-label="Type"
+          data={[
+            { value: "", label: "All types" },
+            ...CORRIDOR_TYPES.map((t) => ({ value: t, label: CORRIDOR_TYPE_LABEL[t] })),
+          ]}
+          value={filter.type ?? ""}
+          onChange={(type) => onFilter({ ...filter, type: (type || undefined) as CorridorType })}
+          allowDeselect={false}
+          comboboxProps={{ withinPortal: true }}
+        />
+        <Select
+          size="xs"
+          aria-label="Unit"
+          data={[{ value: "", label: "All units" }, ...unitOptions]}
+          value={filter.unit ?? ""}
+          onChange={(unit) => onFilter({ ...filter, unit: unit || undefined })}
+          allowDeselect={false}
+          searchable
+          comboboxProps={{ withinPortal: true }}
+        />
+      </Group>
+      {!any &&
+        (filtered ? (
+          <Placeholder
+            title="No corridors match"
+            detail="None of the corridors known here is of this type and unit."
+            action={{ label: "Show all", onClick: () => onFilter({}) }}
+          />
+        ) : (
+          <Placeholder
+            title="No corridors"
+            detail="None on TAK or in the feeds loaded here. Draw one with Drone tools > Corridor."
+          />
+        ))}
+      {CORRIDOR_STATES.map(
+        (state) =>
+          rows[state].length > 0 && (
+            <Stack key={state} gap={2} component="section" aria-label={STATE_HEADING[state]}>
+              <SectionHeading>
+                {STATE_HEADING[state]} ({rows[state].length})
+              </SectionHeading>
+              {rows[state].map((row) => (
+                <Row
+                  key={row.item.uid}
+                  row={row}
+                  unit={unitLabel(units, row.corridor.unit)}
+                  selected={row.item.uid === selectedUid}
+                  onPick={() => onPick(row.item)}
+                />
+              ))}
+            </Stack>
+          ),
+      )}
+    </Stack>
+  );
+};

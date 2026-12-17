@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import type { Feature } from "geojson";
 import { expect, test } from "vitest";
 import { sensorCone, sourceDiff } from "./layers.ts";
@@ -68,4 +69,86 @@ test("a source diff sends only what changed: new and changed items, and ids an i
   expect(add.map((f) => f.id)).toEqual(["b\u00000", "new\u00000"]);
   expect(remove).toEqual(["b\u00001", "gone\u00000"]);
   expect(sourceDiff(after, after, "points")).toEqual({ add: [], remove: [] });
+});
+
+import type { Map as MapLibreMap } from "maplibre-gl";
+import { vi } from "vitest";
+import { type CorridorFields, newCorridorEvent } from "../corridors/events.ts";
+import { type TakItem, toChange } from "../cot.ts";
+import { createPictureDrawer, toSources, withoutEndedCorridors } from "./layers.ts";
+import { SOURCE_NAMES } from "./sources.ts";
+
+const NOW = Date.parse("2026-12-17T12:07:00Z");
+const nowS = NOW / 1000;
+const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const corridorItem = (fields: Partial<CorridorFields> = {}) => {
+  const change = toChange(
+    newCorridorEvent(
+      { name: "K1", type: "air", unit: "k", t0: nowS - 600, t1: nowS + 6000, ...fields },
+      [
+        [22, 60],
+        [23, 60],
+        [23, 61],
+      ],
+      { uid: "me", callsign: "me" },
+      "1K",
+      NOW,
+    ),
+  );
+  if (change?.kind !== "upsert") throw new Error("expected upsert");
+  return change.item;
+};
+const fakeMap = () => {
+  const sources = new Map(
+    SOURCE_NAMES.map((name) => [
+      `tak-${name}`,
+      { type: "geojson", setData: vi.fn(), updateData: vi.fn() },
+    ]),
+  );
+  return { map: { getSource: (id: string) => sources.get(id) } as unknown as MapLibreMap, sources };
+};
+const outline = (sources: { shapes: { features: Feature[] } }) =>
+  sources.shapes.features[0]?.properties as { strokeOpacity: number; fillOpacity: number };
+
+test("an ended corridor is left off the map unless it is selected", () => {
+  const ended = corridorItem({ t0: nowS - 9000, t1: nowS - 60 });
+  const open = corridorItem();
+  expect(withoutEndedCorridors([ended, open], NOW, [])).toEqual([open]);
+  expect(withoutEndedCorridors([ended, open], NOW, [ended.uid])).toEqual([ended, open]);
+  const items = [open];
+  expect(withoutEndedCorridors(items, NOW, [])).toBe(items);
+});
+
+test("a corridor closed now or not yet started is drawn at 0.35 of its opacity", () => {
+  const { map } = fakeMap();
+  const open = outline(toSources(map, [corridorItem()], new Set(), NOW, 0));
+  for (const faded of [
+    corridorItem({ t0: nowS + 600 }),
+    corridorItem({ daily: { periods: [[0, 1]], zone } }),
+  ]) {
+    const drawn = outline(toSources(map, [faded], new Set(), NOW, 0));
+    expect(drawn.strokeOpacity).toBeCloseTo(open.strokeOpacity * 0.35);
+    expect(drawn.fillOpacity).toBeCloseTo(open.fillOpacity * 0.35);
+  }
+  expect(open.fillOpacity).toBeGreaterThan(0);
+});
+
+test("a corridor is redrawn when only the time changed its state", () => {
+  const { map, sources } = fakeMap();
+  const draw = createPictureDrawer(map, "tak");
+  const shapes = sources.get("tak-shapes");
+  // The second draw is the first from the cache; from then on an unchanged item costs nothing.
+  const settled = (item: TakItem) => {
+    draw([item], new Set(), NOW, 0);
+    draw([item], new Set(), NOW + 500, 0);
+    shapes?.updateData.mockClear();
+  };
+  const open = corridorItem({ t1: nowS + 600 });
+  settled(open);
+  draw([open], new Set(), NOW + 1000, 0);
+  expect(shapes?.updateData).not.toHaveBeenCalled();
+  const startsSoon = corridorItem({ t0: nowS + 30 });
+  settled(startsSoon);
+  draw([startsSoon], new Set(), NOW + 60_000, 0);
+  expect(shapes?.updateData).toHaveBeenCalledOnce();
 });

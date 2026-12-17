@@ -51,6 +51,9 @@ import { feedsHolding } from "./send.ts";
 import { unitLabel, useUnits } from "./units.ts";
 import { useSendCorridor } from "./use-send-corridor.ts";
 
+/** The feed the last new corridor went to, which the Drones drawer lists even when it isn't shown. */
+export const LAST_FEED_KEY = "battlelog.tak.corridorFeed";
+
 /** What the form needs from the workspace, whatever it was opened for. */
 export type CorridorContext = {
   sender: Sender;
@@ -148,7 +151,7 @@ export const CorridorForm = ({
     getInitialValueInEffect: false,
   });
   const [lastFeed, setLastFeed] = useStoredSetting({
-    key: "battlelog.tak.corridorFeed",
+    key: LAST_FEED_KEY,
     defaultValue: "",
     getInitialValueInEffect: false,
   });
