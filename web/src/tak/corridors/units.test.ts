@@ -3,7 +3,7 @@ import { crc32 } from "node:zlib";
 import { strToU8, zipSync } from "fflate";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { BUILT_IN_UNITS, loadUnits, parseSetup, unitLabel, useUnits } from "./units.ts";
 
 const COMPANY = "10031000151211000000";
@@ -16,10 +16,16 @@ const crc = (rest: string) => crc32(rest).toString(16).padStart(8, "0");
 /** A published setup as ODMain writes it: meta line, then the sections its checksum covers. */
 const published = (
   orbat = `k|1K|${COMPANY}|\nk-j1|1J|${PLATOON}|k\nk-j1-r1|1R|${PLATOON}|k-j1`,
-  { format = "1", sum, tail = "" }: { format?: string; sum?: string; tail?: string } = {},
+  {
+    format = "1",
+    sum,
+    tail = "",
+    version = "14",
+    at = "1792245720",
+  }: { format?: string; sum?: string; tail?: string; version?: string; at?: string } = {},
 ) => {
   const rest = `odmain_orbat\n${orbat}\n${EMPTY_PALETTES}${tail}`;
-  return `${format}|14|1792245720|OMEGA|ab12cd34|${sum ?? crc(rest)}\n${rest}`;
+  return `${format}|${version}|${at}|OMEGA|ab12cd34|${sum ?? crc(rest)}\n${rest}`;
 };
 
 const zipOf = (text: string) =>
@@ -300,4 +306,97 @@ test("useUnits: unmounting aborts the request", async () => {
   expect(signal?.aborted).toBe(false);
   await act(async () => root?.unmount());
   expect(signal?.aborted).toBe(true);
+});
+
+describe("a download of every setup ever published", () => {
+  const one = (id: string, extra = {}) => published(`k|${id}|${COMPANY}|`, extra);
+  const download = (files: Record<string, string>) =>
+    zipWith(Object.fromEntries(Object.entries(files).map(([n, t]) => [n, strToU8(t)])));
+  const pathOf = async (files: Record<string, string>) => {
+    vi.stubGlobal("fetch", answer(200, download(files)));
+    return (await loadUnits())[0]?.path;
+  };
+
+  test("an old unreadable entry first doesn't hide the good one after it", async () => {
+    expect(
+      await pathOf({ "file0/odmain-setup.txt": "garbage", "file1/odmain-setup.txt": one("A") }),
+    ).toBe("A");
+  });
+
+  test("an entry that isn't UTF-8 is skipped too", async () => {
+    vi.stubGlobal(
+      "fetch",
+      answer(
+        200,
+        zipWith({
+          "file0/odmain-setup.txt": new Uint8Array([0x4a, 0xe4]),
+          "file1/odmain-setup.txt": strToU8(one("A")),
+        }),
+      ),
+    );
+    expect((await loadUnits())[0]?.path).toBe("A");
+  });
+
+  test("the higher version wins, in either order", async () => {
+    const lo = one("LOW", { version: "9" });
+    const hi = one("HIGH", { version: "10" });
+    expect(await pathOf({ "file0/odmain-setup.txt": lo, "file1/odmain-setup.txt": hi })).toBe(
+      "HIGH",
+    );
+    expect(await pathOf({ "file0/odmain-setup.txt": hi, "file1/odmain-setup.txt": lo })).toBe(
+      "HIGH",
+    );
+  });
+
+  test("versions of 18 digits are compared exactly", async () => {
+    const a = one("A", { version: "999999999999999998" });
+    const b = one("B", { version: "999999999999999999" });
+    expect(await pathOf({ "file0/odmain-setup.txt": b, "file1/odmain-setup.txt": a })).toBe("B");
+  });
+
+  test("equal versions fall back to published", async () => {
+    const old = one("OLD", { at: "100" });
+    const late = one("LATE", { at: "200" });
+    expect(await pathOf({ "file0/odmain-setup.txt": late, "file1/odmain-setup.txt": old })).toBe(
+      "LATE",
+    );
+    expect(await pathOf({ "file0/odmain-setup.txt": old, "file1/odmain-setup.txt": late })).toBe(
+      "LATE",
+    );
+  });
+
+  test("a tie in the meta line falls to the checksum, in either order", async () => {
+    const a = one("A");
+    const b = one("B");
+    const first = await pathOf({ "file0/odmain-setup.txt": a, "file1/odmain-setup.txt": b });
+    expect(await pathOf({ "file0/odmain-setup.txt": b, "file1/odmain-setup.txt": a })).toBe(first);
+  });
+
+  test("with none readable it fails and says how many", async () => {
+    vi.stubGlobal(
+      "fetch",
+      answer(200, download({ "file0/odmain-setup.txt": "x", "file1/odmain-setup.txt": "y" })),
+    );
+    await expect(loadUnits()).rejects.toThrow(/2 found, 2 couldn't be read/);
+  });
+
+  test("an entry not named file<N>/odmain-setup.txt is ignored", async () => {
+    const newest = one("NEWEST", { version: "99" });
+    expect(
+      await pathOf({
+        "odmain-setup.txt": newest,
+        "file1/odmain-setup.txt/": "",
+        "file2/other.txt": newest,
+        "file3/odmain-setup.txt": one("A"),
+      }),
+    ).toBe("A");
+  });
+});
+
+test("useUnits logs why the list failed", async () => {
+  vi.stubGlobal("fetch", answer(200, zipWith({ "file0/odmain-setup.txt": strToU8("x") })));
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  await mount();
+  await settled();
+  expect(String(warn.mock.calls[0]?.[0])).toMatch(/no readable setup/);
 });
