@@ -33,7 +33,7 @@ type Entry = {
   draws?: boolean;
 };
 
-const tool = (id: Tool, icon: typeof IconLine, key?: string): Entry => ({
+const tool = (id: Tool, icon: typeof IconLine, key: string): Entry => ({
   id,
   label: TOOLS[id].label,
   icon,
@@ -65,8 +65,9 @@ const SECTIONS: { title: string; entries: Entry[] }[] = [
     ],
   },
   {
+    // Their own section, so later drone tools are added to this one list.
     title: "Drone tools",
-    entries: [tool("corridor", IconDrone)],
+    entries: [tool("corridor", IconDrone, "k")],
   },
   {
     title: "Measure",
