@@ -53,20 +53,16 @@ const freeName = (names: string[]) => {
 export const defaultFeed = (feeds: string[], lastFeed?: string): string | undefined =>
   [lastFeed, DEFAULT_FEED].find((feed) => feed !== undefined && feeds.includes(feed));
 
+/** A new corridor's defaults; the feed is left to the form, which knows when roles have arrived. */
 export const newDraft = ({
   names,
   lastUnit,
-  lastFeed,
-  feeds,
   now,
   zone,
 }: {
   /** Every name already on the map. */
   names: string[];
   lastUnit?: string;
-  lastFeed?: string;
-  /** The feeds that can be written. */
-  feeds: string[];
   now: number;
   zone: string;
 }): CorridorDraft => ({
@@ -77,7 +73,6 @@ export const newDraft = ({
   daily: false,
   periods: [],
   zone: browserZone(zone),
-  feed: defaultFeed(feeds, lastFeed),
 });
 
 /** The corridor as a draft; reopening gives it a fresh validity and keeps the rest. */
