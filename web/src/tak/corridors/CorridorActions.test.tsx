@@ -1,0 +1,163 @@
+// @vitest-environment happy-dom
+import { MantineProvider } from "@mantine/core";
+import { Notifications, notifications } from "@mantine/notifications";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { theme } from "../../theme.ts";
+import { type CotEvent, type TakItem, toChange } from "../cot.ts";
+import type { Mission } from "../missions/missions.ts";
+import { CorridorActions, type CorridorWrites, endCorridor } from "./CorridorActions.tsx";
+import { type CorridorFields, newCorridorEvent } from "./events.ts";
+import { corridorAttr } from "./test-corridor.ts";
+
+const mocks = vi.hoisted(() => ({
+  addItem: vi.fn<(feed: string, uid: string, clientUid: string) => Promise<void>>(),
+}));
+vi.mock("../missions/writes.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../missions/writes.ts")>()),
+  addItem: mocks.addItem,
+}));
+vi.mock("./units.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./units.ts")>()),
+  loadUnits: async () => [{ id: "k-j1", path: "1K / 1J", parent: "k" }],
+}));
+
+const NOW = Date.parse("2026-12-17T12:07:42.500Z");
+const nowS = Math.floor(NOW / 1000);
+const sender = { uid: "BattleLog-me", callsign: "me-BL" };
+const corridorItem = (fields: Partial<CorridorFields> = {}): TakItem => {
+  const change = toChange(
+    newCorridorEvent(
+      { name: "K1", type: "air", unit: "k-j1", t0: nowS - 600, t1: nowS + 6000, ...fields },
+      [
+        [22, 60],
+        [23, 60],
+        [23, 61],
+      ],
+      sender,
+      "1K / 1J",
+      NOW - 60_000,
+    ),
+  );
+  if (change?.kind !== "upsert") throw new Error("expected upsert");
+  return change.item;
+};
+const feed = (name: string, itemUids: string[]): Mission => ({
+  name,
+  createTime: 0,
+  keywords: [],
+  passwordProtected: false,
+  inviteOnly: false,
+  itemUids,
+  files: [],
+  changedAt: 0,
+  version: "",
+  mapLayers: [],
+});
+
+let root: Root;
+const handlers = { onEdit: vi.fn(), onReopen: vi.fn(), onEnd: vi.fn(), onEditArea: vi.fn() };
+const render = (item: TakItem, readOnlyReason?: string) =>
+  act(async () =>
+    root.render(
+      <MantineProvider env="test" theme={theme}>
+        <Notifications />
+        <CorridorActions
+          item={item}
+          readOnlyReason={readOnlyReason}
+          editAreaLoading={false}
+          {...handlers}
+        />
+      </MantineProvider>,
+    ),
+  );
+const text = () => document.body.textContent ?? "";
+const button = (label: string) => {
+  const found = [...document.querySelectorAll("button")].find(
+    (b) => b.textContent?.trim() === label,
+  );
+  if (!found) throw new Error(`no button ${label}`);
+  return found;
+};
+const press = (el: HTMLElement) => act(async () => el.click());
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+beforeEach(() => {
+  vi.setSystemTime(NOW);
+  mocks.addItem.mockReset().mockResolvedValue();
+  for (const fn of Object.values(handlers)) fn.mockReset();
+  const host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+afterEach(async () => {
+  await act(async () => {
+    notifications.clean();
+    root.unmount();
+  });
+  document.body.innerHTML = "";
+  vi.useRealTimers();
+});
+
+test("End now asks once, saying what ending means, then ends", async () => {
+  await render(corridorItem());
+  expect(() => button("Reopen")).toThrow();
+  await press(button("End now"));
+  expect(handlers.onEnd).not.toHaveBeenCalled();
+  expect(text()).toContain("End K1 now?");
+  expect(text()).toContain("Drones in it keep flying, but no new flights can be planned in it.");
+  const confirm = [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find(
+    (b) => b.textContent === "End now",
+  );
+  if (!confirm) throw new Error("no confirm button");
+  await press(confirm);
+  expect(handlers.onEnd).toHaveBeenCalledOnce();
+});
+
+test("an ended corridor offers Reopen instead of End now", async () => {
+  await render(corridorItem({ t0: nowS - 9000, t1: nowS - 60 }));
+  expect(() => button("End now")).toThrow();
+  await press(button("Reopen"));
+  expect(handlers.onReopen).toHaveBeenCalledOnce();
+});
+
+test("every action is off while the corridor can't be changed", async () => {
+  await render(corridorItem(), "Not connected to TAK");
+  for (const label of ["Edit", "Edit area", "End now"]) expect(button(label).disabled).toBe(true);
+});
+
+test("ending raises mod, keeps the corridor and adds the change to every feed holding it", async () => {
+  const item = corridorItem();
+  const submitAll = vi.fn<CorridorWrites["submitAll"]>(async (events) => events.map(() => true));
+  await endCorridor(item, {
+    sender,
+    clientUid: sender.uid,
+    missions: [feed("UAV", [item.uid]), feed("Other", [item.uid]), feed("None", [])],
+    planActive: false,
+    submitAll,
+  });
+  const event = submitAll.mock.calls[0]?.[0][0] as CotEvent;
+  expect(event.uid).toBe(item.uid);
+  expect(Number(corridorAttr(event, "t1"))).toBe(nowS - 1);
+  expect(Number(corridorAttr(event, "mod"))).toBeGreaterThan(item.corridor?.mod ?? 0);
+  expect(event.detail).toContain("1K / 1J");
+  expect(mocks.addItem.mock.calls).toEqual([
+    ["UAV", item.uid, sender.uid],
+    ["Other", item.uid, sender.uid],
+  ]);
+});
+
+test("ending in a plan stages it and leaves the feeds to publishing", async () => {
+  const item = corridorItem();
+  const submitAll = vi.fn<CorridorWrites["submitAll"]>(async (events) => events.map(() => true));
+  await endCorridor(item, {
+    sender,
+    clientUid: sender.uid,
+    missions: [feed("UAV", [item.uid])],
+    planActive: true,
+    submitAll,
+  });
+  expect(submitAll).toHaveBeenCalledOnce();
+  expect(mocks.addItem).not.toHaveBeenCalled();
+});

@@ -25,11 +25,13 @@ export type ActionContext = {
 export const itemActions = (item: TakItem, ctx: ActionContext) => {
   const writable = !ctx.readOnlyReason;
   const unitStatus = unitStatusOfItem(item);
+  // A corridor's remarks are written by its form: the generic editor and photos would overwrite them.
+  const ownEdits = !!item.corridor;
   const actions = {
-    edit: writable,
+    edit: writable && !ownEdits,
     send: !item.draft,
     addToFeed: !!ctx.clientUid && !item.draft && ctx.missionCount > 0,
-    attachPhoto: !!ctx.callsign && writable && !ctx.planActive && !item.draft,
+    attachPhoto: !!ctx.callsign && writable && !ctx.planActive && !item.draft && !ownEdits,
     log: !item.draft,
     exportTrack: isPointItem(item) && !item.draft,
     markDestroyed: !!unitStatus && writable && unitStatus !== "destroyed",
