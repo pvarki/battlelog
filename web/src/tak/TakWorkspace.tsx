@@ -109,7 +109,7 @@ import { NoticeSources } from "./notifications/NoticeSources.tsx";
 import { NotificationsDrawer } from "./notifications/NotificationsDrawer.tsx";
 import { useNotices } from "./notifications/store.ts";
 import { SidePanel } from "./panel.tsx";
-import { draftItems, workspacePicture } from "./picture.ts";
+import { draftItems, mapItems, workspacePicture } from "./picture.ts";
 import { PlanAccountGate } from "./plans/PlanAccountGate.tsx";
 import { LOCAL_PLAN_ID, LOCAL_PLAN_NAME, usePlans } from "./plans/plans.ts";
 import { PlansDrawer } from "./plans/PlansDrawer.tsx";
@@ -309,6 +309,7 @@ const AccountWorkspace = ({
   const [cursor] = useState(createCursor);
   const measure = useMeasure(map, cursor);
   const selected = selectedUid ? currentItem(selectedUid) : undefined;
+  const drawnItems = mapItems(items, selected);
   const { keymap, shortcutOf } = useKeymap();
   const [showShortcuts, setShowShortcuts] = useState(false);
   const contacts = recipientGroups(
@@ -1150,7 +1151,7 @@ const AccountWorkspace = ({
           cursor={cursor}
           preview={{ sketch: drawing.sketch, build: previewOf }}
           items={[
-            ...(status.connection === "down" && !replaying ? withAges(items, now) : items).filter(
+            ...(status.connection === "down" && !replaying ? withAges(drawnItems, now) : drawnItems).filter(
               (i) => i.uid !== drawing.editing?.uid && i.uid !== ringsEditedUid,
             ),
             ...(hound.waypoint ? [hound.waypoint] : []),
@@ -1485,7 +1486,7 @@ const AccountWorkspace = ({
                     const uid = drawing.editing?.uid;
                     const edited = drawing.edited();
                     // From the item as it is now: what others changed while this was reshaped stays.
-                    const current = items.find((i) => i.uid === uid);
+                    const current = drawnItems.find((i) => i.uid === uid);
                     // Phones refuse a corridor outline like this: the edit stays open to fix it.
                     const problem =
                       current?.corridor && edited?.kind === "polygon"

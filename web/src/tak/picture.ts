@@ -139,3 +139,11 @@ export const workspacePicture = ({
     !!(takStore.get(uid) ?? missionItem(uid));
   return { items, missionItem, currentItem, onTak };
 };
+
+/**
+ * What the map draws: the picture, plus a selected corridor it lacks. The Drones drawer lists the
+ * feed corridors last went to even when the map doesn't show it, and one picked there must be seen
+ * and reshaped like any other.
+ */
+export const mapItems = (items: TakItem[], selected: TakItem | undefined): TakItem[] =>
+  selected?.corridor && !items.some((i) => i.uid === selected.uid) ? [...items, selected] : items;
