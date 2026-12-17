@@ -339,6 +339,14 @@ test("a feed that fails is named, and its Retry only adds to the feed", async ()
   expect(text()).toContain("Corridor 2 added to UAV");
 });
 
+test("with no feed added, the form never says it was added", async () => {
+  await open(undefined, { clientUid: undefined });
+  await press(button("Send"));
+  expect(onClose).toHaveBeenCalledOnce();
+  expect(text()).not.toContain("and added to");
+  expect(text()).toContain("Corridor 2 sent to TAK but not added to UAV");
+});
+
 test("an edit keeps the uid and its feeds, shown but fixed", async () => {
   const item = corridorItem();
   await open({ item }, heldIn(item, "UAV"));

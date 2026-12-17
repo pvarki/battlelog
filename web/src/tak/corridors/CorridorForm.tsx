@@ -240,18 +240,26 @@ export const CorridorForm = ({
       setLastUnit(ready.unit);
       if (!planName && draft.feed) setLastFeed(draft.feed);
     }
-    if (sent.missingFeeds.length > 0 && clientUid)
+    const missing = sent.missingFeeds;
+    const added = feeds.filter((f) => !missing.includes(f));
+    if (missing.length > 0 && clientUid)
       notifyMissingFeeds({
         uid: sent.uid,
         name: ready.name,
-        feeds: sent.missingFeeds,
+        feeds: missing,
         clientUid,
         edited: sent.edited,
+      });
+    else if (missing.length > 0)
+      // Without a client uid there is nothing to retry with.
+      notifications.show({
+        color: "warning",
+        message: `${ready.name} sent to TAK but not added to ${missing.join(", ")}`,
       });
     else if (!planName)
       notifications.show({
         color: "success",
-        message: `${ready.name} sent to TAK${!sent.edited && feeds.length > 0 ? ` and added to ${feeds.join(", ")}` : ""}`,
+        message: `${ready.name} sent to TAK${!sent.edited && added.length > 0 ? ` and added to ${added.join(", ")}` : ""}`,
       });
     onClose();
   };
