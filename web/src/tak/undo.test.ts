@@ -121,3 +121,18 @@ test("withoutItem drops one item's changes and a step left empty", () => {
   expect(left).toHaveLength(1);
   expect(left[0]?.changes.map((c) => c.after.uid)).toEqual(["b"]);
 });
+
+test("withoutItem keeps the plan and leaves its input as it was", () => {
+  const step: UndoStep = {
+    planId: "p",
+    changes: [
+      { before: undefined, after: marker("a", 60) },
+      { before: undefined, after: marker("b", 60) },
+    ],
+  };
+  const steps = [step];
+  const [left] = withoutItem(steps, "a");
+  expect(left?.planId).toBe("p");
+  expect(steps).toEqual([step]);
+  expect(step.changes).toHaveLength(2);
+});
