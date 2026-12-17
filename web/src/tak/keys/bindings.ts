@@ -46,6 +46,7 @@ export const ACTIONS: KeyAction[] = [
   { id: "draw.marker", label: "Mark (palette)", group: "Draw", defaults: ["m"] },
   { id: "draw.route", label: "Route", group: "Draw", defaults: ["shift+r"] },
   { id: "draw.polygon", label: "Area", group: "Draw", defaults: ["a"] },
+  { id: "draw.corridor", label: "Corridor", group: "Draw", defaults: ["k"] },
   { id: "measure", label: "Measure", group: "Draw", defaults: ["shift+m"] },
   { id: "rab", label: "R&B line", group: "Draw", defaults: ["r"] },
   { id: "lasso", label: "Lasso select", group: "Draw", defaults: [] },

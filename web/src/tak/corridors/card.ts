@@ -38,7 +38,8 @@ const UNIT = /^[A-Za-z0-9._-]{1,32}$/;
 const ZONE = /^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)*$/;
 const PERIOD = /^([01]\d|2[0-3])([0-5]\d)-([01]\d|2[0-3])([0-5]\d)$/;
 
-export const versionOf = (c: Corridor): 1 | 2 => (c.type === "air" && !c.daily ? 1 : 2);
+export const versionOf = (c: Pick<Corridor, "type" | "daily">): 1 | 2 =>
+  c.type === "air" && !c.daily ? 1 : 2;
 
 // Zones come from other people's events, so what is cached is bounded.
 const MAX_KNOWN_ZONES = 2048;

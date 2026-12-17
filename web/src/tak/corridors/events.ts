@@ -1,6 +1,6 @@
 import { editEvent, ensureChild, setCallsign, setRemarks } from "../commands.ts";
 import type { Position, TakItem } from "../cot.ts";
-import { newShapeEvent, toArgb } from "../drawing/new-items.ts";
+import { newShapeEvent, type ShapeStyle, toArgb } from "../drawing/new-items.ts";
 import type { Sender } from "../identity.ts";
 import type { CotEvent } from "../protocol/cot-event.ts";
 import {
@@ -12,6 +12,7 @@ import {
   hhmm,
   MAX_CORNERS,
   MIN_CORNERS,
+  versionOf,
 } from "./card.ts";
 import { isText } from "./text.ts";
 
@@ -40,8 +41,13 @@ export const CORRIDOR_TYPE_LABEL: Record<CorridorType, string> = {
   under: "Underground",
 };
 
-const STROKE_WEIGHT = 3;
-const FILL_OPACITY = 0.15;
+/** The plugin's style; the colour is the type's. */
+const STYLE = {
+  strokeWeight: 3,
+  strokeStyle: "solid",
+  fillOpacity: 0.15,
+  labelsOn: true,
+} as const;
 const MAX_BY = 24;
 const DAY_MS = 86_400_000;
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
@@ -81,15 +87,16 @@ export const areaProblem = (points: Position[]): string | undefined => {
   return undefined;
 };
 
-const isV2 = (f: CorridorFields) => f.type !== "air" || f.daily !== undefined;
+/** What decides the format version. */
+type Kind = Pick<CorridorFields, "type" | "daily">;
 
 /** An edit that turns v1 into v2: old phones can't read the result, so it becomes a new corridor. */
-export const needsReplacing = (before: Corridor, after: CorridorFields): boolean =>
-  before.type === "air" && !before.daily && isV2(after);
+export const needsReplacing = (before: Kind, after: Kind): boolean =>
+  versionOf(before) === 1 && versionOf(after) === 2;
 
 /** An edit that turns v1 into v2 or back. */
-export const changesVersion = (before: Corridor, after: CorridorFields): boolean =>
-  (before.type !== "air" || before.daily !== undefined) !== isV2(after);
+export const changesVersion = (before: Kind, after: Kind): boolean =>
+  versionOf(before) !== versionOf(after);
 
 const two = (n: number) => String(n).padStart(2, "0");
 
@@ -139,7 +146,7 @@ const byOf = (sender: Sender): string => {
   return isText(by, MAX_BY) ? by : "?";
 };
 
-const freshUid = () => {
+export const newCorridorUid = (): string => {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return `uavops.cor.${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
 };
@@ -154,6 +161,17 @@ const corridorOf = (fields: CorridorFields, sender: Sender, mod: number): Corrid
   daily: fields.daily,
 });
 
+/** How a corridor is drawn, for the map's preview too. */
+export const corridorStyle = ({
+  name,
+  type,
+}: Pick<CorridorFields, "name" | "type">): ShapeStyle => ({
+  ...STYLE,
+  name,
+  stroke: CORRIDOR_COLOR[type],
+  remarks: "",
+});
+
 /** A new corridor: ATAK's closed drawing with the plugin's style, plus the `__uavops` element. */
 export const newCorridorEvent = (
   fields: CorridorFields,
@@ -161,21 +179,15 @@ export const newCorridorEvent = (
   sender: Sender,
   unitName: string,
   now = Date.now(),
+  /** The same one again when sending is retried, so TAK never ends up with two. */
+  uid = newCorridorUid(),
 ): CotEvent => {
   const event = newShapeEvent(
     { kind: "polygon", points },
-    {
-      name: fields.name,
-      stroke: CORRIDOR_COLOR[fields.type],
-      strokeWeight: STROKE_WEIGHT,
-      strokeStyle: "solid",
-      fillOpacity: FILL_OPACITY,
-      labelsOn: true,
-      remarks: remarksOf(fields, unitName, now),
-    },
+    { ...corridorStyle(fields), remarks: remarksOf(fields, unitName, now) },
     sender,
     now,
-    freshUid(),
+    uid,
   );
   const doc = new DOMParser().parseFromString("<detail/>", "application/xml");
   const element = doc.createElementNS(null, "__uavops");
@@ -198,7 +210,7 @@ const setColour = (detail: Element, type: CorridorType) => {
   ensureChild(detail, "color").setAttribute("value", stroke);
   ensureChild(detail, "fillColor").setAttribute(
     "value",
-    String(toArgb(CORRIDOR_COLOR[type], FILL_OPACITY)),
+    String(toArgb(CORRIDOR_COLOR[type], STYLE.fillOpacity)),
   );
 };
 

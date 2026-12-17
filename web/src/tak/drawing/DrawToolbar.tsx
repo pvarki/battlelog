@@ -17,6 +17,7 @@ const HINT: Record<Tool, string> = {
   marker: "Click where the marker goes",
   line: "Click to add a point · click the last point again, Enter or Finish to end · the first point closes it",
   polygon: "Click to add a corner · click the first corner, Enter or Finish to close",
+  corridor: "Click to add a corner · click the first corner to close, then fill in the form",
   rectangle: "Click two corners for the front, then click to set the depth",
   circle: "Click the centre, then click at the edge",
   route: "Click each checkpoint in order · Enter or Finish to end · the first point makes a loop",

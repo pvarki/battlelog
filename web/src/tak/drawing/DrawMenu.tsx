@@ -5,6 +5,7 @@ import {
   IconChevronDown,
   IconCircle,
   IconCircles,
+  IconDrone,
   IconLasso,
   IconLine,
   IconPencil,
@@ -32,7 +33,7 @@ type Entry = {
   draws?: boolean;
 };
 
-const tool = (id: Tool, icon: typeof IconLine, key: string): Entry => ({
+const tool = (id: Tool, icon: typeof IconLine, key?: string): Entry => ({
   id,
   label: TOOLS[id].label,
   icon,
@@ -62,6 +63,10 @@ const SECTIONS: { title: string; entries: Entry[] }[] = [
         draws: true,
       },
     ],
+  },
+  {
+    title: "Drone tools",
+    entries: [tool("corridor", IconDrone)],
   },
   {
     title: "Measure",

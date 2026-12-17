@@ -22,6 +22,7 @@ import { useTakSession } from "./connect.ts";
 import { ContactsDrawer } from "./contacts/ContactsDrawer.tsx";
 import { recipientGroups } from "./contacts/SendTo.tsx";
 import { formatCoord } from "./coords.ts";
+import type { CorridorContext } from "./corridors/CorridorForm.tsx";
 import { type Position, type TakItem, toChange } from "./cot.ts";
 import { sendTestMarker } from "./dev-test-write.ts";
 import { nextBrightness } from "./display.ts";
@@ -259,6 +260,7 @@ const AccountWorkspace = ({
     writeReason,
     submitAll,
     submit,
+    forget,
     attachPhoto,
     readOnlyReason,
     canChange,
@@ -366,6 +368,17 @@ const AccountWorkspace = ({
     .sort((a, b) => a.callsign.localeCompare(b.callsign));
   const nameFor = (label: string) =>
     `${label} ${liveItems.filter((i) => i.callsign?.startsWith(`${label} `)).length + 1}`;
+  const corridors: CorridorContext = {
+    sender,
+    clientUid: writerUid,
+    names: items.flatMap((i) => i.callsign ?? []),
+    missions,
+    planName: targetName,
+    disabledReason: writeReason,
+    currentItem,
+    submitAll,
+    forget,
+  };
   const {
     previewOf: drawingPreview,
     dialog: drawingDialog,
@@ -373,7 +386,7 @@ const AccountWorkspace = ({
     setRingsLook,
     startRingsOn,
     ringsEditedUid,
-  } = useDrawingWorkflow({ map, drawing, sender, nameFor, submit, submitLabel });
+  } = useDrawingWorkflow({ map, drawing, sender, nameFor, submit, submitLabel, corridors });
   const tools = useMapTools({
     drawing,
     measure,
@@ -689,6 +702,7 @@ const AccountWorkspace = ({
     "draw.marker": () => (markOpen ? setMarkOpen(false) : openMark()),
     "draw.route": () => startTool("route"),
     "draw.polygon": () => startTool("polygon"),
+    "draw.corridor": () => startTool("corridor"),
     measure: tools.toggleMeasure,
     rab: tools.toggleRab,
     lasso: tools.toggleLasso,
