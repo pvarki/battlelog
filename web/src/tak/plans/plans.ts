@@ -2,6 +2,7 @@ import { notifications } from "@mantine/notifications";
 import { strFromU8, strToU8, zipSync } from "fflate";
 import { useSyncExternalStore } from "react";
 import { publish } from "../commands.ts";
+import { reissueCorridor } from "../corridors/reissue.ts";
 import { type CotEvent, type TakChange, toChange } from "../cot.ts";
 import type { Sender } from "../identity.ts";
 import type { Mission } from "../missions/missions.ts";
@@ -222,12 +223,15 @@ export const reissuePlan = (plan: Plan, now = Date.now()): Plan => ({
   ...plan,
   entries: plan.entries.map((entry) => ({
     ...entry,
-    event: {
-      ...entry.event,
-      time: now,
-      start: now,
-      stale: now + (entry.event.stale - entry.event.time),
-    },
+    event: reissueCorridor(
+      {
+        ...entry.event,
+        time: now,
+        start: now,
+        stale: now + (entry.event.stale - entry.event.time),
+      },
+      now,
+    ),
   })),
 });
 

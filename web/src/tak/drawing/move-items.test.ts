@@ -65,3 +65,22 @@ test("a group moves so that the middle of its anchors lands on the target", () =
   expect(centreOfItems(items)).toEqual([23, 61]);
   expect(offsetBetween(centreOfItems(items), [25, 60])).toEqual([2, -1]);
 });
+
+const nowS = Math.floor(Date.now() / 1000);
+const corridorDetail = `<link point="60,22"/><link point="60,23"/><link point="61,23"/><link point="60,22"/><__uavops v="2" k="cor" on="k-j1" t0="${nowS - 100}" t1="${nowS + 3600}" by="HQ-1" mod="${nowS - 50}" typ="road"/>`;
+const corridorUid = "uavops.cor.0123456789abcdef0123456789abcdef";
+const corridorAttr = (event: CotEvent, name: string) =>
+  new DOMParser()
+    .parseFromString(`<d>${event.detail}</d>`, "application/xml")
+    .getElementsByTagName("__uavops")[0]
+    ?.getAttribute(name);
+
+test("moving or reshaping a corridor raises mod and keeps its validity", () => {
+  const corridor = item("u-d-f", corridorDetail, { uid: corridorUid, time: Date.now() });
+  const later = Date.now() + 5_000;
+  const out = movedEvent(corridor, [0.5, 0.5], later);
+  expect(Number(corridorAttr(out, "mod"))).toBeGreaterThan(nowS - 50);
+  for (const name of ["on", "t0", "t1", "typ"]) {
+    expect(corridorAttr(out, name)).toBe(corridorAttr(corridor.event, name));
+  }
+});
