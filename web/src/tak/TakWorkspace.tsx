@@ -56,7 +56,7 @@ import { MissionsDrawer } from "./missions/MissionsDrawer.tsx";
 import { feedItemUids, useMissions, useMissionsSync } from "./missions/store.ts";
 import { useMissionSubscriptions } from "./missions/writes.ts";
 import { DETAILS_WIDTH, DRAWER_WIDTH, Panel, ResizeHandle } from "./panel.tsx";
-import { draftItems, workspacePicture } from "./picture.ts";
+import { draftItems, mapItems, workspacePicture } from "./picture.ts";
 import { usePlans } from "./plans/plans.ts";
 import { PlansDrawer } from "./plans/PlansDrawer.tsx";
 import { OwnPositionPanel } from "./position/OwnPositionPanel.tsx";
@@ -205,6 +205,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const [cursor] = useState(createCursor);
   const measure = useMeasure(map, cursor);
   const selected = selectedUid ? currentItem(selectedUid) : undefined;
+  const drawnItems = mapItems(items, selected);
   const { keymap, shortcutOf } = useKeymap();
   const [showShortcuts, setShowShortcuts] = useState(false);
   const contacts = recipientGroups(
@@ -711,7 +712,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         <MapCanvas
           cursor={cursor}
           preview={{ sketch: drawing.sketch, build: previewOf }}
-          items={items.filter((i) => i.uid !== drawing.editing?.uid)}
+          items={drawnItems.filter((i) => i.uid !== drawing.editing?.uid)}
           tracks={trackFeatures(
             settings.showAllTracks ? items : items.filter((i) => trackedUids.has(i.uid)),
             replayFrame?.tracks ?? tracks,
@@ -848,7 +849,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                     const uid = drawing.editing?.uid;
                     const edited = drawing.edited();
                     // From the item as it is now: what others changed while this was reshaped stays.
-                    const current = items.find((i) => i.uid === uid);
+                    const current = drawnItems.find((i) => i.uid === uid);
                     // Phones refuse a corridor outline like this: the edit stays open to fix it.
                     const problem =
                       current?.corridor && edited?.kind === "polygon"
