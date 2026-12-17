@@ -28,6 +28,9 @@ const NOT_LABEL = /[|\p{Cc}\p{Cf}\p{Cs}\u{10000}-\u{10FFFF}]/u;
 // A friendly land unit in APP-6D: identity 3, symbol set 10.
 const FRIENDLY_LAND_UNIT = /^[0-9]{3}3(10)[0-9]{14}$/;
 
+// A stored path may hold " / " but no control or format characters.
+const NOT_PATH = /[\p{Cc}\p{Cf}\p{Cs}]/u;
+
 const isLabel = (text: string) =>
   text.length >= 1 && text.length <= MAX_LABEL && !NOT_LABEL.test(text);
 
@@ -140,20 +143,24 @@ const readStored = (): Unit[] | undefined => {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(STORED) ?? "null");
     if (!Array.isArray(stored) || stored.length < 1 || stored.length > MAX_UNITS) return undefined;
+    const units: Unit[] = [];
     const seen = new Set<string>();
-    for (const unit of stored as Partial<Unit>[]) {
+    for (const item of stored as Partial<Unit>[]) {
+      const { id, path, parent } = item ?? {};
       const ok =
-        typeof unit?.id === "string" &&
-        ID.test(unit.id) &&
-        !seen.has(unit.id) &&
-        typeof unit.path === "string" &&
-        unit.path.length > 0 &&
-        unit.path.length < 1024 &&
-        (unit.parent === undefined || (typeof unit.parent === "string" && seen.has(unit.parent)));
+        typeof id === "string" &&
+        ID.test(id) &&
+        !seen.has(id) &&
+        typeof path === "string" &&
+        path.length > 0 &&
+        path.length < 1024 &&
+        !NOT_PATH.test(path) &&
+        (parent === undefined || (typeof parent === "string" && seen.has(parent)));
       if (!ok) return undefined;
-      seen.add((unit as Unit).id);
+      seen.add(id);
+      units.push(parent === undefined ? { id, path } : { id, path, parent });
     }
-    return stored as Unit[];
+    return units;
   } catch {
     return undefined;
   }
@@ -189,7 +196,7 @@ const load = async (signal?: AbortSignal): Promise<Loaded> => {
   let refused = false;
   try {
     const { status, bytes } = await takGetBytes(PROFILE, signal, MAX_ZIP_BYTES);
-    if (status === 204 || status === 404) return { units: BUILT_IN_UNITS, refused: false };
+    if (status === 204 || status === 404) return { units: [...BUILT_IN_UNITS], refused: false };
     if (status < 200 || status >= 300) {
       refused = status === 401 || status === 403;
       failure = new TakRequestError(PROFILE, status);
