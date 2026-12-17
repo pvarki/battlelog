@@ -483,7 +483,9 @@ test("replacing is refused when a feed holding it can't be written, naming the f
 });
 
 test("a feed TAK never answers about stops the wait with a message and Retry", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  // Date too: faking only the timers would hand the form the real clock.
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+  vi.setSystemTime(NOW);
   const item = corridorItem();
   mocks.silent.add("UAV");
   await open({ item }, heldIn(item, "UAV"));
