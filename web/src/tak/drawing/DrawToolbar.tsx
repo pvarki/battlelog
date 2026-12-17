@@ -4,6 +4,7 @@ import {
   IconChevronDown,
   IconCircle,
   IconCircles,
+  IconDrone,
   IconLasso,
   IconLine,
   IconMapPin,
@@ -30,6 +31,7 @@ const ICONS = {
   polygon: IconPolygon,
   rectangle: IconRectangle,
   circle: IconCircle,
+  corridor: IconDrone,
   route: IconRoute,
   rings: IconCircles,
   bullseye: IconTarget,
@@ -46,6 +48,7 @@ const HINT: Record<Tool, string> = {
   marker: "Click where the marker goes.",
   line: "Click to add points; click the last point again to finish, or the first to close the line.",
   polygon: "Click to add corners; click the first corner to close.",
+  corridor: "Click to add corners; click the first corner to close, then fill in the form.",
   rectangle: "Click one corner, then the opposite corner.",
   circle: "Click the centre, then click again at the edge.",
   route:
@@ -232,7 +235,7 @@ const ToolButtons = ({
         </Text>
       )}
       <Divider orientation="vertical" />
-      {(["marker", "shape", "route"] as const).map((id) => {
+      {(["marker", "shape", "route", "corridor"] as const).map((id) => {
         if (id === "shape") {
           const active = isShapeTool(tool) && !graphic ? tool : undefined;
           const Icon = active ? ICONS[active] : IconShape;

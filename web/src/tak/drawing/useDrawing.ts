@@ -16,6 +16,7 @@ export const TOOLS = {
   polygon: { label: "Area", mode: "polygon" },
   rectangle: { label: "Rectangle", mode: "rectangle" },
   circle: { label: "Circle", mode: "circle" },
+  corridor: { label: "Corridor", mode: "polygon" },
   route: { label: "Route", mode: "linestring" },
   rings: { label: "Range rings", mode: "point" },
   bullseye: { label: "Bullseye", mode: "point" },

@@ -1,0 +1,453 @@
+// @vitest-environment happy-dom
+import { MantineProvider } from "@mantine/core";
+import { Notifications, notifications } from "@mantine/notifications";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { theme } from "../../theme.ts";
+import { type CotEvent, type Position, type TakItem, toChange } from "../cot.ts";
+import type { Mission } from "../missions/missions.ts";
+import type { Subscription } from "../missions/writes.ts";
+import { type CorridorContext, CorridorForm } from "./CorridorForm.tsx";
+import { type CorridorFields, newCorridorEvent } from "./events.ts";
+import { corridorAttr } from "./test-corridor.ts";
+import type { useUnits } from "./units.ts";
+
+const mocks = vi.hoisted(() => ({
+  subscriptions: new Map<string, Subscription | null>(),
+  addItem: vi.fn<(feed: string, uid: string, clientUid: string) => Promise<void>>(),
+  units: {} as ReturnType<typeof useUnits>,
+}));
+vi.mock("../missions/writes.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../missions/writes.ts")>()),
+  useSubscriptions: () => mocks.subscriptions,
+  loadSubscription: async (feed: string) => mocks.subscriptions.get(feed) ?? null,
+  addItem: mocks.addItem,
+}));
+vi.mock("./units.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./units.ts")>()),
+  useUnits: () => mocks.units,
+}));
+
+const NOW = Date.parse("2026-12-17T12:07:42.500Z");
+const nowS = Math.floor(NOW / 1000);
+const square: Position[] = [
+  [22, 60],
+  [23, 60],
+  [23, 61],
+  [22, 61],
+];
+const units = [
+  { id: "k", path: "1K" },
+  { id: "k-j1", path: "1K / 1J", parent: "k" },
+];
+const sender = { uid: "BattleLog-me", callsign: "me-BL" };
+
+const mission = (name: string, itemUids: string[] = []): Mission => ({
+  name,
+  createTime: 0,
+  keywords: [],
+  passwordProtected: false,
+  inviteOnly: false,
+  itemUids,
+  files: [],
+  changedAt: 0,
+  version: "",
+  mapLayers: [],
+});
+
+const corridorItem = (fields: Partial<CorridorFields> = {}): TakItem => {
+  const change = toChange(
+    newCorridorEvent(
+      { name: "K1", type: "air", unit: "k-j1", t0: nowS - 600, t1: nowS + 6000, ...fields },
+      square,
+      sender,
+      "1K / 1J",
+      NOW,
+    ),
+  );
+  if (change?.kind !== "upsert") throw new Error("expected upsert");
+  return change.item;
+};
+const road = { type: "road" } as const;
+
+let root: Root;
+const submitAll = vi.fn<CorridorContext["submitAll"]>();
+const forget = vi.fn();
+const onClose = vi.fn();
+const onLook = vi.fn();
+
+const open = async (
+  subject: { points: Position[] } | { item: TakItem; reopen?: boolean } = { points: square },
+  context: Partial<CorridorContext> = {},
+) => {
+  await act(async () =>
+    root.render(
+      <MantineProvider env="test" theme={theme}>
+        <Notifications />
+        <CorridorForm
+          subject={subject}
+          sender={sender}
+          clientUid={sender.uid}
+          names={["Corridor 1"]}
+          missions={{
+            missions: [mission("UAV"), mission("Read"), mission("Other")],
+            listFailed: false,
+            contents: new Map(),
+            invitations: [],
+          }}
+          planName={undefined}
+          disabledReason={undefined}
+          currentItem={(uid) =>
+            "item" in subject && subject.item.uid === uid ? subject.item : undefined
+          }
+          submitAll={submitAll}
+          forget={forget}
+          onClose={onClose}
+          onLook={onLook}
+          {...context}
+        />
+      </MantineProvider>,
+    ),
+  );
+};
+const heldIn = (item: TakItem, ...feeds: string[]): Partial<CorridorContext> => ({
+  missions: {
+    missions: ["UAV", "Read"].map((f) => mission(f, feeds.includes(f) ? [item.uid] : [])),
+    listFailed: false,
+    contents: new Map(),
+    invitations: [],
+  },
+});
+
+const text = () => document.body.textContent ?? "";
+const button = (label: string) => {
+  const found = [...document.querySelectorAll("button")].find(
+    (b) => b.textContent?.trim() === label || b.getAttribute("aria-label") === label,
+  );
+  if (!found) throw new Error(`no button ${label}`);
+  return found;
+};
+/** The control a visible label, or an aria-label, names. */
+const field = (label: string): HTMLInputElement => {
+  const byAria = document.querySelector(`[aria-label="${label}"]`);
+  if (byAria) return byAria as HTMLInputElement;
+  const found = [...document.querySelectorAll("label")].find(
+    (l) => l.textContent?.replace("*", "").trim() === label,
+  );
+  const control = found && document.getElementById(found.htmlFor);
+  if (!control) throw new Error(`no field ${label}`);
+  return control as HTMLInputElement;
+};
+const press = (el: HTMLElement) => act(async () => el.click());
+const type = (label: string, value: string) =>
+  act(async () => {
+    const el = field(label);
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(el, value);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+const errorOf = (el: HTMLElement) =>
+  `${el.getAttribute("aria-describedby") ?? ""} ${el.getAttribute("aria-errormessage") ?? ""}`
+    .split(" ")
+    .map((id) => document.getElementById(id)?.textContent ?? "")
+    .join(" ");
+const sentEvents = () => submitAll.mock.calls.map(([events]) => events[0] as CotEvent);
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+beforeEach(() => {
+  vi.setSystemTime(NOW);
+  localStorage.clear();
+  localStorage.setItem("battlelog.tak.corridorUnit", JSON.stringify("k-j1"));
+  mocks.units = { units, failed: false, refused: false, retry: vi.fn() };
+  mocks.subscriptions = new Map([
+    ["UAV", { token: "t", role: "MISSION_SUBSCRIBER" }],
+    ["Read", { token: "t", role: "MISSION_READONLY_SUBSCRIBER" }],
+    ["Other", null],
+  ]);
+  mocks.addItem.mockReset().mockResolvedValue();
+  submitAll.mockReset().mockImplementation(async (events) => events.map(() => true));
+  for (const fn of [forget, onClose, onLook]) fn.mockReset();
+  const host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+afterEach(async () => {
+  await act(async () => {
+    notifications.clean();
+    root.unmount();
+  });
+  document.body.innerHTML = "";
+  vi.useRealTimers();
+});
+
+test("a new corridor opens ready to send, with the last unit and the UAV feed", async () => {
+  await open();
+  expect(field("Name").value).toBe("Corridor 2");
+  expect(field("For unit").value).toBe("1K / 1J");
+  expect(field("Feed").value).toBe("UAV");
+  expect(text()).toContain("Coming later");
+  for (const later of ["Altitude band", "Waypoints + width", "Booking"])
+    expect(button(later).disabled).toBe(true);
+  expect(button("Send").disabled).toBe(false);
+  expect(text()).not.toContain("updated UAVOps plugin");
+  expect(onLook).toHaveBeenLastCalledWith({ name: "Corridor 2", type: "air" });
+});
+
+test("sending publishes, adds to the feed, remembers the choices and closes", async () => {
+  await open();
+  await press(button("Send"));
+  const [event] = sentEvents();
+  expect(submitAll.mock.calls[0]?.[1]).toEqual({ undo: true });
+  expect(mocks.addItem).toHaveBeenCalledWith("UAV", event?.uid, sender.uid);
+  expect(onClose).toHaveBeenCalledOnce();
+  expect(localStorage.getItem("battlelog.tak.corridorFeed")).toBe('"UAV"');
+  expect(text()).toContain("Corridor 2 sent to TAK and added to UAV");
+});
+
+test("a field says what's wrong once touched, tied to it, and Send is off", async () => {
+  localStorage.clear();
+  await open();
+  expect(button("Send").disabled).toBe(true);
+  expect(text()).not.toContain("Enter a name");
+  await type("Name", "");
+  expect(errorOf(field("Name"))).toContain("Enter a name");
+  expect(text()).not.toContain("Choose a unit");
+});
+
+test("an outline that crosses itself is refused at once, with the reason", async () => {
+  const [a, b, c, d] = square as [Position, Position, Position, Position];
+  await open({ points: [a, c, b, d] });
+  expect(text()).toContain("The outline crosses itself");
+  expect(button("Send").disabled).toBe(true);
+});
+
+test("daily hours need periods, name their zone and warn about older phones", async () => {
+  await open();
+  await press(field("Daily hours"));
+  expect(button("Send").disabled).toBe(true);
+  expect(text()).toContain("Phones need the updated UAVOps plugin to use this one.");
+  await type("Period 1 opens", "0600");
+  await type("Period 1 closes", "2500");
+  await act(async () => {
+    field("Period 1 closes").focus();
+    field("Name").focus();
+  });
+  expect(errorOf(field("Period 1 closes"))).toContain("0000 to 2359");
+  expect(field("Period 1 opens").getAttribute("aria-invalid")).not.toBe("true");
+  await type("Period 1 closes", "1000");
+  expect(text()).toContain(`Times in ${Intl.DateTimeFormat().resolvedOptions().timeZone}`);
+  await press(button("Send"));
+  expect(corridorAttr(sentEvents()[0] as CotEvent, "day")).toBe("0600-1000");
+});
+
+test("only feeds that can be written are offered", async () => {
+  await open();
+  await press(field("Feed"));
+  const list = document.getElementById(field("Feed").getAttribute("aria-controls") ?? "");
+  const options = [...(list?.querySelectorAll('[role="option"]') ?? [])].map((o) => o.textContent);
+  expect(options).toEqual(["UAV"]);
+});
+
+test.each([
+  [true, "TAK refused to share the unit list"],
+  [false, "Units couldn't be loaded"],
+])("without a unit list (refused: %s) the form says so and offers Retry", async (refused, why) => {
+  const retry = vi.fn();
+  mocks.units = { units: undefined, failed: true, refused, retry };
+  await open();
+  expect(errorOf(field("For unit"))).toContain(why);
+  expect(button("Send").disabled).toBe(true);
+  await press(button("Retry loading units"));
+  expect(retry).toHaveBeenCalledOnce();
+});
+
+test("a stored list works normally although TAK refused a fresh one", async () => {
+  mocks.units = { units, failed: false, refused: true, retry: vi.fn() };
+  await open();
+  expect(text()).not.toContain("refused");
+  expect(button("Send").disabled).toBe(false);
+});
+
+test("in a plan the feed is hidden and nothing is added to one", async () => {
+  await open(undefined, { planName: "Alpha" });
+  expect(() => field("Feed")).toThrow();
+  await press(button("Add to Alpha"));
+  expect(submitAll).toHaveBeenCalledOnce();
+  expect(mocks.addItem).not.toHaveBeenCalled();
+  expect(text()).not.toContain("sent to TAK");
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+test("a double click sends once, and the form can't be closed while sending", async () => {
+  let confirm: (ok: boolean[]) => void = () => {};
+  submitAll.mockImplementation(() => new Promise((resolve) => (confirm = resolve)));
+  await open();
+  const send = button("Send");
+  await act(async () => {
+    send.click();
+    send.click();
+  });
+  expect(submitAll).toHaveBeenCalledOnce();
+  await press(button("Close"));
+  expect(onClose).not.toHaveBeenCalled();
+  expect(document.activeElement?.closest('[role="dialog"]')).toBeTruthy();
+  await act(async () => confirm([true]));
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+test("an unconfirmed corridor keeps what was typed; Retry reuses its uid and undo step", async () => {
+  submitAll.mockResolvedValueOnce([false]);
+  await open();
+  await type("Name", "Tunnel");
+  await press(button("Send"));
+  expect(text()).toContain("TAK didn't confirm the corridor");
+  expect(text()).not.toContain("sent to TAK");
+  expect(field("Name").value).toBe("Tunnel");
+  expect(onClose).not.toHaveBeenCalled();
+  expect(mocks.addItem).not.toHaveBeenCalled();
+  await press(button("Retry"));
+  const [first, second] = sentEvents();
+  expect(second?.uid).toBe(first?.uid);
+  expect(submitAll.mock.calls[1]?.[1]).toEqual({ undo: false });
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+test("an unconfirmed v1 retried with daily hours ends the first try, as phones may hold it", async () => {
+  submitAll.mockResolvedValueOnce([false]);
+  await open();
+  await press(button("Send"));
+  await press(field("Road"));
+  await press(button("Retry"));
+  const [first, end, create] = sentEvents();
+  expect(end?.uid).toBe(first?.uid);
+  expect(Number(corridorAttr(end as CotEvent, "t1"))).toBeLessThan(nowS);
+  expect(create?.uid).not.toBe(first?.uid);
+  expect(corridorAttr(create as CotEvent, "typ")).toBe("road");
+});
+
+test("a feed that fails is named, and its Retry only adds to the feed", async () => {
+  mocks.addItem.mockRejectedValueOnce(new Error("refused"));
+  await open();
+  await press(button("Send"));
+  expect(onClose).toHaveBeenCalledOnce();
+  expect(text()).toContain("Corridor 2 not added to UAV");
+  expect(text()).not.toContain("and added to UAV");
+  await press(button("Retry"));
+  expect(submitAll).toHaveBeenCalledOnce();
+  expect(mocks.addItem).toHaveBeenCalledTimes(2);
+  expect(text()).toContain("Corridor 2 added to UAV");
+});
+
+test("an edit keeps the uid and its feeds, shown but fixed", async () => {
+  const item = corridorItem();
+  await open({ item }, heldIn(item, "UAV"));
+  expect(text()).toContain("Edit K1");
+  expect(field("Feed").readOnly).toBe(true);
+  await type("Name", "K2");
+  await press(button("Send"));
+  const [event] = sentEvents();
+  expect(event?.uid).toBe(item.uid);
+  expect(corridorAttr(event as CotEvent, "t0")).toBe(String(nowS - 600));
+  expect(submitAll.mock.calls[0]?.[1]).toEqual({ undo: true });
+  expect(forget).not.toHaveBeenCalled();
+  expect(mocks.addItem).toHaveBeenCalledWith("UAV", item.uid, sender.uid);
+});
+
+test("an edit in no known feed asks for one", async () => {
+  const item = corridorItem();
+  await open({ item }, heldIn(item));
+  expect(field("Feed").readOnly).toBe(false);
+  expect(field("Feed").value).toBe("UAV");
+});
+
+test("v2 to v1 keeps the uid, can't be undone, and says so", async () => {
+  const item = corridorItem(road);
+  await open({ item }, heldIn(item, "UAV"));
+  await press(field("Air"));
+  expect(text()).toContain("This can't be undone.");
+  expect(text()).not.toContain("Phones will see this as a new corridor");
+  await press(button("Send"));
+  expect(sentEvents().map((e) => e.uid)).toEqual([item.uid]);
+  expect(submitAll.mock.calls[0]?.[1]).toEqual({ undo: false });
+  expect(forget).toHaveBeenCalledWith(item.uid);
+});
+
+test("replacing warns, ends the old one, and sends a new one to the same feed without undo", async () => {
+  const item = corridorItem();
+  await open({ item }, heldIn(item, "UAV"));
+  await press(field("Road"));
+  expect(text()).toContain(
+    "Phones will see this as a new corridor. Drone missions already planned in the old one stay linked to it.",
+  );
+  expect(text()).toContain("This can't be undone.");
+  await press(button("Send"));
+  const [end, create] = sentEvents();
+  expect(end?.uid).toBe(item.uid);
+  expect(Number(corridorAttr(end as CotEvent, "t1"))).toBeLessThan(nowS);
+  expect(create?.uid).not.toBe(item.uid);
+  expect(submitAll.mock.calls.map(([, options]) => options)).toEqual([
+    { undo: false },
+    { undo: false },
+  ]);
+  expect(forget).toHaveBeenCalledWith(item.uid);
+  expect(mocks.addItem.mock.calls).toEqual([["UAV", create?.uid, sender.uid]]);
+});
+
+test("when only the end lands, the form says so and Retry sends only the new one", async () => {
+  const item = corridorItem();
+  submitAll.mockResolvedValueOnce([true]).mockResolvedValueOnce([false]);
+  await open({ item }, heldIn(item, "UAV"));
+  await press(field("Road"));
+  await press(button("Send"));
+  expect(text()).toContain("The old corridor has ended, but TAK didn't confirm the new one");
+  expect(onClose).not.toHaveBeenCalled();
+  await press(button("Retry"));
+  const uids = sentEvents().map((e) => e.uid);
+  expect(uids.filter((uid) => uid === item.uid)).toHaveLength(1);
+  expect(uids[2]).toBe(uids[1]);
+  expect(submitAll.mock.calls[2]?.[1]).toEqual({ undo: false });
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+test("when the end isn't confirmed, nothing new goes out", async () => {
+  const item = corridorItem();
+  submitAll.mockResolvedValueOnce([false]);
+  await open({ item }, heldIn(item, "UAV"));
+  await press(field("Road"));
+  await press(button("Send"));
+  expect(sentEvents().map((e) => e.uid)).toEqual([item.uid]);
+  expect(text()).toContain("the new one wasn't sent");
+});
+
+test("replacing is refused in a plan", async () => {
+  const item = corridorItem();
+  await open({ item }, { ...heldIn(item, "UAV"), planName: "Alpha" });
+  await press(field("Road"));
+  expect(text()).toContain("Switch to Live to make this change.");
+  expect(button("Add to Alpha").disabled).toBe(true);
+});
+
+test("replacing is refused when a feed holding it can't be written, naming the feed", async () => {
+  const item = corridorItem();
+  await open({ item }, heldIn(item, "UAV", "Read"));
+  expect(button("Send").disabled).toBe(false);
+  await press(field("Road"));
+  expect(text()).toContain("You can't add to Read.");
+  expect(button("Send").disabled).toBe(true);
+});
+
+test("a corridor deleted meanwhile can't be edited back into being", async () => {
+  await open({ item: corridorItem() }, { currentItem: () => undefined });
+  expect(text()).toContain("was deleted on TAK");
+  expect(button("Send").disabled).toBe(true);
+});
+
+test("reopening an ended corridor gives it a new validity", async () => {
+  const item = corridorItem({ t0: nowS - 9000, t1: nowS - 10 });
+  await open({ item, reopen: true }, heldIn(item, "UAV"));
+  expect(text()).toContain("Reopen K1");
+  await press(button("Send"));
+  const t0 = Date.parse("2026-12-17T12:05:00Z") / 1000;
+  expect(corridorAttr(sentEvents()[0] as CotEvent, "t0")).toBe(String(t0));
+  expect(corridorAttr(sentEvents()[0] as CotEvent, "t1")).toBe(String(t0 + 43_200));
+});

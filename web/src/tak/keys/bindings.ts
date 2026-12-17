@@ -38,6 +38,7 @@ export const ACTIONS: KeyAction[] = [
   { id: "draw.marker", label: "Marker", group: "Draw", defaults: ["m"] },
   { id: "draw.route", label: "Route", group: "Draw", defaults: ["r"] },
   { id: "draw.polygon", label: "Area", group: "Draw", defaults: ["a"] },
+  { id: "draw.corridor", label: "Corridor", group: "Draw", defaults: ["k"] },
   { id: "measure", label: "Measure", group: "Draw", defaults: ["shift+m"] },
   { id: "lasso", label: "Lasso select", group: "Draw", defaults: [] },
   { id: "mgrsGrid", label: "MGRS grid on or off", group: "Map", defaults: ["g"] },
