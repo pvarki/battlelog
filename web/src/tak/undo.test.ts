@@ -1,5 +1,12 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
+import {
+  corridorAttr,
+  corridorDetail,
+  corridorUid,
+  hold,
+  nowS,
+} from "./corridors/test-corridor.ts";
 import { type CotEvent, type TakItem, toChange } from "./cot.ts";
 import { describeStep, UNDO_DEPTH, undoEvents, type UndoStep, withStep } from "./undo.ts";
 
@@ -77,26 +84,19 @@ test("a step is named after its item, or by how many items it changed", () => {
   expect(describeStep(step)).toBe("2 items");
 });
 
-const nowS = Math.floor(Date.now() / 1000);
-const corridorDetail = `<link point="60,22"/><link point="60,23"/><link point="61,23"/><link point="60,22"/><__uavops v="2" k="cor" on="k-j1" t0="${nowS - 100}" t1="${nowS + 3600}" by="HQ-1" mod="${nowS - 50}" typ="road"/>`;
-const corridorUid = "uavops.cor.0123456789abcdef0123456789abcdef";
-const corridorAttr = (event: CotEvent, name: string) =>
-  new DOMParser()
-    .parseFromString(`<d>${event.detail}</d>`, "application/xml")
-    .getElementsByTagName("__uavops")[0]
-    ?.getAttribute(name);
-
-test("undoing a corridor edit raises mod so phones take it, keeping its validity", () => {
+test("undoing a corridor edit outdates the held copy, even one ahead of this clock", () => {
+  const uid = corridorUid(1);
   const event: CotEvent = {
-    ...marker(corridorUid, 60),
+    ...marker(uid, 60),
     type: "u-d-f",
     time: Date.now(),
-    detail: corridorDetail,
+    detail: corridorDetail(),
   };
   const before = itemOf(event);
+  hold({ ...event, detail: corridorDetail(nowS() + 1000) });
   const step: UndoStep = { changes: [{ before, after: event }] };
   const [out] = undoEvents(step, anything, Date.now() + 5_000);
-  expect(Number(corridorAttr(out as CotEvent, "mod"))).toBeGreaterThan(nowS - 50);
+  expect(Number(corridorAttr(out as CotEvent, "mod"))).toBe(nowS() + 1001);
   for (const name of ["on", "t0", "t1"]) {
     expect(corridorAttr(out as CotEvent, name)).toBe(corridorAttr(event, name));
   }
