@@ -14,7 +14,7 @@ import { stateAt } from "./card.ts";
 import { endCorridorEvent } from "./events.ts";
 import { notifyMissingFeeds } from "./MissingFeeds.tsx";
 import { feedsHolding, sendCorridor } from "./send.ts";
-import { loadUnits, unitLabel } from "./units.ts";
+import { storedUnits, unitLabel } from "./units.ts";
 
 /** What a change to a corridor needs besides the change. */
 export type CorridorWrites = {
@@ -27,7 +27,7 @@ export type CorridorWrites = {
 
 /**
  * Sends a change to a corridor, then adds it again to every feed known to hold it, so people who
- * follow only a feed get the change too. Says what didn't land.
+ * follow only a feed get the change too. Says what didn't land; resolves to whether TAK confirmed it.
  */
 export const sendCorridorChange = async (
   event: CotEvent,
@@ -42,30 +42,39 @@ export const sendCorridorChange = async (
       await addItem(feed, uid, clientUid);
     },
   });
-  if (!stored)
+  if (!stored) {
     notifications.show({
       color: "danger",
       message: `TAK didn't confirm the change to ${name}. Try again.`,
     });
-  else if (missingFeeds.length > 0 && clientUid)
+    return false;
+  }
+  if (missingFeeds.length > 0 && clientUid)
     notifyMissingFeeds({ uid: event.uid, name, feeds: missingFeeds, clientUid, edited: true });
   else if (missingFeeds.length > 0)
     notifications.show({
       color: "warning",
       message: `Change to ${name} sent to TAK but not added to ${missingFeeds.join(", ")}`,
     });
+  return true;
 };
 
 /** Ends it now by the plugin's rule, in every feed that holds it; nothing is deleted. */
 export const endCorridor = async (item: TakItem, writes: CorridorWrites) => {
   const { corridor } = item;
   if (!corridor) return;
-  // Only for the remarks, which name the unit: its raw id will do when the list can't be had.
-  const units = writes.clientUid
-    ? await loadUnits(writes.clientUid).catch(() => undefined)
-    : undefined;
-  const event = endCorridorEvent(item, writes.sender, unitLabel(units, corridor.unit));
-  await sendCorridorChange(event, labelOf(item), writes);
+  const name = labelOf(item);
+  // The unit is named only in the remarks: the list this browser kept will do, else its id.
+  // Asking TAK could keep the end waiting on an answer that never comes.
+  const event = endCorridorEvent(item, writes.sender, unitLabel(storedUnits(), corridor.unit));
+  const id = `corridor-end-${item.uid}`;
+  notifications.show({ id, loading: true, message: `Ending ${name}…`, autoClose: false });
+  try {
+    if (await sendCorridorChange(event, name, writes))
+      notifications.show({ color: "success", message: `${name} ended` });
+  } finally {
+    notifications.hide(id);
+  }
 };
 
 type Props = {

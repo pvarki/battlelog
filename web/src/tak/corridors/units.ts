@@ -185,6 +185,9 @@ const readStored = (): Unit[] | undefined => {
   }
 };
 
+/** The last good list this browser kept, without asking TAK; undefined when there is none. */
+export const storedUnits = (): Unit[] | undefined => readStored();
+
 const store = (units: Unit[]) => {
   try {
     localStorage.setItem(STORED, JSON.stringify(units));
