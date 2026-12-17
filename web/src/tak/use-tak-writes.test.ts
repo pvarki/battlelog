@@ -1,0 +1,161 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { type CotEvent, type TakItem, toChange } from "./cot.ts";
+import type { Plan } from "./plans/plans.ts";
+import { useTakWrites } from "./use-tak-writes.ts";
+
+const mocks = vi.hoisted(() => ({
+  publish: vi.fn<(e: CotEvent) => Promise<boolean>>(),
+  editPlan: vi.fn(),
+}));
+vi.mock("./commands.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./commands.ts")>()),
+  publish: mocks.publish,
+}));
+vi.mock("./plans/plans.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./plans/plans.ts")>()),
+  editPlan: mocks.editPlan,
+}));
+
+const marker = (uid: string, lat: number): CotEvent => ({
+  uid,
+  type: "a-h-G",
+  how: "h-g-i-g-o",
+  time: 1_000,
+  start: 1_000,
+  stale: 2_000,
+  lat,
+  lon: 22,
+  hae: 9999999,
+  ce: 9999999,
+  le: 9999999,
+  detail: `<contact callsign="${uid}"/>`,
+});
+const itemOf = (event: CotEvent): TakItem => {
+  const change = toChange(event);
+  if (change?.kind !== "upsert") throw new Error("expected upsert");
+  return change.item;
+};
+const held: Record<string, TakItem> = {
+  c: itemOf(marker("c", 60)),
+  other: itemOf(marker("other", 60)),
+};
+const plan: Plan = { id: "p", name: "Plan", updated: 0, entries: [] };
+
+type Writes = ReturnType<typeof useTakWrites>;
+let root: Root;
+let writes: Writes;
+
+const mount = (props: { activePlan?: Plan; blockedReason?: string } = {}) => {
+  const Probe = () => {
+    writes = useTakWrites({
+      activePlan: props.activePlan,
+      plans: [],
+      missionItem: (uid) => held[uid],
+      blockedReason: props.blockedReason,
+      callsign: "me",
+      connection: "live",
+    });
+    return null;
+  };
+  act(() => root.render(createElement(Probe)));
+};
+const submit = async (events: CotEvent[], options?: { undo?: boolean }) => {
+  let result: boolean[] = [];
+  await act(async () => {
+    result = await writes.submitAll(events, options);
+  });
+  return result;
+};
+const undo = () => act(() => writes.undo());
+
+beforeEach(() => {
+  mocks.publish.mockReset().mockResolvedValue(true);
+  mocks.editPlan.mockReset();
+  root = createRoot(document.createElement("div"));
+});
+afterEach(() => act(() => root.unmount()));
+
+test("each event gets its own answer from TAK, a rejection counting as not sent", async () => {
+  mount();
+  mocks.publish
+    .mockResolvedValueOnce(true)
+    .mockResolvedValueOnce(false)
+    .mockRejectedValueOnce(new Error("down"));
+  const events = [marker("a", 1), marker("b", 1), marker("c", 1)];
+  expect(await submit(events)).toEqual([true, false, false]);
+  expect(mocks.publish.mock.calls.map(([e]) => e.uid)).toEqual(["a", "b", "c"]);
+});
+
+test("nothing is sent and every answer is false while blocked; no events gives []", async () => {
+  mount({ blockedReason: "read only" });
+  expect(await submit([marker("a", 1), marker("b", 1)])).toEqual([false, false]);
+  expect(mocks.publish).not.toHaveBeenCalled();
+  expect(writes.latestStep).toBeUndefined();
+  mount();
+  expect(await submit([])).toEqual([]);
+  expect(mocks.publish).not.toHaveBeenCalled();
+});
+
+test("a plan takes the events and answers true for each", async () => {
+  mount({ activePlan: plan });
+  expect(await submit([marker("a", 1), marker("b", 1)])).toEqual([true, true]);
+  expect(mocks.publish).not.toHaveBeenCalled();
+  expect(mocks.editPlan).toHaveBeenCalledOnce();
+  expect(
+    mocks.editPlan.mock.calls[0]?.[1].add.map((e: { event: CotEvent }) => e.event.uid),
+  ).toEqual(["a", "b"]);
+});
+
+test("the undo step exists before TAK has answered", async () => {
+  mount();
+  let confirm: (ok: boolean) => void = () => {};
+  mocks.publish.mockReturnValueOnce(new Promise<boolean>((r) => (confirm = r)));
+  let pending: Promise<boolean[]> = Promise.resolve([]);
+  act(() => {
+    pending = writes.submitAll([marker("c", 61)]);
+  });
+  expect(writes.latestStep?.changes.map((c) => c.after.uid)).toEqual(["c"]);
+  await act(async () => {
+    confirm(true);
+    await pending;
+  });
+});
+
+test("undo: false records no step", async () => {
+  mount();
+  await submit([marker("c", 61)], { undo: false });
+  expect(mocks.publish).toHaveBeenCalledOnce();
+  expect(writes.latestStep).toBeUndefined();
+});
+
+test("after a version change, undo no longer brings the old version back", async () => {
+  mount();
+  await submit([marker("c", 61)]); // an ordinary edit, undoable
+  await submit([marker("c", 62)], { undo: false }); // the version change
+  act(() => writes.forget("c"));
+  expect(writes.latestStep).toBeUndefined();
+  mocks.publish.mockClear();
+  await undo();
+  expect(mocks.publish).not.toHaveBeenCalled();
+});
+
+test("without forget the earlier edit would still be undoable", async () => {
+  mount();
+  await submit([marker("c", 61)]);
+  await submit([marker("c", 62)], { undo: false });
+  mocks.publish.mockClear();
+  await undo();
+  expect(mocks.publish.mock.calls.map(([e]) => e.lat)).toEqual([60]);
+});
+
+test("forget removes only that item's steps, the rest of a shared step stays undoable", async () => {
+  mount();
+  await submit([marker("c", 61), marker("other", 61)]);
+  act(() => writes.forget("c"));
+  mocks.publish.mockClear();
+  await undo();
+  expect(mocks.publish.mock.calls.map(([e]) => e.uid)).toEqual(["other"]);
+});
