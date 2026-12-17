@@ -40,16 +40,25 @@ const PERIOD = /^([01]\d|2[0-3])([0-5]\d)-([01]\d|2[0-3])([0-5]\d)$/;
 
 export const versionOf = (c: Corridor): 1 | 2 => (c.type === "air" && !c.daily ? 1 : 2);
 
-// Zones come from other people's events: the cache of what this runtime knows and doesn't is bounded.
-const MAX_KNOWN_ZONES = 700;
+// Zones come from other people's events, so what is cached is bounded.
+const MAX_KNOWN_ZONES = 2048;
 const MAX_UNKNOWN_ZONES = 256;
 const formatters = new Map<string, Intl.DateTimeFormat>();
 const unknownZones = new Set<string>();
 
+// The plugin checks ids against TimeZone.getAvailableIDs(), which is case-sensitive; Intl isn't. A zone
+// ICU renames (an alias like US/Pacific) can only be checked by its shape, which leaves few case variants.
+const ALIAS_SEGMENT =
+  /^(?:[A-Z][a-z0-9]*(?:[_-][A-Za-z][a-z0-9]*)*|[A-Z]{2,3}|[A-Z]{3}[+-]?\d{1,2}(?:[A-Z]{3})?)$/;
+const rightCase = (zone: string, resolved: string): boolean =>
+  zone.toLowerCase() === resolved.toLowerCase()
+    ? zone === resolved
+    : zone.split("/").every((segment) => ALIAS_SEGMENT.test(segment));
+
 /** For tests. */
 export const zoneCacheSize = () => formatters.size + unknownZones.size;
 
-/** One formatter per zone; null for a zone this runtime doesn't know. */
+/** One formatter per zone; null for a zone this runtime doesn't know or the plugin wouldn't. */
 const formatterFor = (zone: string): Intl.DateTimeFormat | null => {
   const known = formatters.get(zone);
   if (known) return known;
@@ -62,16 +71,19 @@ const formatterFor = (zone: string): Intl.DateTimeFormat | null => {
       minute: "numeric",
       second: "numeric",
     });
-    if (formatters.size < MAX_KNOWN_ZONES) formatters.set(zone, made);
-    return made;
-  } catch {
-    // An unknown zone throws. Remember the latest few so a repeat costs nothing; the oldest are forgotten.
-    if (unknownZones.size >= MAX_UNKNOWN_ZONES) {
-      unknownZones.delete(unknownZones.values().next().value as string);
+    if (rightCase(zone, made.resolvedOptions().timeZone)) {
+      if (formatters.size < MAX_KNOWN_ZONES) formatters.set(zone, made);
+      return made;
     }
-    unknownZones.add(zone);
-    return null;
+  } catch {
+    // An unknown zone throws.
   }
+  // Remember the latest few refusals so a repeat costs nothing; the oldest are forgotten.
+  if (unknownZones.size >= MAX_UNKNOWN_ZONES) {
+    unknownZones.delete(unknownZones.values().next().value as string);
+  }
+  unknownZones.add(zone);
+  return null;
 };
 
 export const isZone = (zone: string): boolean => ZONE.test(zone) && formatterFor(zone) !== null;
