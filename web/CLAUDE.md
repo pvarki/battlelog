@@ -53,3 +53,4 @@ One look across pages, dashboards, widgets and the Map page:
 ## Tests
 
 `pnpm -C web test` — pure Vitest, no DB needed. Widget logic tests live next to the widget as `widget.test.ts`.
+Hook tests opt into a DOM per file with `// @vitest-environment happy-dom` and mock `api.ts` / `events/live-events.ts`; copy `dashboard/useEventDocument.test.ts`.
