@@ -19,7 +19,6 @@ import { IconPlus, IconX } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
-import { SectionHeading } from "../../components/SectionHeading.tsx";
 import { useStoredSetting } from "../../stored-setting.ts";
 import { useNow } from "../../use-now.ts";
 import type { Position, TakItem } from "../cot.ts";
@@ -28,7 +27,7 @@ import { labelOf } from "../items.ts";
 import { type MissionsState, refreshMissions } from "../missions/store.ts";
 import { canWriteAs, loadSubscription, useSubscriptions } from "../missions/writes.ts";
 import type { useTakWrites } from "../use-tak-writes.ts";
-import { CORRIDOR_TYPES, type CorridorType, MAX_PERIODS, versionOf } from "./card.ts";
+import { CORRIDOR_TYPES, type CorridorType, MAX_PERIODS } from "./card.ts";
 import {
   browserZone,
   type CorridorDraft,
@@ -357,6 +356,8 @@ export const CorridorForm = ({
                     key={type}
                     size="xs"
                     value={type}
+                    // Air only for now; a corridor a phone made of another type keeps it.
+                    disabled={type !== "air"}
                     label={
                       <Group component="span" gap={6} wrap="nowrap">
                         <ColorSwatch component="span" size={10} color={CORRIDOR_COLOR[type]} />
@@ -477,19 +478,6 @@ export const CorridorForm = ({
                   )}
                 </div>
               ))}
-            <div>
-              <SectionHeading>Coming later</SectionHeading>
-              <Group gap="xs" mt={4}>
-                {["Altitude band", "Waypoints + width", "Booking"].map((label) => (
-                  <Button key={label} size="compact-xs" variant="default" disabled>
-                    {label}
-                  </Button>
-                ))}
-              </Group>
-            </div>
-            {versionOf(kind) === 2 && (
-              <Notice>Phones need the updated UAVOps plugin to use this one.</Notice>
-            )}
             {replacing && (
               <Notice>
                 Phones will see this as a new corridor. Drone missions already planned in the old
