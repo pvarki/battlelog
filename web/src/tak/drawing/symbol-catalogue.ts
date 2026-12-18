@@ -1,4 +1,4 @@
-import { type UnitStatus, withUnitStatus } from "../items.ts";
+import { isNumericSidc, type UnitStatus, unitStatusOf, withUnitStatus } from "../items.ts";
 
 /**
  * MIL-STD-2525D point symbols to place as markers, written the way ATAK's 2525
@@ -540,3 +540,48 @@ export const sidcOf = ({ symbol, affiliation, echelon, status, headquarters }: S
 
 export const cotTypeOf = ({ symbol, affiliation }: SymbolChoice) =>
   `a-${affiliation}-${symbol.cot}`;
+
+/** The symbol re-framed for another affiliation: a 2525D code's 4th digit, a 2525C code's 2nd letter. */
+export const withAffiliation = (sidc: string, affiliation: Affiliation): string =>
+  isNumericSidc(sidc)
+    ? sidc.slice(0, 3) + AFFILIATIONS[affiliation].d + sidc.slice(4)
+    : sidc.slice(0, 1) + affiliation.toUpperCase() + sidc.slice(2);
+
+/** The CoT type re-framed for another affiliation, as ATAK's "Change affiliation" does: `a-u-G` → `a-h-G`. */
+export const cotTypeWithAffiliation = (type: string, affiliation: Affiliation): string =>
+  `a-${affiliation}${type.slice(3)}`;
+
+const affiliationByDigit = new Map(
+  Object.entries(AFFILIATIONS).map(([key, a]) => [a.d, key as Affiliation]),
+);
+
+/** What the picker would have chosen to write this 2525D code; undefined for codes outside the catalogue. */
+export const choiceOf = (sidc: string): SymbolChoice | undefined => {
+  if (!isNumericSidc(sidc)) return undefined;
+  const symbol = byId.get(sidc.slice(4, 6) + sidc.slice(10, 16));
+  if (!symbol) return undefined;
+  const echelon = Object.entries(ECHELONS).find(([, e]) => e.d === sidc.slice(8, 10))?.[0];
+  return {
+    symbol,
+    affiliation: affiliationByDigit.get(sidc[3] ?? "") ?? "u",
+    echelon: isLandUnit(symbol) ? ((echelon as Echelon | undefined) ?? "none") : "none",
+    status: unitStatusOf(sidc),
+    headquarters: isLandUnit(symbol) && sidc[7] === "2",
+  };
+};
+
+/** A marker's CoT type and 2525 code after an edit; the changes left out keep what the marker has. */
+export const retyped = (
+  current: { type: string; sidc: string },
+  change: { picked?: SymbolChoice; affiliation?: Affiliation; status?: UnitStatus },
+) => {
+  let { type, sidc } = change.picked
+    ? { type: cotTypeOf(change.picked), sidc: sidcOf(change.picked) }
+    : current;
+  if (change.affiliation) {
+    type = cotTypeWithAffiliation(type, change.affiliation);
+    sidc = withAffiliation(sidc, change.affiliation);
+  }
+  if (change.status) sidc = withUnitStatus(sidc, change.status);
+  return { type, sidc };
+};

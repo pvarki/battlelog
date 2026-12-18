@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { type CotEvent, type Position, type TakItem, toChange } from "../cot.ts";
 import type { takSender } from "../identity.ts";
+import { useLastStyle } from "./last-style.ts";
 import {
   newBullseyeEvent,
   newMarkerEvent,
@@ -25,17 +26,6 @@ const KIND_NAME: Record<Drawn["kind"], string> = {
   route: "Route",
 };
 
-/** How a shape looks while it's being drawn: the new-item dialog's defaults. */
-const PREVIEW_STYLE: ShapeStyle = {
-  name: "",
-  remarks: "",
-  stroke: "#ffff00",
-  strokeWeight: 3,
-  strokeStyle: "solid",
-  fillOpacity: 0.25,
-  labelsOn: false,
-};
-
 /** What's being drawn as it will look once saved, and the dialog that saves it. */
 export const useDrawingWorkflow = ({
   drawing,
@@ -58,6 +48,7 @@ export const useDrawingWorkflow = ({
       ? newTacticalGraphicEvent(drawing.graphic, points, tacticalLook, sender, Date.now(), uid)
       : undefined;
   const [chosenStyle, setChosenStyle] = useState<ShapeStyle>();
+  const [lastStyle] = useLastStyle();
   const ringsKind =
     drawing.tool === "rings" || drawing.tool === "bullseye" ? drawing.tool : undefined;
   const [ringsLook, setRingsLook] = useState<RingsLook>();
@@ -100,8 +91,10 @@ export const useDrawingWorkflow = ({
             ? newShapeEvent(
                 shape,
                 (drawing.drawn && chosenStyle) || {
-                  ...PREVIEW_STYLE,
+                  ...lastStyle,
                   name: nameFor(KIND_NAME[shape.kind]),
+                  remarks: "",
+                  labelsOn: false,
                 },
                 sender,
                 Date.now(),

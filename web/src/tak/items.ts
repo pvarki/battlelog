@@ -203,7 +203,7 @@ export const UNIT_STATUSES = {
 
 export type UnitStatus = keyof typeof UNIT_STATUSES;
 
-const isNumericSidc = (sidc: string) => /^\d{20,30}$/.test(sidc);
+export const isNumericSidc = (sidc: string) => /^\d{20,30}$/.test(sidc);
 
 export const unitStatusOf = (sidc: string): UnitStatus => {
   const at = isNumericSidc(sidc) ? sidc[6] : sidc[3];

@@ -17,6 +17,7 @@ import type { StrokeStyle } from "../cot.ts";
 import { formatDistance } from "../geo.ts";
 import { useIconsets } from "../map/iconsets.ts";
 import { IconsetPicker } from "./IconsetPicker.tsx";
+import { DEFAULT_LAST_STYLE, useLastStyle } from "./last-style.ts";
 import {
   defaultWaypointNames,
   type NewMarker,
@@ -114,12 +115,17 @@ export const NewItemDialog = ({
   onStyle,
   initialSymbol,
 }: Props) => {
+  const isMarker = drawn.kind === "marker";
+  const isRoute = drawn.kind === "route";
+  const isShape = !isMarker && !isRoute;
+  const [lastStyle, setLastStyle] = useLastStyle();
+  const [initialStyle] = useState(isShape ? lastStyle : DEFAULT_LAST_STYLE);
   const [name, setName] = useState(defaultName);
   const [remarks, setRemarks] = useState("");
-  const [color, setColor] = useState("#ffff00");
-  const [strokeStyle, setStrokeStyle] = useState<StrokeStyle>("solid");
-  const [strokeWeight, setStrokeWeight] = useState(3);
-  const [fillOpacity, setFillOpacity] = useState(0.25);
+  const [color, setColor] = useState(initialStyle.stroke);
+  const [strokeStyle, setStrokeStyle] = useState<StrokeStyle>(initialStyle.strokeStyle);
+  const [strokeWeight, setStrokeWeight] = useState(initialStyle.strokeWeight);
+  const [fillOpacity, setFillOpacity] = useState(initialStyle.fillOpacity);
   const [labelsOn, setLabelsOn] = useState(drawn.kind === "circle");
   const [sidc, setSidc] = useState("");
   const [markerKind, setMarkerKind] = useState<NewMarker["kind"]>(
@@ -131,8 +137,6 @@ export const NewItemDialog = ({
   const [waypointNames, setWaypointNames] = useState(
     drawn.kind === "route" ? defaultWaypointNames(defaultName, drawn.points.length) : [],
   );
-  const isMarker = drawn.kind === "marker";
-  const isRoute = drawn.kind === "route";
   const closed = drawn.kind !== "marker" && drawn.kind !== "line" && !isRoute;
   const missingIcon = isMarker && markerKind === "icon" && !icon;
 
@@ -148,9 +152,13 @@ export const NewItemDialog = ({
   });
   // Re-announce only when a styled field changes.
   useEffect(() => {
-    if (!isMarker && !isRoute) onStyle?.(shapeStyle());
+    if (isShape) onStyle?.(shapeStyle());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the shape's kind and helpers are not style fields
   }, [onStyle, name, color, strokeWeight, strokeStyle, fillOpacity, labelsOn, sidc]);
+
+  useEffect(() => {
+    if (isShape) setLastStyle({ stroke: color, fillOpacity, strokeWeight, strokeStyle });
+  }, [isShape, setLastStyle, color, fillOpacity, strokeWeight, strokeStyle]);
 
   const save = () => {
     if (isMarker)
