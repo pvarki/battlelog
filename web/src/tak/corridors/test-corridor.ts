@@ -21,9 +21,9 @@ export const stopClock = () => {
   });
 };
 
-/** A valid u-d-f corridor detail whose mod is `mod`, valid from 100 s ago for an hour. */
+/** A valid u-d-f corridor detail, named K1, whose mod is `mod`, valid from 100 s ago for an hour. */
 export const corridorDetail = (mod = nowS() - 50, t1 = nowS() + 3600) =>
-  `<link point="60,22"/><link point="60,23"/><link point="61,23"/><link point="60,22"/><__uavops v="2" k="cor" on="k-j1" t0="${nowS() - 100}" t1="${t1}" by="HQ-1" mod="${mod}" typ="road"/>`;
+  `<contact callsign="K1"/><link point="60,22"/><link point="60,23"/><link point="61,23"/><link point="60,22"/><__uavops v="2" k="cor" on="k-j1" t0="${nowS() - 100}" t1="${t1}" by="HQ-1" mod="${mod}" typ="road"/>`;
 
 export const corridorAttr = (event: CotEvent, name: string) =>
   new DOMParser()
