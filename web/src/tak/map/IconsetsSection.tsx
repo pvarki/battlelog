@@ -1,7 +1,7 @@
 import { ActionIcon, Button, FileButton, Group, Stack, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconTrash, IconUpload } from "@tabler/icons-react";
-import { importIconset, removeIconset, useIconsets } from "./iconsets.ts";
+import { importIconsets, removeIconset, useIconsets } from "./iconsets.ts";
 
 /** ATAK icon sets imported into this browser, for markers that use their icons. */
 export const IconsetsSection = () => {
@@ -9,11 +9,13 @@ export const IconsetsSection = () => {
 
   const importFile = (file: File | null) =>
     file &&
-    importIconset(file).then(
-      (iconset) =>
+    importIconsets(file).then(
+      (iconsets) =>
         notifications.show({
           color: "success",
-          message: `Icon set ${iconset.name} imported: ${iconset.icons.length} icons`,
+          message: iconsets
+            .map((iconset) => `Icon set ${iconset.name} imported: ${iconset.icons.length} icons`)
+            .join("\n"),
         }),
       (err) =>
         notifications.show({
