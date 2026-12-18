@@ -1,5 +1,8 @@
+// @vitest-environment happy-dom
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
 import { expect, test } from "vitest";
-import { readLike } from "./stored-setting.ts";
+import { readLike, useStoredSetting } from "./stored-setting.ts";
 
 test("a stored value of the wrong kind reads as the default", () => {
   expect(readLike("{}", [])).toEqual([]);
@@ -9,4 +12,10 @@ test("a stored value of the wrong kind reads as the default", () => {
   expect(readLike("{broken", false)).toBe(false);
   expect(readLike(undefined, "mgrs")).toBe("mgrs");
   expect(readLike('"osm"', null)).toBe("osm");
+});
+
+test("the stored value, not the default, is there on the first render", () => {
+  localStorage.setItem("test.colour", JSON.stringify("#ff0000"));
+  const Colour = () => useStoredSetting({ key: "test.colour", defaultValue: "#ffff00" })[0];
+  expect(renderToString(createElement(Colour))).toBe("#ff0000");
 });
