@@ -50,6 +50,13 @@ export type WorkspaceCommands = {
   replaying: boolean;
   toggleReplay: () => void;
   toggleLocate: () => void;
+  /** The uid the map is locked on, if any. */
+  lockedUid: string | undefined;
+  lockOn: (item: TakItem) => void;
+  lockOnSelf: () => void;
+  unlock: () => void;
+  /** Starts placing the user's own position with a map click. */
+  placeSelf: () => void;
   showShortcuts: () => void;
   settings: MapSettings;
   sources: MapSource[];
@@ -103,6 +110,19 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
         shortcut: w.shortcutOf("centre"),
         run: () => w.centreOn(item),
       },
+      ...(hasPosition(item)
+        ? [
+            w.lockedUid === item.uid
+              ? { id: "follow", group: "Items" as const, label: "Stop following", run: w.unlock }
+              : {
+                  id: "follow",
+                  group: "Items" as const,
+                  label: "Follow it",
+                  keywords: ["lock"],
+                  run: () => w.lockOn(item),
+                },
+          ]
+        : []),
       ...(isContact
         ? [
             {
@@ -354,6 +374,34 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       keywords: ["gps", "position"],
       icon: <IconCrosshair size={ICON} />,
       run: w.toggleLocate,
+    },
+    w.lockedUid
+      ? {
+          id: "action:follow",
+          group: "Actions",
+          label: "Stop following",
+          keywords: ["lock", "unlock"],
+          icon: <IconCrosshair size={ICON} />,
+          run: w.unlock,
+        }
+      : {
+          id: "action:follow",
+          group: "Actions",
+          label: "Follow my position",
+          keywords: ["lock", "self"],
+          icon: <IconCrosshair size={ICON} />,
+          disabledReason: w.ownPosition
+            ? undefined
+            : "Your position is unknown: share it, use Locate me or set it on the map",
+          run: w.lockOnSelf,
+        },
+    {
+      id: "action:place-self",
+      group: "Actions",
+      label: "Set my position on the map",
+      keywords: ["gps", "manual", "position"],
+      icon: <IconMapPin size={ICON} />,
+      run: w.placeSelf,
     },
     {
       id: "action:shortcuts",

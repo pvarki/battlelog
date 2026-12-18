@@ -1,4 +1,5 @@
-import { Group, Text } from "@mantine/core";
+import { Group, Text, UnstyledButton } from "@mantine/core";
+import { IconMapPin, IconMapPinOff } from "@tabler/icons-react";
 import { formatAge } from "../time.ts";
 import { useNow } from "../use-now.ts";
 import { type CoordFormat, formatCoord } from "./coords.ts";
@@ -13,7 +14,21 @@ type Props = {
   itemCount: number;
   /** Where changes go when not straight to TAK. */
   planName?: string;
+  /** Whether TAK gets this user's position, and from where. */
+  sharing: PositionSharing;
+  /** Why sharing is unavailable, or undefined when it is. */
+  shareReason?: string;
+  onOpenSharing: () => void;
 };
+
+export type PositionSharing = "off" | "gps" | "manual" | "none";
+
+const SHARING = {
+  off: { text: "Position not shared", Icon: IconMapPinOff, c: "dimmed", keep: true },
+  gps: { text: "Sharing position", Icon: IconMapPin, c: undefined, keep: false },
+  manual: { text: "Sharing manual position", Icon: IconMapPin, c: undefined, keep: true },
+  none: { text: "Sharing on · no position", Icon: IconMapPinOff, c: "warning.4", keep: true },
+} as const;
 
 export const CONNECTION_TEXT = {
   idle: "TAK idle",
@@ -30,7 +45,11 @@ export const StatusBar = ({
   coordFormat,
   itemCount,
   planName,
+  sharing,
+  shareReason,
+  onOpenSharing,
 }: Props) => {
+  const share = SHARING[sharing];
   const now = useNow(1000);
   const cursor = useCursor(pointer);
 
@@ -65,6 +84,18 @@ export const StatusBar = ({
       >
         {planName ? `Changes go to plan ${planName}` : "Changes go to TAK"}
       </Text>
+      {/* Opens the switch rather than flipping it: a stray click must not broadcast where the user is. */}
+      <UnstyledButton
+        className="tak-statusbar-sharing"
+        onClick={onOpenSharing}
+        title={shareReason ?? "Position sharing"}
+        data-keep={share.keep || undefined}
+      >
+        <Text fz="xs" c={share.c} span>
+          <share.Icon size={14} style={{ verticalAlign: "-2px", marginRight: 4 }} />
+          {share.text}
+        </Text>
+      </UnstyledButton>
       {/* The header names the signed-in callsign; only its absence needs saying here. */}
       {callsign === "" && (
         <Text fz="xs" c="warning.4" data-keep>

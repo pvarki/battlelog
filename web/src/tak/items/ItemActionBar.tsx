@@ -6,6 +6,7 @@ import {
   IconCurrentLocation,
   IconDownload,
   IconFolderPlus,
+  IconLock,
   IconNotes,
   IconPencil,
   IconPhoto,
@@ -43,6 +44,9 @@ type Props = {
   replayAt: number | undefined;
   onSubmit: (event: CotEvent) => void;
   onCenter: () => void;
+  following: boolean;
+  /** Locks the map on the item, or lets go of it. */
+  onFollow: () => void;
   onEdit: () => void;
   onMarkDestroyed: () => void;
   /** Starts moving or reshaping the item on the map; undefined when its geometry can't be edited. */
@@ -66,6 +70,8 @@ export const ItemActionBar = ({
   replayAt,
   onSubmit,
   onCenter,
+  following,
+  onFollow,
   onEdit,
   onMarkDestroyed,
   onEditShape,
@@ -95,6 +101,18 @@ export const ItemActionBar = ({
             title="Centre on the map (C)"
           >
             Centre
+          </Button>
+          <Button
+            variant={following ? "light" : "default"}
+            color={following ? "accent" : undefined}
+            size="xs"
+            leftSection={<IconLock size={14} />}
+            onClick={onFollow}
+            disabled={!hasPosition(item)}
+            aria-pressed={following}
+            title={following ? "Stop following" : "Keep centred on the map"}
+          >
+            Follow
           </Button>
           {actions.edit && (
             <Button

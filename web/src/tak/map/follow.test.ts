@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { TakItem } from "../cot.ts";
-import { allInView, boundsOf, followedItems, positionsOf } from "./follow.ts";
+import { allInView, boundsOf, followedItems, lockPosition, positionsOf } from "./follow.ts";
 
 const item = (uid: string, extra: Partial<TakItem> = {}): TakItem => ({
   uid,
@@ -92,4 +92,14 @@ test("bounds of a shape with more vertices than a call takes arguments", () => {
     [0, -18.9999],
     [19.9999, 1],
   ]);
+});
+
+test("a lock centres on the item's anchor, or on the user's own fix", () => {
+  const items = [item("alpha"), item("gone", { geometry: { type: "Point", coordinates: [0, 0] } })];
+  const self = { uid: "me", position: [24, 61] as [number, number] };
+  expect(lockPosition("alpha", items, self)).toEqual([25, 60]);
+  expect(lockPosition("me", items, self)).toEqual([24, 61]);
+  expect(lockPosition("me", items, { uid: "me", position: undefined })).toBeUndefined();
+  expect(lockPosition("gone", items, self)).toBeUndefined();
+  expect(lockPosition("missing", items, self)).toBeUndefined();
 });

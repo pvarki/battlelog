@@ -1,7 +1,7 @@
 import "./tak.css";
-import { Button, Drawer, UnstyledButton } from "@mantine/core";
+import { Button, Drawer, Group, Text, UnstyledButton } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconPencil } from "@tabler/icons-react";
+import { IconMapPin, IconPencil } from "@tabler/icons-react";
 import { type Map as MapLibreMap, Marker } from "maplibre-gl";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { useStoredSetting } from "../stored-setting.ts";
@@ -45,6 +45,8 @@ import { LayersDrawer } from "./layers/LayersDrawer.tsx";
 import { DEFAULT_BASEMAP, type MapSource, useMapSources } from "./map/basemaps.ts";
 import { centreOnItem, flyToPosition } from "./map/camera.ts";
 import { createCursor } from "./map/cursor.ts";
+import { lockPosition, useLockOn } from "./map/follow.ts";
+import { LockChip } from "./map/LockChip.tsx";
 import { MapCanvas } from "./map/MapCanvas.tsx";
 import { PickChooser } from "./map/PickChooser.tsx";
 import { ConnectionBanner, MapButtons } from "./MapButtons.tsx";
@@ -71,7 +73,7 @@ import {
 import { useMapSettings } from "./settings.ts";
 import { SettingsDrawer, type SettingsPage } from "./SettingsDrawer.tsx";
 import { ShortcutsDialog } from "./ShortcutsDialog.tsx";
-import { StatusBar } from "./StatusBar.tsx";
+import { type PositionSharing, StatusBar } from "./StatusBar.tsx";
 import type { MapView } from "./tools.ts";
 import { trackFeatures } from "./tracks.ts";
 import { describeStep } from "./undo.ts";
@@ -87,6 +89,9 @@ import {
   focusRailButton,
   WorkspaceRail,
 } from "./WorkspaceRail.tsx";
+
+/** What the map is locked on: an item's uid, or the user's own. */
+type Lock = { uid: string; name: string };
 
 type Props = {
   /** Where the map opens, e.g. from an "Open in Map" link; absent = where this browser left it. */
@@ -275,7 +280,55 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const missionsOf = (uid: string) =>
     (missions.missions ?? []).filter((m) => m.itemUids.includes(uid)).map((m) => m.name);
 
-  const flyTo = (position: Position) => mapRef.current && flyToPosition(mapRef.current, position);
+  // ATAK's lock: kept centred until something else moves the map, then offered back.
+  const [lock, setLock] = useState<Lock>();
+  const [relock, setRelock] = useState<Lock>();
+  const lockOn = (target: Lock) => {
+    setRelock(undefined);
+    setLock(target);
+  };
+  const unlock = (offerRelock: boolean) => {
+    if (!lock) return;
+    setRelock(offerRelock ? lock : undefined);
+    setLock(undefined);
+  };
+  const lockedItemGone =
+    !!lock && lock.uid !== sender.uid && !items.some((i) => i.uid === lock.uid);
+  useEffect(() => {
+    if (!lockedItemGone || !lock) return;
+    notifications.show({ message: `Stopped following ${lock.name}: no longer on the map` });
+    setLock(undefined);
+  }, [lockedItemGone, lock]);
+  useLockOn(
+    map,
+    lock && lockPosition(lock.uid, items, { uid: sender.uid, position: ownPosition.fix?.position }),
+  );
+  const lockOnSelf = () => lockOn({ uid: sender.uid, name: "my position" });
+  const lockOnItem = (item: TakItem) => lockOn({ uid: item.uid, name: labelOf(item) });
+  const [placingSelf, setPlacingSelf] = useState(false);
+  const placeSelf = () => {
+    setPlacingSelf(true);
+    if (isMobile) setDrawer(null);
+  };
+  const shareReason = callsign
+    ? undefined
+    : "No callsign: open BattleLog from the deploy app to share";
+  const positionSharing: PositionSharing = !sharing
+    ? "off"
+    : ownPosition.gpsFix
+      ? "gps"
+      : ownPosition.fix
+        ? "manual"
+        : "none";
+  const locate = () => {
+    if (!ownPosition.locating && lock?.uid !== sender.uid) unlock(true);
+    ownPosition.toggleLocate();
+  };
+
+  const flyTo = (position: Position) => {
+    unlock(true);
+    return mapRef.current && flyToPosition(mapRef.current, position);
+  };
 
   // A searched coordinate keeps a pin until the next search, Esc, or a click on it.
   const goToPin = useRef<Marker>(undefined);
@@ -294,7 +347,10 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     goToPin.current = pin;
   };
 
-  const centreOn = (item: TakItem) => mapRef.current && centreOnItem(mapRef.current, item);
+  const centreOn = (item: TakItem) => {
+    if (lock?.uid !== item.uid) unlock(true);
+    return mapRef.current && centreOnItem(mapRef.current, item);
+  };
 
   useCentreWhenReady(pendingCentre, (target) => {
     if (!mapRef.current) return false;
@@ -381,7 +437,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     tracks: () => settings.setShowAllTracks(!settings.showAllTracks),
     dim: () => settings.setDim(!settings.dim),
     replay: toggleReplay,
-    locate: ownPosition.toggleLocate,
+    locate,
     ...Object.fromEntries(DRAWER_IDS.map((id) => [`drawer.${id}`, () => toggleDrawer(id)])),
   };
 
@@ -389,7 +445,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     keymap,
     actions: keyActions,
     onEscape: () => {
-      if (chooser) setChooser(undefined);
+      if (placingSelf) setPlacingSelf(false);
+      else if (chooser) setChooser(undefined);
       else if (goToPin.current) clearGoToPin();
       else if (tools.laser) tools.stopMode();
       else if (measure.active) measure.stop();
@@ -429,7 +486,12 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     undoReason,
     replaying,
     toggleReplay,
-    toggleLocate: ownPosition.toggleLocate,
+    toggleLocate: locate,
+    lockedUid: lock?.uid,
+    lockOn: lockOnItem,
+    lockOnSelf,
+    unlock: () => unlock(false),
+    placeSelf,
     showShortcuts: () => setShowShortcuts(true),
     settings,
     sources: mapSources,
@@ -491,10 +553,13 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       >
         <OwnPositionPanel
           settings={settings}
-          shareReason={
-            callsign ? undefined : "No callsign: open BattleLog from the deploy app to share"
-          }
+          shareReason={shareReason}
           error={ownPosition.error}
+          hasGps={!!ownPosition.gpsFix}
+          manual={ownPosition.manual}
+          coordFormat={settings.coordFormat}
+          onPlace={placeSelf}
+          onClearManual={() => ownPosition.placeManually(undefined)}
         />
       </ContactsDrawer>
     ) : id === "plans" ? (
@@ -621,6 +686,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       items={items}
       onSelectItem={setSelectedUid}
       onCenter={() => centreOn(selected)}
+      following={lock?.uid === selected.uid}
+      onFollow={() => (lock?.uid === selected.uid ? unlock(false) : lockOnItem(selected))}
       onClose={() => setSelectedUid(undefined)}
     />
   );
@@ -669,6 +736,10 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           mgrsGrid={settings.mgrsGrid}
           selectedUids={[...(selectedUid ? [selectedUid] : []), ...grouped]}
           onPick={({ uids, eventIds, at, position, shift }) => {
+            if (placingSelf) {
+              setPlacingSelf(false);
+              return ownPosition.placeManually(position);
+            }
             if (tools.movingGroup) return moveGroupTo(position);
             if (tools.busy) return;
             if (shift) {
@@ -703,7 +774,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         <MapButtons
           map={map}
           locating={ownPosition.locating}
-          onLocate={ownPosition.toggleLocate}
+          onLocate={locate}
           replaying={replaying}
           onReplay={toggleReplay}
           coordFormat={settings.coordFormat}
@@ -734,6 +805,27 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
               {!isMobile && <span>Draw</span>}
             </UnstyledButton>
           </div>
+          {placingSelf ? (
+            <Group className="tak-map-prompt" gap="xs" wrap="nowrap">
+              <IconMapPin size={14} color="var(--mantine-color-accent-4)" />
+              <Text fz="sm" role="status">
+                {isMobile ? "Tap" : "Click"} the map to set your position
+              </Text>
+              <Button size="compact-sm" variant="default" onClick={() => setPlacingSelf(false)}>
+                Cancel
+              </Button>
+            </Group>
+          ) : (
+            (lock ?? relock) && (
+              <LockChip
+                name={(lock ?? relock)?.name ?? ""}
+                locked={!!lock}
+                onUnlock={() => unlock(false)}
+                onRelock={() => relock && lockOn(relock)}
+                onDismiss={() => setRelock(undefined)}
+              />
+            )
+          )}
           <div className="tak-banners">
             <EmergencyBanner items={liveItems} map={map} onCenter={pick} />
             <GeofenceBanner
@@ -920,6 +1012,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         coordFormat={settings.coordFormat}
         itemCount={items.length}
         planName={activePlan?.name}
+        sharing={positionSharing}
+        shareReason={shareReason}
+        onOpenSharing={() => setDrawer("contacts")}
       />
     </div>
   );

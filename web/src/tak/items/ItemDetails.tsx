@@ -58,6 +58,9 @@ type Props = {
   items: TakItem[];
   onSelectItem: (uid: string) => void;
   onCenter: () => void;
+  /** Whether the map is locked on this item. */
+  following: boolean;
+  onFollow: () => void;
   onClose: () => void;
 };
 
@@ -91,6 +94,8 @@ export const ItemDetails = ({
   items,
   onSelectItem,
   onCenter,
+  following,
+  onFollow,
   onClose,
 }: Props) => {
   const liveNow = useNow(10_000);
@@ -162,6 +167,8 @@ export const ItemDetails = ({
         replayAt={replayAt}
         onSubmit={onSubmit}
         onCenter={onCenter}
+        following={following}
+        onFollow={onFollow}
         onEdit={() => setEditing({})}
         onMarkDestroyed={() => setEditing({ status: "destroyed" })}
         onEditShape={onEditShape}
