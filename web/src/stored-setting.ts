@@ -19,6 +19,14 @@ export const readLike = <T>(raw: string | undefined, fallback: T): T => {
   }
 };
 
-/** `useLocalStorage` for a setting, falling back to its default when the stored value doesn't fit. */
+/**
+ * `useLocalStorage` for a setting, falling back to its default when the stored value doesn't fit.
+ * Read on the first render: Mantine's default (read in an effect, for SSR) renders the default
+ * first, so a component that keeps it in state or writes it back loses the stored value.
+ */
 export const useStoredSetting = <T>(options: UseStorageOptions<T> & { defaultValue: T }) =>
-  useLocalStorage<T>({ ...options, deserialize: (raw) => readLike(raw, options.defaultValue) });
+  useLocalStorage<T>({
+    getInitialValueInEffect: false,
+    ...options,
+    deserialize: (raw) => readLike(raw, options.defaultValue),
+  });
