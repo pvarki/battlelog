@@ -4,22 +4,23 @@ import type { TakItem } from "../cot.ts";
 import { labelOf } from "../items.ts";
 import { notifyFailure } from "../notify.ts";
 import type { Mission } from "./missions.ts";
-import { addItem, canWriteAs, loadSubscription, useSubscriptions } from "./writes.ts";
+import { addItems, canWriteAs, loadSubscription, useSubscriptions } from "./writes.ts";
 
 type Props = {
-  item: TakItem;
+  items: TakItem[];
   missions: Mission[];
   clientUid: string;
   opened: boolean;
   onClose: () => void;
 };
 
-/** Adds the item to one of the missions this user is subscribed to, like ATAK's Data Sync. */
-export const AddToMission = ({ item, missions, clientUid, opened, onClose }: Props) => {
+/** Adds the items to one of the missions this user is subscribed to, like ATAK's Data Sync. */
+export const AddToMission = ({ items, missions, clientUid, opened, onClose }: Props) => {
   const [chosen, setChosen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const subscriptions = useSubscriptions();
-  const candidates = missions.filter((m) => !m.itemUids.includes(item.uid));
+  const what = items.length === 1 && items[0] ? labelOf(items[0]) : `${items.length} items`;
+  const candidates = missions.filter((m) => items.some((i) => !m.itemUids.includes(i.uid)));
   const candidateKey = candidates.map((m) => m.name).join("\n");
   useEffect(() => {
     if (!opened) return;
@@ -42,23 +43,21 @@ export const AddToMission = ({ item, missions, clientUid, opened, onClose }: Pro
     if (!chosen) return;
     setBusy(true);
     try {
-      await addItem(chosen, item.uid, clientUid);
+      const mission = candidates.find((m) => m.name === chosen);
+      const uids = items.map((i) => i.uid).filter((uid) => !mission?.itemUids.includes(uid));
+      const missed = await addItems(chosen, uids, clientUid);
+      if (missed.length) throw new Error(`TAK didn't confirm ${missed.length} of them`);
       onClose();
       setChosen(null);
     } catch (err) {
-      notifyFailure(`${labelOf(item)} not added to ${chosen}`)(err);
+      notifyFailure(`${what} not added to ${chosen}`)(err);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Modal
-      opened={opened}
-      onClose={onClose}
-      title={`Add ${labelOf(item)} to a Data Sync feed`}
-      centered
-    >
+    <Modal opened={opened} onClose={onClose} title={`Add ${what} to a Data Sync feed`} centered>
       <Stack gap="sm">
         <Select
           size="xs"
