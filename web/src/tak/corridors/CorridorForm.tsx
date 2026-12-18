@@ -46,6 +46,7 @@ import {
   needsReplacing,
 } from "./events.ts";
 import { notifyMissingFeeds } from "./MissingFeeds.tsx";
+import { writtenMod } from "./reissue.ts";
 import { feedsHolding } from "./send.ts";
 import { unitLabel, useUnits } from "./units.ts";
 import { useSendCorridor } from "./use-send-corridor.ts";
@@ -185,6 +186,25 @@ export const CorridorForm = ({
 
   const current = opened && currentItem(opened.uid);
   const item = current?.corridor ? current : undefined;
+
+  // The copy the fields were filled from, and a later one the user chose to send over.
+  const [basis, setBasis] = useState(opened?.corridor?.mod);
+  const [overruled, setOverruled] = useState<number>();
+  const heldMod = item?.corridor?.mod;
+  // Someone else changed it since: sending the fields as they are would undo their change.
+  const changedBy =
+    item?.corridor &&
+    !endedOld &&
+    heldMod !== basis &&
+    heldMod !== overruled &&
+    heldMod !== writtenMod(item.uid)
+      ? item.corridor.by
+      : undefined;
+  const loadNewer = () => {
+    if (!item) return;
+    setTyped(draftOfCorridor(item, now, reopen));
+    setBasis(item.corridor?.mod);
+  };
   const points = "points" in subject ? subject.points : cornersOf(item ?? subject.item);
 
   const {
@@ -250,10 +270,10 @@ export const CorridorForm = ({
   );
 
   const form = useRef<HTMLFormElement>(null);
-  const submit = async () => {
+  const submit = async (overrule = false) => {
     // The clock has moved since the last render.
     const ready = check(Date.now()).fields;
-    if (!ready || !units || blocked) return;
+    if (!ready || !units || blocked || (changedBy && !overrule)) return;
     // Disabling the fields drops the focus to the page, where keys are map shortcuts.
     form.current?.focus();
     const feeds = planName
@@ -495,6 +515,30 @@ export const CorridorForm = ({
                 {problem}
               </Alert>
             )}
+            {changedBy && (
+              <Alert color="warning" variant="light" p="xs" role="status">
+                <Text fz="xs">
+                  Changed on TAK by {changedBy} while this was open. Sending yours would undo their
+                  change.
+                </Text>
+                <Group gap="xs" mt={6}>
+                  <Button size="compact-xs" variant="default" onClick={loadNewer}>
+                    Load the new version
+                  </Button>
+                  <Button
+                    size="compact-xs"
+                    variant="default"
+                    disabled={!fields || !!blocked}
+                    onClick={() => {
+                      setOverruled(heldMod);
+                      void submit(true);
+                    }}
+                  >
+                    Send mine anyway
+                  </Button>
+                </Group>
+              </Alert>
+            )}
             {blocked && (
               <div>
                 <Text fz="xs" c="warning.4" role="status">
@@ -507,7 +551,12 @@ export const CorridorForm = ({
               <Button size="xs" variant="default" onClick={leave} disabled={sending}>
                 Cancel
               </Button>
-              <Button size="xs" type="submit" loading={sending} disabled={!fields || !!blocked}>
+              <Button
+                size="xs"
+                type="submit"
+                loading={sending}
+                disabled={!fields || !!blocked || !!changedBy}
+              >
                 {problem ? "Retry" : planName ? `Add to ${planName}` : "Send"}
               </Button>
             </Group>

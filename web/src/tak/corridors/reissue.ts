@@ -41,6 +41,9 @@ export const reissueCorridor = (event: CotEvent, now = Date.now(), heldMod?: num
   };
 };
 
+/** The mod this session last wrote for the corridor: a held copy with it is this session's own. */
+export const writtenMod = (uid: string): number | undefined => written.get(uid);
+
 /** `reissueCorridor`, outdating the copy this session holds of it too; ordinary events cost nothing. */
 export const reissueHeld = (event: CotEvent, now = Date.now()): CotEvent =>
   event.type !== CORRIDOR_SHAPE || !CORRIDOR_UID.test(event.uid)

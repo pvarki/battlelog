@@ -568,6 +568,84 @@ test("a feed TAK never answers about stops the wait with a message and Retry", a
   expect(button("Send").disabled).toBe(false);
 });
 
+/** The corridor as a phone wrote it a few seconds later: same uid, later mod. */
+const phoneCopy = (item: TakItem, fields: Partial<CorridorFields>): TakItem => {
+  const change = toChange(
+    newCorridorEvent(
+      { name: "K1", type: "air", unit: "k-j1", t0: nowS - 600, t1: nowS + 6000, ...fields },
+      square,
+      { uid: "ANDROID-2", callsign: "Phone-2" },
+      "1K / 1J",
+      NOW + 5_000,
+      item.uid,
+    ),
+  );
+  if (change?.kind !== "upsert") throw new Error("expected upsert");
+  return change.item;
+};
+
+test("a corridor a phone ended while the form was open isn't sent over it unasked", async () => {
+  const item = corridorItem();
+  const context = heldIn(item, "UAV");
+  await open({ item }, context);
+  await type("Name", "K1 north");
+  const ended = phoneCopy(item, { t1: nowS - 1 });
+  await open({ item }, { ...context, currentItem: () => ended });
+  expect(text()).toContain("Changed on TAK by Phone-2 while this was open.");
+  expect(button("Send").disabled).toBe(true);
+  await press(button("Load the new version"));
+  expect(text()).not.toContain("Changed on TAK");
+  expect(field("Name").value).toBe("K1");
+  // The loaded version has ended: it can't go out as open again without a new validity.
+  expect(text()).toContain("This has already passed");
+  expect(button("Send").disabled).toBe(true);
+  expect(submitAll).not.toHaveBeenCalled();
+});
+
+test("a phone's change that was loaded goes out with the user's edit on top", async () => {
+  const item = corridorItem();
+  const context = heldIn(item, "UAV");
+  await open({ item }, context);
+  const later = phoneCopy(item, { t1: nowS + 9000 });
+  await open({ item }, { ...context, currentItem: () => later });
+  await press(button("Load the new version"));
+  await type("Name", "K1 north");
+  await press(button("Send"));
+  const [sent] = sentEvents();
+  expect(Number(corridorAttr(sent as CotEvent, "t1"))).toBe(nowS + 9000);
+  expect(Number(corridorAttr(sent as CotEvent, "mod"))).toBeGreaterThan(later.corridor?.mod ?? 0);
+});
+
+test("sending over a phone's change takes an explicit Send mine anyway", async () => {
+  const item = corridorItem();
+  const context = heldIn(item, "UAV");
+  await open({ item }, context);
+  await type("Name", "K1 north");
+  const renamed = phoneCopy(item, { name: "K1 east" });
+  await open({ item }, { ...context, currentItem: () => renamed });
+  await press(button("Send"));
+  expect(submitAll).not.toHaveBeenCalled();
+  await press(button("Send mine anyway"));
+  expect(submitAll).toHaveBeenCalledOnce();
+  const [sent] = sentEvents();
+  expect(Number(corridorAttr(sent as CotEvent, "mod"))).toBeGreaterThan(renamed.corridor?.mod ?? 0);
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+test("this form's own unconfirmed send landing on TAK is not someone else's change", async () => {
+  submitAll.mockResolvedValueOnce([false]);
+  const item = corridorItem();
+  const context = heldIn(item, "UAV");
+  await open({ item }, context);
+  await type("Name", "K1 north");
+  await press(button("Send"));
+  const landed = toChange(sentEvents()[0] as CotEvent);
+  if (landed?.kind !== "upsert") throw new Error("expected upsert");
+  await open({ item }, { ...context, currentItem: () => landed.item });
+  expect(text()).not.toContain("Changed on TAK");
+  expect(button("Retry").disabled).toBe(false);
+});
+
 test("a corridor deleted meanwhile can't be edited back into being", async () => {
   await open({ item: corridorItem() }, { currentItem: () => undefined });
   expect(text()).toContain("was deleted on TAK");
