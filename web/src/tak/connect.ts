@@ -8,5 +8,6 @@ import "./chat/store.ts";
 import "./checklists/api.ts";
 import "./inbox/store.ts";
 import "./missions/store.ts";
+import "./notifications/store.ts";
 
 export { useTakSession } from "./session.ts";
