@@ -66,9 +66,14 @@ export const extentOf = (item: TakItem): [Position, Position] | undefined => {
   ];
 };
 
-/** Emergency alerts still in force, newest first; an alert nobody renews goes stale. */
+/**
+ * Alerts still in force, newest first. ATAK sends an emergency once, stale in
+ * seconds, and keeps it up until cancelled; a breach alert lasts until stale.
+ */
 const activeAlerts = (items: TakItem[], now: number): TakItem[] =>
-  items.filter((i) => i.emergency && i.stale > now).sort((a, b) => b.time - a.time);
+  items
+    .filter((i) => i.emergency && (i.stale > now || i.type !== GEOFENCE_BREACH_TYPE))
+    .sort((a, b) => b.time - a.time);
 
 export const activeEmergencies = (items: TakItem[], now: number): TakItem[] =>
   activeAlerts(items, now).filter((i) => i.type !== GEOFENCE_BREACH_TYPE);
