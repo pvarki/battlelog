@@ -88,6 +88,8 @@ const restore = async () => {
   update((saved) => addNotices(saved, received));
 };
 
+if (!savingEnabled()) forgetSaved();
+
 addEventListener("storage", (event) => {
   if (!storageKey || event.key !== storageKey) return;
   notices = readSaved(storageKey);
