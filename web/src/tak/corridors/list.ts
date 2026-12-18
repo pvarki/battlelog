@@ -6,6 +6,7 @@ import {
   nextChange,
   stateAt,
 } from "./card.ts";
+import { browserZone } from "./draft.ts";
 
 export type CorridorRow = { item: TakItem; corridor: Corridor; state: CorridorState; note: string };
 
@@ -19,7 +20,7 @@ const KEEP_ENDED_S = 7 * 86_400;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** "1800" today, "18.12. 0600" on any other day: the form's own way of writing times. */
+/** "1800" today, "18.12. 0600" on any other day, in this browser's zone: the form's own way of writing times. */
 const whenOf = (atS: number, nowS: number) => {
   const d = new Date(atS * 1000);
   const today = new Date(nowS * 1000).toDateString() === d.toDateString();
@@ -31,8 +32,10 @@ const whenOf = (atS: number, nowS: number) => {
 const sortKey = (c: Corridor, state: CorridorState, nowS: number) =>
   state === "ended" ? -c.t1 : (nextChange(c, nowS) ?? c.t1);
 
-const noteOf = (c: Corridor, state: CorridorState, nowS: number) => {
-  const when = (atS: number) => whenOf(atS, nowS);
+const noteOf = (c: Corridor, state: CorridorState, nowS: number, zone: string) => {
+  // Times are this browser's; daily hours in another zone would read as if they were in it.
+  const suffix = c.daily && c.daily.zone !== zone ? ` (${zone})` : "";
+  const when = (atS: number) => `${whenOf(atS, nowS)}${suffix}`;
   const next = nextChange(c, nowS) ?? c.t1;
   switch (state) {
     case "open":
@@ -55,6 +58,7 @@ export const corridorRows = (
   items: TakItem[],
   nowS: number,
   filter: CorridorFilter = {},
+  zone = browserZone(),
 ): Record<CorridorState, CorridorRow[]> => {
   const latest = new Map<string, TakItem & { corridor: Corridor }>();
   for (const item of items) {
@@ -79,7 +83,7 @@ export const corridorRows = (
       item,
       corridor,
       state,
-      note: noteOf(corridor, state, nowS),
+      note: noteOf(corridor, state, nowS, zone),
       key: sortKey(corridor, state, nowS),
     });
   }
