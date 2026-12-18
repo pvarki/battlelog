@@ -1,5 +1,6 @@
 import { strFromU8 } from "fflate";
 import { useSyncExternalStore } from "react";
+import { dataPackageContents } from "../datapackage-contents.ts";
 import { readCapped, takBaseUrl, TakRequestError } from "../rest.ts";
 import { unzipCapped, ZipLimitError } from "../zip.ts";
 import { canAdmit, remember, touch } from "./lru.ts";
@@ -112,6 +113,34 @@ export const parseIconset = (zip: Uint8Array, imported = Date.now()): Iconset =>
   };
 };
 
+/** ATAK's content type for an icon set inside a data package. */
+const ICONSET_CONTENT_TYPE = "User Icon Set";
+
+/**
+ * The icon sets in a zip: an icon set itself, or a data package holding icon
+ * set zips, which ATAK sends iconsets as. Package contents the manifest gives
+ * another content type are skipped; untyped ones count if they parse.
+ */
+export const parseIconsets = (zip: Uint8Array, imported = Date.now()): Iconset[] => {
+  if (zip.length > MAX_ZIP_BYTES) throw new Error("Icon set is larger than 20 MB");
+  const contents = dataPackageContents(zip, {
+    maxEntryBytes: MAX_ZIP_BYTES,
+    maxTotalBytes: MAX_TOTAL_BYTES,
+  });
+  if (!contents) return [parseIconset(zip, imported)];
+  const sets = contents.flatMap(({ contentType, data }) => {
+    if (contentType && contentType !== ICONSET_CONTENT_TYPE) return [];
+    try {
+      return [parseIconset(data, imported)];
+    } catch (err) {
+      if (contentType || err instanceof ZipLimitError) throw err;
+      return [];
+    }
+  });
+  if (sets.length === 0) throw new Error("Data package has no icon set");
+  return sets;
+};
+
 export const iconsetPath = (set: Iconset, icon: IconsetIcon) =>
   `${set.uid}/${icon.group}/${icon.file}`;
 
@@ -193,14 +222,18 @@ export const useIconsets = (): IconsetsState => {
   );
 };
 
-/** Imports or, like ATAK, replaces the set with the same uid. */
-export const importIconset = async (file: File): Promise<Iconset> => {
-  const iconset = parseIconset(new Uint8Array(await file.arrayBuffer()));
+/** Imports the file's sets, each replacing, like ATAK, the set with the same uid. */
+export const importIconsets = async (file: File): Promise<Iconset[]> => {
+  const iconsets = parseIconsets(new Uint8Array(await file.arrayBuffer()));
   await load();
-  set([...state.sets.filter((s) => s.uid !== iconset.uid), iconset]);
+  const uids = new Set(iconsets.map((s) => s.uid));
+  set([...state.sets.filter((s) => !uids.has(s.uid)), ...iconsets]);
   const db = await openDb();
-  if (db) await request(db.transaction(STORE, "readwrite").objectStore(STORE).put(iconset));
-  return iconset;
+  if (db) {
+    const store = db.transaction(STORE, "readwrite").objectStore(STORE);
+    await Promise.all(iconsets.map((iconset) => request(store.put(iconset))));
+  }
+  return iconsets;
 };
 
 export const removeIconset = async (uid: string) => {
