@@ -140,7 +140,7 @@ export const GEOFENCE_BREACH_TYPE = "b-a-g";
 const EMERGENCY_KIND: Record<string, string> = {
   "b-a-o-tbl": "911 Alert",
   "b-a-o-pan": "Ring The Bell",
-  "b-a-o-opn": "Troops In Contact",
+  "b-a-o-opn": "In Contact",
   [GEOFENCE_BREACH_TYPE]: "Geo-fence Breached",
 };
 const STROKE_STYLES: StrokeStyle[] = ["solid", "dashed", "dotted", "outlined"];
