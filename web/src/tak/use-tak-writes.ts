@@ -1,5 +1,8 @@
+import { notifications } from "@mantine/notifications";
+import { notifications } from "@mantine/notifications";
 import { useState } from "react";
 import { type CotEvent, type TakItem, toChange } from "./cot.ts";
+import { labelOf } from "./items.ts";
 import {
   draftOf,
   editPlan,
@@ -10,7 +13,7 @@ import {
   type PlansState,
 } from "./plans/plans.ts";
 import { takStore } from "./session.ts";
-import { type UndoStep, withoutItem, withStep } from "./undo.ts";
+import { overtaken, type UndoStep, withoutItem, withStep } from "./undo.ts";
 
 /**
  * Map changes are kept in this browser, in the active plan or else in My
@@ -111,10 +114,27 @@ export const useTakWrites = ({
     if (!latestStep || undoReason) return;
     const plan = target();
     setUndoSteps(undoSteps.slice(0, -1));
+    // The live copy or a feed's, whichever is later: either may carry someone else's change.
+    const held = (uid: string) => {
+      const live = takStore.get(uid);
+      const inFeed = missionItem(uid);
+      return (inFeed?.corridor?.mod ?? -1) > (live?.corridor?.mod ?? -1)
+        ? inFeed
+        : (live ?? inFeed);
+    };
+    const changedSince = new Set<string>();
+    for (const item of overtaken(latestStep, held)) {
+      changedSince.add(item.uid);
+      notifications.show({
+        color: "warning",
+        message: `${labelOf(item)} was changed on TAK by ${item.corridor?.by ?? "someone else"} since, so Undo left it as it is.`,
+      });
+    }
     const add: PlanEntry[] = [];
     const remove: string[] = [];
     for (const { before, after, draft } of latestStep.changes) {
       if (before && !canChange(before)) continue;
+      if (changedSince.has(after.uid)) continue;
       const photos = draftOf(plan, after.uid)?.photos;
       if (draft) add.push(draft);
       // Photos attached since stay with the item as it was.
