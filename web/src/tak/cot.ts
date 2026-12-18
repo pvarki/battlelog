@@ -3,9 +3,11 @@ import {
   CORRIDOR_UID,
   type Corridor,
   MAX_CORNERS,
+  MAX_NAME,
   MIN_CORNERS,
   parseCorridor,
 } from "./corridors/card.ts";
+import { isText } from "./corridors/text.ts";
 import { childNamed, type CotEvent } from "./protocol/cot-event.ts";
 
 export type { CotEvent };
@@ -354,9 +356,12 @@ const corridorOf = (
   event: CotEvent,
   detail: Element,
   geometry: TakGeometry,
+  name: string | undefined,
 ): Corridor | undefined => {
   if (event.type !== CORRIDOR_SHAPE || !CORRIDOR_UID.test(event.uid)) return undefined;
   if (geometry.type !== "Polygon") return undefined;
+  // Phones refuse a corridor without a name they can show (MissionWatch: Text.isText(title, 32)).
+  if (!isText(name ?? "", MAX_NAME)) return undefined;
   const corners = (geometry.coordinates[0]?.length ?? 0) - 1;
   if (corners < MIN_CORNERS || corners > MAX_CORNERS) return undefined;
   const element = childNamed(detail, "__uavops");
@@ -494,7 +499,7 @@ export const toChange = (event: CotEvent): TakChange | null => {
     vehicle: vehicleOf(child("vehicle"), parent?.getAttribute("uid") ?? undefined),
     video: videoOf(child("__video")),
     rangeBearing,
-    corridor: corridorOf(event, detail, geometry),
+    corridor: corridorOf(event, detail, geometry, callsign),
     geofence: geofenceOf(child("__geofence")),
     emergency: type.startsWith("b-a-")
       ? {

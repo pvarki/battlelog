@@ -344,6 +344,8 @@ describe("corridors", () => {
     const points = Array.from({ length: corners }, (_, i) => corner(i));
     return [...points, points[0]].join("");
   };
+  const named = (name: string, corners = 4) =>
+    `<contact callsign="${name}"/>${element()}${ring(corners)}`;
   const corridor = (detail: string, event: Partial<CotEvent> = {}) =>
     upsert({
       type: "u-d-f",
@@ -354,7 +356,7 @@ describe("corridors", () => {
     });
 
   test("a u-d-f with a valid element is a corridor", () => {
-    const item = corridor(`${element()}${ring(4)}`);
+    const item = corridor(named("K1"));
     expect(item.corridor).toMatchObject({ unit: "k-j1", by: "HQ-1", type: "air" });
     expect(item.geometry.type).toBe("Polygon");
   });
@@ -374,8 +376,21 @@ describe("corridors", () => {
     }
   });
 
+  test("a corridor needs a name phones take: text of at most 32 characters", () => {
+    expect(corridor(named("K".repeat(32))).corridor).toBeDefined();
+    for (const detail of [
+      `${element()}${ring(4)}`,
+      named(""),
+      named("   "),
+      named("K".repeat(33)),
+      named("K|1"),
+    ]) {
+      expect(corridor(detail).corridor, detail.slice(0, 50)).toBeUndefined();
+    }
+  });
+
   test("200 corners are still a corridor", () => {
-    expect(corridor(`${element()}${ring(200)}`).corridor).toBeDefined();
-    expect(corridor(`${element()}${ring(3)}`).corridor).toBeDefined();
+    expect(corridor(named("K1", 200)).corridor).toBeDefined();
+    expect(corridor(named("K1", 3)).corridor).toBeDefined();
   });
 });
