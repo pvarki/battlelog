@@ -874,3 +874,29 @@
   height: 2px;
   border-radius: 0 0 2px 2px;
 }
+
+.tak-self-marker[data-manual] svg {
+  fill: var(--mantine-color-dark-7);
+  stroke: var(--mantine-color-accent-4);
+  stroke-width: 2;
+}
+
+.tak-lock-name {
+  display: inline-block;
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.tak-statusbar-sharing:hover {
+  text-decoration: underline;
+}
+
+.tak-map-prompt {
+  padding: 4px 4px 4px 10px;
+  border: 1px solid var(--mantine-color-dark-4);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-6);
+}
