@@ -93,6 +93,7 @@ const applyWriteBack = async (
 
 import { readImages } from "../../media/images.ts";
 import { ImageEditor } from "../../media/Images.tsx";
+import { ImageStrip } from "../../media/ImageViewer.tsx";
 
 const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
   const [uploads, setUploads] = useState(0);
@@ -503,6 +504,21 @@ const FieldInput = ({
   takPrefill: string | undefined;
   onTakPick: (item: TakItem | undefined, byUser: boolean) => void;
 }) => {
+  if (field.kind === "referenceImages") {
+    return (
+      <Stack gap={4}>
+        <Text fz="xs" fw={600}>
+          {fieldLabel(field)}
+        </Text>
+        {field.description && (
+          <Text fz="xs" c="dimmed">
+            {field.description}
+          </Text>
+        )}
+        <ImageStrip items={field.images} maxHeight={180} />
+      </Stack>
+    );
+  }
   const common = {
     label: fieldLabel(field),
     description: field.description?.trim() || undefined,

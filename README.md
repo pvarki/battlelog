@@ -72,7 +72,17 @@ Open **Views → Event rules** to configure a source event type, a field in its 
 
 Set `RULE_EDITORS` to a comma-separated list of verified callsigns to grant rule management. Standalone local development allows the anonymous editor when identity enforcement is off and the list is empty.
 
-Use **Event Explorer → Upload images** to publish one `image` event per picture. Edit the captions before publishing to change the event headers. Tags and optional coordinates apply to the whole selection. Cancelling leaves the log unchanged. Form and curated gallery uploads remain attachments in their own workflows.
+Use **Event Explorer → Upload images** to publish one `image` event per picture. Edit the captions before publishing to change the event headers. Use **Tags for all pictures** for shared tags and the field below each caption for tags specific to that picture. Coordinates apply to the whole selection. Cancelling leaves the log unchanged. Form and curated gallery uploads remain attachments in their own workflows.
+
+On a phone, choose **Take photo** to request the rear camera. Repeat for more shots or use **Add images** to include saved pictures in the same batch. Some browsers show a picker instead of opening the camera directly.
+
+Use **Choose an existing image** in a form's **Images** field, an editable table image column, a curated gallery in edit mode, or **Upload images**. Search by all or part of the event name, a tag, or both. The picker lists photos attached to current events. Reusing a photo keeps its stored file and lets you change the caption independently. Only the **Upload images** dialog publishes a separate image event for each selection.
+
+To show instructions on a form, open the widget settings and choose **Add field → Reference images**. Select existing pictures, arrange them and edit their captions. The pictures appear on the form and its printed copy. Respondents can open them full screen. Submitted reports include only pictures added to editable fields.
+
+Gallery settings offer **Grid** (default) and **Carousel** for both sources. With **Event image field**, combine **Event name contains** with types and tags to filter incoming pictures. Open a thumbnail for the full-screen viewer. Use the arrows, keyboard arrow keys or a horizontal swipe to browse. Zoom in and scroll to inspect details, then press the percentage to fit the picture again.
+
+To add or remove tags later, open a current image event in Event Explorer or the full-screen feed, or find it in an event-based gallery. Choose **Edit tags** and **Save tags**. The update keeps the same picture and event ID and records a new version. Earlier versions remain read-only.
 
 Filter widgets by event type `image`. In **Event feed**, select the **Image** column. In **Event Table**, choose **Add image column**. In **Image gallery**, choose **Event image field** and keep the field set to `images`. The gallery can publish new pictures with its tags.
 
@@ -88,7 +98,7 @@ API clients first stage each picture with `POST /api/v1/images`, then send one `
 }
 ```
 
-A curated gallery can also choose an existing event photo and give it a gallery-specific caption. The form **Images** field, Event Table image column, and gallery share PostgreSQL storage. Upload a still JPEG, PNG, or WebP to `POST /api/v1/images` (up to 12 MiB and 25 megapixels). Store the returned ID in an ordered event data field such as `photos` as `[{"kind":"battlelog-image","imageId":"…","caption":"…"}]`. Use `GET /api/v1/images/{id}/thumbnail` or `/original` for the bytes. A database backup includes all attached originals, thumbnails, captions, and historical versions. Uploads left unattached for seven days are eligible for cleanup.
+The form **Images** field, Event Table image column, and gallery share PostgreSQL storage. Upload a still JPEG, PNG, or WebP to `POST /api/v1/images` (up to 12 MiB and 25 megapixels). Store the returned ID in an ordered event data field such as `photos` as `[{"kind":"battlelog-image","imageId":"…","caption":"…"}]`. Use `GET /api/v1/images/library?q=harbor&tag=ferry` to search existing photos by event name and tag. Use `GET /api/v1/images/{id}/thumbnail` or `/original` for the bytes. A database backup includes all attached originals, thumbnails, captions, and historical versions. Uploads left unattached for seven days are eligible for cleanup.
 
 ## Drone weather
 

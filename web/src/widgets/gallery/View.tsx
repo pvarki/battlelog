@@ -1,5 +1,6 @@
-import { Box, Loader, Text } from "@mantine/core";
+import { Box, Loader, Stack, Text } from "@mantine/core";
 import { ImageEventUpload } from "../../components/ImageEventUpload.tsx";
+import { ImageTagEditor } from "../../components/ImageTagEditor.tsx";
 import { Placeholder } from "../../components/Placeholder.tsx";
 import { StaleNotice } from "../../components/StaleNotice.tsx";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
@@ -11,31 +12,24 @@ import {
   queryFor,
 } from "../../event-binding/filter.ts";
 import { getPath } from "../../event-binding/paths.ts";
-import { queryFilter } from "../../event-binding/query.ts";
 import { useLiveEvents } from "../../events/live-events.ts";
-import { ImageLibrary } from "../../media/ImageLibrary.tsx";
 import { readImages } from "../../media/images.ts";
-import { ImageEditor, ImageStrip } from "../../media/Images.tsx";
-import { type GalleryConfig, galleryDocument } from "./widget.ts";
+import { ImageEditor } from "../../media/Images.tsx";
+import { ImageStrip } from "../../media/ImageViewer.tsx";
+import { type GalleryConfig, galleryDocument, galleryFilter } from "./widget.ts";
 
 function Curated(props: WidgetViewProps<GalleryConfig>) {
   const { value, status, update } = useWidgetDocument({ ...props, document: galleryDocument });
   return (
     <>
       {props.editMode ? (
-        <>
-          <ImageEditor
-            items={value.images}
-            onChange={(images) => update({ images })}
-            disabled={status === "loading" || status === "unavailable"}
-          />
-          <ImageLibrary
-            disabled={status === "loading" || status === "unavailable"}
-            onPick={(item) => update({ images: [...value.images, item] })}
-          />
-        </>
+        <ImageEditor
+          items={value.images}
+          onChange={(images) => update({ images })}
+          disabled={status === "loading" || status === "unavailable"}
+        />
       ) : value.images.length ? (
-        <ImageStrip items={value.images} />
+        <ImageStrip items={value.images} layout={props.config.layout} />
       ) : (
         <Text size="sm">Add images in dashboard edit mode.</Text>
       )}
@@ -45,25 +39,44 @@ function Curated(props: WidgetViewProps<GalleryConfig>) {
     </>
   );
 }
-function EventPhotos({ filter, field }: { filter: EventFilter; field: string }) {
+function EventPhotos({
+  filter,
+  field,
+  layout,
+}: {
+  filter: EventFilter;
+  field: string;
+  layout: GalleryConfig["layout"];
+}) {
   const { events, failed } = useLiveEvents({
     query: queryFor(filter),
     limit: 500,
     match: (e) => matchesEventFilter(e, filter),
   });
-  const photos = events?.flatMap((e) => readImages(getPath(e.data, field)));
+  const photos = events?.flatMap((event) =>
+    readImages(getPath(event.data, field)).map((item, i) => ({
+      ...item,
+      key: `${event.eventId}-${i}`,
+      action: event.type === "image" && <ImageTagEditor key={event.eventId} event={event} />,
+    })),
+  );
   return (
     <>
       {field === "images" && filter.types?.includes("image") && !activeDataFilters(filter) && (
-        <Box mb="xs">
+        <Box>
           <ImageEventUpload initialTags={filter.tags} />
+          {filter.search && (
+            <Text size="xs" c="dimmed">
+              Only event names containing “{filter.search}” appear here.
+            </Text>
+          )}
         </Box>
       )}
       {failed && <StaleNotice />}
       {!photos ? (
         <Loader />
       ) : photos.length ? (
-        <ImageStrip items={photos} />
+        <ImageStrip layout={layout} items={photos} />
       ) : (
         <Text size="sm">No matching images</Text>
       )}
@@ -72,13 +85,13 @@ function EventPhotos({ filter, field }: { filter: EventFilter; field: string }) 
 }
 export default function Gallery(props: WidgetViewProps<GalleryConfig>) {
   const { config } = props;
-  const filter = queryFilter(config);
+  const filter = galleryFilter(config);
   return (
-    <Box h="100%" p="xs" style={{ overflow: "auto" }}>
+    <Stack h="100%" p="xs" gap="xs" style={{ overflow: "auto" }}>
       {config.source === "curated" ? (
         <Curated {...props} />
       ) : filter && config.field.trim() ? (
-        <EventPhotos filter={filter} field={config.field.trim()} />
+        <EventPhotos filter={filter} field={config.field.trim()} layout={config.layout} />
       ) : (
         <Placeholder
           title="Choose an event type and image field"
@@ -86,6 +99,6 @@ export default function Gallery(props: WidgetViewProps<GalleryConfig>) {
           action={{ label: "Configure", onClick: props.onConfigure }}
         />
       )}
-    </Box>
+    </Stack>
   );
 }

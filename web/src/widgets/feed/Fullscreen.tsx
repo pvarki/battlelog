@@ -203,6 +203,7 @@ const FeedFullscreen = ({
         {selected && (
           <EventDetail
             event={selected}
+            onUpdated={setSelected}
             onShowHistory={() => {
               setSelected(null);
               onClose();
