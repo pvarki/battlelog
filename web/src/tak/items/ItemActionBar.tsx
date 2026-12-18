@@ -5,7 +5,6 @@ import {
   IconChevronDown,
   IconCurrentLocation,
   IconDownload,
-  IconFolderPlus,
   IconLock,
   IconNotes,
   IconPencil,
@@ -20,7 +19,6 @@ import { type RecipientGroup, SendTo } from "../contacts/SendTo.tsx";
 import type { CotEvent, TakItem } from "../cot.ts";
 import { takSender } from "../identity.ts";
 import { hasPosition, labelOf } from "../items.ts";
-import { AddToMission } from "../missions/AddToMission.tsx";
 import type { Mission } from "../missions/missions.ts";
 import { sendItem, sendItemWithFiles } from "../send.ts";
 import { loadAttachment, useItemAttachments } from "./attachments.ts";
@@ -81,7 +79,7 @@ export const ItemActionBar = ({
   hidden,
 }: Props) => {
   const [loggingAt, setLoggingAt] = useState<number>();
-  const [dialog, setDialog] = useState<"feed" | "delete">();
+  const [dialog, setDialog] = useState<"delete">();
   const [photo, setPhoto] = useState<File | null>(null);
   const attachments = useItemAttachments(item);
   const send = async (callsigns: string[], withAttachments: boolean) => {
@@ -151,6 +149,11 @@ export const ItemActionBar = ({
               disabledReason={sendReason}
               attachments={attachments.length}
               onSend={send}
+              feeds={
+                actions.addToFeed && clientUid
+                  ? { items: [item], attachments, missions: allMissions, clientUid }
+                  : undefined
+              }
             />
           )}
           {actions.more && (
@@ -161,14 +164,6 @@ export const ItemActionBar = ({
                 </Button>
               </Menu.Target>
               <Menu.Dropdown>
-                {actions.addToFeed && (
-                  <Menu.Item
-                    leftSection={<IconFolderPlus size={14} />}
-                    onClick={() => setDialog("feed")}
-                  >
-                    Add to feed…
-                  </Menu.Item>
-                )}
                 {actions.attachPhoto && (
                   <Menu.Item
                     leftSection={<IconPhoto size={14} />}
@@ -228,16 +223,6 @@ export const ItemActionBar = ({
       )}
       {loggingAt !== undefined && (
         <LogItemDialog item={item} at={loggingAt} onClose={() => setLoggingAt(undefined)} />
-      )}
-      {actions.addToFeed && clientUid && (
-        <AddToMission
-          items={[item]}
-          attachments={attachments}
-          missions={allMissions}
-          clientUid={clientUid}
-          opened={dialog === "feed"}
-          onClose={() => setDialog(undefined)}
-        />
       )}
       {actions.attachPhoto && callsign && (
         <AttachPhoto

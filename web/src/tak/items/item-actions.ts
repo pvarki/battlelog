@@ -28,6 +28,7 @@ export const itemActions = (item: TakItem, ctx: ActionContext) => {
   const actions = {
     edit: writable,
     send: !item.draft,
+    /** Whether Send to… offers Data Sync feeds. */
     addToFeed: !!ctx.clientUid && !item.draft && ctx.missionCount > 0,
     attachPhoto: !!ctx.callsign && writable && !ctx.planActive && !item.draft,
     log: !item.draft,
@@ -39,7 +40,6 @@ export const itemActions = (item: TakItem, ctx: ActionContext) => {
     ...actions,
     /** Whether the More menu has anything in it. */
     more:
-      actions.addToFeed ||
       actions.attachPhoto ||
       actions.log ||
       actions.exportTrack ||

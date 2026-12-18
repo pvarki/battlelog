@@ -5,6 +5,8 @@ import { useState } from "react";
 import type { TakItem } from "../cot.ts";
 import { attachmentCount } from "../items/attachments.ts";
 import { IncludeAttachments } from "../items/IncludeAttachments.tsx";
+import { addToFeed, type FeedTarget, useFeedOptions } from "../missions/add-to-feed.ts";
+import { notifyFailure } from "../notify.ts";
 
 /** A callsign, or a role or team shortcut standing for its current callsigns. */
 export type Recipient = { value: string; label: string; members?: string[] };
@@ -71,22 +73,36 @@ export const RecipientPicker = ({
   contacts,
   value,
   onChange,
+  label,
+  disabledReason,
 }: {
   contacts: RecipientGroup[];
   value: string[];
   onChange: (callsigns: string[]) => void;
+  label?: string;
+  /** Why contacts can't be picked, shown in place of the placeholder. */
+  disabledReason?: string;
 }) => (
   <MultiSelect
     size="xs"
-    placeholder="Callsigns"
+    label={label}
+    placeholder={disabledReason ?? "Callsigns"}
     aria-label="Send to"
     data={contacts}
     value={value}
     onChange={(values) => onChange(expandRecipients(values, contacts))}
+    disabled={!!disabledReason}
     searchable
     comboboxProps={{ withinPortal: true }}
   />
 );
+
+const attachmentsDescription = (toContacts: boolean, toFeeds: boolean) =>
+  toContacts && toFeeds
+    ? "Sent to contacts as a data package; added to feeds as files alongside the marker."
+    : toFeeds
+      ? "Added to the feed as files alongside the marker."
+      : "Sent as a data package; arrives in the marker's attachments on ATAK.";
 
 type Props = {
   /** What is being sent, for the dialog title and notifications. */
@@ -94,14 +110,16 @@ type Props = {
   contacts: RecipientGroup[];
   /** Shown under the picker, e.g. how the delivery relates to plan mode. */
   note?: string;
-  /** Why sending is unavailable, or undefined when it is. */
+  /** Why sending to contacts is unavailable, or undefined when it is. */
   disabledReason: string | undefined;
   /** How many files go along when the user includes them; none asks nothing. */
   attachments?: number;
   onSend: (callsigns: string[], withAttachments: boolean) => void | Promise<void>;
+  /** Data Sync feeds offered alongside contacts; undefined offers none. */
+  feeds?: FeedTarget;
 };
 
-/** ATAK's "Send": a button opening a picker of TAK users; only they receive it. */
+/** ATAK's "Send": a button opening a picker of TAK users and Data Sync feeds; only they receive it. */
 export const SendTo = ({
   what,
   contacts,
@@ -109,11 +127,15 @@ export const SendTo = ({
   disabledReason,
   attachments = 0,
   onSend,
+  feeds,
 }: Props) => {
   const [opened, setOpened] = useState(false);
   const [chosen, setChosen] = useState<string[]>([]);
+  const [chosenFeeds, setChosenFeeds] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
   const [withAttachments, setWithAttachments] = useState(true);
+  const feedOptions = useFeedOptions(feeds, opened);
+  const offersFeeds = feedOptions.length > 0;
   const including = withAttachments && attachments > 0;
 
   const open = () => {
@@ -121,48 +143,103 @@ export const SendTo = ({
     setOpened(true);
   };
 
+  const sendToContacts = async () => {
+    if (chosen.length === 0) return true;
+    try {
+      await onSend(chosen, including);
+      return true;
+    } catch (err) {
+      notifyFailure(`${what} not sent`)(err);
+      return false;
+    }
+  };
+
+  const addToFeeds = async (target: FeedTarget) => {
+    const failed: string[] = [];
+    for (const name of chosenFeeds) {
+      await addToFeed(target, name, including).catch((err: unknown) => {
+        failed.push(name);
+        notifyFailure(`${what} not added to ${name}`)(err);
+      });
+    }
+    return failed;
+  };
+
   const send = async () => {
     setSending(true);
     try {
-      await onSend(chosen, including);
-      const extra = including ? ` with ${attachmentCount(attachments)}` : "";
-      notifications.show({
-        color: "success",
-        message: `${what} sent to ${chosen.join(", ")}${extra}`,
-      });
-      setOpened(false);
-      setChosen([]);
-    } catch (err) {
-      notifications.show({ color: "danger", title: `${what} not sent`, message: String(err) });
+      const sent = await sendToContacts();
+      const failedFeeds = feeds ? await addToFeeds(feeds) : [];
+      const sentTo = sent ? chosen : [];
+      const addedTo = chosenFeeds.filter((name) => !failedFeeds.includes(name));
+      const done = [
+        sentTo.length ? `sent to ${sentTo.join(", ")}` : "",
+        addedTo.length ? `added to ${addedTo.join(", ")}` : "",
+      ].filter(Boolean);
+      if (done.length) {
+        const extra = including ? ` with ${attachmentCount(attachments)}` : "";
+        notifications.show({ color: "success", message: `${what} ${done.join(" and ")}${extra}` });
+      }
+      if (sent) setChosen([]);
+      setChosenFeeds(failedFeeds);
+      if (sent && failedFeeds.length === 0) setOpened(false);
     } finally {
       setSending(false);
     }
   };
 
+  const toContacts = !disabledReason;
   return (
     <>
-      <Tooltip label={disabledReason} disabled={!disabledReason} withArrow>
+      <Tooltip label={disabledReason} disabled={toContacts || offersFeeds} withArrow>
         <Button
           variant="default"
           size="xs"
           leftSection={<IconSend size={14} />}
           onClick={open}
-          disabled={!!disabledReason}
+          disabled={!toContacts && !offersFeeds}
         >
           Send to…
         </Button>
       </Tooltip>
       <Modal opened={opened} onClose={() => setOpened(false)} title={`Send ${what}`} centered>
         <Stack gap="sm">
-          <RecipientPicker contacts={contacts} value={chosen} onChange={setChosen} />
+          <RecipientPicker
+            label={offersFeeds ? "Contacts" : undefined}
+            contacts={contacts}
+            value={chosen}
+            onChange={setChosen}
+            disabledReason={disabledReason}
+          />
+          {offersFeeds && (
+            <MultiSelect
+              size="xs"
+              label="Data Sync feeds"
+              description={
+                feedOptions.some((o) => o.disabled)
+                  ? "Only feeds you're subscribed to take items. Subscribe in Data Sync."
+                  : undefined
+              }
+              placeholder="Feeds"
+              data={feedOptions}
+              value={chosenFeeds}
+              onChange={setChosenFeeds}
+              searchable
+              comboboxProps={{ withinPortal: true }}
+            />
+          )}
           <IncludeAttachments
             count={attachments}
-            description="Sent as a data package; arrives in the marker's attachments on ATAK."
+            description={attachmentsDescription(
+              chosen.length > 0 || chosenFeeds.length === 0,
+              chosenFeeds.length > 0,
+            )}
             checked={withAttachments}
             onChange={setWithAttachments}
           />
           <Text fz="xs" c="dimmed">
-            Only the chosen TAK users receive it.{note ? ` ${note}` : ""}
+            Only the chosen TAK users{offersFeeds ? " and feeds" : ""} receive it.
+            {note ? ` ${note}` : ""}
           </Text>
           <Group justify="flex-end" gap="xs">
             <Button size="xs" variant="default" onClick={() => setOpened(false)}>
@@ -172,7 +249,7 @@ export const SendTo = ({
               size="xs"
               onClick={() => void send()}
               loading={sending}
-              disabled={chosen.length === 0}
+              disabled={chosen.length === 0 && chosenFeeds.length === 0}
             >
               Send
             </Button>

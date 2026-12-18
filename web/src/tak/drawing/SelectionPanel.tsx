@@ -3,7 +3,6 @@ import {
   IconArrowsMove,
   IconChevronDown,
   IconDownload,
-  IconFolderPlus,
   IconTrash,
   IconX,
 } from "@tabler/icons-react";
@@ -12,7 +11,6 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { type RecipientGroup, SendTo } from "../contacts/SendTo.tsx";
 import type { TakItem } from "../cot.ts";
 import { download } from "../download.ts";
-import { AddToMission } from "../missions/AddToMission.tsx";
 import type { Mission } from "../missions/missions.ts";
 import { onTak, selectionPackage, sendItems } from "./selection-actions.ts";
 
@@ -51,7 +49,7 @@ const packageName = () => `Selection ${new Date().toISOString().slice(0, 16).rep
 export const SelectionPanel = (props: Props) => {
   const { items, movable, deletable, moving, onMove, onCancelMove, onDelete, onClear } = props;
   const { planName, contacts, sendReason, allMissions, clientUid } = props;
-  const [dialog, setDialog] = useState<"delete" | "feed">();
+  const [dialog, setDialog] = useState<"delete">();
   const shared = onTak(items);
   const draftNote = shared.length < items.length ? " Plan drafts stay out." : "";
   const exportPackage = () => {
@@ -86,6 +84,11 @@ export const SelectionPanel = (props: Props) => {
                 note={`${planName ? "Sent now, not staged in the active plan." : ""}${draftNote}`.trim()}
                 disabledReason={shared.length ? sendReason : "Only plan drafts are selected"}
                 onSend={(callsigns) => sendItems(shared, callsigns)}
+                feeds={
+                  clientUid && shared.length
+                    ? { items: shared, missions: allMissions, clientUid }
+                    : undefined
+                }
               />
               <Menu position="bottom-end" withinPortal>
                 <Menu.Target>
@@ -98,13 +101,6 @@ export const SelectionPanel = (props: Props) => {
                   </Button>
                 </Menu.Target>
                 <Menu.Dropdown>
-                  <Menu.Item
-                    leftSection={<IconFolderPlus size={14} />}
-                    disabled={!clientUid || shared.length === 0}
-                    onClick={() => setDialog("feed")}
-                  >
-                    Add to feed…
-                  </Menu.Item>
                   <Menu.Item leftSection={<IconDownload size={14} />} onClick={exportPackage}>
                     Export data package
                   </Menu.Item>
@@ -149,15 +145,6 @@ export const SelectionPanel = (props: Props) => {
           : "They are removed from the map of every TAK user."}{" "}
         Undo sends them back.
       </ConfirmDialog>
-      {clientUid && (
-        <AddToMission
-          items={shared}
-          missions={allMissions}
-          clientUid={clientUid}
-          opened={dialog === "feed"}
-          onClose={() => setDialog(undefined)}
-        />
-      )}
     </>
   );
 };
