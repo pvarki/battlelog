@@ -12,7 +12,7 @@ import {
   TextInput,
 } from "@mantine/core";
 import type { RuleInput } from "@server/routes/rules/rules.apiSchema.ts";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 type Saved = RuleInput & { id: string; version: string };
 const blankTarget = (): RuleInput["targets"][number] => ({
@@ -34,7 +34,8 @@ const blank = (): RuleInput => ({
   enabled: false,
   targets: [blankTarget()],
 });
-export function RuleManager() {
+/** The Event rules dialog. `children` renders whatever opens it. */
+export function RuleManager({ children }: { children: (show: () => void) => ReactNode }) {
   const [open, setOpen] = useState(false),
     [rules, setRules] = useState<Saved[]>([]),
     [allowed, setAllowed] = useState(false);
@@ -132,9 +133,7 @@ export function RuleManager() {
     });
   return (
     <>
-      <Button size="compact-xs" variant="subtle" onClick={() => void show()}>
-        Event rules
-      </Button>
+      {children(() => void show())}
       <Modal size="lg" opened={open} onClose={() => setOpen(false)} title="Event rules">
         <Stack>
           <Select

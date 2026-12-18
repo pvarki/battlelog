@@ -6,8 +6,8 @@
       "steps": [
         {
           "title": "Find your team’s view",
-          "caption": "In the left panel, select **All** and type part of a view’s name in **Search** (1). Select the matching name (2). If your team has no views yet, follow *Build a view with an event feed*.",
-          "alt": "The views panel shows a search for Open day and a matching view.",
+          "caption": "BattleLog opens on the view you used last, or the first one in the list. To change it, select a name in the left panel. If the list is long, open the **⋯** menu at the bottom of the panel and select **Search views**. If your team has no views yet, follow *Build a view with an event feed*.",
+          "alt": "The views panel lists three views. Open day handover is highlighted.",
           "image": "/ui/bl/assets/getting-started/03-screenshot.png"
         },
         {
@@ -24,8 +24,8 @@
       "steps": [
         {
           "title": "Start an empty view",
-          "caption": "In the views panel, select **+** (1), then **Empty view…** (2). If the panel is closed, use the menu button at the top left to open it.",
-          "alt": "The plus button and Empty view menu item are marked in the views panel.",
+          "caption": "In the views panel, open the **⋯** menu at the bottom (1), then select **Empty view** (2). If the panel is closed, select the arrow at the bottom left to open it.",
+          "alt": "The menu button and the Empty view item are marked in the views panel.",
           "image": "/ui/bl/assets/build-an-event-feed/01-screenshot.png"
         },
         {
@@ -71,9 +71,9 @@
       "intro": "Look up the latest report for an event, then compare it with an earlier version. In this example, the welcome desk first requested supplies and later received them.",
       "steps": [
         {
-          "title": "Open Event Explorer",
-          "caption": "Select **Event Explorer** in the top bar. You can open it from Home or from any view.",
-          "alt": "Event Explorer is highlighted in the BattleLog navigation bar.",
+          "title": "Open Events",
+          "caption": "Select **Events** in the top bar. The link is there on every page.",
+          "alt": "Events is highlighted in the BattleLog navigation bar.",
           "image": "/ui/bl/assets/check-an-events-history/01-screenshot.png"
         },
         {
@@ -101,15 +101,15 @@
       "intro": "Use a phone with your Deploy App client certificate installed. Open BattleLog from Deploy App to follow a view your team has already set up. Create views and configure their layout on a computer.",
       "steps": [
         {
-          "title": "Tap a view on Home",
-          "caption": "On **Home**, tap the card for your view. In this example, **Open day handover** is the view for welcome desk updates.",
-          "alt": "The phone’s Home screen shows the Open day handover card and its description.",
+          "title": "Pick a view from the Views list",
+          "caption": "BattleLog opens on the view you used last. To change it, tap **Views** at the top, then tap the card for your view. In this example, **Open day handover** is the view for welcome desk updates.",
+          "alt": "The phone’s Views list shows three view cards. Open day handover is highlighted.",
           "image": "/ui/bl/assets/read-a-view-on-a-phone/01-screenshot.png"
         },
         {
           "title": "Read the feed on the small screen",
-          "caption": "Read the headers in the feed. A phone shows one widget at a time. To look beyond the events included in this feed, tap **Event Explorer** at the top.",
-          "alt": "The phone shows the welcome desk feed beneath the top bar. Event Explorer is highlighted.",
+          "caption": "Read the headers in the feed. A phone shows one widget at a time. To look beyond the events included in this feed, tap **Events** at the top.",
+          "alt": "The phone shows the welcome desk feed beneath the top bar. Events is highlighted.",
           "image": "/ui/bl/assets/read-a-view-on-a-phone/02-screenshot.png"
         },
         {
@@ -128,8 +128,8 @@
       "steps": [
         {
           "title": "Etsi ryhmäsi näkymä",
-          "caption": "Valitse vasemmasta paneelista **All**. Kirjoita **Search**-kenttään osa näkymän nimestä (1) ja valitse hakutuloksista haluamasi näkymä (2). Jos ryhmällä ei vielä ole näkymiä, seuraa ohjetta *Luo näkymä ja lisää tapahtumasyöte*.",
-          "alt": "Sivupaneelissa hakusana Open day tuo näkyviin esimerkin näkymän.",
+          "caption": "BattleLog avautuu viimeksi käyttämääsi näkymään tai luettelon ensimmäiseen näkymään. Vaihda näkymää valitsemalla sen nimi vasemmasta paneelista. Jos luettelo on pitkä, avaa paneelin alareunan **⋯**-valikko ja valitse **Search views**. Jos ryhmällä ei vielä ole näkymiä, seuraa ohjetta *Luo näkymä ja lisää tapahtumasyöte*.",
+          "alt": "Sivupaneelissa on kolme näkymää, joista Open day handover on korostettu.",
           "image": "/ui/bl/assets/getting-started/03-screenshot.png"
         },
         {
@@ -146,8 +146,8 @@
       "steps": [
         {
           "title": "Aloita tyhjästä näkymästä",
-          "caption": "Valitse näkymäpaneelista **+** (1) ja sitten **Empty view…** (2). Jos paneeli on kiinni, avaa se vasemman yläkulman valikkopainikkeella.",
-          "alt": "Näkymäpaneelin pluspainike ja valikon kohta Empty view on merkitty.",
+          "caption": "Avaa näkymäpaneelin alareunan **⋯**-valikko (1) ja valitse **Empty view** (2). Jos paneeli on kiinni, avaa se vasemman alakulman nuolipainikkeella.",
+          "alt": "Näkymäpaneelin valikkopainike ja valikon kohta Empty view on merkitty.",
           "image": "/ui/bl/assets/build-an-event-feed/01-screenshot.png"
         },
         {
@@ -190,12 +190,12 @@
     },
     "check-an-events-history": {
       "title": "Etsi tapahtuma ja tarkista sen historia",
-      "intro": "Event Explorerissa voit tarkistaa, mitä tapahtumasta tiedetään nyt ja mitä siitä kirjattiin aiemmin. Esimerkissä seurataan vastaanottopisteen tarviketilausta.",
+      "intro": "Events-sivulla voit tarkistaa, mitä tapahtumasta tiedetään nyt ja mitä siitä kirjattiin aiemmin. Esimerkissä seurataan vastaanottopisteen tarviketilausta.",
       "steps": [
         {
           "title": "Avaa tapahtumahaku",
-          "caption": "Valitse yläpalkista **Event Explorer**. Voit avata tapahtumahaun etusivulta tai mistä tahansa näkymästä.",
-          "alt": "BattleLogin yläreunassa on korostettu Event Explorer.",
+          "caption": "Valitse yläpalkista **Events**. Linkki näkyy jokaisella sivulla.",
+          "alt": "BattleLogin yläreunassa on korostettu Events.",
           "image": "/ui/bl/assets/check-an-events-history/01-screenshot.png"
         },
         {
@@ -223,15 +223,15 @@
       "intro": "Käytä puhelinta, johon olet asentanut Deploy Appin käyttäjävarmenteesi. Avaa BattleLog Deploy Appista, kun haluat seurata ryhmän valmista näkymää. Luo näkymät ja muokkaa niiden asettelua tietokoneella.",
       "steps": [
         {
-          "title": "Valitse näkymä etusivulta",
-          "caption": "Napauta **Home**-sivulla haluamasi näkymän korttia. Esimerkissä **Open day handover** kokoaa vastaanottopisteen päivitykset.",
-          "alt": "Puhelimen Home-sivulla näkyvät Open day handover -kortti ja sen kuvaus.",
+          "title": "Valitse näkymä Views-luettelosta",
+          "caption": "BattleLog avautuu viimeksi käyttämääsi näkymään. Vaihda näkymää napauttamalla yläpalkin **Views**-linkkiä ja sitten haluamasi näkymän korttia. Esimerkissä **Open day handover** kokoaa vastaanottopisteen päivitykset.",
+          "alt": "Puhelimen Views-luettelossa on kolme näkymäkorttia, joista Open day handover on korostettu.",
           "image": "/ui/bl/assets/read-a-view-on-a-phone/01-screenshot.png"
         },
         {
           "title": "Lue syötettä puhelimella",
-          "caption": "Lue tapahtumaotsikot syötteestä. Puhelimessa näkyy yksi widget kerrallaan. Jos haluat etsiä myös muita lokin tapahtumia, napauta yläpalkin **Event Explorer** -linkkiä.",
-          "alt": "Vastaanottopisteen syöte näkyy puhelimen yläpalkin alla. Event Explorer on merkitty.",
+          "caption": "Lue tapahtumaotsikot syötteestä. Puhelimessa näkyy yksi widget kerrallaan. Jos haluat etsiä myös muita lokin tapahtumia, napauta yläpalkin **Events**-linkkiä.",
+          "alt": "Vastaanottopisteen syöte näkyy puhelimen yläpalkin alla. Events on merkitty.",
           "image": "/ui/bl/assets/read-a-view-on-a-phone/02-screenshot.png"
         },
         {
@@ -250,8 +250,8 @@
       "steps": [
         {
           "title": "Hitta gruppens vy",
-          "caption": "Välj **All** i den vänstra panelen. Skriv en del av vyns namn i **Search** (1) och välj rätt namn i sökresultatet (2). Om gruppen ännu saknar vyer kan du följa *Skapa en vy med ett händelseflöde*.",
-          "alt": "En sökning på Open day i sidopanelen visar den gemensamma vyn.",
+          "caption": "BattleLog öppnar den vy du senast använde, eller den första i listan. Byt vy genom att välja dess namn i den vänstra panelen. Om listan är lång öppnar du menyn **⋯** längst ned i panelen och väljer **Search views**. Om gruppen ännu saknar vyer kan du följa *Skapa en vy med ett händelseflöde*.",
+          "alt": "Sidopanelen visar tre vyer. Open day handover är markerad.",
           "image": "/ui/bl/assets/getting-started/03-screenshot.png"
         },
         {
@@ -268,8 +268,8 @@
       "steps": [
         {
           "title": "Börja med en tom vy",
-          "caption": "Välj **+** i vypanelen (1) och sedan **Empty view…** (2). Om panelen är stängd öppnar du den med menyknappen uppe till vänster.",
-          "alt": "Plusknappen och alternativet Empty view är markerade i vypanelen.",
+          "caption": "Öppna menyn **⋯** längst ned i vypanelen (1) och välj **Empty view** (2). Om panelen är stängd öppnar du den med pilen längst ned till vänster.",
+          "alt": "Menyknappen och alternativet Empty view är markerade i vypanelen.",
           "image": "/ui/bl/assets/build-an-event-feed/01-screenshot.png"
         },
         {
@@ -312,12 +312,12 @@
     },
     "check-an-events-history": {
       "title": "Hitta en händelse och läs dess historik",
-      "intro": "I Event Explorer kan du se vad som gäller nu och vad som stod i en tidigare version av samma händelse. Exemplet följer en beställning av material till receptionen.",
+      "intro": "I Events kan du se vad som gäller nu och vad som stod i en tidigare version av samma händelse. Exemplet följer en beställning av material till receptionen.",
       "steps": [
         {
-          "title": "Öppna Event Explorer",
-          "caption": "Välj **Event Explorer** i det övre fältet. Du kan öppna det från startsidan eller från en vy.",
-          "alt": "Event Explorer är markerat i BattleLogs övre navigeringsfält.",
+          "title": "Öppna Events",
+          "caption": "Välj **Events** i det övre fältet. Länken finns på alla sidor.",
+          "alt": "Events är markerat i BattleLogs övre navigeringsfält.",
           "image": "/ui/bl/assets/check-an-events-history/01-screenshot.png"
         },
         {
@@ -345,15 +345,15 @@
       "intro": "Använd en telefon där ditt klientcertifikat för Deploy App är installerat. Öppna BattleLog från Deploy App för att följa en vy som gruppen har förberett. Skapa vyer och ändra deras layout på en dator.",
       "steps": [
         {
-          "title": "Välj en vy på startsidan",
-          "caption": "Tryck på kortet för din vy på **Home**. I exemplet är **Open day handover** vyn för uppdateringar från receptionen.",
-          "alt": "På telefonens startsida visas kortet Open day handover med en beskrivning.",
+          "title": "Välj en vy i listan Views",
+          "caption": "BattleLog öppnar den vy du senast använde. Byt vy genom att trycka på **Views** högst upp och sedan på kortet för din vy. I exemplet är **Open day handover** vyn för uppdateringar från receptionen.",
+          "alt": "Listan Views på telefonen visar tre vyer som kort. Open day handover är markerat.",
           "image": "/ui/bl/assets/read-a-view-on-a-phone/01-screenshot.png"
         },
         {
           "title": "Läs flödet på telefonen",
-          "caption": "Läs rubrikerna i flödet. Telefonen visar en widget i taget. Om du vill söka även bland andra händelser i loggen, tryck på **Event Explorer** högst upp.",
-          "alt": "Receptionens flöde syns under navigeringsfältet. Event Explorer är markerat.",
+          "caption": "Läs rubrikerna i flödet. Telefonen visar en widget i taget. Om du vill söka även bland andra händelser i loggen, tryck på **Events** högst upp.",
+          "alt": "Receptionens flöde syns under navigeringsfältet. Events är markerat.",
           "image": "/ui/bl/assets/read-a-view-on-a-phone/02-screenshot.png"
         },
         {

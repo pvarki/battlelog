@@ -11,9 +11,10 @@
  *   docker compose exec -T db createdb -U postgres battlelog_guide
  *   pnpm -C web build
  *   export DATABASE_URL=postgres://postgres:postgres@localhost:5432/battlelog_guide # pragma: allowlist secret
- *   cd server && PORT=3100 pnpm exec tsx src/index.ts
+ *   (cd server && pnpm db:migrate && PORT=3100 pnpm exec tsx src/index.ts)
  *   CHROME_PATH=/usr/bin/google-chrome node web/scripts/guide-screenshots.mjs
  *
+ * Use the port your compose file publishes Postgres on if it is not 5432.
  * BASE_URL defaults to http://localhost:3100. Without CHROME_PATH, Playwright's
  * "chrome" channel is used.
  */
@@ -25,10 +26,12 @@ import { chromium } from "playwright-core";
 const BASE = process.env.BASE_URL ?? "http://localhost:3100";
 const OUT = fileURLToPath(new URL("../public/guide/", import.meta.url));
 const DEMO_VIEW = "Päivystäjä (demo)";
-// Pictures are 1920×1080 of the app at 140% browser zoom: at 100% the text is
+// Empty views beside the demo one, so the views panel has a group and a list to show.
+const OTHER_VIEWS = ["Esikunta/Huolto", "Esikunta/Tilannekuva", "Viestiliikenne"];
+// Pictures are 1920×1080 of the app at 160% browser zoom: at 100% the text is
 // too small to read once the guide's dialog shrinks the picture.
 const PICTURE = { width: 1920, height: 1080 };
-const BROWSER_ZOOM = 1.4;
+const BROWSER_ZOOM = 1.6;
 const VIEWPORT = {
   width: Math.round(PICTURE.width / BROWSER_ZOOM),
   height: Math.round(PICTURE.height / BROWSER_ZOOM),
@@ -53,9 +56,15 @@ const minutesAhead = (m) => new Date(Date.now() + m * 60_000).toISOString();
 
 const seed = async () => {
   const views = await api("GET", "/dashboards");
-  const own = views.filter((d) => !d.isTemplate && d.name !== DEMO_VIEW);
+  const own = views.filter(
+    (d) => !d.isTemplate && d.name !== DEMO_VIEW && !OTHER_VIEWS.includes(d.name),
+  );
   if (own.length > 0) {
     throw new Error(`${BASE} has views of its own (${own.length}): use a throwaway database`);
+  }
+  for (const name of OTHER_VIEWS) {
+    if (!views.some((d) => d.name === name))
+      await api("POST", "/dashboards", { name, widgets: [] });
   }
   const existing = views.find((d) => d.name === DEMO_VIEW);
   if (existing) return existing.id;
@@ -372,7 +381,7 @@ const main = async () => {
   console.log("basics");
   // The live stream keeps the network busy: wait for content, not idle.
   await page.goto(`${BASE}/d/${viewId}`, { waitUntil: "load" });
-  await page.getByRole("textbox", { name: "Write a note…" }).waitFor();
+  await page.getByPlaceholder("Write a note…").waitFor();
   await settle(page, 1500);
   // Inputs keep hidden popovers of their own: pick the (i) one by its content.
   const infoPopover = page
@@ -381,40 +390,45 @@ const main = async () => {
   const info = page.getByRole("button", { name: "About Event feed" });
   const templateDialog = page.getByRole("dialog", { name: "New view from template" });
   await titleCard(page, composer, "basics-0", "BattleLog");
+  const panel = page.locator(".mantine-AppShell-navbar");
+  const viewsMenu = page.getByRole("button", { name: "Views menu" });
+  // The fraction of `box` where `target`'s point (fx, fy) lies: a pointer on one control.
+  const pointerAt = (box, target, fx = 0.5, fy = 0.5) => ({
+    x: (target.x + target.width * fx - box.x) / box.width,
+    y: (target.y + target.height * fy - box.y) / box.height,
+  });
   await step(page, composer, "basics-1", {
-    box: await boxOf([page.locator(".mantine-AppShell-navbar")], -2),
-    pointer: { x: 0.45, y: 0.2 },
+    prepare: async () => {
+      const box = await boxOf([panel], -2);
+      // On the open view's row, past the end of its name.
+      const row = await panel.getByRole("link", { name: DEMO_VIEW }).boundingBox();
+      return { box, pointer: pointerAt(box, row, 0.75, 0.5) };
+    },
   });
   await step(page, composer, "basics-2", {
-    box: await boxOf([page.getByRole("button", { name: "New view" })]),
+    box: await boxOf([viewsMenu]),
+    // High in the box: the button sits at the foot of the screen, and the arrow hangs below its tip.
+    pointer: { x: 0.7, y: 0.1 },
   });
   await step(page, composer, "basics-3", {
     prepare: async () => {
-      const button = page.getByRole("button", { name: "New view" });
-      await button.click();
+      await viewsMenu.click();
       const menu = page.locator(".mantine-Menu-dropdown");
-      const item = page.getByRole("menuitem", { name: "From template…" });
+      const item = page.getByRole("menuitem", { name: "From template" });
       await item.waitFor();
       // Hovered, so the item is highlighted as it is under a real pointer.
       await item.hover();
       await settle(page, 300);
-      const box = await boxOf([button, menu], 6);
-      const at = await item.boundingBox();
-      // Past the end of the label, so the arrow covers no text.
-      return {
-        box,
-        pointer: {
-          x: (at.x + at.width * 0.8 - box.x) / box.width,
-          y: (at.y + at.height * 0.4 - box.y) / box.height,
-        },
-      };
+      const box = await boxOf([viewsMenu, menu], 6);
+      // At the item's far end, so the arrow covers no text.
+      return { box, pointer: pointerAt(box, await item.boundingBox(), 0.95, 0.4) };
     },
     reset: escape,
   });
   await step(page, composer, "basics-4", {
     prepare: async () => {
-      await page.getByRole("button", { name: "New view" }).click();
-      await page.getByRole("menuitem", { name: "From template…" }).click();
+      await viewsMenu.click();
+      await page.getByRole("menuitem", { name: "From template" }).click();
       await templateDialog.getByRole("radio").first().waitFor();
       await settle(page, 400);
       return boxOf([templateDialog], 2);
@@ -423,10 +437,34 @@ const main = async () => {
     // Beside the list, not over a template's name.
     pointer: { x: 0.1, y: 0.42 },
   });
+  // The panel's own edit mode: one view starred, pointer on its star.
+  const doneEditingViews = page.getByRole("button", { name: "Done editing views" });
   await step(page, composer, "basics-5", {
-    box: await boxOf([page.getByRole("button", { name: "Edit", exact: true })]),
+    prepare: async () => {
+      await viewsMenu.click();
+      await page.getByRole("menuitem", { name: "Edit views" }).click();
+      await doneEditingViews.waitFor();
+      await panel.getByRole("button", { name: "Add to favorites" }).last().click();
+      const star = panel.getByRole("button", { name: "Remove from favorites" });
+      await star.waitFor();
+      // Off the row, so no hover state is in the picture.
+      await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
+      await settle(page, 300);
+      const box = await boxOf([panel], -2);
+      // On the star's lower edge, so the arrow leaves it in view.
+      return { box, pointer: pointerAt(box, await star.boundingBox(), 0.7, 0.85) };
+    },
+    reset: async () => {
+      await panel.getByRole("button", { name: "Remove from favorites" }).click();
+      await doneEditingViews.click();
+      await settle(page, 300);
+    },
   });
+  const editView = page.getByRole("button", { name: "Edit", exact: true });
   await step(page, composer, "basics-6", {
+    box: await boxOf([editView]),
+  });
+  await step(page, composer, "basics-7", {
     prepare: async () => {
       await info.click();
       await infoPopover.waitFor();
@@ -436,25 +474,23 @@ const main = async () => {
     reset: escape,
     pointer: { x: 0.93, y: 0.05 },
   });
-  await step(page, composer, "basics-7", {
+  await step(page, composer, "basics-8", {
     box: await boxOf([page.locator('[role="status"][title^="Event stream"]')], 12),
     pointer: { x: 0.5, y: 0.55 },
   });
-  await step(page, composer, "basics-8", {
+  await step(page, composer, "basics-9", {
     box: await boxOf([page.getByRole("button", { name: "Guide: Getting started" })]),
     pointer: { x: 0.5, y: 0.55 },
   });
 
   console.log("edit");
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await editView.click();
   await settle(page);
+  const viewDone = page.getByRole("button", { name: "Done", exact: true });
   const menuButton = page.getByRole("button", { name: "Widget menu" }).first();
   await titleCard(page, composer, "edit-0", "Edit mode");
   await step(page, composer, "edit-1", {
-    box: await boxOf([
-      page.getByRole("button", { name: "Add widget" }),
-      page.getByRole("button", { name: "Done" }),
-    ]),
+    box: await boxOf([page.getByRole("button", { name: "Add widget" }), viewDone]),
     pointer: { x: 0.3, y: 0.6 },
   });
   await step(page, composer, "edit-2", {
@@ -476,13 +512,13 @@ const main = async () => {
     box: await boxOf([page.getByRole("button", { name: "Guide: Edit mode" })]),
     pointer: { x: 0.5, y: 0.55 },
   });
-  await page.getByRole("button", { name: "Done" }).click();
+  await viewDone.click();
 
   console.log("events");
   await page.goto(`${BASE}/events`, { waitUntil: "load" });
   await page.getByRole("cell", { name: "Tie 3 suljettu klo 20 asti" }).waitFor();
   await settle(page, 1200);
-  await titleCard(page, composer, "events-0", "Event Explorer");
+  await titleCard(page, composer, "events-0", "Events");
   await step(page, composer, "events-1", {
     box: await boxOf([page.getByLabel("Search event headers")]),
     pointer: { x: 0.3, y: 0.6 },

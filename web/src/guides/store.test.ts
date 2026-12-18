@@ -6,7 +6,7 @@ import { dequeue, enqueue, withdraw } from "./store.ts";
 const empty = { open: null, queue: [] };
 
 test("the first request opens; later ones wait in tour order", () => {
-  // Event Explorer's effect runs before the shell's on a first visit there.
+  // The Events page's effect runs before the shell's on a first visit there.
   const s = enqueue(empty, ["events", "basics"]);
   expect(s).toEqual({ open: "basics", queue: ["events"] });
   expect(enqueue(s, ["edit"])).toEqual({ open: "basics", queue: ["edit", "events"] });

@@ -2,7 +2,7 @@ import {
   ActionIcon,
   Anchor,
   AppShell,
-  Burger,
+  Box,
   Group,
   Menu,
   Text,
@@ -24,15 +24,18 @@ import {
   Link,
   notFound,
   Outlet,
+  redirect,
   useNavigate,
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { type DashboardResponse, dashboardsApi, rssApi } from "./api.ts";
 import { Placeholder } from "./components/Placeholder.tsx";
-import { DashboardNav } from "./dashboard/DashboardNav.tsx";
+import { DashboardNav, DashboardRail } from "./dashboard/DashboardNav.tsx";
+import { MobileViews } from "./dashboard/MobileViews.tsx";
+import { forgetOpened, recentlyOpened, viewToOpen } from "./dashboard/recent.ts";
 import { validateEventSearch } from "./events/event-filters.ts";
 import { CONNECTION_LABEL, useConnectionState } from "./events/live-events.ts";
 import { GuideHost } from "./guides/GuideHost.tsx";
@@ -44,15 +47,30 @@ import { TakIndicator } from "./tak/TakIndicator.tsx";
 import { useIsMobile } from "./viewport.ts";
 
 // The current page renders full-strength; elsewhere links stay dimmed.
-const NavLink = ({ to, children }: { to: string; children: string }) => (
+const CURRENT = { color: "var(--mantine-color-dark-0)", fontWeight: 600 };
+// `current`: for a link whose page lives at other addresses too (Views opens a view at /d/…).
+const NavLink = ({
+  to,
+  current,
+  onClick,
+  children,
+}: {
+  to: string;
+  current?: boolean;
+  onClick?: (e: MouseEvent) => void;
+  children: string;
+}) => (
   <Anchor
     fz="sm"
-    c="dimmed"
+    onClick={onClick}
+    // Mantine's `c` outranks `style`, so the current colour has to go through it too.
+    c={current ? "dark.0" : "dimmed"}
+    fw={current ? 600 : undefined}
     renderRoot={(props) => (
       <Link
         to={to}
         activeOptions={{ exact: to === "/" }}
-        activeProps={{ style: { color: "var(--mantine-color-dark-0)", fontWeight: 600 } }}
+        activeProps={{ style: CURRENT }}
         {...props}
       />
     )}
@@ -107,6 +125,9 @@ const ConnectionIndicator = () => {
   );
 };
 
+// The views panel hidden: just wide enough for the button that brings it back.
+const NAV_RAIL = 44;
+
 // Without `dashboards` (the root loader itself failed) the panel is left out,
 // but the header still renders so its nav remains a way out.
 const Shell = ({
@@ -119,9 +140,34 @@ const Shell = ({
   // Phones already have their own switchers; the panel is a desktop affordance.
   const isMobile = useIsMobile();
   const [navOpen, setNavOpen] = useStoredSetting({ key: "battlelog.nav-open", defaultValue: true });
-  // The map needs the width; its own drawers replace the views panel there.
-  const onMap = useRouterState({ select: (s) => s.location.pathname === "/map" });
-  const hasNav = !!dashboards && !isMobile && !onMap;
+  // The panel belongs to Views: Events and Map are whole-screen workspaces of their own.
+  const onView = useRouterState({
+    select: (s) => s.location.pathname === "/" || s.location.pathname.startsWith("/d/"),
+  });
+  const [mobileViewsOpen, setMobileViewsOpen] = useState(false);
+  const hasNav = !!dashboards && !isMobile && onView;
+  // Only where there is a panel to toggle: registered elsewhere it would still
+  // swallow the key (the Map page's own shortcuts, the browser's). And not from
+  // an editor that took the key for itself, such as bold in a spreadsheet cell.
+  useEffect(() => {
+    if (!hasNav) return;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      if (
+        e.key.toLowerCase() !== "b" ||
+        !(e.metaKey || e.ctrlKey) ||
+        e.altKey ||
+        e.shiftKey ||
+        e.defaultPrevented ||
+        target?.closest("input, textarea, select, [contenteditable]")
+      )
+        return;
+      e.preventDefault();
+      setNavOpen((open) => !open);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [hasNav, setNavOpen]);
   // First visit on this browser: the screen tour. Phones get the one-widget
   // switcher, which the tour's pictures don't show.
   useAutoGuide("basics", !isMobile);
@@ -129,27 +175,37 @@ const Shell = ({
     <AppShell
       header={{ height: 48 }}
       navbar={{
-        width: 260,
+        width: navOpen ? 260 : NAV_RAIL,
         breakpoint: "sm",
-        collapsed: { mobile: true, desktop: !hasNav || !navOpen },
+        collapsed: { mobile: true, desktop: !hasNav },
       }}
       padding={0}
     >
       <AppShell.Header>
         <Group h="100%" px="md" gap={isMobile ? "sm" : "lg"} wrap="nowrap">
-          {hasNav && (
-            <Burger
-              size="sm"
-              opened={navOpen}
-              onClick={() => setNavOpen((v) => !v)}
-              aria-label={navOpen ? "Hide views panel" : "Show views panel"}
-            />
-          )}
           <Text fw={700} style={{ letterSpacing: "0.04em" }}>
             BATTLELOG
           </Text>
-          <NavLink to="/">Home</NavLink>
-          <NavLink to="/events">{isMobile ? "Events" : "Event Explorer"}</NavLink>
+          {/* Coming back from Events or Map, Views returns to the view with the panel
+              as it was left. With a view already open there is nowhere to go (following
+              the link would only reload it), so asking again brings the list up: the
+              side panel if hidden, the sheet on a phone. */}
+          <NavLink
+            to="/"
+            current={onView}
+            onClick={(e) => {
+              // Without the list (it failed to load) the link is the way to retry it,
+              // and a modified click means "open in a new tab": both follow the link.
+              const plain = e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+              if (!onView || !dashboards || !plain) return;
+              e.preventDefault();
+              if (isMobile) setMobileViewsOpen(true);
+              else setNavOpen(true);
+            }}
+          >
+            Views
+          </NavLink>
+          <NavLink to="/events">Events</NavLink>
           <NavLink to="/map">Map</NavLink>
           <Group gap="md" ml="auto" wrap="nowrap">
             <Menu position="bottom-end">
@@ -172,11 +228,24 @@ const Shell = ({
           </Group>
         </Group>
       </AppShell.Header>
-      {hasNav && (
-        // inert: collapsing only slides the panel away, its controls would stay tabbable.
-        <AppShell.Navbar aria-label="Views" inert={!navOpen}>
-          <DashboardNav dashboards={dashboards} onCollapse={() => setNavOpen(false)} />
+      {dashboards && !isMobile && (
+        // The panel stays mounted while hidden or away on Events and Map, so its
+        // folded groups, edit mode, search and open dialogs are there on return.
+        // inert: out of sight, its controls would otherwise stay tabbable.
+        <AppShell.Navbar aria-label="Views" inert={!hasNav}>
+          <Box h="100%" display={navOpen ? undefined : "none"}>
+            <DashboardNav dashboards={dashboards} onCollapse={() => setNavOpen(false)} />
+          </Box>
+          {/* Hidden, the panel leaves a rail beside the view rather than a button over it. */}
+          {!navOpen && <DashboardRail dashboards={dashboards} onExpand={() => setNavOpen(true)} />}
         </AppShell.Navbar>
+      )}
+      {isMobile && dashboards && (
+        <MobileViews
+          dashboards={dashboards}
+          opened={mobileViewsOpen}
+          onClose={() => setMobileViewsOpen(false)}
+        />
       )}
       <AppShell.Main>{children}</AppShell.Main>
       <GuideHost />
@@ -219,7 +288,7 @@ const RouteNotFound = () => {
     <Placeholder
       title="Nothing here"
       detail="That address doesn't match anything — the view may have been deleted."
-      action={{ label: "Home", onClick: () => void navigate({ to: "/" }) }}
+      action={{ label: "Views", onClick: () => void navigate({ to: "/" }) }}
     />
   );
 };
@@ -254,22 +323,24 @@ const cachedDashboards = (): DashboardResponse[] | undefined => {
 
 // The list lives on the root so the side panel has it on every page, and one
 // router.invalidate() after a create/rename/delete refreshes panel and page alike.
+const loadDashboards = async (): Promise<DashboardResponse[]> => {
+  try {
+    const res = await dashboardsApi.dashboards.$get();
+    if (!res.ok) throw new Error(`Failed to load views (${res.status})`);
+    const dashboards = await res.json();
+    cacheDashboards(dashboards);
+    return dashboards;
+  } catch (err) {
+    // fetch rejects transport failures as TypeError (offline): last-known
+    // copy. A server that answered with an error still gets the error
+    // screen — cached data must not dress a 500 up as a fresh load.
+    if (err instanceof TypeError) return cachedDashboards() ?? Promise.reject(err);
+    throw err;
+  }
+};
+
 const rootRoute = createRootRoute({
-  loader: async () => {
-    try {
-      const res = await dashboardsApi.dashboards.$get();
-      if (!res.ok) throw new Error(`Failed to load views (${res.status})`);
-      const dashboards = await res.json();
-      cacheDashboards(dashboards);
-      return dashboards;
-    } catch (err) {
-      // fetch rejects transport failures as TypeError (offline): last-known
-      // copy. A server that answered with an error still gets the error
-      // screen — cached data must not dress a 500 up as a fresh load.
-      if (err instanceof TypeError) return cachedDashboards() ?? Promise.reject(err);
-      throw err;
-    }
-  },
+  loader: loadDashboards,
   component: RootLayout,
   // Neither RootLayout nor the root loader has a parent to catch it.
   errorComponent: (props) => (
@@ -282,6 +353,15 @@ const rootRoute = createRootRoute({
 export const dashboardsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
+  // Its own fetch rather than the root's copy: that one is only refreshed by
+  // invalidate(), and a view someone else deleted since would be opened as a 404.
+  loader: async () => {
+    const views = (await loadDashboards()).filter((d) => !d.isTemplate);
+    const target = viewToOpen(views, recentlyOpened());
+    if (target) {
+      throw redirect({ to: "/d/$dashboardId", params: { dashboardId: target.id }, replace: true });
+    }
+  },
   component: DashboardsPage,
 });
 
@@ -304,7 +384,10 @@ export const dashboardRoute = createRoute({
       });
       // A stale link to a deleted dashboard is the likeliest failure on this
       // route, and it deserves the not-found screen rather than a status code.
-      if (res.status === 404) throw notFound();
+      if (res.status === 404) {
+        forgetOpened(params.dashboardId);
+        throw notFound();
+      }
       if (!res.ok) throw new Error(`Failed to load view (${res.status})`);
       return await res.json();
     } catch (err) {

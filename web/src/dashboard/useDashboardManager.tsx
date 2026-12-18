@@ -24,7 +24,8 @@ import {
   IconPencil,
   IconPlus,
   IconSearch,
-  IconStar,
+  IconSettings,
+  IconTemplate,
   IconTrash,
 } from "@tabler/icons-react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
@@ -380,7 +381,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
               Name & description…
             </Menu.Item>
             <Menu.Item
-              leftSection={<IconStar size={14} />}
+              leftSection={<IconTemplate size={14} />}
               disabled={busy}
               onClick={() => openSaveTemplate(d)}
             >
@@ -437,44 +438,35 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
     </Paper>
   );
 
-  const newMenu = (
-    // A template is a starting point, not a place you can go — so it belongs
-    // in the create control, not in a list beside the real dashboards.
-    <Menu position="bottom-start" shadow="md">
-      <Menu.Target>
-        <ActionIcon
-          variant="default"
-          size="input-xs"
-          aria-label="New view"
-          title="New view"
-          loading={creating}
-        >
-          <IconPlus size={16} />
-        </ActionIcon>
-      </Menu.Target>
-      <Menu.Dropdown>
-        <Menu.Item onClick={openNew}>Empty view…</Menu.Item>
-        {/* One item rather than the template list inline: the picker has
-                    room to say what each template contains, and the menu stops
-                    growing with the number of them. */}
-        {templates.length > 0 && <Menu.Item onClick={openFromTemplate}>From template…</Menu.Item>}
-        <Menu.Divider />
-        <Menu.Item leftSection={<IconFileImport size={14} />} onClick={() => setImportOpen(true)}>
-          Import from JSON…
+  // Items for the panel's menu. A template is a starting point, not a place
+  // you can go — so it belongs with creating, not in a list beside the real views.
+  const newItems = (
+    <>
+      <Menu.Item leftSection={<IconPlus size={14} />} onClick={openNew}>
+        Empty view
+      </Menu.Item>
+      {/* One item rather than the template list inline: the picker has room to
+          say what each template contains, and the menu stops growing with them. */}
+      {templates.length > 0 && (
+        <Menu.Item leftSection={<IconTemplate size={14} />} onClick={openFromTemplate}>
+          From template
         </Menu.Item>
-        {templates.length > 0 && (
-          <Menu.Item
-            leftSection={<IconStar size={14} />}
-            onClick={() => {
-              setTemplateQuery("");
-              setTemplatesOpen(true);
-            }}
-          >
-            Manage templates…
-          </Menu.Item>
-        )}
-      </Menu.Dropdown>
-    </Menu>
+      )}
+      <Menu.Item leftSection={<IconFileImport size={14} />} onClick={() => setImportOpen(true)}>
+        Import from JSON
+      </Menu.Item>
+      {templates.length > 0 && (
+        <Menu.Item
+          leftSection={<IconSettings size={14} />}
+          onClick={() => {
+            setTemplateQuery("");
+            setTemplatesOpen(true);
+          }}
+        >
+          Manage templates
+        </Menu.Item>
+      )}
+    </>
   );
 
   const errorText = error && !target && (
@@ -661,7 +653,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
     </>
   );
 
-  return { newMenu, rowMenu, modals, errorText };
+  return { newItems, creating, rowMenu, modals, errorText };
 };
 
 const RowInfo = ({ dashboard }: { dashboard: DashboardResponse }) => (
