@@ -157,6 +157,12 @@ const errorOf = (el: HTMLElement) =>
     .split(" ")
     .map((id) => document.getElementById(id)?.textContent ?? "")
     .join(" ");
+/** Daily hours make a corridor v2, now that air is the only type that can be chosen. */
+const daily = async () => {
+  await press(field("Daily hours"));
+  await type("Period 1 opens", "0600");
+  await type("Period 1 closes", "1000");
+};
 const sentEvents = () => submitAll.mock.calls.map(([events]) => events[0] as CotEvent);
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -192,12 +198,25 @@ test("a new corridor opens ready to send, with the last unit and the UAV feed", 
   expect(field("Name").value).toBe("Corridor 2");
   expect(field("For unit").value).toBe("1K / 1J");
   expect(field("Feed").value).toBe("UAV");
-  expect(text()).toContain("Coming later");
-  for (const later of ["Altitude band", "Waypoints + width", "Booking"])
-    expect(button(later).disabled).toBe(true);
+  expect(text()).not.toContain("Coming later");
+  expect(() => button("Altitude band")).toThrow();
   expect(button("Send").disabled).toBe(false);
-  expect(text()).not.toContain("updated UAVOps plugin");
   expect(onLook).toHaveBeenLastCalledWith({ name: "Corridor 2", type: "air" });
+});
+
+test("only air can be chosen; the other types show, but can't be picked", async () => {
+  await open();
+  expect(field("Air").disabled).toBe(false);
+  for (const type of ["Road", "Water", "Underground"]) expect(field(type).disabled).toBe(true);
+});
+
+test("a corridor a phone made of another type keeps it when edited", async () => {
+  const item = corridorItem(road);
+  await open({ item }, heldIn(item, "UAV"));
+  expect(field("Road").checked).toBe(true);
+  await type("Name", "R2");
+  await press(button("Send"));
+  expect(corridorAttr(sentEvents()[0] as CotEvent, "typ")).toBe("road");
 });
 
 test("sending publishes, adds to the feed, remembers the choices and closes", async () => {
@@ -228,11 +247,11 @@ test("an outline that crosses itself is refused at once, with the reason", async
   expect(button("Send").disabled).toBe(true);
 });
 
-test("daily hours need periods, name their zone and warn about older phones", async () => {
+test("daily hours need periods and name their zone, with no note about phone versions", async () => {
   await open();
   await press(field("Daily hours"));
   expect(button("Send").disabled).toBe(true);
-  expect(text()).toContain("Phones need the updated UAVOps plugin to use this one.");
+  expect(text()).not.toContain("UAVOps plugin");
   await type("Period 1 opens", "0600");
   await type("Period 1 closes", "2500");
   await act(async () => {
@@ -323,13 +342,13 @@ test("an unconfirmed v1 retried with daily hours ends the first try, as phones m
   submitAll.mockResolvedValueOnce([false]);
   await open();
   await press(button("Send"));
-  await press(field("Road"));
+  await daily();
   await press(button("Retry"));
   const [first, end, create] = sentEvents();
   expect(end?.uid).toBe(first?.uid);
   expect(Number(corridorAttr(end as CotEvent, "t1"))).toBeLessThan(nowS);
   expect(create?.uid).not.toBe(first?.uid);
-  expect(corridorAttr(create as CotEvent, "typ")).toBe("road");
+  expect(corridorAttr(create as CotEvent, "day")).toBe("0600-1000");
 });
 
 test("a feed that fails is named, and its Retry only adds to the feed", async () => {
@@ -390,7 +409,7 @@ test("v2 to v1 keeps the uid, can't be undone, and says so", async () => {
 test("replacing warns, ends the old one, and sends a new one to the same feed without undo", async () => {
   const item = corridorItem();
   await open({ item }, heldIn(item, "UAV"));
-  await press(field("Road"));
+  await daily();
   expect(text()).toContain(
     "Phones will see this as a new corridor. Drone missions already planned in the old one stay linked to it.",
   );
@@ -412,7 +431,7 @@ test("when only the end lands, the form says so and Retry sends only the new one
   const item = corridorItem();
   submitAll.mockResolvedValueOnce([true]).mockResolvedValueOnce([false]);
   await open({ item }, heldIn(item, "UAV"));
-  await press(field("Road"));
+  await daily();
   await press(button("Send"));
   expect(text()).toContain("The old corridor has ended, but TAK didn't confirm the new one");
   expect(onClose).not.toHaveBeenCalled();
@@ -428,7 +447,7 @@ test("leaving after only the end landed asks first, saying no corridor is open",
   const item = corridorItem();
   submitAll.mockResolvedValueOnce([true]).mockResolvedValueOnce([false]);
   await open({ item }, heldIn(item, "UAV"));
-  await press(field("Road"));
+  await daily();
   await press(button("Send"));
   await press(button("Cancel"));
   expect(onClose).not.toHaveBeenCalled();
@@ -443,7 +462,7 @@ test("when the end isn't confirmed, nothing new goes out", async () => {
   const item = corridorItem();
   submitAll.mockResolvedValueOnce([false]);
   await open({ item }, heldIn(item, "UAV"));
-  await press(field("Road"));
+  await daily();
   await press(button("Send"));
   expect(sentEvents().map((e) => e.uid)).toEqual([item.uid]);
   expect(text()).toContain("the new one wasn't sent");
@@ -452,7 +471,7 @@ test("when the end isn't confirmed, nothing new goes out", async () => {
 test("replacing is refused in a plan", async () => {
   const item = corridorItem();
   await open({ item }, { ...heldIn(item, "UAV"), planName: "Alpha" });
-  await press(field("Road"));
+  await daily();
   expect(text()).toContain("Switch to Live to make this change.");
   expect(button("Add to Alpha").disabled).toBe(true);
 });
@@ -460,7 +479,7 @@ test("replacing is refused in a plan", async () => {
 test("a corridor only drafted in the plan, never on TAK, turns v2 as an ordinary edit", async () => {
   const item: TakItem = { ...corridorItem(), draft: true };
   await open({ item }, { planName: "Alpha", onTak: () => false });
-  await press(field("Road"));
+  await daily();
   expect(text()).not.toContain("Switch to Live");
   expect(text()).not.toContain("Phones will see this as a new corridor");
   expect(text()).not.toContain("This can't be undone.");
@@ -468,7 +487,7 @@ test("a corridor only drafted in the plan, never on TAK, turns v2 as an ordinary
   const [event] = sentEvents();
   expect(sentEvents()).toHaveLength(1);
   expect(event?.uid).toBe(item.uid);
-  expect(corridorAttr(event as CotEvent, "typ")).toBe("road");
+  expect(corridorAttr(event as CotEvent, "day")).toBe("0600-1000");
   expect(submitAll.mock.calls[0]?.[1]).toEqual({ undo: true });
   expect(forget).not.toHaveBeenCalled();
 });
@@ -477,7 +496,7 @@ test("replacing is refused when a feed holding it can't be written, naming the f
   const item = corridorItem();
   await open({ item }, heldIn(item, "UAV", "Read"));
   expect(button("Send").disabled).toBe(false);
-  await press(field("Road"));
+  await daily();
   expect(text()).toContain("You can't add to Read.");
   expect(button("Send").disabled).toBe(true);
 });
