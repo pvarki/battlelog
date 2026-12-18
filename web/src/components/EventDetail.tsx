@@ -2,6 +2,7 @@ import { Anchor, Badge, Button, Code, Stack, Text } from "@mantine/core";
 import type { ReactNode } from "react";
 import type { EventResponse } from "../api.ts";
 import { formatDateTime } from "../time.ts";
+import { EventImage } from "./EventImage.tsx";
 
 const Field = ({ label, children }: { label: string; children: ReactNode }) => {
   if (children == null || children === "") return null;
@@ -28,6 +29,7 @@ export const EventDetail = ({
         {event.type}
       </Badge>
     )}
+    <EventImage event={event} />
     <Field label="Event time">{event.eventTime ? formatDateTime(event.eventTime) : null}</Field>
     <Field label="Logged">{formatDateTime(event.createdAt)}</Field>
     <Field label="Admiralty rating">
@@ -60,14 +62,14 @@ export const EventDetail = ({
     </Field>
     <Field label="By">{event.updatedBy ?? event.createdBy}</Field>
     {event.data != null && (
-      <div>
-        <Text fz="xs" c="dimmed">
+      <details key={event.id} open={event.type !== "image"}>
+        <Text component="summary" fz="xs" c="dimmed" style={{ cursor: "pointer" }}>
           Data
         </Text>
         <Code block fz="xs" style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
           {JSON.stringify(event.data, null, 2)}
         </Code>
-      </div>
+      </details>
     )}
     <Button variant="default" size="xs" style={{ alignSelf: "flex-start" }} onClick={onShowHistory}>
       Show all versions of this event

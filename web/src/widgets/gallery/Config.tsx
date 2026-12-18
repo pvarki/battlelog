@@ -14,13 +14,20 @@ export default function GallerySettings({ config, onChange }: WidgetConfigProps<
           { value: "events", label: "Event image field" },
         ]}
         value={config.source}
-        onChange={(v) => onChange({ ...config, source: v === "events" ? "events" : "curated" })}
+        onChange={(v) =>
+          onChange(
+            v === "events"
+              ? { ...config, source: "events", types: config.types.trim() ? config.types : "image" }
+              : { ...config, source: "curated" },
+          )
+        }
       />
       {config.source === "events" && (
         <>
           <QueryEditor query={config} onChange={onChange} />
           <TextInput
             label="Image field in event data"
+            description="Use images for image events."
             value={config.field}
             onChange={(e) => onChange({ ...config, field: e.currentTarget.value })}
           />

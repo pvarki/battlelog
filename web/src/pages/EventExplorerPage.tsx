@@ -27,6 +27,8 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { type TableComponents, TableVirtuoso } from "react-virtuoso";
 import { api, type EventResponse } from "../api.ts";
 import { EventDetail } from "../components/EventDetail.tsx";
+import { EventImage } from "../components/EventImage.tsx";
+import { ImageEventUpload } from "../components/ImageEventUpload.tsx";
 import { Placeholder } from "../components/Placeholder.tsx";
 import { CREDIBILITY, RELIABILITY } from "../events/admiralty.ts";
 import {
@@ -257,6 +259,7 @@ export const EventExplorerPage = () => {
     [draft.lat, draft.lng, draft.radiusMeters].filter((v) => v !== "").length % 3 !== 0;
 
   const isMobile = useIsMobile();
+  const upload = <ImageEventUpload onPublished={() => void run({ ...EMPTY, ...applied })} />;
 
   const countText = rows !== null && rows.length > 0 && (
     <Text fz="xs" c="dimmed" role="status" style={{ whiteSpace: "nowrap" }}>
@@ -322,8 +325,8 @@ export const EventExplorerPage = () => {
     <TextInput
       size="xs"
       w={isMobile ? undefined : 240}
-      style={isMobile ? { flex: 1 } : undefined}
-      placeholder="Header contains…"
+      style={isMobile ? { flex: 1, minWidth: 0 } : undefined}
+      placeholder={isMobile ? "Search" : "Header contains…"}
       aria-label="Search event headers"
       leftSection={<IconSearch size={14} />}
       value={searchInput}
@@ -343,6 +346,7 @@ export const EventExplorerPage = () => {
           <Group gap="xs" wrap="nowrap">
             {searchBox}
             {filtersButton}
+            {countText}
           </Group>
           {chips.length > 0 && (
             <Group gap={4} wrap="nowrap" style={{ overflowX: "auto", minWidth: 0 }}>
@@ -350,8 +354,8 @@ export const EventExplorerPage = () => {
               {clearAllButton}
             </Group>
           )}
-          <Group justify="space-between" wrap="nowrap" gap="xs">
-            {countText || <span />}
+          <Group justify="space-between" wrap="nowrap" gap={4}>
+            {upload}
             {sortSelect}
           </Group>
         </Stack>
@@ -370,6 +374,7 @@ export const EventExplorerPage = () => {
             {clearAllButton}
             {sortSelect}
             {filtersButton}
+            {upload}
           </Group>
         </Group>
       )}
@@ -414,6 +419,7 @@ export const EventExplorerPage = () => {
               >
                 <Group justify="space-between" wrap="nowrap" gap="xs">
                   <Text fw={600} truncate style={{ flex: 1, minWidth: 0 }}>
+                    <EventImage event={event} preview="inline" />
                     {event.header}
                   </Text>
                   {event.type && (
@@ -471,6 +477,7 @@ export const EventExplorerPage = () => {
                       title={event.header}
                       onClick={() => setSelected(event)}
                     >
+                      <EventImage event={event} preview="inline" />
                       {event.header}
                     </Anchor>
                   </Table.Td>
@@ -521,7 +528,12 @@ export const EventExplorerPage = () => {
         <Stack gap="xs">
           <Fieldset legend="Content">
             <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-              <TagsInput label="Types" value={draft.types} onChange={(types) => set({ types })} />
+              <TagsInput
+                label="Types"
+                data={["image"]}
+                value={draft.types}
+                onChange={(types) => set({ types })}
+              />
               <TagsInput label="Tags" value={draft.tags} onChange={(tags) => set({ tags })} />
               <TagsInput
                 label="HCoE domains"

@@ -1,9 +1,15 @@
 import { Box, Loader, Text } from "@mantine/core";
+import { ImageEventUpload } from "../../components/ImageEventUpload.tsx";
 import { Placeholder } from "../../components/Placeholder.tsx";
 import { StaleNotice } from "../../components/StaleNotice.tsx";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { DOC_STATUS_LABEL, useWidgetDocument } from "../../dashboard/useEventDocument.ts";
-import { type EventFilter, matchesEventFilter, queryFor } from "../../event-binding/filter.ts";
+import {
+  activeDataFilters,
+  type EventFilter,
+  matchesEventFilter,
+  queryFor,
+} from "../../event-binding/filter.ts";
 import { getPath } from "../../event-binding/paths.ts";
 import { queryFilter } from "../../event-binding/query.ts";
 import { useLiveEvents } from "../../events/live-events.ts";
@@ -48,6 +54,11 @@ function EventPhotos({ filter, field }: { filter: EventFilter; field: string }) 
   const photos = events?.flatMap((e) => readImages(getPath(e.data, field)));
   return (
     <>
+      {field === "images" && filter.types?.includes("image") && !activeDataFilters(filter) && (
+        <Box mb="xs">
+          <ImageEventUpload initialTags={filter.tags} />
+        </Box>
+      )}
       {failed && <StaleNotice />}
       {!photos ? (
         <Loader />

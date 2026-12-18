@@ -72,6 +72,22 @@ Open **Views → Event rules** to configure a source event type, a field in its 
 
 Set `RULE_EDITORS` to a comma-separated list of verified callsigns to grant rule management. Standalone local development allows the anonymous editor when identity enforcement is off and the list is empty.
 
+Use **Event Explorer → Upload images** to publish one `image` event per picture. Edit the captions before publishing to change the event headers. Tags and optional coordinates apply to the whole selection. Cancelling leaves the log unchanged. Form and curated gallery uploads remain attachments in their own workflows.
+
+Filter widgets by event type `image`. In **Event feed**, select the **Image** column. In **Event Table**, choose **Add image column**. In **Image gallery**, choose **Event image field** and keep the field set to `images`. The gallery can publish new pictures with its tags.
+
+API clients first stage each picture with `POST /api/v1/images`, then send one `POST /api/v1/events` per returned ID. An image event requires exactly one picture in `data.images`.
+
+```json
+{
+  "type": "image",
+  "header": "North gate",
+  "data": {
+    "images": [{ "kind": "battlelog-image", "imageId": "<returned UUID>", "caption": "North gate" }]
+  }
+}
+```
+
 A curated gallery can also choose an existing event photo and give it a gallery-specific caption. The form **Images** field, Event Table image column, and gallery share PostgreSQL storage. Upload a still JPEG, PNG, or WebP to `POST /api/v1/images` (up to 12 MiB and 25 megapixels). Store the returned ID in an ordered event data field such as `photos` as `[{"kind":"battlelog-image","imageId":"…","caption":"…"}]`. Use `GET /api/v1/images/{id}/thumbnail` or `/original` for the bytes. A database backup includes all attached originals, thumbnails, captions, and historical versions. Uploads left unattached for seven days are eligible for cleanup.
 
 ## Drone weather

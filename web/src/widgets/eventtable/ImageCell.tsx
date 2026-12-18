@@ -55,7 +55,13 @@ export function ImageCell({
       )}
       <Modal opened={!!base} onClose={() => setBase(null)} title="Event images">
         <Stack>
-          <ImageEditor items={draft} onChange={setDraft} onBusy={setBusy} disabled={saving} />
+          <ImageEditor
+            mode={base?.type === "image" && field === "images" ? "single" : "attachments"}
+            items={draft}
+            onChange={setDraft}
+            onBusy={setBusy}
+            disabled={saving}
+          />
           {error && (
             <Text role="alert" c="red">
               {error}

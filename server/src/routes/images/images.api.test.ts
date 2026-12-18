@@ -3,12 +3,12 @@ import { eq } from "drizzle-orm";
 import sharp from "sharp";
 import { v7 } from "uuid";
 import { afterAll, describe, expect, test } from "vitest";
-import { z } from "zod";
 import { createApp } from "../../app.ts";
 import { db, pool } from "../../db/client.ts";
 import { events, images } from "../../db/schema.ts";
 import { checkDbUp } from "../../db/test-helpers.ts";
 import { eventResponseSchema } from "../events/events.apiSchema.ts";
+import { imageResponse } from "./images.apiSchema.ts";
 const app = createApp(),
   actor = "image-" + v7(),
   identity = { "x-clientcert-dn": "CN=" + actor };
@@ -18,6 +18,60 @@ describe.runIf(await checkDbUp("image attachments"))("PostgreSQL images", () => 
     await db.delete(events).where(eq(events.createdBy, actor));
     await db.delete(images).where(eq(images.createdBy, actor));
     await pool.end();
+  });
+  test("staging files is silent and each published image event holds exactly one picture", async () => {
+    const bytes = await sharp({
+      create: { width: 20, height: 20, channels: 3, background: "blue" },
+    })
+      .webp()
+      .toBuffer();
+    const upload = async (caption: string) => {
+      const res = await app.request("/api/v1/images", {
+        method: "POST",
+        headers: identity,
+        body: new Uint8Array(bytes),
+      });
+      expect(res.status).toBe(201);
+      return { kind: "battlelog-image", ...imageResponse.parse(await res.json()), caption };
+    };
+    const first = await upload("North");
+    const second = await upload("South");
+    const list = async () => {
+      const res = await app.request("/api/v1/events?types=image&createdBy=" + actor);
+      return eventResponseSchema.array().parse(await res.json());
+    };
+    expect(await list()).toHaveLength(0);
+    const publish = (data: unknown) =>
+      app.request("/api/v1/events", {
+        method: "POST",
+        headers: json,
+        body: JSON.stringify({ type: "image", header: "Field report", data }),
+      });
+    for (const data of [
+      null,
+      { images: [] },
+      { images: [first, second] },
+      { images: [first], extra: second },
+      { ...second, images: [first] },
+      { images: [{ ...first, imageId: v7() }] },
+    ]) {
+      expect((await publish(data)).status).toBe(400);
+    }
+    for (const item of [first, second])
+      expect((await publish({ images: [item] })).status).toBe(201);
+    const rows = await list();
+    expect(rows.map((row) => row.data.images)).toEqual([[second], [first]]);
+    expect(rows[0]!.eventId).not.toBe(rows[1]!.eventId);
+    const latest = rows[0]!;
+    const patch = (change: object) =>
+      app.request("/api/events/" + latest.eventId, {
+        method: "PATCH",
+        headers: json,
+        body: JSON.stringify({ baseId: latest.id, ...change }),
+      });
+    expect((await patch({ data: { images: [] } })).status).toBe(400);
+    expect((await patch({ header: "South gate" })).status).toBe(200);
+    expect((await list())[0]).toMatchObject({ header: "South gate", data: { images: [second] } });
   });
   test("stores original and thumbnail once, preserves historical captions and rejects dangling references", async () => {
     const bytes = await sharp({
@@ -31,7 +85,7 @@ describe.runIf(await checkDbUp("image attachments"))("PostgreSQL images", () => 
       body: new Uint8Array(bytes),
     });
     expect(upload.status).toBe(201);
-    const { imageId } = z.object({ imageId: z.string().uuid() }).parse(await upload.json());
+    const { imageId } = imageResponse.parse(await upload.json());
     const [stored] = await db.select().from(images).where(eq(images.id, imageId));
     expect(stored?.original.equals(bytes)).toBe(true);
     expect((await sharp(stored!.thumbnail).metadata()).width).toBe(480);

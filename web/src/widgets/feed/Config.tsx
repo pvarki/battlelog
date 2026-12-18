@@ -47,6 +47,7 @@ const FeedConfigForm = ({ config, onChange }: WidgetConfigProps<FeedConfig>) => 
       <TitleInput value={config.title} onChange={(title) => onChange({ ...config, title })} />
       <TagsInput
         label="Types"
+        data={["image"]}
         description="Only these event types; empty = all"
         value={config.types ?? []}
         onChange={(v) => onChange({ ...config, types: v.length ? v : undefined })}

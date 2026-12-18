@@ -91,6 +91,19 @@ const EventTableConfigForm = ({ config, onChange }: WidgetConfigProps<EventTable
   const setColumns = (columns: TableColumn[]) => onChange({ ...config, columns });
   const setColumn = (id: string, patch: Partial<TableColumn>) =>
     setColumns(config.columns.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+  const addColumn = (kind: "text" | "images") =>
+    setColumns([
+      ...config.columns,
+      {
+        id: crypto.randomUUID(),
+        label: kind === "images" ? "Image" : "",
+        source: "data",
+        field: kind === "images" ? "images" : "",
+        kind,
+        options: [],
+        editable: false,
+      },
+    ]);
 
   return (
     <Stack>
@@ -241,26 +254,24 @@ const EventTableConfigForm = ({ config, onChange }: WidgetConfigProps<EventTable
           </Stack>
         </ItemCard>
       ))}
-      <Button
-        size="xs"
-        variant="default"
-        onClick={() =>
-          setColumns([
-            ...config.columns,
-            {
-              id: crypto.randomUUID(),
-              label: "",
-              source: "data",
-              field: "",
-              kind: "text",
-              options: [],
-              editable: false,
-            },
-          ])
-        }
-      >
-        Add column
-      </Button>
+      <Group grow>
+        <Button
+          size="xs"
+          variant="default"
+          disabled={config.columns.length >= 30}
+          onClick={() => addColumn("text")}
+        >
+          Add column
+        </Button>
+        <Button
+          size="xs"
+          variant="default"
+          disabled={config.columns.length >= 30}
+          onClick={() => addColumn("images")}
+        >
+          Add image column
+        </Button>
+      </Group>
     </Stack>
   );
 };

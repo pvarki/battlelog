@@ -1,7 +1,7 @@
 import { inArray } from "drizzle-orm";
 import type { Transaction } from "../../db/client.ts";
 import { eventImages, type EventRow, images } from "../../db/schema.ts";
-import { imageAttachment } from "../../routes/images/images.apiSchema.ts";
+import { imageAttachment, imageEventData } from "../../routes/images/images.apiSchema.ts";
 
 export class MissingImageError extends Error {}
 
@@ -22,6 +22,11 @@ export function imageCaptions(data: unknown) {
 
 export async function linkEventImages(tx: Transaction, row: EventRow) {
   const ids = [...imageCaptions(row.data).keys()];
+  if (row.type === "image") {
+    const data = imageEventData.safeParse(row.data);
+    if (!data.success || ids.length !== 1 || ids[0] !== data.data.images[0].imageId.toLowerCase())
+      throw new MissingImageError("An image event requires exactly one picture in data.images");
+  }
   if (!ids.length) return;
   const found = await tx
     .select({ id: images.id })
