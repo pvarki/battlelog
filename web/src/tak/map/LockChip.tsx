@@ -35,6 +35,7 @@ export const LockChip = ({ name, locked, onUnlock, onRelock, onDismiss }: Props)
         size="compact-sm"
         variant="default"
         leftSection={<IconLockOpen size={14} />}
+        aria-label={`Relock to ${name}`}
         onClick={onRelock}
       >
         {label(`Relock to ${name}`)}
