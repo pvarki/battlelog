@@ -21,21 +21,24 @@ test("status goes in the 7th digit of a 2525D code", () => {
   expect(unitStatusOf("10061040001211000000")).toBe("destroyed");
 });
 
-test("only emergencies that haven't gone stale are active, newest first", () => {
-  const item = (uid: string, time: number, stale: number, emergency = true) =>
+test("emergencies stay active past stale until cancelled, newest first; breaches go stale", () => {
+  const item = (uid: string, type: string, time: number, stale: number, emergency = true) =>
     ({
       uid,
+      type,
       time,
       stale,
       ...(emergency && { emergency: { kind: "911 Alert", from: uid } }),
     }) as TakItem;
   const items = [
-    item("old", 100, 2000),
-    item("stale", 300, 900),
-    item("new", 200, 2000),
-    item("marker", 400, 2000, false),
+    item("old", "b-a-o-tbl", 100, 2000),
+    item("stale", "b-a-o-tbl", 300, 900),
+    item("new", "b-a-o-pan", 200, 2000),
+    item("marker", "a-f-G", 400, 2000, false),
+    item("breach", "b-a-g", 50, 900),
   ];
-  expect(activeEmergencies(items, 1000).map((i) => i.uid)).toEqual(["new", "old"]);
+  expect(activeEmergencies(items, 1000).map((i) => i.uid)).toEqual(["stale", "new", "old"]);
+  expect(activeBreachAlerts(items, 1000)).toEqual([]);
 });
 
 test("geofence breaches are alerts apart from emergencies", () => {

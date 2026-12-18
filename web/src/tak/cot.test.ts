@@ -189,7 +189,7 @@ test("an ATAK emergency names its kind and who raised it", () => {
 test("an emergency without an <emergency> element is named after its type", () => {
   const change = toChange({ ...base, type: "b-a-o-opn", detail: '<contact callsign="KETTU"/>' });
   if (change?.kind !== "upsert") throw new Error("expected upsert");
-  expect(change.item.emergency).toEqual({ kind: "Troops In Contact", from: "KETTU" });
+  expect(change.item.emergency).toEqual({ kind: "In Contact", from: "KETTU" });
 });
 
 test("cancelling an emergency deletes its alert", () => {

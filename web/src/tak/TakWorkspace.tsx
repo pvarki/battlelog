@@ -28,7 +28,13 @@ import { SelectionPanel } from "./drawing/SelectionPanel.tsx";
 import { type Drawn, type Tool, useDrawing } from "./drawing/useDrawing.ts";
 import { useDrawingWorkflow } from "./drawing/useDrawingWorkflow.tsx";
 import { useMeasure } from "./drawing/useMeasure.ts";
+import { ownEmergencyUid } from "./emergency/emergency.ts";
 import { EmergencyBanner } from "./emergency/EmergencyBanner.tsx";
+import {
+  PickEmergencyBanner,
+  RaiseEmergencyDialog,
+  useRaiseEmergency,
+} from "./emergency/RaiseEmergency.tsx";
 import { EventDetails } from "./event-layers/EventDetails.tsx";
 import { EventLayerFeeds } from "./event-layers/EventLayerFeeds.tsx";
 import { useShownEventLayers } from "./event-layers/useShownEventLayers.ts";
@@ -225,6 +231,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       ? { ...sender, team: settings.team, role: settings.role }
       : undefined,
   );
+  const raiseEmergency = useRaiseEmergency(map, sender, ownPosition.fix);
+  const ownEmergency = callsign ? ownEmergencyUid(sender) : undefined;
   const receivedPackages = useInbox().length;
   const badges: Partial<Record<DrawerId, number>> = {
     chat: unreadChats,
@@ -389,7 +397,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     keymap,
     actions: keyActions,
     onEscape: () => {
-      if (chooser) setChooser(undefined);
+      if (raiseEmergency.picking) raiseEmergency.stopPicking();
+      else if (chooser) setChooser(undefined);
       else if (goToPin.current) clearGoToPin();
       else if (tools.laser) tools.stopMode();
       else if (measure.active) measure.stop();
@@ -669,6 +678,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           mgrsGrid={settings.mgrsGrid}
           selectedUids={[...(selectedUid ? [selectedUid] : []), ...grouped]}
           onPick={({ uids, eventIds, at, position, shift }) => {
+            if (raiseEmergency.picking) return;
             if (tools.movingGroup) return moveGroupTo(position);
             if (tools.busy) return;
             if (shift) {
@@ -707,7 +717,13 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           replaying={replaying}
           onReplay={toggleReplay}
           coordFormat={settings.coordFormat}
+          emergency={{
+            active: liveItems.some((i) => i.uid === ownEmergency),
+            reason: sendReason,
+            onRaise: raiseEmergency.choose,
+          }}
         />
+        <RaiseEmergencyDialog raise={raiseEmergency} />
         <ShortcutsDialog
           opened={showShortcuts}
           onClose={() => setShowShortcuts(false)}
@@ -735,7 +751,16 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
             </UnstyledButton>
           </div>
           <div className="tak-banners">
-            <EmergencyBanner items={liveItems} map={map} onCenter={pick} />
+            <EmergencyBanner
+              items={liveItems}
+              map={map}
+              onCenter={pick}
+              own={
+                ownEmergency ? { uid: ownEmergency, cancel: raiseEmergency.cancelOwn } : undefined
+              }
+              ownPosition={ownPosition.fix?.position}
+            />
+            <PickEmergencyBanner raise={raiseEmergency} />
             <GeofenceBanner
               alerts={fenceAlerts.alerts}
               unwatched={fenceAlerts.unwatched}

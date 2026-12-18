@@ -1,12 +1,17 @@
 import { ActionIcon, Alert } from "@mantine/core";
-import { IconCurrentLocation, IconHistory, IconPlugConnectedX } from "@tabler/icons-react";
+import {
+  IconCurrentLocation,
+  IconHistory,
+  IconPlugConnectedX,
+  IconUrgent,
+} from "@tabler/icons-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { createPortal } from "react-dom";
 import type { CoordFormat } from "./coords.ts";
 import { MapImageButton } from "./map/MapImageButton.tsx";
 import type { TakStatus } from "./session.ts";
 
-/** Locate, Replay and the map image, in MapLibre's own control stack under zoom and compass. */
+/** Locate, Replay, the map image and Raise emergency, in MapLibre's own control stack under zoom and compass. */
 export const MapButtons = ({
   map,
   locating,
@@ -14,6 +19,7 @@ export const MapButtons = ({
   replaying,
   onReplay,
   coordFormat,
+  emergency,
 }: {
   map: MapLibreMap | undefined;
   locating: boolean;
@@ -21,6 +27,8 @@ export const MapButtons = ({
   replaying: boolean;
   onReplay: () => void;
   coordFormat: CoordFormat;
+  /** Whether the user's own alert is up, and why they can't raise one, if so. */
+  emergency: { active: boolean; reason: string | undefined; onRaise: () => void };
 }) => {
   const controls = map?.getContainer().querySelector<HTMLElement>(".maplibregl-ctrl-top-right");
   if (!map || !controls) return null;
@@ -49,6 +57,18 @@ export const MapButtons = ({
         <IconHistory size={18} />
       </ActionIcon>
       <MapImageButton map={map} coordFormat={coordFormat} />
+      <ActionIcon
+        className="tak-raise-emergency"
+        variant="default"
+        size="md"
+        aria-label="Raise emergency"
+        title={emergency.reason ?? (emergency.active ? "Your emergency is up" : "Raise emergency")}
+        aria-pressed={emergency.active}
+        disabled={!!emergency.reason}
+        onClick={emergency.onRaise}
+      >
+        <IconUrgent size={18} />
+      </ActionIcon>
     </div>,
     controls,
   );
