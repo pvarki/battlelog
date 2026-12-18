@@ -315,6 +315,10 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const lockOnItem = (item: TakItem) => lockOn({ uid: item.uid, name: labelOf(item) });
   const [placingSelf, setPlacingSelf] = useState(false);
   const placeSelf = () => {
+    // One click, one meaning: no tool may take the placing click too.
+    tools.stopMode();
+    measure.stop();
+    if (drawing.tool && !drawing.drawn) drawing.clear();
     setPlacingSelf(true);
     if (isMobile) setDrawer(null);
   };
