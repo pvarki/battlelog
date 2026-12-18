@@ -34,6 +34,7 @@ export const ItemRow = ({
   now,
   from,
   compact,
+  unread,
   onPick,
 }: {
   item: TakItem;
@@ -43,6 +44,8 @@ export const ItemRow = ({
   from?: Position;
   /** One line: name, distance and age. */
   compact?: boolean;
+  /** New since the user last looked, e.g. just added to a feed. */
+  unread?: boolean;
   onPick: (event: MouseEvent) => void;
 }) => {
   const status = statusOf(item, now);
@@ -53,12 +56,13 @@ export const ItemRow = ({
         className="tak-row"
         data-selected={selected || undefined}
         data-faded={status !== "online" || undefined}
+        data-unread={unread || undefined}
         onClick={onPick}
         aria-current={selected || undefined}
         title={item.team ? `${item.team}${item.role ? ` · ${item.role}` : ""}` : describeType(item)}
       >
         <Group gap="xs" wrap="nowrap">
-          <Text fz="sm" fw={500} truncate style={{ flex: 1, minWidth: 0 }}>
+          <Text fz="sm" fw={unread ? 700 : 500} truncate style={{ flex: 1, minWidth: 0 }}>
             {labelOf(item)}
           </Text>
           <Text fz="xs" c="dimmed" className="tak-mono" style={{ flexShrink: 0 }}>
@@ -74,12 +78,13 @@ export const ItemRow = ({
       className="tak-row"
       data-selected={selected || undefined}
       data-faded={status !== "online" || undefined}
+      data-unread={unread || undefined}
       onClick={onPick}
       aria-current={selected || undefined}
     >
       <Group gap="xs" wrap="nowrap" justify="space-between">
         <Stack gap={0} style={{ minWidth: 0 }}>
-          <Text fz="sm" fw={500} truncate>
+          <Text fz="sm" fw={unread ? 700 : 500} truncate>
             {labelOf(item)}
           </Text>
           <Text fz="xs" c="dimmed" truncate>

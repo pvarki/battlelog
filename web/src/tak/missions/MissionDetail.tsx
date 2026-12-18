@@ -23,6 +23,8 @@ import { useNow } from "../../use-now.ts";
 import { download } from "../download.ts";
 import { labelOf } from "../items.ts";
 import { ItemRow } from "../items/ItemRow.tsx";
+import { isUnreadNotice } from "../notifications/notices.ts";
+import { markNoticesRead, useNotices } from "../notifications/store.ts";
 import { CopyMission } from "./CopyMission.tsx";
 import { MissionFamily } from "./MissionFamily.tsx";
 import { MissionLayers } from "./MissionLayers.tsx";
@@ -100,6 +102,15 @@ export const MissionDetail = ({
   ...props
 }: MissionsDrawerProps & { mission: Mission }) => {
   const now = useNow(10_000);
+  const unread = new Set(
+    useNotices()
+      .filter((n) => n.feed === mission.name && isUnreadNotice(n))
+      .flatMap((n) => n.uid ?? n.hash ?? []),
+  );
+  const markRead = (key?: string) =>
+    markNoticesRead(
+      (n) => n.feed === mission.name && (key === undefined || n.uid === key || n.hash === key),
+    );
   const { busy, run } = useWrite();
   const [logKey, setLogKey] = useState(0);
   const [password, setPasswordText] = useState("");
@@ -276,6 +287,16 @@ export const MissionDetail = ({
               You're a read-only subscriber: an owner can let you change the feed.
             </Text>
           )}
+          {unread.size > 0 && (
+            <Group gap="xs" justify="space-between">
+              <Text fz="xs" c="accent.4">
+                {unread.size} new in this feed
+              </Text>
+              <Button size="compact-xs" variant="subtle" onClick={() => markRead()}>
+                Mark read
+              </Button>
+            </Group>
+          )}
           <Section
             title={`Items ${contents?.kind === "loaded" ? contents.items.length : mission.itemUids.length}`}
           >
@@ -314,7 +335,11 @@ export const MissionDetail = ({
                       item={item}
                       now={now}
                       selected={item.uid === props.selectedUid}
-                      onPick={() => props.onPick(item)}
+                      unread={unread.has(item.uid)}
+                      onPick={() => {
+                        markRead(item.uid);
+                        props.onPick(item);
+                      }}
                     />
                   </div>
                   {writable && (
@@ -338,10 +363,18 @@ export const MissionDetail = ({
           </Section>
           <Section title={`Files ${mission.files.length}`}>
             {mission.files.map((file) => (
-              <Group key={file.uid} gap={4} wrap="nowrap" className="tak-row">
+              <Group
+                key={file.uid}
+                gap={4}
+                wrap="nowrap"
+                className="tak-row"
+                data-unread={unread.has(file.hash) || undefined}
+              >
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <Anchor
                     fz="sm"
+                    fw={unread.has(file.hash) ? 700 : undefined}
+                    onClick={() => markRead(file.hash)}
                     href={fileUrl(file)}
                     download={file.name}
                     style={{ overflowWrap: "anywhere" }}
