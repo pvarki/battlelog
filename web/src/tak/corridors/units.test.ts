@@ -4,7 +4,14 @@ import { strToU8, zipSync } from "fflate";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { BUILT_IN_UNITS, loadUnits, parseSetup, unitLabel, useUnits } from "./units.ts";
+import {
+  BUILT_IN_UNITS,
+  loadUnits,
+  parseSetup,
+  UNITS_WAIT_MS,
+  unitLabel,
+  useUnits,
+} from "./units.ts";
 
 const COMPANY = "10031000151211000000";
 const PLATOON = "10031000141211000000";
@@ -183,6 +190,32 @@ test("a TAK failure gives the last good list, or throws with none", async () => 
   expect(await loadUnits(UID)).toEqual(good);
   localStorage.clear();
   await expect(loadUnits(UID)).rejects.toThrow();
+});
+
+test("TAK that doesn't answer in time is a failure: the last good list, or throws with none", async () => {
+  vi.stubGlobal("fetch", answer(200, zipOf(published())));
+  const good = await loadUnits(UID);
+  // A request that hangs until it is aborted, as a stalled TAK does.
+  const hang = vi.fn(
+    (_url: string, init?: RequestInit) =>
+      new Promise<Response>((_, reject) =>
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason)),
+      ),
+  );
+  vi.stubGlobal("fetch", hang);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    const stored = loadUnits(UID);
+    await vi.advanceTimersByTimeAsync(UNITS_WAIT_MS);
+    expect(await stored).toEqual(good);
+    localStorage.clear();
+    const none = loadUnits(UID);
+    const failed = expect(none).rejects.toThrow();
+    await vi.advanceTimersByTimeAsync(UNITS_WAIT_MS);
+    await failed;
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test("a 401 or 403 is a refusal, and still gives the last good list", async () => {
