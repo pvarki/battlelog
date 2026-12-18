@@ -17,7 +17,7 @@ import { CommandBar, openCommandBar } from "./commands/CommandBar.tsx";
 import { useTakSession } from "./connect.ts";
 import { ContactsDrawer } from "./contacts/ContactsDrawer.tsx";
 import { recipientGroups } from "./contacts/SendTo.tsx";
-import { endCorridor, sendCorridorChange } from "./corridors/CorridorActions.tsx";
+import { endCorridor, readdCorridors, sendCorridorChange } from "./corridors/CorridorActions.tsx";
 import { type CorridorContext, CorridorForm, LAST_FEED_KEY } from "./corridors/CorridorForm.tsx";
 import { areaProblem } from "./corridors/events.ts";
 import { type Position, type TakItem, toChange } from "./cot.ts";
@@ -197,6 +197,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       blockedReason,
       callsign,
       connection: status.connection,
+      // Feed-only followers get a corridor's change only when it is added to the feed again.
+      afterUndo: (events, confirmed) => void readdCorridors(events, confirmed, corridorWrites),
     });
   const submitLabel = activePlan ? `Add to ${activePlan.name}` : "Save to TAK";
   const mapRef = useRef<MapLibreMap>(undefined);
@@ -305,7 +307,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const deletableItems = groupItems.filter(canChange);
   const moveGroupTo = (target: Position) => {
     const by = offsetBetween(centreOfItems(movableItems), target);
-    void submitAll(movableItems.map((item) => movedEvent(item, by)));
+    const events = movableItems.map((item) => movedEvent(item, by));
+    void submitAll(events).then((confirmed) => readdCorridors(events, confirmed, corridorWrites));
     tools.stopMode();
   };
   const movedPreview = (target: Position) => {

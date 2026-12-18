@@ -51,6 +51,7 @@ type Writes = ReturnType<typeof useTakWrites>;
 let root: Root;
 let writes: Writes;
 
+const afterUndo = vi.fn();
 const mount = (props: { activePlan?: Plan; blockedReason?: string } = {}) => {
   const Probe = () => {
     writes = useTakWrites({
@@ -60,6 +61,7 @@ const mount = (props: { activePlan?: Plan; blockedReason?: string } = {}) => {
       blockedReason: props.blockedReason,
       callsign: "me",
       connection: "live",
+      afterUndo,
     });
     return null;
   };
@@ -78,6 +80,7 @@ beforeEach(() => {
   mocks.publish.mockReset().mockResolvedValue(true);
   mocks.editPlan.mockReset();
   mocks.notify.mockReset();
+  afterUndo.mockReset();
   root = createRoot(document.createElement("div"));
 });
 afterEach(() => act(() => root.unmount()));
@@ -187,4 +190,17 @@ test("undo leaves a corridor someone else changed since, and says who", async ()
       message: "K1 was changed on TAK by Phone-2 since, so Undo left it as it is.",
     }),
   );
+});
+
+test("undo hands on what it sent and TAK's answers, so feeds can be told", async () => {
+  mount();
+  await submit([marker("c", 61), marker("other", 61)]);
+  mocks.publish.mockReset().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  await act(async () => {
+    writes.undo();
+  });
+  await vi.waitFor(() => expect(afterUndo).toHaveBeenCalledOnce());
+  const [events, answers] = afterUndo.mock.calls[0] as [CotEvent[], boolean[]];
+  expect(events.map((e) => e.uid)).toEqual(["c", "other"]);
+  expect(answers).toEqual([true, false]);
 });

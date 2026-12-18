@@ -7,7 +7,12 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { theme } from "../../theme.ts";
 import { type CotEvent, type TakItem, toChange } from "../cot.ts";
 import type { Mission } from "../missions/missions.ts";
-import { CorridorActions, type CorridorWrites, endCorridor } from "./CorridorActions.tsx";
+import {
+  CorridorActions,
+  type CorridorWrites,
+  endCorridor,
+  readdCorridors,
+} from "./CorridorActions.tsx";
 import { type CorridorFields, newCorridorEvent } from "./events.ts";
 import { corridorAttr } from "./test-corridor.ts";
 
@@ -185,4 +190,29 @@ test("ending names the unit from the list already kept, or by its id, without as
   await endCorridor(item, writes);
   const [[event] = []] = submitAll.mock.calls[0] ?? [];
   expect(event?.detail).toContain("corridor for k-j1");
+});
+
+test("corridors a move or undo changed go back into their feeds, once TAK confirms them", async () => {
+  const moved = corridorItem();
+  const unconfirmed = { ...corridorItem(), uid: "uavops.cor.ffffffffffffffffffffffffffffffff" };
+  const marker = { ...moved.event, uid: "marker", type: "a-f-G" };
+  const writes = {
+    sender,
+    clientUid: sender.uid,
+    missions: [feed("UAV", [moved.uid, unconfirmed.uid, "marker"]), feed("Other", [moved.uid])],
+    planActive: false,
+    submitAll: vi.fn<CorridorWrites["submitAll"]>(),
+  };
+  await readdCorridors(
+    [moved.event, { ...unconfirmed.event, uid: unconfirmed.uid }, marker],
+    [true, false, true],
+    writes,
+  );
+  expect(mocks.addItem.mock.calls).toEqual([
+    ["UAV", moved.uid, sender.uid],
+    ["Other", moved.uid, sender.uid],
+  ]);
+  mocks.addItem.mockClear();
+  await readdCorridors([moved.event], [true], { ...writes, planActive: true });
+  expect(mocks.addItem).not.toHaveBeenCalled();
 });
