@@ -1,12 +1,16 @@
 import ms from "milsymbol";
 import { expect, test } from "vitest";
 import {
+  choiceOf,
   cotTypeOf,
+  cotTypeWithAffiliation,
   QUICK_SYMBOLS,
+  retyped,
   searchSymbols,
   sidcOf,
   SYMBOL_CATALOGUE,
   type SymbolChoice,
+  withAffiliation,
 } from "./symbol-catalogue.ts";
 
 const infantry = SYMBOL_CATALOGUE.find((s) => s.id === "10121100");
@@ -61,4 +65,36 @@ test("every catalogue symbol has a unique id and draws in milsymbol", () => {
     (symbol) => !new ms.Symbol(sidcOf(choice({ symbol }))).isValid(),
   );
   expect(invalid).toEqual([]);
+});
+
+test("changing affiliation re-frames the CoT type and both kinds of 2525 code", () => {
+  expect(cotTypeWithAffiliation("a-u-G", "h")).toBe("a-h-G");
+  expect(cotTypeWithAffiliation("a-f-G-U-C-I", "n")).toBe("a-n-G-U-C-I");
+  expect(withAffiliation("10031000001211000000", "h")).toBe("10061000001211000000");
+  expect(withAffiliation("SUGP-----------", "h")).toBe("SHGP-----------");
+});
+
+test("a catalogued 2525D code reads back as the choice that wrote it", () => {
+  const written = choice({
+    affiliation: "h",
+    echelon: "platoon",
+    status: "damaged",
+    headquarters: true,
+  });
+  expect(choiceOf(sidcOf(written))).toEqual(written);
+  expect(choiceOf("SHGPUCI--------")).toBeUndefined();
+  expect(choiceOf("10061000009999990000")).toBeUndefined();
+});
+
+test("an edit re-types the CoT and the 2525 code together", () => {
+  const observed = { type: "a-u-G", sidc: "SUGP-----------" };
+  expect(retyped(observed, {})).toEqual(observed);
+  expect(retyped(observed, { affiliation: "h", status: "destroyed" })).toEqual({
+    type: "a-h-G",
+    sidc: "SHGX-----------",
+  });
+  expect(retyped(observed, { picked: choice({ affiliation: "h" }) })).toEqual({
+    type: "a-h-G-U-C-I",
+    sidc: "10061000001211000000",
+  });
 });
