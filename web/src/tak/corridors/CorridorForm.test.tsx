@@ -266,6 +266,23 @@ test("daily hours need periods and name their zone, with no note about phone ver
   expect(corridorAttr(sentEvents()[0] as CotEvent, "day")).toBe("0600-1000");
 });
 
+test("validity times name the browser's zone when the daily hours are in another", async () => {
+  const browser = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const other = browser === "Asia/Tokyo" ? "America/New_York" : "Asia/Tokyo";
+  const item = corridorItem({ daily: { periods: [[360, 600]], zone: other } });
+  await open({ item }, heldIn(item, "UAV"));
+  expect(field(`Valid from (${browser})`)).toBeTruthy();
+  expect(field(`Until (${browser})`)).toBeTruthy();
+  expect(text()).toContain(`Times in ${other}`);
+});
+
+test("validity times have plain labels when everything is in the browser's zone", async () => {
+  await open();
+  await daily();
+  expect(field("Valid from")).toBeTruthy();
+  expect(field("Until")).toBeTruthy();
+});
+
 test("only feeds that can be written are offered", async () => {
   await open();
   await press(field("Feed"));
