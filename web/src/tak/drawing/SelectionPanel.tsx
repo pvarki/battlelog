@@ -1,10 +1,23 @@
-import { Button, Group, Text } from "@mantine/core";
-import { IconArrowsMove, IconTrash, IconX } from "@tabler/icons-react";
+import { Button, Group, Menu, Text } from "@mantine/core";
+import {
+  IconArrowsMove,
+  IconChevronDown,
+  IconDownload,
+  IconFolderPlus,
+  IconTrash,
+  IconX,
+} from "@tabler/icons-react";
 import { type ReactNode, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
+import { type RecipientGroup, SendTo } from "../contacts/SendTo.tsx";
+import type { TakItem } from "../cot.ts";
+import { download } from "../download.ts";
+import { AddToMission } from "../missions/AddToMission.tsx";
+import type { Mission } from "../missions/missions.ts";
+import { onTak, selectionPackage, sendItems } from "./selection-actions.ts";
 
 type Props = {
-  count: number;
+  items: TakItem[];
   /** How many of the selected items this user may move and delete. */
   movable: number;
   deletable: number;
@@ -15,26 +28,41 @@ type Props = {
   onClear: () => void;
   /** The plan changes go into; undefined = straight to TAK. */
   planName: string | undefined;
+  contacts: RecipientGroup[];
+  /** Why the items can't be sent to people, or undefined when they can. */
+  sendReason: string | undefined;
+  allMissions: Mission[];
+  /** Who this browser writes to TAK as; undefined when feeds can't be changed. */
+  clientUid: string | undefined;
   children?: ReactNode;
 };
 
-const hintFor = ({ count, movable, deletable, moving }: Props) => {
+const hintFor = ({ items, movable, deletable, moving }: Props) => {
+  const count = items.length;
   if (moving) return "Click where the middle of the group goes.";
   const locked = count - Math.min(movable, deletable);
   const lockedNote = locked > 0 ? ` ${locked} of them can't be changed from here.` : "";
   return `Shift-click, Shift-drag or the lasso (Tools) adds or removes items.${lockedNote}`;
 };
 
-/** Several items picked together, to move or delete in one go. */
+const packageName = () => `Selection ${new Date().toISOString().slice(0, 16).replace("T", " ")}`;
+
+/** Several items picked together, to act on in one go like ATAK's lasso. */
 export const SelectionPanel = (props: Props) => {
-  const { count, movable, deletable, moving, onMove, onCancelMove, onDelete, onClear, planName } =
-    props;
-  const [confirming, setConfirming] = useState(false);
+  const { items, movable, deletable, moving, onMove, onCancelMove, onDelete, onClear } = props;
+  const { planName, contacts, sendReason, allMissions, clientUid } = props;
+  const [dialog, setDialog] = useState<"delete" | "feed">();
+  const shared = onTak(items);
+  const draftNote = shared.length < items.length ? " Plan drafts stay out." : "";
+  const exportPackage = () => {
+    const name = packageName();
+    download(selectionPackage(items, name), `${name.replace(/[ :]/g, "-")}.zip`);
+  };
   return (
     <>
       <Group gap={4} wrap="nowrap" justify="space-between">
         <Text fz="xs" fw={600} px={6}>
-          {count} selected
+          {items.length} selected
         </Text>
         <Group gap={4} wrap="nowrap">
           {moving ? (
@@ -52,13 +80,43 @@ export const SelectionPanel = (props: Props) => {
               >
                 Move {movable}
               </Button>
+              <SendTo
+                what={shared.length === 1 ? "1 item" : `${shared.length} items`}
+                contacts={contacts}
+                note={`${planName ? "Sent now, not staged in the active plan." : ""}${draftNote}`.trim()}
+                disabledReason={shared.length ? sendReason : "Only plan drafts are selected"}
+                onSend={(callsigns) => sendItems(shared, callsigns)}
+              />
+              <Menu position="bottom-end" withinPortal>
+                <Menu.Target>
+                  <Button
+                    size="compact-xs"
+                    variant="subtle"
+                    rightSection={<IconChevronDown size={14} />}
+                  >
+                    More
+                  </Button>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  <Menu.Item
+                    leftSection={<IconFolderPlus size={14} />}
+                    disabled={!clientUid || shared.length === 0}
+                    onClick={() => setDialog("feed")}
+                  >
+                    Add to feed…
+                  </Menu.Item>
+                  <Menu.Item leftSection={<IconDownload size={14} />} onClick={exportPackage}>
+                    Export data package
+                  </Menu.Item>
+                </Menu.Dropdown>
+              </Menu>
               <Button
                 size="compact-xs"
                 variant="subtle"
                 color="danger"
                 leftSection={<IconTrash size={14} />}
                 disabled={deletable === 0}
-                onClick={() => setConfirming(true)}
+                onClick={() => setDialog("delete")}
               >
                 Delete {deletable}
               </Button>
@@ -80,8 +138,8 @@ export const SelectionPanel = (props: Props) => {
         {hintFor(props)}
       </Text>
       <ConfirmDialog
-        opened={confirming}
-        onClose={() => setConfirming(false)}
+        opened={dialog === "delete"}
+        onClose={() => setDialog(undefined)}
         title={`Delete ${deletable} items?`}
         confirmLabel="Delete"
         onConfirm={onDelete}
@@ -91,6 +149,15 @@ export const SelectionPanel = (props: Props) => {
           : "They are removed from the map of every TAK user."}{" "}
         Undo sends them back.
       </ConfirmDialog>
+      {clientUid && (
+        <AddToMission
+          items={shared}
+          missions={allMissions}
+          clientUid={clientUid}
+          opened={dialog === "feed"}
+          onClose={() => setDialog(undefined)}
+        />
+      )}
     </>
   );
 };
