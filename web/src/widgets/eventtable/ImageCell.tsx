@@ -3,7 +3,8 @@ import { useState } from "react";
 import { api, type EventResponse } from "../../api.ts";
 import { getPath, setPath } from "../../event-binding/paths.ts";
 import { type ImageItem, readImages } from "../../media/images.ts";
-import { ImageEditor, ImageStrip } from "../../media/Images.tsx";
+import { ImageEditor } from "../../media/Images.tsx";
+import { ImageStrip } from "../../media/ImageViewer.tsx";
 
 export function ImageCell({
   event,

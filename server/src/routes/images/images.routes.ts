@@ -42,7 +42,8 @@ async function sweepUploads() {
 }
 
 const libraryQuery = z.object({
-  q: z.string().max(200).default(""),
+  q: z.string().trim().max(200).default(""),
+  tag: z.string().trim().max(200).default(""),
   cursor: z
     .string()
     .refine(
@@ -100,11 +101,12 @@ imageRoutes
   .get("/images/library", async (c) => {
     const params = libraryQuery.safeParse(c.req.query());
     if (!params.success) return c.json({ error: "Invalid image library query" }, 400);
-    const { q, cursor } = params.data;
+    const { q, tag, cursor } = params.data;
     const rows = await db
       .select({
         version: events.id,
         header: events.header,
+        tags: events.tags,
         data: events.data,
         imageId: eventImages.imageId,
       })
@@ -114,6 +116,10 @@ imageRoutes
         and(
           isHead,
           q ? sql`strpos(lower(${events.header}),lower(${q}))>0` : undefined,
+          tag
+            ? sql`exists (select 1 from unnest(${events.tags}) as t(tag)
+            where strpos(lower(t.tag), lower(${tag}))>0)`
+            : undefined,
           cursor
             ? sql`(${events.id},${eventImages.imageId}) < (${cursor.slice(0, 36)}::uuid,${cursor.slice(37)}::uuid)`
             : undefined,
@@ -129,6 +135,7 @@ imageRoutes
         imageId: row.imageId,
         caption: imageCaptions(row.data).get(row.imageId) ?? "",
         header: row.header,
+        tags: row.tags ?? [],
       })),
       next: rows.length > 30 && last ? last.version + "/" + last.imageId : null,
     });
@@ -164,6 +171,7 @@ imageRoutes.openAPIRegistry.registerPath({
                 imageId: z.string().uuid(),
                 caption: z.string(),
                 header: z.string(),
+                tags: z.array(z.string()),
               }),
             ),
             next: z.string().nullable(),

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { imageUrl } from "../../media/images.ts";
 import { fieldLabel, type FormConfig, type VisibleField } from "./widget.ts";
 
 // NATO Admiralty Code meanings, so a paper form is fillable without a cheat sheet.
@@ -65,6 +66,21 @@ const DateTimeCombs = () => (
 
 /** Writing surface per input kind, plus whether it needs the full row. */
 const blank = (field: VisibleField): { surface: ReactNode; wide: boolean } => {
+  if (field.kind === "referenceImages") {
+    return {
+      wide: true,
+      surface: field.images.map((item, i) => (
+        <figure key={i} style={{ display: "inline-block", margin: "2mm", maxWidth: "100%" }}>
+          <img
+            src={imageUrl(item.imageId, "thumbnail")}
+            alt={item.caption}
+            style={{ maxHeight: "45mm", maxWidth: "100%" }}
+          />
+          <figcaption>{item.caption}</figcaption>
+        </figure>
+      )),
+    };
+  }
   if (field.kind === "data") {
     switch (field.input) {
       case "text":
@@ -117,7 +133,7 @@ const FieldLabel = ({ field }: { field: VisibleField }) => {
       {isCheckbox && <span className="print-box" />}
       <span>
         {fieldLabel(field)}
-        {field.required && <span className="print-required">*</span>}
+        {"required" in field && field.required && <span className="print-required">*</span>}
       </span>
     </div>
   );
@@ -136,7 +152,7 @@ const SignoffLine = ({ label }: { label: string }) => (
  */
 export const FormPrint = ({ fields }: Pick<FormConfig, "fields">) => {
   const visible = fields.filter((f): f is VisibleField => f.kind !== "fixed");
-  const hasRequired = visible.some((f) => f.required);
+  const hasRequired = visible.some((f) => "required" in f && f.required);
   return (
     <div className="print-only">
       {hasRequired && (

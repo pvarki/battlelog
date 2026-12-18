@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { EventResponse } from "../api.ts";
 import { formatDateTime } from "../time.ts";
 import { EventImage } from "./EventImage.tsx";
+import { ImageTagEditor } from "./ImageTagEditor.tsx";
 
 const Field = ({ label, children }: { label: string; children: ReactNode }) => {
   if (children == null || children === "") return null;
@@ -18,9 +19,11 @@ const Field = ({ label, children }: { label: string; children: ReactNode }) => {
 
 export const EventDetail = ({
   event,
+  onUpdated,
   onShowHistory,
 }: {
   event: EventResponse;
+  onUpdated?: (updated: EventResponse) => void;
   onShowHistory: () => void;
 }) => (
   <Stack gap="sm">
@@ -38,6 +41,7 @@ export const EventDetail = ({
         : null}
     </Field>
     <Field label="Tags">{event.tags?.join(", ")}</Field>
+    {event.type === "image" && onUpdated && <ImageTagEditor event={event} onSaved={onUpdated} />}
     <Field label="HCoE domains">{event.hcoeDomains?.join(", ")}</Field>
     <Field label="Location">{event.location}</Field>
     <Field label="Coordinates">

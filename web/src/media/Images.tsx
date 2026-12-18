@@ -1,37 +1,20 @@
-import { Alert, Button, FileButton, Group, Stack, Text, TextInput } from "@mantine/core";
+import {
+  Alert,
+  Button,
+  CloseButton,
+  FileButton,
+  Group,
+  Stack,
+  TagsInput,
+  Text,
+  TextInput,
+} from "@mantine/core";
+import { IconCamera } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
-import { type ImageItem, imageUrl } from "./images.ts";
-
-export const ImageStrip = ({
-  items,
-  maxHeight = 128,
-}: {
-  items: ImageItem[];
-  maxHeight?: number;
-}) => (
-  <Group gap="xs" align="start">
-    {items.map((item, index) => (
-      <figure key={`${item.imageId}-${index}`} style={{ margin: 0, maxWidth: "100%" }}>
-        <a
-          href={imageUrl(item.imageId, "original")}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={item.caption || "Open full-size image"}
-        >
-          <img
-            src={imageUrl(item.imageId, "thumbnail")}
-            loading="lazy"
-            alt={item.caption || "Attached image"}
-            style={{ display: "block", maxWidth: "100%", maxHeight }}
-          />
-        </a>
-        {item.caption && (
-          <figcaption style={{ overflowWrap: "anywhere" }}>{item.caption}</figcaption>
-        )}
-      </figure>
-    ))}
-  </Group>
-);
+import { useIsMobile } from "../viewport.ts";
+import { ImageLibrary } from "./ImageLibrary.tsx";
+import { type ImageDraft, type ImageItem, imageUrl } from "./images.ts";
+import { useImageViewer } from "./ImageViewer.tsx";
 
 export const ImageEditor = ({
   items,
@@ -41,19 +24,23 @@ export const ImageEditor = ({
   disabled = false,
   onBusy,
 }: {
-  items: ImageItem[];
-  onChange: (items: ImageItem[]) => void;
+  items: ImageDraft[];
+  onChange: (items: ImageDraft[]) => void;
   label?: string;
-  mode?: "attachments" | "events" | "single";
+  mode?: "attachments" | "events" | "single" | "reference";
   disabled?: boolean;
   onBusy?: (busy: boolean) => void;
 }) => {
+  const isMobile = useIsMobile();
+  const { link, viewer } = useImageViewer(items);
+  const ordered = mode === "attachments" || mode === "reference";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const latest = useRef({ items, onChange, onBusy });
   latest.current = { items, onChange, onBusy };
   const active = useRef<AbortController | null>(null);
   const resetPicker = useRef<() => void>(null);
+  const resetCamera = useRef<() => void>(null);
   useEffect(
     () => () => {
       active.current?.abort();
@@ -61,6 +48,13 @@ export const ImageEditor = ({
     },
     [],
   );
+  const add = (added: ImageItem[], replace?: number) => {
+    const next = [...latest.current.items];
+    if (replace === undefined) next.push(...added);
+    else if (next[replace] && added[0])
+      next[replace] = { ...added[0], caption: next[replace].caption };
+    latest.current.onChange(next);
+  };
   const upload = async (files: File[], replace?: number) => {
     if (!files.length || active.current) return;
     const controller = new AbortController();
@@ -93,11 +87,7 @@ export const ImageEditor = ({
       }
       if (failures.length) setError(failures.join(" · "));
       if (!added.length || (failures.length && mode !== "events")) return;
-      const next = [...latest.current.items];
-      if (replace === undefined) next.push(...added);
-      else if (next[replace] && added[0])
-        next[replace] = { ...added[0], caption: next[replace].caption };
-      latest.current.onChange(next);
+      add(added, replace);
     } finally {
       if (!controller.signal.aborted) {
         active.current = null;
@@ -111,36 +101,52 @@ export const ImageEditor = ({
     [next[i], next[j]] = [next[j]!, next[i]!];
     onChange(next);
   };
+  const change = (index: number, patch: Partial<ImageDraft>) =>
+    onChange(items.map((entry, i) => (i === index ? { ...entry, ...patch } : entry)));
+  const remove = (index: number) => onChange(items.filter((_, i) => i !== index));
+  const perPicture = mode === "events" && (items.length > 1 || items[0]?.tags !== undefined);
   return (
-    <Stack gap={4}>
+    <Stack gap={perPicture ? "xs" : 4}>
       <Text size="xs" fw={600}>
         {label}
       </Text>
       {items.map((item, i) => (
-        <Group key={i} gap={4} wrap={mode === "events" ? "nowrap" : "wrap"}>
-          <img
-            src={imageUrl(item.imageId, "thumbnail")}
-            alt=""
-            height={mode === "events" ? 64 : 36}
-            style={{ maxWidth: "25%", objectFit: "contain" }}
-          />
-          <TextInput
-            size={mode === "events" ? "sm" : "xs"}
-            style={{ flex: "1 1 120px", minWidth: 0 }}
-            aria-label={`Caption ${i + 1}`}
-            placeholder="Caption"
-            maxLength={1000}
-            value={item.caption}
-            disabled={disabled || busy}
-            onChange={(e) =>
-              onChange(
-                items.map((entry, j) =>
-                  i === j ? { ...entry, caption: e.currentTarget.value } : entry,
-                ),
-              )
-            }
-          />
-          {mode === "attachments" && (
+        <Group
+          key={mode === "events" ? item.imageId : i}
+          gap={mode === "events" ? "xs" : 4}
+          wrap={mode === "events" ? "nowrap" : "wrap"}
+        >
+          <a {...link(i)} style={{ maxWidth: "25%", cursor: "zoom-in" }}>
+            <img
+              src={imageUrl(item.imageId, "thumbnail")}
+              alt=""
+              height={mode === "events" ? 64 : 36}
+              width={mode === "events" ? 64 : undefined}
+              style={{ display: "block", maxWidth: "100%", objectFit: "contain" }}
+            />
+          </a>
+          <Stack gap={4} style={{ flex: "1 1 120px", minWidth: 0 }}>
+            <TextInput
+              size={mode === "events" ? "sm" : "xs"}
+              aria-label={`Caption ${i + 1}`}
+              placeholder="Caption"
+              maxLength={1000}
+              value={item.caption}
+              disabled={disabled || busy}
+              onChange={(e) => change(i, { caption: e.currentTarget.value })}
+            />
+            {perPicture && (
+              <TagsInput
+                size="xs"
+                aria-label={`Tags for picture ${i + 1}`}
+                placeholder={item.tags?.length ? "Add tag" : "Picture tags"}
+                value={item.tags ?? []}
+                onChange={(tags) => change(i, { tags })}
+                disabled={disabled || busy}
+              />
+            )}
+          </Stack>
+          {ordered && (
             <>
               <Button
                 size="compact-xs"
@@ -160,7 +166,7 @@ export const ImageEditor = ({
               </Button>
             </>
           )}
-          {mode !== "events" && (
+          {(mode === "attachments" || mode === "single") && (
             <FileButton
               accept="image/jpeg,image/png,image/webp"
               onChange={(file) => file && void upload([file], i)}
@@ -172,18 +178,43 @@ export const ImageEditor = ({
               )}
             </FileButton>
           )}
-          {mode !== "single" && (
-            <Button
-              size="compact-xs"
+          {mode === "events" && (
+            <CloseButton
+              aria-label={`Remove picture ${i + 1}`}
               disabled={disabled || busy}
-              onClick={() => onChange(items.filter((_, j) => j !== i))}
-            >
+              onClick={() => remove(i)}
+            />
+          )}
+          {ordered && (
+            <Button size="compact-xs" disabled={disabled || busy} onClick={() => remove(i)}>
               Remove
             </Button>
           )}
         </Group>
       ))}
-      {mode !== "single" && (
+      {isMobile && mode !== "reference" && (
+        <FileButton
+          accept="image/*"
+          capture="environment"
+          resetRef={resetCamera}
+          onChange={(file) => {
+            resetCamera.current?.();
+            if (file) void upload([file], mode === "single" ? 0 : undefined);
+          }}
+        >
+          {(props) => (
+            <Button
+              {...props}
+              leftSection={<IconCamera size={18} />}
+              variant="light"
+              disabled={disabled || busy}
+            >
+              Take photo
+            </Button>
+          )}
+        </FileButton>
+      )}
+      {mode !== "single" && mode !== "reference" && (
         <FileButton
           multiple
           resetRef={resetPicker}
@@ -205,6 +236,18 @@ export const ImageEditor = ({
           )}
         </FileButton>
       )}
+      <ImageLibrary
+        disabled={disabled || busy}
+        onPick={(item) => {
+          if (mode === "events" && items.some((image) => image.imageId === item.imageId)) {
+            setError("This picture is already in the batch.");
+            return;
+          }
+          setError("");
+          add([item], mode === "single" ? 0 : undefined);
+        }}
+      />
+      {viewer}
       {error && (
         <Alert color="danger" role="alert">
           {error}
