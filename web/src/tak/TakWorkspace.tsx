@@ -808,7 +808,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
               selection={
                 groupItems.length > 0 ? (
                   <SelectionPanel
-                    count={groupItems.length}
+                    items={groupItems}
                     movable={movableItems.length}
                     deletable={deletableItems.length}
                     moving={tools.movingGroup}
@@ -820,6 +820,10 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                     }}
                     onClear={clearGroup}
                     planName={activePlan?.name}
+                    contacts={contacts}
+                    sendReason={drawReason}
+                    allMissions={missions.missions ?? []}
+                    clientUid={writerUid}
                   >
                     {undoButton}
                   </SelectionPanel>
