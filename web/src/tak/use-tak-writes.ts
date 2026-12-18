@@ -15,6 +15,7 @@ export const useTakWrites = ({
   blockedReason,
   callsign,
   connection,
+  afterUndo,
 }: {
   activePlan: Plan | undefined;
   plans: Plan[];
@@ -22,6 +23,8 @@ export const useTakWrites = ({
   blockedReason: string | undefined;
   callsign: string | null | undefined;
   connection: TakStatus["connection"];
+  /** Hears what an undo sent straight to TAK and TAK's answer for each. */
+  afterUndo?: (events: CotEvent[], confirmed: boolean[]) => void;
 }) => {
   /** Where new items and changes go: the active plan, in one save, or straight to TAK. */
   const sendAll = (events: CotEvent[]): Promise<boolean[]> => {
@@ -113,7 +116,8 @@ export const useTakWrites = ({
         message: `${labelOf(item)} was changed on TAK by ${item.corridor?.by ?? "someone else"} since, so Undo left it as it is.`,
       });
     }
-    void sendAll(undoEvents(latestStep, canChange, Date.now(), held));
+    const events = undoEvents(latestStep, canChange, Date.now(), held);
+    void sendAll(events).then((confirmed) => afterUndo?.(events, confirmed));
   };
   return { submitAll, submit, forget, readOnlyReason, canChange, latestStep, undoReason, undo };
 };
