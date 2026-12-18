@@ -1,6 +1,7 @@
 import { Indicator, UnstyledButton } from "@mantine/core";
 import {
   IconAddressBook,
+  IconBell,
   IconChecklist,
   IconClipboardList,
   IconFolders,
@@ -13,6 +14,7 @@ import {
 export const DRAWERS = {
   items: { label: "Items", Icon: IconList },
   missions: { label: "Data Sync", Icon: IconFolders },
+  notifications: { label: "Updates", Icon: IconBell },
   plans: { label: "Plans", Icon: IconClipboardList },
   layers: { label: "Layers", Icon: IconStack2 },
   chat: { label: "Chat", Icon: IconMessage },
