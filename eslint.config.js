@@ -32,7 +32,7 @@ export default defineConfig([
     languageOptions: { globals: globals.node },
   },
   {
-    files: ["web/src/**/*.{js,jsx,mjs,ts,tsx,mts}"],
+    files: ["{web,rm-guide}/src/**/*.{js,jsx,mjs,ts,tsx,mts}"],
     languageOptions: { globals: globals.browser, parserOptions: { ecmaFeatures: { jsx: true } } },
     plugins: { "react-hooks": reactHooks },
     rules: {

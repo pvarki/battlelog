@@ -1,7 +1,15 @@
-import { Anchor, createTheme, Input } from "@mantine/core";
+import {
+  Anchor,
+  createTheme,
+  type CSSVariablesResolver,
+  Drawer,
+  Input,
+  Modal,
+} from "@mantine/core";
 
 /**
- * Battlelog design tokens (dark-only): Inter, 6px radius.
+ * Battlelog design tokens (dark-only): Inter; corners follow the PVARKI Deploy
+ * App UI (react-rasenmaeher-ui-v3) — controls 10px, cards and dialogs 12px.
  * bg #111418 · surface #1c2127 · surface-secondary #252a31 · field #2f343c ·
  * border #383e47 · text #f6f7f9 · text-muted #a0a8b3 · accent #8abbff ·
  * primary #394494 · success #72ca9b · warning #fbb360 · danger #fa999c
@@ -52,9 +60,14 @@ const WARNING = [
   "#71461a",
 ] as const;
 
+/** The accent colour where CSS variables can't reach, e.g. MapLibre paint. */
+export const ACCENT = "#8abbff";
+export const WARNING_COLOR = WARNING[4];
+
 export const theme = createTheme({
   fontFamily: "'Inter Variable', Inter, system-ui, sans-serif",
-  defaultRadius: 6,
+  radius: { xs: "4px", sm: "6px", md: "10px", lg: "12px", xl: "16px" },
+  defaultRadius: "md",
   primaryColor: "primary",
   primaryShade: 6,
   // Filled components pick dark text on light fills (AA on user-chosen chip colors).
@@ -95,7 +108,7 @@ export const theme = createTheme({
       "#d3e5ff",
       "#b0d0ff",
       "#9dc5ff",
-      "#8abbff", // token
+      ACCENT, // token
       "#6ea6f2",
       "#5590dd",
       "#437ac0",
@@ -103,10 +116,10 @@ export const theme = createTheme({
       "#244e84",
     ],
   },
-  // Type ramp: body 14, small 12, caption 11.
+  // Type ramp: body 14, small 13, caption 12.
   fontSizes: {
-    xs: "0.6875rem",
-    sm: "0.75rem",
+    xs: "0.75rem",
+    sm: "0.8125rem",
     md: "0.875rem",
     lg: "1rem",
     xl: "1.125rem",
@@ -126,5 +139,22 @@ export const theme = createTheme({
     }),
     // Filled primary (#394494) is too dark for link text on dark surfaces.
     Anchor: Anchor.extend({ defaultProps: { c: "accent.4" } }),
+    // Mantine's close button is an unnamed icon; screen readers announce just "button".
+    Modal: Modal.extend({ defaultProps: { closeButtonProps: { "aria-label": "Close" } } }),
+    Drawer: Drawer.extend({ defaultProps: { closeButtonProps: { "aria-label": "Close" } } }),
+  },
+});
+
+/**
+ * Mantine draws placeholders and disabled text with dark-3, under 3:1 on a
+ * field. Placeholders often stand in for labels here (Lat, Lng, data path),
+ * so they get AA (4.5:1 on a field); disabled text stays a step dimmer.
+ */
+export const cssVariablesResolver: CSSVariablesResolver = () => ({
+  variables: {},
+  light: {},
+  dark: {
+    "--mantine-color-placeholder": "#949ca8",
+    "--mantine-color-disabled-color": "#8a929e",
   },
 });

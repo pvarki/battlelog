@@ -24,8 +24,8 @@ const csv = (v: string): string[] =>
     .filter(Boolean);
 
 /**
- * The query as an {@link EventFilter}, so server query and live matching are
- * shared with the feed. Undefined without a type: an empty filter would list
+ * The query as an {@link EventFilter}, for its server query and live matching.
+ * Undefined without a type: an empty filter would list
  * every event, and the server only accepts data filters alongside types.
  */
 export const queryFilter = (query: EventQuery): EventFilter | undefined => {

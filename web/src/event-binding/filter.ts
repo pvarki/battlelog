@@ -1,18 +1,35 @@
 import type { InferRequestType } from "hono/client";
+import { z } from "zod";
 import type { api, EventResponse } from "../api.ts";
 
 type EventsQuery = InferRequestType<typeof api.events.$get>["query"];
 
-/** Which events a widget lists: the filter half of a feed config, shared by every event-backed widget. */
-export type EventFilter = {
-  types?: string[];
-  tags?: string[];
+const dataFilterSchema = z
+  .object({
+    id: z.string().min(1).max(64),
+    /** Dot path into `data`, like a data column's. */
+    path: z.string().max(200).default(""),
+    value: z.string().max(200).default(""),
+  })
+  .strict();
+
+export type DataFilter = z.infer<typeof dataFilterSchema>;
+
+/** The filter half of an event-backed widget's config, shared by feed, table and the map layers. */
+export const eventFilterShape = {
+  types: z.array(z.string().min(1)).optional(),
+  tags: z.array(z.string().min(1)).optional(),
   /** Header substring, case-insensitive. */
-  search?: string;
-  createdBy?: string;
+  search: z.string().optional(),
+  createdBy: z.string().optional(),
   /** Exact-value matches on `data`; only applied while `types` is set (the server requires it). */
-  dataFilters?: { path: string; value: string }[];
+  dataFilters: z.array(dataFilterSchema).max(10).optional(),
 };
+
+export const eventFilterSchema = z.object(eventFilterShape);
+
+/** Which events a widget lists: the filter half of a feed config, shared by every event-backed widget. */
+export type EventFilter = z.infer<typeof eventFilterSchema>;
 
 /**
  * Ephemeral fullscreen filters. They only ever narrow: the widget's filter

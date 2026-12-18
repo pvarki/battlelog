@@ -3,12 +3,15 @@ import {
   bigserial,
   boolean,
   check,
+  customType,
   foreignKey,
   geometry,
   index,
+  integer,
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -16,6 +19,81 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+export const images = pgTable("images", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  mimeType: text("mime_type").notNull(),
+  width: integer("width").notNull(),
+  height: integer("height").notNull(),
+  original: bytea("original").notNull(),
+  thumbnail: bytea("thumbnail").notNull(),
+  createdBy: text("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export type RuleTarget = {
+  reference: string;
+  targetType: string;
+  field: string;
+  eligible: string[];
+  active: string;
+  released: string;
+  completed: string;
+  exclusive: boolean;
+  valueType?: "text" | "number" | "boolean";
+};
+export const eventRules = pgTable("event_rules", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  version: uuid("version").defaultRandom().notNull(),
+  name: text("name").notNull(),
+  sourceType: text("source_type").notNull(),
+  field: text("field").notNull(),
+  active: text("active").notNull(),
+  completed: text("completed").notNull(),
+  targets: jsonb("targets").$type<RuleTarget[]>().notNull(),
+  enabled: boolean("enabled").default(false).notNull(),
+  updatedBy: text("updated_by").notNull(),
+});
+export const reservations = pgTable("event_reservations", {
+  targetId: uuid("target_id")
+    .primaryKey()
+    .references(() => events.id),
+  sourceId: uuid("source_id")
+    .notNull()
+    .references(() => events.id),
+  ruleId: uuid("rule_id")
+    .notNull()
+    .references(() => eventRules.id),
+  reference: text("reference").notNull(),
+});
+export const eventImages = pgTable(
+  "event_images",
+  {
+    versionId: uuid("version_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    imageId: uuid("image_id")
+      .notNull()
+      .references(() => images.id),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.versionId, t.imageId] }),
+    byImage: index("event_images_image_idx").on(t.imageId),
+  }),
+);
+
+export const ruleAudit = pgTable("event_rule_audit", {
+  versionId: uuid("version_id")
+    .primaryKey()
+    .references(() => events.id),
+  ruleId: uuid("rule_id")
+    .notNull()
+    .references(() => eventRules.id),
+  sourceVersion: uuid("source_version")
+    .notNull()
+    .references(() => events.id),
+});
 export const admiraltyReliabilityEnum = pgEnum("admiralty_reliability", [
   "A",
   "B",
@@ -129,14 +207,22 @@ export const events = pgTable(
     ),
     eventIdIdx: index("events_event_id_idx").on(t.eventId),
     eventTimeIdx: index("events_event_time_idx").on(t.eventTime),
+    happenedIdIdx: index("events_happened_id_idx").on(
+      sql`(COALESCE(${t.eventTime}, ${t.createdAt})) DESC`,
+      sql`${t.id} DESC`,
+    ),
     createdAtIdx: index("events_created_at_idx").on(t.createdAt),
     tagsIdx: index("events_tags_gin_idx").using("gin", t.tags),
     hcoeDomainsIdx: index("events_hcoe_domains_gin_idx").using("gin", t.hcoeDomains),
     typeIdx: index("events_type_idx").on(t.type),
     createdByIdx: index("events_created_by_idx").on(t.createdBy),
     locationPointIdx: index("events_location_point_gix").using("gist", t.locationPoint),
+    takUidIdx: index("events_tak_uid_idx").on(sql`(${t.data} #>> '{tak,uid}')`),
   }),
 );
+
+/** The TAK item an event is linked to; indexed as `events_tak_uid_idx`, so query it exactly this way. */
+export const takUidOf = sql`(${events.data} #>> '{tak,uid}')`;
 
 export type EventRow = typeof events.$inferSelect;
 export type EventInsert = typeof events.$inferInsert;
@@ -151,6 +237,46 @@ export const eventStream = pgTable("event_stream", {
 });
 
 export type StreamEvent = EventRow & { streamPosition: bigint };
+
+export const rssFeeds = pgTable(
+  "rss_feeds",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    url: text("url").notNull().unique(),
+    name: text("name"),
+    publisherTitle: text("publisher_title"),
+    enabled: boolean("enabled").default(true).notNull(),
+    removed: boolean("removed").default(false).notNull(),
+    nextPullAt: timestamp("next_pull_at", { withTimezone: true }).defaultNow().notNull(),
+    leaseId: uuid("lease_id"),
+    lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
+    lastSuccessAt: timestamp("last_success_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    validatorUrl: text("validator_url"),
+    etag: text("etag"),
+    lastModified: text("last_modified"),
+  },
+  (t) => ({
+    dueIdx: index("rss_feeds_due_idx")
+      .on(t.nextPullAt)
+      .where(sql`${t.enabled} AND NOT ${t.removed}`),
+  }),
+);
+export type RssFeed = typeof rssFeeds.$inferSelect;
+
+export const rssItems = pgTable(
+  "rss_items",
+  {
+    feedId: uuid("feed_id")
+      .notNull()
+      .references(() => rssFeeds.id, { onDelete: "cascade" }),
+    itemKey: text("item_key").notNull(),
+    publisherTitle: text("publisher_title").notNull(),
+    // The root row's id is the stable logical eventId. Older first-pull items are remembered without an event.
+    eventId: uuid("event_id").references(() => events.id),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.feedId, t.itemKey] }) }),
+);
 
 /**
  * A widget instance on a dashboard: grid placement plus a type discriminator

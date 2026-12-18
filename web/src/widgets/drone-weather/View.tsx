@@ -9,9 +9,9 @@ import {
   sourcePage,
   stationTag,
 } from "../../../../server/src/services/drone-weather/model.ts";
+import { StaleNotice } from "../../components/StaleNotice.tsx";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
-import { useLiveEvents } from "../../live-events.ts";
-import { StaleNotice } from "../../StaleNotice.tsx";
+import { useLiveEvents } from "../../events/live-events.ts";
 import { ForecastTable } from "./ForecastTable.tsx";
 import type { DroneWeatherConfig } from "./widget.ts";
 

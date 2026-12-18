@@ -22,7 +22,7 @@ test("v2 description carries the home-grid card", async () => {
     shortname: "bl",
     language: "fi",
     component: { type: "link" },
-    docs: expect.stringMatching(/\S/),
+    docs: "https://docs.opendefence.fi/fi/guides/battlelog-guide",
   });
 });
 
@@ -78,7 +78,10 @@ test("v2 admin description 404s so the card is not duplicated", async () => {
 test("unknown language falls back to en", async () => {
   const res = await rmRoutes.request("/api/v2/description/xx");
   expect(res.status).toBe(200);
-  expect(await res.json()).toHaveProperty("language", "en");
+  expect(await res.json()).toMatchObject({
+    language: "en",
+    docs: "https://docs.opendefence.fi/en/guides/battlelog-guide",
+  });
 });
 
 const user = { uuid: "3ede23ae-eff2-4aa8-b7ef-7fac68c39988", callsign: "TEST", x509cert: "test" };

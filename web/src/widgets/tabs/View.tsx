@@ -1,10 +1,10 @@
 import { Tabs } from "@mantine/core";
 import { useContext, useRef, useState } from "react";
+import { Placeholder } from "../../components/Placeholder.tsx";
 import { getWidget, type WidgetViewProps } from "../../dashboard/registry.ts";
 import { configTitle } from "../../dashboard/widget-base.ts";
 import { WidgetHeaderSlotContext } from "../../dashboard/WidgetHeaderSlot.tsx";
 import { WidgetBody } from "../../dashboard/WidgetWrapper.tsx";
-import { Placeholder } from "../../Placeholder.tsx";
 import type { Tab, TabsConfig } from "./widget.ts";
 
 export const tabLabel = (tab: Tab) =>

@@ -81,6 +81,19 @@ export const descriptor: WidgetDescriptor<StatusConfig, StatusValues> = {
   Icon: IconGauge,
   name: "Status board",
   description: "Unit/task statuses — colored state chips and counters",
+  help: {
+    summary: "Status chips and counters for units or tasks.",
+    uses: [
+      "Click a chip to change a status; use −/+ on counters",
+      "Bind a row to a field of another event to show and edit it there",
+      "List every event that matches a query as rows",
+    ],
+    technical: [
+      "The board's own values are stored as a status event; every change adds a version",
+      "Bound rows read and write the source event's data",
+      "Updates live for everyone",
+    ],
+  },
   configSchema,
   defaultConfig: { statuses: [] },
   defaultSize: { w: 8, h: 8 },

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { api, type EventResponse } from "../api.ts";
-import { subscribeToEvents } from "../live-events.ts";
+import { subscribeToEvents } from "../events/live-events.ts";
 
 /** undefined while loading, null when the event does not exist. */
 export type EventHead = EventResponse | null;

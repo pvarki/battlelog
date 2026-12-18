@@ -74,10 +74,18 @@
 }
 
 /*
+ * Desktop: a dense tactical display. Mantine sizes in rem, so the root sets
+ * the scale of everything it renders (theme md = 0.875rem = 12.25px).
+ */
+:root {
+  font-size: 14px;
+}
+
+/*
  * Phones: the theme's compact type (md = 0.875rem) is tuned for an ops display
  * at arm's length, not a phone in the field. Bump the root so everything
  * Mantine renders in rem grows ~12%. Keep in sync with MOBILE_QUERY in
- * src/dashboard/mobile.ts.
+ * src/viewport.ts.
  */
 @media screen and (max-width: 1023px), screen and (max-height: 479px) {
   :root {
@@ -87,14 +95,14 @@
 
 /*
  * Wall displays: Mantine sizes everything in rem, so scaling the root font
- * scales the whole UI. Past FullHD, text tracks the viewport width — 16px at
- * 1920, 32px at 3840 — so 4K at 100% OS scaling reads exactly like FullHD
+ * scales the whole UI. Past FullHD, text tracks the viewport width — 14px at
+ * 1920, 28px at 3840 — so 4K at 100% OS scaling reads exactly like FullHD
  * physically instead of shrinking. Capped there so 5K/8K stops growing.
  */
 @media (min-width: 1921px) and (min-height: 480px) {
   /* min-height keeps a short-wide strip window on the mobile rule above. */
   :root {
-    font-size: min(calc(100vw / 120), 32px);
+    font-size: min(calc(100vw * 14 / 1920), 28px);
   }
 }
 
@@ -154,9 +162,155 @@
   opacity: 0;
 }
 
+/* No hover on touch screens: keep the controls reachable there. */
+@media (hover: none) {
+  .nav-row .nav-reveal {
+    opacity: 1;
+  }
+}
+
+/* Sections: breathing room above each top-level group, tighter when nested. */
+.nav-section {
+  margin-top: var(--mantine-spacing-md);
+}
+
+.nav-section:first-child {
+  margin-top: 0;
+}
+
+.nav-section .nav-section {
+  margin-top: var(--mantine-spacing-xs);
+}
+
 .nav-row:hover .nav-reveal,
 .nav-row:focus-within .nav-reveal,
 .nav-reveal[data-favorite],
 .nav-reveal[data-expanded] {
   opacity: 1;
+}
+
+/* Widget (i) on a header-less widget: revealed on hover or keyboard focus, and
+ * held while its popover is open. */
+.widget-info-float {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 2;
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-dark-6);
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+
+.widget-chrome:hover .widget-info-float,
+.widget-info-float:focus-within,
+.widget-info-float:has([data-expanded]) {
+  opacity: 1;
+}
+
+/* Resize grip, the bottom-right corner in edit mode (handles exist only while
+ * the canvas is editable). react-grid-layout draws it black and hover-only,
+ * which vanishes on this dark theme. */
+.react-grid-item > .react-resizable-handle {
+  opacity: 0.8;
+}
+
+.react-grid-item > .react-resizable-handle::after {
+  right: 4px;
+  bottom: 4px;
+  width: 8px;
+  height: 8px;
+  border-right-color: var(--mantine-color-accent-4);
+  border-bottom-color: var(--mantine-color-accent-4);
+}
+
+/* Guide dialog (src/guides/GuideHost.tsx), after the Deploy App's: a picture
+ * darkens slightly on hover and says it can be enlarged; the corner help
+ * button grows a little under the pointer. */
+.guide-enlarge-hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background-color: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+  pointer-events: none;
+}
+
+.guide-image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0);
+  transition: background-color 150ms ease-out;
+}
+
+.guide-image:hover::after {
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
+.guide-image:hover .guide-enlarge-hint {
+  opacity: 1;
+  z-index: 1;
+}
+
+.guide-help-button {
+  box-shadow: var(--mantine-shadow-lg);
+  transition: transform 150ms ease-out;
+}
+
+.guide-help-button:hover {
+  transform: scale(1.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-help-button:hover {
+    transform: none;
+  }
+}
+
+/*
+ * Form controls need a 3:1 boundary against the surface (WCAG 1.4.11); Mantine's
+ * dark-4 border is 1.5:1. dark-3 is 3.5:1 on a surface and 3.2:1 on a modal.
+ * Checked controls keep their filled colour.
+ */
+[data-mantine-color-scheme="dark"] .mantine-Input-wrapper[data-variant="default"] {
+  --input-bd: var(--mantine-color-dark-3);
+}
+
+[data-mantine-color-scheme="dark"] .mantine-Checkbox-input:not(:checked),
+[data-mantine-color-scheme="dark"] .mantine-Radio-radio:not(:checked),
+[data-mantine-color-scheme="dark"] .mantine-Switch-input:not(:checked) + .mantine-Switch-track {
+  border-color: var(--mantine-color-dark-3);
+}
+
+/* SectionHeading: the one heading over a group of fields or rows. */
+.section-heading {
+  margin: 10px 0 4px;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mantine-color-dark-2);
+}
+
+/* A virtualized table's stripes, set per row by index (see EventExplorerPage). */
+.striped-by-index > tbody > tr[data-even] {
+  background-color: var(--mantine-color-dark-6);
+}
+
+.striped-by-index > tbody > tr:hover {
+  background-color: var(--table-hover-color);
+}
+
+/* WCAG 2.2 AA's 24px touch target: Mantine's sm icon button is 22px at a 16px root, 19px on the map's 14px one. */
+.mantine-ActionIcon-root {
+  --ai-size-sm: 24px;
 }

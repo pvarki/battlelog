@@ -1,0 +1,1534 @@
+{
+  "name": "Rekisterit/Kalusto",
+  "description": "Droonien, hyötykuormien, akkujen ja tarvikkeiden rekisterit sekä varastosaldot (Inventory).",
+  "widgets": [
+    {
+      "id": "1f97b8ca-5b04-43fc-a397-260d39d9004f",
+      "type": "tabs",
+      "config": {
+        "tabs": [
+          {
+            "id": "c91ba88a-cb96-4f92-9921-4f3cf658302a",
+            "type": "form",
+            "config": {
+              "title": "Uusi drooni",
+              "fields": [
+                {
+                  "id": "header",
+                  "kind": "event",
+                  "field": "header",
+                  "label": "Malli",
+                  "required": true
+                },
+                {
+                  "id": "valmistaja",
+                  "key": "valmistaja",
+                  "kind": "data",
+                  "input": "text",
+                  "label": "Valmistaja",
+                  "options": []
+                },
+                {
+                  "id": "liikkumismuoto",
+                  "key": "liikkumismuoto",
+                  "kind": "data",
+                  "input": "text",
+                  "label": "Liikkumismuoto",
+                  "options": []
+                },
+                {
+                  "id": "maksiminopeus",
+                  "key": "maksiminopeus",
+                  "kind": "data",
+                  "input": "number",
+                  "label": "Maksiminopeus (km/h)",
+                  "options": []
+                },
+                {
+                  "id": "siirtymanopeus",
+                  "key": "siirtymanopeus",
+                  "kind": "data",
+                  "input": "number",
+                  "label": "Siirtymänopeus, maanopeus (km/h)",
+                  "options": []
+                },
+                {
+                  "id": "kestavyys",
+                  "key": "kestavyys",
+                  "kind": "data",
+                  "input": "number",
+                  "label": "Kestävyys ilmassa (min)",
+                  "options": []
+                },
+                {
+                  "id": "lentokorkeus",
+                  "key": "lentokorkeus",
+                  "kind": "data",
+                  "input": "number",
+                  "label": "Lentokorkeus, maks. (m)",
+                  "options": []
+                },
+                {
+                  "id": "etaisyys",
+                  "key": "etaisyys",
+                  "kind": "data",
+                  "input": "number",
+                  "label": "Etäisyys, maks. (km)",
+                  "options": []
+                },
+                {
+                  "id": "hyotykuorma",
+                  "key": "hyotykuorma",
+                  "kind": "data",
+                  "input": "number",
+                  "label": "Hyötykuorma (kg)",
+                  "options": []
+                },
+                {
+                  "id": "modulaarisuus",
+                  "key": "modulaarisuus",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Hyötykuorman modulaarisuus",
+                  "options": ["kyllä", "ei"]
+                },
+                {
+                  "id": "kameratyyppi",
+                  "key": "kameratyyppi",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Kameratyyppi",
+                  "options": ["EO", "IR", "EO+IR"]
+                },
+                {
+                  "id": "kameran_laatu",
+                  "key": "kameran_laatu",
+                  "kind": "data",
+                  "input": "text",
+                  "label": "Kameran laatu (resoluutio, zoom)",
+                  "options": []
+                },
+                {
+                  "id": "yolentokyky",
+                  "key": "yolentokyky",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Yölentokyky",
+                  "options": ["kyllä", "ei"]
+                },
+                {
+                  "id": "tuuli",
+                  "key": "tuuli",
+                  "kind": "data",
+                  "input": "number",
+                  "label": "Tuulen nopeus, maks. (m/s)",
+                  "options": []
+                },
+                {
+                  "id": "sade",
+                  "key": "sade",
+                  "kind": "data",
+                  "input": "number",
+                  "label": "Sade, maks. (mm/h)",
+                  "options": []
+                },
+                {
+                  "id": "lampotilan_vaikutus",
+                  "key": "lampotilan_vaikutus",
+                  "kind": "data",
+                  "input": "textarea",
+                  "label": "Lämpötilan vaikutus",
+                  "options": []
+                },
+                {
+                  "id": "kayttolampotila",
+                  "key": "kayttolampotila",
+                  "kind": "data",
+                  "input": "text",
+                  "label": "Käyttölämpötila (°C)",
+                  "options": []
+                },
+                {
+                  "id": "lisatiedot",
+                  "key": "lisatiedot",
+                  "kind": "data",
+                  "input": "textarea",
+                  "label": "Lisätiedot",
+                  "options": []
+                },
+                {
+                  "id": "valmisteluaika",
+                  "key": "valmisteluaika",
+                  "kind": "data",
+                  "input": "number",
+                  "label": "Valmisteluaika (min)",
+                  "options": []
+                },
+                {
+                  "id": "akunvaihtoaika",
+                  "key": "akunvaihtoaika",
+                  "kind": "data",
+                  "input": "number",
+                  "label": "Akunvaihtoaika (min)",
+                  "options": []
+                },
+                {
+                  "id": "latausaika",
+                  "key": "latausaika",
+                  "kind": "data",
+                  "input": "number",
+                  "label": "Akun latausaika (min)",
+                  "options": []
+                },
+                {
+                  "id": "purkuaika",
+                  "key": "purkuaika",
+                  "kind": "data",
+                  "input": "number",
+                  "label": "Pakkausaika (min)",
+                  "options": []
+                },
+                {
+                  "id": "miehisto",
+                  "key": "miehisto",
+                  "kind": "data",
+                  "input": "number",
+                  "label": "Miehistö (hlö)",
+                  "options": []
+                },
+                {
+                  "id": "lentopaino",
+                  "key": "lentopaino",
+                  "kind": "data",
+                  "input": "number",
+                  "label": "Lentoonlähtöpaino (kg)",
+                  "options": []
+                },
+                {
+                  "id": "tehtavarooli",
+                  "key": "tehtavarooli",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Tehtävärooli (esimerkki)",
+                  "options": [
+                    "tiedustelu",
+                    "valvonta",
+                    "viestirele",
+                    "huolto",
+                    "etsintä",
+                    "kartoitus"
+                  ]
+                },
+                {
+                  "id": "hyotykuormat",
+                  "key": "hyotykuormat",
+                  "kind": "data",
+                  "input": "textarea",
+                  "label": "Hyötykuormavaihtoehdot",
+                  "options": []
+                },
+                {
+                  "id": "hairinnan_sieto",
+                  "key": "hairinnan_sieto",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "GNSS/RF-häirinnän sieto",
+                  "options": ["matala", "keskitaso", "korkea"]
+                },
+                {
+                  "id": "havaittavuus",
+                  "key": "havaittavuus",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Havaittavuus: ääni/näkyvyys",
+                  "options": ["matala", "keskitaso", "korkea"]
+                }
+              ],
+              "allowEdit": true,
+              "reportType": "drone-model",
+              "submitLabel": "Tallenna"
+            }
+          },
+          {
+            "id": "d8143af5-6e3c-428f-910c-2d6f54c35501",
+            "type": "form",
+            "config": {
+              "title": "Täydennä",
+              "fields": [
+                {
+                  "id": "header",
+                  "kind": "event",
+                  "field": "header",
+                  "label": "Malli",
+                  "required": true
+                },
+                {
+                  "id": "hinta",
+                  "key": "hinta",
+                  "kind": "data",
+                  "input": "number",
+                  "label": "Hinta-arvio (€)",
+                  "options": []
+                },
+                {
+                  "id": "hintaluokka",
+                  "key": "hintaluokka",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Hintaluokka",
+                  "options": ["alle 500 €", "500–2000 €", "yli 2000 €"]
+                },
+                {
+                  "id": "jalanjaljet_100m",
+                  "key": "jalanjaljet_100m",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Jalanjäljet 100 m",
+                  "options": ["tunnistaa", "havaitsee", "ei erotu"]
+                },
+                {
+                  "id": "ihminen_100m",
+                  "key": "ihminen_100m",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Ihminen 100 m",
+                  "options": ["tunnistaa", "havaitsee", "ei erotu"]
+                },
+                {
+                  "id": "ajoneuvo_100m",
+                  "key": "ajoneuvo_100m",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Ajoneuvo 100 m",
+                  "options": ["tunnistaa", "havaitsee", "ei erotu"]
+                },
+                {
+                  "id": "yotoiminta",
+                  "key": "yotoiminta",
+                  "kind": "data",
+                  "input": "textarea",
+                  "label": "Yötoimintakyky",
+                  "options": []
+                },
+                {
+                  "id": "hairinta",
+                  "key": "hairinta",
+                  "kind": "data",
+                  "input": "textarea",
+                  "label": "Häirinnän vastakeinot (dummy)",
+                  "options": []
+                }
+              ],
+              "allowEdit": true,
+              "reportType": "drone-model",
+              "submitLabel": "Tallenna"
+            }
+          },
+          {
+            "id": "f9a08c37-005a-4289-aa9d-5f4f7917ad24",
+            "type": "form",
+            "config": {
+              "title": "Uusi osa",
+              "fields": [
+                {
+                  "id": "header",
+                  "kind": "event",
+                  "field": "header",
+                  "label": "Nimi",
+                  "required": true
+                },
+                {
+                  "id": "kategoria",
+                  "key": "kategoria",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Kategoria",
+                  "options": [
+                    "akku",
+                    "kamera",
+                    "lämpökamera",
+                    "valaisin",
+                    "kaiutin",
+                    "viestirele",
+                    "kuljetus",
+                    "potkuri",
+                    "laturi",
+                    "muu"
+                  ]
+                },
+                {
+                  "id": "paino",
+                  "key": "paino",
+                  "kind": "data",
+                  "input": "number",
+                  "label": "Paino (g)",
+                  "options": []
+                },
+                {
+                  "id": "hinta",
+                  "key": "hinta",
+                  "kind": "data",
+                  "input": "number",
+                  "label": "Hinta-arvio (€)",
+                  "options": []
+                },
+                {
+                  "id": "hintaluokka",
+                  "key": "hintaluokka",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Hintaluokka",
+                  "options": ["alle 500 €", "500–2000 €", "yli 2000 €"]
+                },
+                {
+                  "id": "maara",
+                  "key": "maara",
+                  "kind": "data",
+                  "input": "number",
+                  "label": "Määrä (kpl)",
+                  "options": []
+                },
+                {
+                  "id": "tila",
+                  "key": "tila",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Tila",
+                  "options": ["varastossa", "käytössä", "huollossa", "tilattu"]
+                },
+                {
+                  "id": "kuvaus",
+                  "key": "kuvaus",
+                  "kind": "data",
+                  "input": "textarea",
+                  "label": "Kuvaus",
+                  "options": []
+                }
+              ],
+              "allowEdit": true,
+              "reportType": "drone-part",
+              "submitLabel": "Tallenna"
+            }
+          },
+          {
+            "id": "a7012f9c-e82f-4e8e-a7e1-ae33eff7e188",
+            "type": "form",
+            "config": {
+              "title": "Liitä osa",
+              "fields": [
+                {
+                  "id": "drooni",
+                  "key": "drooni",
+                  "kind": "data",
+                  "input": "event",
+                  "label": "Drooni",
+                  "options": [],
+                  "required": true,
+                  "eventSelect": {
+                    "tags": "",
+                    "types": "form-drone-model",
+                    "emptyText": "",
+                    "writeBack": [],
+                    "labelField": "",
+                    "dataFilters": []
+                  }
+                },
+                {
+                  "id": "osa",
+                  "key": "osa",
+                  "kind": "data",
+                  "input": "event",
+                  "label": "Osa",
+                  "options": [],
+                  "required": true,
+                  "eventSelect": {
+                    "tags": "",
+                    "types": "form-drone-part",
+                    "emptyText": "",
+                    "writeBack": [],
+                    "labelField": "",
+                    "dataFilters": []
+                  }
+                },
+                {
+                  "id": "sopivuus",
+                  "key": "sopivuus",
+                  "kind": "data",
+                  "input": "select",
+                  "label": "Sopivuus",
+                  "options": ["sopii", "sopii sovittimella", "varmistamatta"]
+                },
+                {
+                  "id": "huomio",
+                  "key": "huomio",
+                  "kind": "data",
+                  "input": "textarea",
+                  "label": "Huomio",
+                  "options": []
+                }
+              ],
+              "allowEdit": true,
+              "reportType": "drone-compat",
+              "submitLabel": "Tallenna"
+            }
+          }
+        ],
+        "title": "Lomakkeet"
+      },
+      "layout": {
+        "h": 24,
+        "w": 13,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "9bbd532b-d4a3-4938-b20c-f6a65b942bf6",
+      "type": "tabs",
+      "config": {
+        "tabs": [
+          {
+            "id": "0c6f68c5-84d7-4656-bd7b-b7689a9c7ca9",
+            "type": "eventtable",
+            "config": {
+              "tags": "",
+              "title": "Droonimallit",
+              "types": "form-drone-model",
+              "sortBy": "malli",
+              "columns": [
+                {
+                  "id": "valmistaja",
+                  "kind": "text",
+                  "field": "valmistaja",
+                  "label": "Valmistaja",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "malli",
+                  "kind": "text",
+                  "field": "",
+                  "label": "Malli",
+                  "source": "header",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "liikkumismuoto",
+                  "kind": "text",
+                  "field": "liikkumismuoto",
+                  "label": "Liikkumismuoto",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "maksiminopeus",
+                  "kind": "text",
+                  "field": "maksiminopeus",
+                  "label": "Maksiminopeus (km/h)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "siirtymanopeus",
+                  "kind": "text",
+                  "field": "siirtymanopeus",
+                  "label": "Siirtymänopeus, maanopeus (km/h)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "kestavyys",
+                  "kind": "text",
+                  "field": "kestavyys",
+                  "label": "Kestävyys ilmassa (min)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "lentokorkeus",
+                  "kind": "text",
+                  "field": "lentokorkeus",
+                  "label": "Lentokorkeus, maks. (m)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "etaisyys",
+                  "kind": "text",
+                  "field": "etaisyys",
+                  "label": "Etäisyys, maks. (km)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "hyotykuorma",
+                  "kind": "text",
+                  "field": "hyotykuorma",
+                  "label": "Hyötykuorma (kg)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "modulaarisuus",
+                  "kind": "choice",
+                  "field": "modulaarisuus",
+                  "label": "Hyötykuorman modulaarisuus",
+                  "source": "data",
+                  "options": [
+                    {
+                      "color": "gray",
+                      "value": "kyllä"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "ei"
+                    }
+                  ],
+                  "editable": false
+                },
+                {
+                  "id": "kameratyyppi",
+                  "kind": "choice",
+                  "field": "kameratyyppi",
+                  "label": "Kameratyyppi",
+                  "source": "data",
+                  "options": [
+                    {
+                      "color": "gray",
+                      "value": "EO"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "IR"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "EO+IR"
+                    }
+                  ],
+                  "editable": false
+                },
+                {
+                  "id": "kameran_laatu",
+                  "kind": "text",
+                  "field": "kameran_laatu",
+                  "label": "Kameran laatu (resoluutio, zoom)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "yolentokyky",
+                  "kind": "choice",
+                  "field": "yolentokyky",
+                  "label": "Yölentokyky",
+                  "source": "data",
+                  "options": [
+                    {
+                      "color": "gray",
+                      "value": "kyllä"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "ei"
+                    }
+                  ],
+                  "editable": false
+                },
+                {
+                  "id": "tuuli",
+                  "kind": "text",
+                  "field": "tuuli",
+                  "label": "Tuulen nopeus, maks. (m/s)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "sade",
+                  "kind": "text",
+                  "field": "sade",
+                  "label": "Sade, maks. (mm/h)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "lampotilan_vaikutus",
+                  "kind": "text",
+                  "field": "lampotilan_vaikutus",
+                  "label": "Lämpötilan vaikutus",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "kayttolampotila",
+                  "kind": "text",
+                  "field": "kayttolampotila",
+                  "label": "Käyttölämpötila (°C)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "lisatiedot",
+                  "kind": "text",
+                  "field": "lisatiedot",
+                  "label": "Lisätiedot",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "valmisteluaika",
+                  "kind": "text",
+                  "field": "valmisteluaika",
+                  "label": "Valmisteluaika (min)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "akunvaihtoaika",
+                  "kind": "text",
+                  "field": "akunvaihtoaika",
+                  "label": "Akunvaihtoaika (min)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "latausaika",
+                  "kind": "text",
+                  "field": "latausaika",
+                  "label": "Akun latausaika (min)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "purkuaika",
+                  "kind": "text",
+                  "field": "purkuaika",
+                  "label": "Pakkausaika (min)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "miehisto",
+                  "kind": "text",
+                  "field": "miehisto",
+                  "label": "Miehistö (hlö)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "lentopaino",
+                  "kind": "text",
+                  "field": "lentopaino",
+                  "label": "Lentoonlähtöpaino (kg)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "tehtavarooli",
+                  "kind": "choice",
+                  "field": "tehtavarooli",
+                  "label": "Tehtävärooli (esimerkki)",
+                  "source": "data",
+                  "options": [
+                    {
+                      "color": "gray",
+                      "value": "tiedustelu"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "valvonta"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "viestirele"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "huolto"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "etsintä"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "kartoitus"
+                    }
+                  ],
+                  "editable": false
+                },
+                {
+                  "id": "hyotykuormat",
+                  "kind": "text",
+                  "field": "hyotykuormat",
+                  "label": "Hyötykuormavaihtoehdot",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "hairinnan_sieto",
+                  "kind": "choice",
+                  "field": "hairinnan_sieto",
+                  "label": "GNSS/RF-häirinnän sieto (dummy)",
+                  "source": "data",
+                  "options": [
+                    {
+                      "color": "gray",
+                      "value": "matala"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "keskitaso"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "korkea"
+                    }
+                  ],
+                  "editable": false
+                },
+                {
+                  "id": "havaittavuus",
+                  "kind": "choice",
+                  "field": "havaittavuus",
+                  "label": "Havaittavuus: ääni/näkyvyys (dummy)",
+                  "source": "data",
+                  "options": [
+                    {
+                      "color": "gray",
+                      "value": "matala"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "keskitaso"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "korkea"
+                    }
+                  ],
+                  "editable": false
+                }
+              ],
+              "sortDir": "asc",
+              "rowLimit": 500,
+              "dataFilters": [],
+              "allowSorting": true,
+              "allowFiltering": true
+            }
+          },
+          {
+            "id": "37cfdda2-1c73-4b41-9b36-8c41817431d5",
+            "type": "eventtable",
+            "config": {
+              "tags": "",
+              "title": "Hyötykuormat",
+              "types": "form-drone-model",
+              "sortBy": "malli",
+              "columns": [
+                {
+                  "id": "malli",
+                  "kind": "text",
+                  "field": "",
+                  "label": "Malli",
+                  "source": "header",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "hinta",
+                  "kind": "text",
+                  "field": "hinta",
+                  "label": "Hinta-arvio (€)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "hintaluokka",
+                  "kind": "choice",
+                  "field": "hintaluokka",
+                  "label": "Hintaluokka",
+                  "source": "data",
+                  "options": [
+                    {
+                      "color": "green",
+                      "value": "alle 500 €"
+                    },
+                    {
+                      "color": "yellow",
+                      "value": "500–2000 €"
+                    },
+                    {
+                      "color": "red",
+                      "value": "yli 2000 €"
+                    }
+                  ],
+                  "editable": false
+                },
+                {
+                  "id": "jalanjaljet_100m",
+                  "kind": "choice",
+                  "field": "jalanjaljet_100m",
+                  "label": "Jalanjäljet 100 m",
+                  "source": "data",
+                  "options": [
+                    {
+                      "color": "gray",
+                      "value": "tunnistaa"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "havaitsee"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "ei erotu"
+                    }
+                  ],
+                  "editable": false
+                },
+                {
+                  "id": "ihminen_100m",
+                  "kind": "choice",
+                  "field": "ihminen_100m",
+                  "label": "Ihminen 100 m",
+                  "source": "data",
+                  "options": [
+                    {
+                      "color": "gray",
+                      "value": "tunnistaa"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "havaitsee"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "ei erotu"
+                    }
+                  ],
+                  "editable": false
+                },
+                {
+                  "id": "ajoneuvo_100m",
+                  "kind": "choice",
+                  "field": "ajoneuvo_100m",
+                  "label": "Ajoneuvo 100 m",
+                  "source": "data",
+                  "options": [
+                    {
+                      "color": "gray",
+                      "value": "tunnistaa"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "havaitsee"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "ei erotu"
+                    }
+                  ],
+                  "editable": false
+                },
+                {
+                  "id": "yotoiminta",
+                  "kind": "text",
+                  "field": "yotoiminta",
+                  "label": "Yötoimintakyky",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "hairinta",
+                  "kind": "text",
+                  "field": "hairinta",
+                  "label": "Häirinnän vastakeinot (dummy)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                }
+              ],
+              "sortDir": "asc",
+              "rowLimit": 500,
+              "dataFilters": [],
+              "allowSorting": true,
+              "allowFiltering": true
+            }
+          },
+          {
+            "id": "5b868cfa-9cc5-48b7-a553-f8c79628d8f6",
+            "type": "eventtable",
+            "config": {
+              "tags": "",
+              "title": "Osat",
+              "types": "form-drone-part",
+              "sortBy": "h",
+              "columns": [
+                {
+                  "id": "h",
+                  "kind": "text",
+                  "field": "",
+                  "label": "Nimi",
+                  "source": "header",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "kategoria",
+                  "kind": "choice",
+                  "field": "kategoria",
+                  "label": "Kategoria",
+                  "source": "data",
+                  "options": [
+                    {
+                      "color": "gray",
+                      "value": "akku"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "kamera"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "lämpökamera"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "valaisin"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "kaiutin"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "viestirele"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "kuljetus"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "potkuri"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "laturi"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "muu"
+                    }
+                  ],
+                  "editable": false
+                },
+                {
+                  "id": "paino",
+                  "kind": "text",
+                  "field": "paino",
+                  "label": "Paino (g)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "hinta",
+                  "kind": "text",
+                  "field": "hinta",
+                  "label": "Hinta-arvio (€)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "hintaluokka",
+                  "kind": "choice",
+                  "field": "hintaluokka",
+                  "label": "Hintaluokka",
+                  "source": "data",
+                  "options": [
+                    {
+                      "color": "gray",
+                      "value": "alle 500 €"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "500–2000 €"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "yli 2000 €"
+                    }
+                  ],
+                  "editable": false
+                },
+                {
+                  "id": "maara",
+                  "kind": "text",
+                  "field": "maara",
+                  "label": "Määrä (kpl)",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "tila",
+                  "kind": "choice",
+                  "field": "tila",
+                  "label": "Tila",
+                  "source": "data",
+                  "options": [
+                    {
+                      "color": "gray",
+                      "value": "varastossa"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "käytössä"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "huollossa"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "tilattu"
+                    }
+                  ],
+                  "editable": false
+                },
+                {
+                  "id": "kuvaus",
+                  "kind": "text",
+                  "field": "kuvaus",
+                  "label": "Kuvaus",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                }
+              ],
+              "sortDir": "asc",
+              "rowLimit": 500,
+              "dataFilters": [],
+              "allowSorting": true,
+              "allowFiltering": true
+            }
+          },
+          {
+            "id": "fc0eb432-827b-47f5-8c64-a943cfeede4d",
+            "type": "eventtable",
+            "config": {
+              "tags": "",
+              "title": "Yhteensopivuus",
+              "types": "form-drone-compat",
+              "sortBy": "drooni",
+              "columns": [
+                {
+                  "id": "drooni",
+                  "kind": "text",
+                  "field": "drooni.label",
+                  "label": "Drooni",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "osa",
+                  "kind": "text",
+                  "field": "osa.label",
+                  "label": "Osa",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "sopivuus",
+                  "kind": "choice",
+                  "field": "sopivuus",
+                  "label": "Sopivuus",
+                  "source": "data",
+                  "options": [
+                    {
+                      "color": "gray",
+                      "value": "sopii"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "sopii sovittimella"
+                    },
+                    {
+                      "color": "gray",
+                      "value": "varmistamatta"
+                    }
+                  ],
+                  "editable": false
+                },
+                {
+                  "id": "huomio",
+                  "kind": "text",
+                  "field": "huomio",
+                  "label": "Huomio",
+                  "source": "data",
+                  "options": [],
+                  "editable": false
+                }
+              ],
+              "sortDir": "asc",
+              "rowLimit": 500,
+              "dataFilters": [],
+              "allowSorting": true,
+              "allowFiltering": true
+            }
+          }
+        ],
+        "title": "Rekisteri"
+      },
+      "layout": {
+        "h": 10,
+        "w": 35,
+        "x": 13,
+        "y": 0
+      }
+    },
+    {
+      "id": "a6dd8858-5920-4661-ae35-6b9173bc4274",
+      "type": "tabs",
+      "config": {
+        "tabs": [
+          {
+            "id": "d1a07963-af76-400b-8811-e46a976d34c2",
+            "type": "status",
+            "config": {
+              "title": "Droonit",
+              "statuses": [
+                {
+                  "id": "db232838-34f1-4ebe-acca-1cecd9e07d6b",
+                  "kind": "text",
+                  "group": {
+                    "tags": "",
+                    "field": "",
+                    "types": "form-inventory",
+                    "layout": "sections",
+                    "labelField": "",
+                    "properties": [
+                      {
+                        "id": "vapaana",
+                        "kind": "count",
+                        "field": "vapaana",
+                        "label": "Vapaana",
+                        "options": [],
+                        "editable": true
+                      },
+                      {
+                        "id": "varattu",
+                        "kind": "count",
+                        "field": "varattu",
+                        "label": "Varattu tehtävään",
+                        "options": [],
+                        "editable": true
+                      },
+                      {
+                        "id": "lennossa",
+                        "kind": "count",
+                        "field": "lennossa",
+                        "label": "Lennossa",
+                        "options": [],
+                        "editable": true
+                      },
+                      {
+                        "id": "huollossa",
+                        "kind": "count",
+                        "field": "huollossa",
+                        "label": "Huollossa",
+                        "options": [],
+                        "editable": true
+                      },
+                      {
+                        "id": "kadonnut",
+                        "kind": "count",
+                        "field": "kadonnut",
+                        "label": "Kadonnut",
+                        "options": [],
+                        "editable": true
+                      }
+                    ],
+                    "dataFilters": [
+                      {
+                        "id": "t",
+                        "path": "tyyppi",
+                        "value": "drooni"
+                      }
+                    ]
+                  },
+                  "label": "Droonit",
+                  "options": [],
+                  "editable": false
+                }
+              ]
+            }
+          },
+          {
+            "id": "b521dfca-74c3-4e75-b7da-132e6e8079e4",
+            "type": "status",
+            "config": {
+              "title": "Hyötykuormat",
+              "statuses": [
+                {
+                  "id": "d6e0c336-eca8-40cc-b76f-6185d1a3baf8",
+                  "kind": "text",
+                  "group": {
+                    "tags": "",
+                    "field": "",
+                    "types": "form-inventory",
+                    "layout": "sections",
+                    "labelField": "",
+                    "properties": [
+                      {
+                        "id": "vapaana",
+                        "kind": "count",
+                        "field": "vapaana",
+                        "label": "Vapaana",
+                        "options": [],
+                        "editable": true
+                      },
+                      {
+                        "id": "varattu",
+                        "kind": "count",
+                        "field": "varattu",
+                        "label": "Varattu tehtävään",
+                        "options": [],
+                        "editable": true
+                      },
+                      {
+                        "id": "lennossa",
+                        "kind": "count",
+                        "field": "lennossa",
+                        "label": "Lennossa",
+                        "options": [],
+                        "editable": true
+                      },
+                      {
+                        "id": "huollossa",
+                        "kind": "count",
+                        "field": "huollossa",
+                        "label": "Huollossa",
+                        "options": [],
+                        "editable": true
+                      },
+                      {
+                        "id": "kadonnut",
+                        "kind": "count",
+                        "field": "kadonnut",
+                        "label": "Kadonnut",
+                        "options": [],
+                        "editable": true
+                      }
+                    ],
+                    "dataFilters": [
+                      {
+                        "id": "t",
+                        "path": "tyyppi",
+                        "value": "hyötykuorma"
+                      }
+                    ]
+                  },
+                  "label": "Hyötykuormat",
+                  "options": [],
+                  "editable": false
+                }
+              ]
+            }
+          },
+          {
+            "id": "600e2118-d420-4ad4-9d1b-b370d6b7dcda",
+            "type": "status",
+            "config": {
+              "title": "Akut",
+              "statuses": [
+                {
+                  "id": "0c826193-0598-480b-a2dc-26f9869bcad3",
+                  "kind": "text",
+                  "group": {
+                    "tags": "",
+                    "field": "",
+                    "types": "form-inventory",
+                    "layout": "sections",
+                    "labelField": "",
+                    "properties": [
+                      {
+                        "id": "vapaana",
+                        "kind": "count",
+                        "field": "vapaana",
+                        "label": "Vapaana",
+                        "options": [],
+                        "editable": true
+                      },
+                      {
+                        "id": "varattu",
+                        "kind": "count",
+                        "field": "varattu",
+                        "label": "Varattu tehtävään",
+                        "options": [],
+                        "editable": true
+                      },
+                      {
+                        "id": "lennossa",
+                        "kind": "count",
+                        "field": "lennossa",
+                        "label": "Lennossa",
+                        "options": [],
+                        "editable": true
+                      },
+                      {
+                        "id": "huollossa",
+                        "kind": "count",
+                        "field": "huollossa",
+                        "label": "Huollossa",
+                        "options": [],
+                        "editable": true
+                      },
+                      {
+                        "id": "kadonnut",
+                        "kind": "count",
+                        "field": "kadonnut",
+                        "label": "Kadonnut",
+                        "options": [],
+                        "editable": true
+                      }
+                    ],
+                    "dataFilters": [
+                      {
+                        "id": "t",
+                        "path": "tyyppi",
+                        "value": "akku"
+                      }
+                    ]
+                  },
+                  "label": "Akut",
+                  "options": [],
+                  "editable": false
+                }
+              ]
+            }
+          },
+          {
+            "id": "08b146ad-b51a-4d0e-a0bd-ec17d6fbb324",
+            "type": "status",
+            "config": {
+              "title": "Tarvikkeet",
+              "statuses": [
+                {
+                  "id": "7f94b074-fe26-488e-89a7-b9dc0de75535",
+                  "kind": "text",
+                  "group": {
+                    "tags": "",
+                    "field": "",
+                    "types": "form-inventory",
+                    "layout": "sections",
+                    "labelField": "",
+                    "properties": [
+                      {
+                        "id": "vapaana",
+                        "kind": "count",
+                        "field": "vapaana",
+                        "label": "Vapaana",
+                        "options": [],
+                        "editable": true
+                      },
+                      {
+                        "id": "varattu",
+                        "kind": "count",
+                        "field": "varattu",
+                        "label": "Varattu tehtävään",
+                        "options": [],
+                        "editable": true
+                      },
+                      {
+                        "id": "lennossa",
+                        "kind": "count",
+                        "field": "lennossa",
+                        "label": "Lennossa",
+                        "options": [],
+                        "editable": true
+                      },
+                      {
+                        "id": "huollossa",
+                        "kind": "count",
+                        "field": "huollossa",
+                        "label": "Huollossa",
+                        "options": [],
+                        "editable": true
+                      },
+                      {
+                        "id": "kadonnut",
+                        "kind": "count",
+                        "field": "kadonnut",
+                        "label": "Kadonnut",
+                        "options": [],
+                        "editable": true
+                      }
+                    ],
+                    "dataFilters": [
+                      {
+                        "id": "t",
+                        "path": "tyyppi",
+                        "value": "lisävaruste"
+                      }
+                    ]
+                  },
+                  "label": "Lisävarusteet",
+                  "options": [],
+                  "editable": false
+                }
+              ]
+            }
+          }
+        ],
+        "title": "Inventori"
+      },
+      "layout": {
+        "h": 14,
+        "w": 11,
+        "x": 37,
+        "y": 10
+      }
+    },
+    {
+      "id": "052deed2-c860-4a63-bedc-7cbe7a9a5dc4",
+      "type": "note",
+      "config": {},
+      "layout": {
+        "h": 14,
+        "w": 24,
+        "x": 13,
+        "y": 10
+      }
+    }
+  ],
+  "templateEvents": []
+}

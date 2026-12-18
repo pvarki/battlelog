@@ -93,6 +93,19 @@ export const descriptor: WidgetDescriptor<ScheduleConfig, ScheduleDoc> = {
   Icon: IconCalendarTime,
   name: "Schedule",
   description: "Countdown timers to fixed points in time — shared as a versioned event",
+  help: {
+    summary: "Countdowns to set times.",
+    uses: [
+      "Add timers by clock time or by duration",
+      "Make a timer repeat every day",
+      "Share one timer list between widgets",
+    ],
+    technical: [
+      "Timers are stored as a schedule event; every change adds a version",
+      "Countdowns run on this device's clock",
+      "Widgets bound to the same event show the same list",
+    ],
+  },
   configSchema,
   defaultConfig: {},
   defaultSize: { w: 8, h: 8 },

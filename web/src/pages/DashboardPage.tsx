@@ -6,6 +6,7 @@ import {
   Drawer,
   Group,
   Menu,
+  Stack,
   Text,
   TextInput,
   Title,
@@ -20,8 +21,9 @@ import { getCompactor, GridLayout, type Layout } from "react-grid-layout";
 import { absoluteStrategy } from "react-grid-layout/core";
 import type { DashboardResponse, Widget } from "../api.ts";
 import { api, dashboardsApi } from "../api.ts";
+import { Placeholder } from "../components/Placeholder.tsx";
 import { DashboardWidgetsContext } from "../dashboard/DashboardWidgetsContext.ts";
-import { GRID_COLS, GRID_MARGIN, GRID_ROWS } from "../dashboard/grid.ts";
+import { canvasRows, GRID_COLS, GRID_MARGIN, GRID_ROWS } from "../dashboard/grid.ts";
 import {
   canRedo as historyCanRedo,
   canUndo as historyCanUndo,
@@ -30,26 +32,25 @@ import {
   type Snapshot,
   step,
 } from "../dashboard/history.ts";
-import { useIsMobile } from "../dashboard/mobile.ts";
 import { MobileSwitcher } from "../dashboard/MobileSwitcher.tsx";
 import { firstFreeSlot } from "../dashboard/placement.ts";
 import { rememberOpened } from "../dashboard/recent.ts";
-import { getWidget, registry } from "../dashboard/registry.ts";
+import { getWidget, mapChildWidgets, registry } from "../dashboard/registry.ts";
 import { TEMPLATE_TAG, templateEventFor, widgetEventPointers } from "../dashboard/transfer.ts";
+import { splitPath } from "../dashboard/tree.ts";
 import { DOC_STATUS_LABEL, type DocStatus } from "../dashboard/useEventDocument.ts";
 import { WidgetConfigPanel } from "../dashboard/WidgetConfigPanel.tsx";
 import { WidgetWrapper } from "../dashboard/WidgetWrapper.tsx";
-import { Placeholder } from "../Placeholder.tsx";
+import { HelpButton } from "../guides/GuideHost.tsx";
+import { useAutoGuide } from "../guides/store.ts";
 import { useWakeLock } from "../use-wake-lock.ts";
-import { TABS_TYPE, withFreshTabIds } from "../widgets/tabs/widget.ts";
+import { useIsMobile } from "../viewport.ts";
 
 const route = getRouteApi("/d/$dashboardId");
 
 const SAVE_DEBOUNCE_MS = 800;
 
-// Fixed canvas: no compaction (widgets stay where placed) and collisions are
-// blocked — plain noCompactor lets a drag push neighbours past the fixed
-// bottom row, off the screen.
+// Widgets keep their chosen positions and cannot overlap.
 const fixedCanvasCompactor = getCompactor(null, false, true);
 
 // Shortcut hints are the only place edit-mode keys are discoverable.
@@ -81,11 +82,25 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
   const [widgets, setWidgets] = useState<Widget[]>(dashboard.widgets);
   const [name, setName] = useState(dashboard.name);
   const [renaming, setRenaming] = useState(false);
+  // The folder path is context, the last segment is the view.
+  const { leaf, folder } = splitPath(name);
+  const heading = (
+    <Stack gap={0}>
+      {folder && (
+        <Text fz="xs" fw={600} c="dimmed" tt="uppercase" style={{ letterSpacing: "0.06em" }}>
+          {folder}
+        </Text>
+      )}
+      <Title order={3}>{leaf}</Title>
+    </Stack>
+  );
   // Same vocabulary a widget document uses, so a dashboard save and a widget
   // save read identically. `loading`/`unavailable` never occur here — the
   // router loader owns loading.
   const [saveState, setSaveState] = useState<DocStatus>("idle");
   const [editMode, setEditMode] = useState(false);
+  // The first time edit mode opens on this browser, its guide walks through it.
+  useAutoGuide("edit", editMode);
   // Undo covers *composition* — layout, widget config, add/remove, the name.
   // Widget content (note text, todo ticks, table cells) lives in its own event
   // chain via useEventDocument and is deliberately not undone here: a stray
@@ -339,24 +354,23 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
     if (moved) persist(next);
   };
 
-  // The canvas is fixed and blocks collisions, so a new widget needs a slot
-  // that is genuinely free. Clamping to the last rows (what this used to do)
-  // dropped it on top of whatever was already there, silently.
+  useEffect(() => {
+    if (enteringId)
+      document.getElementById(`widget-slot-${enteringId}`)?.scrollIntoView({ block: "nearest" });
+  }, [enteringId]);
   const place = (size: { w: number; h: number }) => {
-    const slot = firstFreeSlot(
-      widgets.map((w) => w.layout),
-      size,
-      GRID_COLS,
-      GRID_ROWS,
-    );
-    if (!slot) {
-      notifications.show({
-        color: "red",
-        title: "No room on this view",
-        message: "Remove or resize a widget to make space.",
-      });
+    if (widgets.length >= 50) {
+      notifications.show({ color: "orange", message: "A view can contain up to 50 widgets." });
+      return null;
     }
-    return slot;
+    return (
+      firstFreeSlot(
+        widgets.map((w) => w.layout),
+        size,
+        GRID_COLS,
+        canvasRows(widgets),
+      ) ?? { x: 0, y: Math.max(0, ...widgets.map((w) => w.layout.y + w.layout.h)) }
+    );
   };
 
   const addWidget = (type: string) => {
@@ -383,7 +397,8 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
     if (!slot) return;
     const id = crypto.randomUUID();
     setEnteringId(id);
-    const config = w.type === TABS_TYPE ? withFreshTabIds(w.config) : w.config;
+    // Child ids key template documents and mobile entries, so a copy must not reuse them.
+    const config = mapChildWidgets(w, (child) => ({ ...child, id: crypto.randomUUID() }));
     persist([...widgets, { ...w, id, config, layout: { ...w.layout, ...slot } }]);
   };
 
@@ -428,12 +443,12 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
   return (
     <DashboardWidgetsContext value={widgets}>
       <Box
-        px="md"
-        py="sm"
+        px="xs"
+        py={2}
         h="calc(100dvh - 48px)"
         style={{ display: "flex", flexDirection: "column" }}
       >
-        <Group justify="space-between" mb="sm">
+        <Group justify="space-between" mb={2}>
           <Group gap="xs">
             {renaming ? (
               <TextInput
@@ -454,10 +469,10 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
                 aria-label={`Rename view ${name}`}
                 style={{ cursor: "text" }}
               >
-                <Title order={3}>{name}</Title>
+                {heading}
               </UnstyledButton>
             ) : (
-              <Title order={3}>{name}</Title>
+              heading
             )}
             {dashboard.isTemplate && (
               <Badge variant="light" color="accent">
@@ -469,6 +484,7 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
             </Text>
           </Group>
           <Group gap="xs">
+            <HelpButton guide={editMode ? "edit" : "basics"} />
             {editMode && (
               <>
                 <ActionIcon
@@ -524,11 +540,11 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
           </Group>
         </Group>
 
-        <Box ref={gridRef} flex={1} mih={0} style={{ overflow: "hidden" }}>
+        <Box ref={gridRef} flex={1} mih={0} style={{ overflow: "auto" }}>
           {width > 0 && height > 0 && (
             <GridLayout
               width={width}
-              autoSize={false}
+              autoSize
               layout={widgets.map((w) => ({
                 i: w.id,
                 ...w.layout,
@@ -540,7 +556,6 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
                 rowHeight,
                 margin: [GRID_MARGIN, GRID_MARGIN],
                 containerPadding: [0, 0],
-                maxRows: GRID_ROWS,
               }}
               compactor={fixedCanvasCompactor}
               // Place widgets with top/left, not a CSS transform. A transform
@@ -553,7 +568,7 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
               onLayoutChange={onLayoutChange}
             >
               {widgets.map((w) => (
-                <div key={w.id}>
+                <div key={w.id} id={`widget-slot-${w.id}`}>
                   <WidgetWrapper
                     instance={w}
                     editMode={editMode}

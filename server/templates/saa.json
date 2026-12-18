@@ -1,0 +1,50 @@
+{
+  "name": "Sää",
+  "description": "Droonin lentosää: tuulet, näkyvyys ja pilvisyys yhdellä silmäyksellä.",
+  "widgets": [
+    {
+      "id": "2452e7a1-e582-4303-9e4d-a22c3d9a665a",
+      "type": "drone-weather",
+      "config": {
+        "geoid": "658225"
+      },
+      "layout": {
+        "h": 13,
+        "w": 48,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "68ec476c-35c7-4034-ae14-87b8b91388b2",
+      "type": "iframe",
+      "config": {
+        "url": "https://embed.ventusky.com/?p=60.7;24.2;5&l=visibility",
+        "title": "Pilvipeittävyys",
+        "sandbox": "standard"
+      },
+      "layout": {
+        "h": 11,
+        "w": 25,
+        "x": 0,
+        "y": 13
+      }
+    },
+    {
+      "id": "4e77a43a-9f10-4fd6-98fa-0c9664f900fc",
+      "type": "iframe",
+      "config": {
+        "url": "https://embed.ventusky.com/?p=62.1;25.5;4&l=gust\"",
+        "title": "Puuskat",
+        "sandbox": "standard"
+      },
+      "layout": {
+        "h": 11,
+        "w": 23,
+        "x": 25,
+        "y": 13
+      }
+    }
+  ],
+  "templateEvents": []
+}

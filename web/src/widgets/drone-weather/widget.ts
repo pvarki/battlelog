@@ -24,6 +24,13 @@ const descriptor: WidgetDescriptor<DroneWeatherConfig> = {
   type: DRONE_WEATHER,
   name: "Drone weather",
   description: "Hourly weather forecasts from the Finnish Meteorological Institute",
+  help: {
+    summary: "Hourly forecasts for a selected Finnish location.",
+    uses: ["Choose a forecast location in settings", "Compare wind at different heights over time"],
+    technical: [
+      "Forecasts come from the Finnish Meteorological Institute and are recorded as weather events",
+    ],
+  },
   Icon: IconCloud,
   configSchema,
   defaultConfig: {},

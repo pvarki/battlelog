@@ -81,6 +81,19 @@ const descriptor: WidgetDescriptor<ChatConfig> = {
   Icon: IconMessages,
   name: "Chat",
   description: "Matrix room chat, sent as your own Matrix account",
+  help: {
+    summary: "Matrix chat room, as your own Matrix account.",
+    uses: [
+      "Read and send messages, replies and reactions",
+      "Use it read-only as a wall display",
+      "Get a sound or notification on mentions",
+    ],
+    technical: [
+      "Talks to the Matrix server straight from this browser, signed in as you",
+      "Messages stay in Matrix; BattleLog does not store them",
+      "Works in end-to-end encrypted rooms once encryption is set up",
+    ],
+  },
   showOnMobile: false,
   configSchema,
   defaultConfig: {},

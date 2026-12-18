@@ -66,6 +66,14 @@ All runtime config flows through [varlock](https://varlock.dev/) and is declared
 
 The web app has one build-time knob, for local dev only: `VITE_PVARKI_DEPLOYMENT` in `web/.env.local` names the PVARKI deployment to talk to (e.g. `diverse-labrador.solution.dev.pvarki.fi`; the chat widget then uses `https://synapse.<deployment>`). Deployed, it's derived from BattleLog's own hostname. See `web/.env.example`.
 
+## Event rules and images
+
+Open **Views → Event rules** to configure a source event type, a field in its data, and the reference fields whose targets should change. Form event types have the prefix `form-`. Each target can have its own eligibility, assignment, release, and completion values. Preview checks existing assignments in a rolled-back transaction. Enabling the rule reconciles them atomically. Disabling it releases its active reservations. Rules may update text, numbers, or booleans. Linked updates are versioned and audited, and a circular dependency rolls the transaction back. A conflicting booking returns HTTP 409 with the unavailable resource ID. Form write-backs for fields managed by an enabled rule are handled by the server. API clients patching an event replace its entire `data` object and should include any references they want to keep.
+
+Set `RULE_EDITORS` to a comma-separated list of verified callsigns to grant rule management. Standalone local development allows the anonymous editor when identity enforcement is off and the list is empty.
+
+A curated gallery can also choose an existing event photo and give it a gallery-specific caption. The form **Images** field, Event Table image column, and gallery share PostgreSQL storage. Upload a still JPEG, PNG, or WebP to `POST /api/v1/images` (up to 12 MiB and 25 megapixels). Store the returned ID in an ordered event data field such as `photos` as `[{"kind":"battlelog-image","imageId":"…","caption":"…"}]`. Use `GET /api/v1/images/{id}/thumbnail` or `/original` for the bytes. A database backup includes all attached originals, thumbnails, captions, and historical versions. Uploads left unattached for seven days are eligible for cleanup.
+
 ## Drone weather
 
 Add **Drone weather** to a dashboard, choose an FMI forecast location in the widget settings, and save the dashboard. The server checks the selected locations every five minutes, including when the dashboard is closed. Widgets inside Tabs work the same way. Removing the last widget for a location stops future imports. Dashboard templates start collecting when someone creates a dashboard from them.

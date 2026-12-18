@@ -51,6 +51,15 @@ export const descriptor: WidgetDescriptor<TodoConfig, TodoDoc> = {
   Icon: IconChecklist,
   name: "Todo",
   description: "Checkbox list stored as a versioned event — tap to mark done",
+  help: {
+    summary: "Shared checklist: tap an item to mark it done.",
+    uses: ["Add items and tick them off", "Share one list between widgets", "Print the list"],
+    technical: [
+      "Items are stored as a todo event; every change adds a version",
+      "The event's header shows progress, like Todo 3/5",
+      "Updates live for everyone",
+    ],
+  },
   configSchema,
   defaultConfig: {},
   defaultSize: { w: 8, h: 8 },
