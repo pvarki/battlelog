@@ -4,16 +4,16 @@ import { IconClockPlay, IconClockStop, IconPencil, IconShape } from "@tabler/ico
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { useNow } from "../../use-now.ts";
-import type { CotEvent, TakItem } from "../cot.ts";
+import { type CotEvent, type TakItem, toChange } from "../cot.ts";
 import type { Sender } from "../identity.ts";
 import { labelOf } from "../items.ts";
 import type { Mission } from "../missions/missions.ts";
 import { addItem } from "../missions/writes.ts";
 import type { useTakWrites } from "../use-tak-writes.ts";
-import { stateAt } from "./card.ts";
+import { CORRIDOR_SHAPE, CORRIDOR_UID, stateAt } from "./card.ts";
 import { endCorridorEvent } from "./events.ts";
 import { notifyMissingFeeds } from "./MissingFeeds.tsx";
-import { feedsHolding, sendCorridor } from "./send.ts";
+import { addToFeeds, feedsHolding, sendCorridor } from "./send.ts";
 import { storedUnits, unitLabel } from "./units.ts";
 
 /** What a change to a corridor needs besides the change. */
@@ -49,14 +49,51 @@ export const sendCorridorChange = async (
     });
     return false;
   }
+  tellMissing(event.uid, name, missingFeeds, clientUid);
+  return true;
+};
+
+const tellMissing = (
+  uid: string,
+  name: string,
+  missingFeeds: string[],
+  clientUid: string | undefined,
+) => {
   if (missingFeeds.length > 0 && clientUid)
-    notifyMissingFeeds({ uid: event.uid, name, feeds: missingFeeds, clientUid, edited: true });
+    notifyMissingFeeds({ uid, name, feeds: missingFeeds, clientUid, edited: true });
   else if (missingFeeds.length > 0)
     notifications.show({
       color: "warning",
       message: `Change to ${name} sent to TAK but not added to ${missingFeeds.join(", ")}`,
     });
-  return true;
+};
+
+/**
+ * After writes sent another way, a group move or an undo, adds each corridor TAK confirmed to the
+ * feeds known to hold it again, as `sendCorridorChange` does; says which feeds it didn't reach.
+ */
+export const readdCorridors = async (
+  events: CotEvent[],
+  confirmed: boolean[],
+  { clientUid, missions, planActive }: CorridorWrites,
+) => {
+  if (planActive) return;
+  await Promise.all(
+    events.map(async (event, i) => {
+      if (!confirmed[i] || event.type !== CORRIDOR_SHAPE || !CORRIDOR_UID.test(event.uid)) return;
+      const feeds = feedsHolding(missions, event.uid);
+      if (feeds.length === 0) return;
+      const missingFeeds = await addToFeeds(event.uid, feeds, {
+        addItem: async (feed, uid) => {
+          if (!clientUid) throw new Error("no client uid");
+          await addItem(feed, uid, clientUid);
+        },
+      });
+      const change = toChange(event);
+      const name = change?.kind === "upsert" ? labelOf(change.item) : event.uid;
+      tellMissing(event.uid, name, missingFeeds, clientUid);
+    }),
+  );
 };
 
 /** Ends it now by the plugin's rule, in every feed that holds it; nothing is deleted. */
