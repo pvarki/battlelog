@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import {
   corridorAttr,
   corridorDetail,
@@ -11,6 +11,7 @@ import {
 import { type CotEvent, type TakItem, toChange } from "./cot.ts";
 import {
   describeStep,
+  overtaken,
   UNDO_DEPTH,
   undoEvents,
   type UndoStep,
@@ -103,13 +104,54 @@ test("undoing a corridor edit outdates the held copy, even one ahead of this clo
     detail: corridorDetail(),
   };
   const before = itemOf(event);
-  hold({ ...event, detail: corridorDetail(nowS() + 1000) });
-  const step: UndoStep = { changes: [{ before, after: event }] };
+  // What this session wrote, as TAK holds it, with a mod ahead of this clock.
+  const after = { ...event, detail: corridorDetail(nowS() + 1000) };
+  hold(after);
+  const step: UndoStep = { changes: [{ before, after }] };
   const [out] = undoEvents(step, anything, Date.now() + 5_000);
   expect(Number(corridorAttr(out as CotEvent, "mod"))).toBe(nowS() + 1001);
   for (const name of ["on", "t0", "t1"]) {
     expect(corridorAttr(out as CotEvent, name)).toBe(corridorAttr(event, name));
   }
+});
+
+describe("a corridor someone else changed after this session's change", () => {
+  const corridorEvent = (uid: string, detail: string): CotEvent => ({
+    ...marker(uid, 60),
+    type: "u-d-f",
+    time: Date.now(),
+    detail,
+  });
+
+  test("is left as it is: a phone ended it, and undo would open it again", () => {
+    const uid = corridorUid(2);
+    const before = itemOf(corridorEvent(uid, corridorDetail(nowS() - 60)));
+    const after = corridorEvent(uid, corridorDetail(nowS() - 30, nowS() + 7200));
+    // The phone's End now: later mod, validity over.
+    const ended = corridorEvent(uid, corridorDetail(nowS() - 10, nowS() - 10));
+    hold(ended);
+    const step: UndoStep = { changes: [{ before, after }] };
+    expect(undoEvents(step, anything)).toEqual([]);
+    expect(overtaken(step).map((item) => item.uid)).toEqual([uid]);
+  });
+
+  test("a created corridor someone changed since is not deleted", () => {
+    const uid = corridorUid(3);
+    const after = corridorEvent(uid, corridorDetail(nowS() - 30));
+    hold(corridorEvent(uid, corridorDetail(nowS() - 10, nowS() + 60)));
+    const step: UndoStep = { changes: [{ before: undefined, after }] };
+    expect(undoEvents(step, anything)).toEqual([]);
+  });
+
+  test("is undone when the later copy only re-issues the same corridor, as this session's own undo does", () => {
+    const uid = corridorUid(4);
+    const before = itemOf(corridorEvent(uid, corridorDetail(nowS() - 60, nowS() + 60)));
+    const after = corridorEvent(uid, corridorDetail(nowS() - 30));
+    hold(corridorEvent(uid, corridorDetail(nowS() - 5)));
+    const step: UndoStep = { changes: [{ before, after }] };
+    expect(undoEvents(step, anything)).toHaveLength(1);
+    expect(overtaken(step)).toEqual([]);
+  });
 });
 
 test("withoutItem drops one item's changes and a step left empty", () => {
