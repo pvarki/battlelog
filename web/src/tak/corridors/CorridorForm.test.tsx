@@ -12,6 +12,7 @@ import { type CorridorContext, CorridorForm } from "./CorridorForm.tsx";
 import { type CorridorFields, newCorridorEvent } from "./events.ts";
 import { corridorAttr } from "./test-corridor.ts";
 import type { useUnits } from "./units.ts";
+import { SEND_WAIT_MS } from "./use-send-corridor.ts";
 
 const mocks = vi.hoisted(() => ({
   subscriptions: new Map<string, Subscription | null>(),
@@ -336,6 +337,37 @@ test("a double click sends once, and the form can't be closed while sending", as
   expect(document.activeElement?.closest('[role="dialog"]')).toBeTruthy();
   await act(async () => confirm([true]));
   expect(onClose).toHaveBeenCalledOnce();
+});
+
+test("a confirmation TAK never gives stops the wait: the form can be left, and Retry reuses the uid", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  submitAll.mockImplementationOnce(() => new Promise(() => {}));
+  await open();
+  await type("Name", "Tunnel");
+  await press(button("Send"));
+  expect(button("Cancel").disabled).toBe(true);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(SEND_WAIT_MS);
+  });
+  expect(text()).toContain("TAK didn't confirm the corridor");
+  expect(field("Name").value).toBe("Tunnel");
+  expect(button("Cancel").disabled).toBe(false);
+  await press(button("Retry"));
+  const [first, second] = sentEvents();
+  expect(second?.uid).toBe(first?.uid);
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+test("a feed TAK never answers stops the wait and is named as not added", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  mocks.addItem.mockImplementationOnce(() => new Promise(() => {}));
+  await open();
+  await press(button("Send"));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(SEND_WAIT_MS);
+  });
+  expect(onClose).toHaveBeenCalledOnce();
+  expect(text()).toContain("Corridor 2 not added to UAV");
 });
 
 test("an unconfirmed corridor keeps what was typed; Retry reuses its uid and undo step", async () => {
