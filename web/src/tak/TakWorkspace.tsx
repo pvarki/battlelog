@@ -51,6 +51,9 @@ import { ConnectionBanner, MapButtons } from "./MapButtons.tsx";
 import { MissionsDrawer } from "./missions/MissionsDrawer.tsx";
 import { feedItemUids, useMissions, useMissionsSync } from "./missions/store.ts";
 import { useMissionSubscriptions } from "./missions/writes.ts";
+import { isUnreadNotice, type Notice } from "./notifications/notices.ts";
+import { NotificationsDrawer } from "./notifications/NotificationsDrawer.tsx";
+import { useNotices } from "./notifications/store.ts";
 import { DETAILS_WIDTH, DRAWER_WIDTH, Panel, ResizeHandle } from "./panel.tsx";
 import { draftItems, workspacePicture } from "./picture.ts";
 import { usePlans } from "./plans/plans.ts";
@@ -226,9 +229,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       : undefined,
   );
   const receivedPackages = useInbox().length;
+  const notices = useNotices();
   const badges: Partial<Record<DrawerId, number>> = {
     chat: unreadChats,
     plans: receivedPackages,
+    notifications: drawer === "notifications" ? 0 : notices.filter(isUnreadNotice).length,
   };
   const chatContacts = liveItems
     .flatMap((i) =>
@@ -325,6 +330,12 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     drawing.clear();
     measure.stop();
     replay.setWindowMs(DEFAULT_REPLAY_WINDOW_MS);
+  };
+  const openNotice = (notice: Notice) => {
+    const item = notice.uid ? currentItem(notice.uid) : undefined;
+    if (item) return pick(item);
+    setOpenMission(notice.feed);
+    setDrawer("missions");
   };
   const openChatWith = (item: TakItem) => {
     setChatWith(directRoom(item.uid, item.callsign ?? item.uid));
@@ -515,6 +526,12 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       <ChecklistsDrawer
         writer={writerUid ? sender : undefined}
         readOnlyReason={blockedReason ?? NO_CALLSIGN}
+      />
+    ) : id === "notifications" ? (
+      <NotificationsDrawer
+        subscribed={shownMissions.size > 0}
+        callsignOf={callsignOf}
+        onOpen={openNotice}
       />
     ) : id === "missions" ? (
       <MissionsDrawer
