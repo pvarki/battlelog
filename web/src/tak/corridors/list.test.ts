@@ -86,6 +86,19 @@ test("a closed corridor that won't open again before it ends says when it ends",
   expect(notes(rows.closed)).toEqual(["ends 2000"]);
 });
 
+test("times say the zone they are in when the corridor's daily hours use another", () => {
+  const other = zone === "Asia/Tokyo" ? "America/New_York" : "Asia/Tokyo";
+  const elsewhere = { daily: { periods: [[0, 1439]] as [number, number][], zone: other } };
+  const rows = corridorRows(
+    [corridor("Here", { t1: at(17, 22) }), corridor("There", { ...elsewhere, t1: at(17, 22) })],
+    NOW,
+  );
+  const all = [...rows.open, ...rows.closed];
+  const noteOf = (name: string) => all.find((r) => r.item.callsign === name)?.note;
+  expect(noteOf("Here")).toBe("until 2200");
+  expect(noteOf("There")).toMatch(new RegExp(` \\(${zone}\\)$`));
+});
+
 test("ended corridors leave the list 7 days after they ended", () => {
   const rows = corridorRows(
     [

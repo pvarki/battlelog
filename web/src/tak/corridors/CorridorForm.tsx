@@ -207,6 +207,11 @@ export const CorridorForm = ({
   const feed = typed.feed === undefined ? preselected : writable.find((f) => f === typed.feed);
   const draft = { ...typed, feed };
 
+  // The pickers are in this browser's zone; say so when the daily hours are in another.
+  const pickerZone = browserZone();
+  const inZone = (label: string) =>
+    draft.daily && draft.zone !== pickerZone ? `${label} (${pickerZone})` : label;
+
   const heldUnit = opened?.corridor?.unit;
   const check = (at: number) => checkDraft(draft, { points, now: at, units, heldUnit, needsFeed });
   const { fields, errors } = check(now);
@@ -400,7 +405,7 @@ export const CorridorForm = ({
                 <DateTimePicker
                   key={field}
                   size="xs"
-                  label={label}
+                  label={inZone(label)}
                   required
                   valueFormat="DD.MM.YYYY HHmm"
                   timePickerProps={{ format: "24h" }}
