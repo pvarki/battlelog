@@ -13,7 +13,7 @@ const UNKNOWN = 9_999_999;
 /** Terra-draw refuses coordinates more precise than this. */
 const PRECISION = 9;
 
-const rounded = (p: Position): Position => [
+export const rounded = (p: Position): Position => [
   Number(p[0].toFixed(PRECISION)),
   Number(p[1].toFixed(PRECISION)),
 ];

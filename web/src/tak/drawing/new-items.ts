@@ -9,6 +9,7 @@ import { bearing, distance } from "../geo.ts";
 import type { Sender } from "../identity.ts";
 import { ringRadii } from "../map/rings.ts";
 import { escapeXml } from "../protocol/cot-xml.ts";
+import { withFront } from "./building-sides.ts";
 
 /**
  * New TAK items written the way ATAK writes them (compared against ATAK's own
@@ -28,6 +29,10 @@ export type ShapeStyle = {
   remarks: string;
   /** 2525 tactical graphic code, e.g. G*G*GLB---****X. */
   sidc?: string;
+  /** A rectangle's ATAK tactical overlay: its sides coloured by the approach. */
+  tacticalOverlay?: boolean;
+  /** Which of a rectangle's edges is the front, 0–3; its corners are listed from it. */
+  front?: number;
 };
 
 export type NewShape =
@@ -109,7 +114,12 @@ export const newShapeEvent = (
   const vertices =
     shape.kind === "circle"
       ? ""
-      : (shape.kind === "polygon" ? [...shape.points, shape.points[0] as Position] : shape.points)
+      : (shape.kind === "polygon"
+          ? [...shape.points, shape.points[0] as Position]
+          : shape.kind === "rectangle"
+            ? withFront(shape.points, style.front ?? 0)
+            : shape.points
+        )
           .map(link)
           .join("");
   const geometry =
@@ -127,6 +137,7 @@ export const newShapeEvent = (
     closed ? `<fillColor value="${toArgb(style.stroke, style.fillOpacity)}"/>` : "",
     `<color value="${stroke}"/>`,
     `<labels_on value="${style.labelsOn}"/>`,
+    shape.kind === "rectangle" && style.tacticalOverlay ? `<tog enabled="1"/>` : "",
     `<__shapeExtras cpvis="true" editable="true"/>`,
     creatorXml(sender, now),
     remarksXml(style.remarks),

@@ -5,7 +5,8 @@ import type { TerraDraw, TerraDrawSelectMode } from "terra-draw";
 import { ACCENT } from "../../theme.ts";
 import type { Position, TakItem } from "../cot.ts";
 import { distance } from "../geo.ts";
-import { editTarget } from "./edit-geometry.ts";
+import { isNorthAligned, rotated } from "./building-sides.ts";
+import { editTarget, rounded } from "./edit-geometry.ts";
 import type { NewShape } from "./new-items.ts";
 import type { SymbolChoice } from "./symbol-catalogue.ts";
 import type { TacticalGraphic } from "./tactical-graphics.ts";
@@ -14,7 +15,7 @@ export const TOOLS = {
   marker: { label: "Marker", mode: "point" },
   line: { label: "Line", mode: "linestring" },
   polygon: { label: "Area", mode: "polygon" },
-  rectangle: { label: "Rectangle", mode: "rectangle" },
+  rectangle: { label: "Rectangle", mode: "angled-rectangle" },
   circle: { label: "Circle", mode: "circle" },
   route: { label: "Route", mode: "linestring" },
   rings: { label: "Range rings", mode: "point" },
@@ -72,6 +73,21 @@ export const closedAtStart = (
   return points.length >= 3 ? [...points, start] : undefined;
 };
 
+const cornersOf = (coordinates: unknown) => ((coordinates as Position[][])[0] ?? []).slice(0, 4);
+
+/** Resizing scales along north and east, which would skew a turned rectangle: that one only moves and turns. */
+const rectangleFlags = (corners: Position[]) => ({
+  feature: {
+    draggable: true,
+    coordinates: isNorthAligned(corners)
+      ? { draggable: true, resizable: "opposite" as const }
+      : undefined,
+  },
+});
+
+// Edited as the plain rectangle mode: angled-rectangle only draws.
+const editMode = (tool: Tool) => (tool === "rectangle" ? "rectangle" : TOOLS[tool].mode);
+
 const selectFlags = (tool: Tool, item: TakItem) => {
   if (tool === "marker") return { feature: { draggable: true } };
   if (tool === "circle") {
@@ -85,13 +101,7 @@ const selectFlags = (tool: Tool, item: TakItem) => {
       },
     };
   }
-  if (tool === "rectangle")
-    return {
-      feature: {
-        draggable: true,
-        coordinates: { draggable: true, resizable: "opposite" as const },
-      },
-    };
+  if (tool === "rectangle") return rectangleFlags(cornersOf(item.geometry.coordinates));
   // A tactical graphic's points carry meaning by position: they may move, not come or go.
   const reshape = !item.sidc;
   return {
@@ -170,6 +180,7 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
           TerraDrawPointMode,
           TerraDrawPolygonMode,
           TerraDrawRectangleMode,
+          TerraDrawAngledRectangleMode,
           TerraDrawSelectMode,
         },
         { TerraDrawMapLibreGLAdapter },
@@ -183,6 +194,7 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
           new TerraDrawLineStringMode({ styles: { lineStringColor: ACCENT, lineStringWidth: 1 } }),
           new TerraDrawPolygonMode({ styles: { ...GUIDE_STYLE } }),
           new TerraDrawRectangleMode({ styles: { ...GUIDE_STYLE } }),
+          new TerraDrawAngledRectangleMode({ styles: { ...GUIDE_STYLE } }),
           new TerraDrawCircleMode({ styles: { ...GUIDE_STYLE } }),
           new TerraDrawSelectMode({
             // Only the item being edited is on the layer, and Save or Cancel ends the edit.
@@ -294,7 +306,7 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
     const target = editTarget(item);
     if (!terra || !target) return false;
     choose(undefined);
-    const mode = TOOLS[target.tool].mode;
+    const mode = editMode(target.tool);
     const featureId = crypto.randomUUID();
     terra.updateModeOptions<typeof TerraDrawSelectMode>("select", {
       flags: { [mode]: selectFlags(target.tool, item) },
@@ -307,6 +319,22 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
     terra.selectFeature(featureId);
     setEditing({ item, tool: target.tool, featureId });
     return true;
+  };
+
+  /** Turns the edited rectangle clockwise about its centre, its front edge staying first. */
+  const rotate = (degrees: number) => {
+    const terra = draw.current;
+    const feature = editing && terra?.getSnapshotFeature(editing.featureId);
+    if (!terra || !feature || editing?.tool !== "rectangle") return;
+    const corners = rotated(cornersOf(feature.geometry.coordinates), degrees).map(rounded);
+    terra.updateModeOptions<typeof TerraDrawSelectMode>("select", {
+      flags: { rectangle: rectangleFlags(corners) },
+    });
+    terra.updateFeatureGeometry(editing.featureId, {
+      type: "Polygon",
+      coordinates: [[...corners, corners[0] as Position]],
+    });
+    terra.selectFeature(editing.featureId);
   };
 
   /** Where the edited item's geometry is now; undefined when not editing. */
@@ -326,6 +354,8 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
     choose,
     clear,
     editing: editing?.item,
+    /** Turns the edited item; undefined when it isn't a rectangle. */
+    rotate: editing?.tool === "rectangle" ? rotate : undefined,
     edit,
     edited,
   };

@@ -927,6 +927,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                   name: labelOf(drawing.editing),
                   saveLabel: submitLabel,
                   onCancel: drawing.clear,
+                  onRotate: drawing.rotate,
                   onSave: () => {
                     const uid = drawing.editing?.uid;
                     const edited = drawing.edited();
