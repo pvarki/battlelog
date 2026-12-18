@@ -30,6 +30,27 @@ type Request = {
 /** What landed; `uid` is the new corridor's when the old one was replaced. */
 export type Sent = { uid: string; missingFeeds: string[]; edited: boolean };
 
+/**
+ * How long the form waits on TAK for one confirmation or one feed write. A wait that runs out
+ * counts as unconfirmed, so the form can be left or retried, and a retry keeps the uid.
+ */
+export const SEND_WAIT_MS = 15_000;
+
+/** The answer, or `late()` once the wait runs out; the request itself goes on unwatched. */
+const within = <T>(work: Promise<T>, late: () => T): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<T>((resolve, reject) => {
+    timer = setTimeout(() => {
+      try {
+        resolve(late());
+      } catch (err) {
+        reject(err);
+      }
+    }, SEND_WAIT_MS);
+  });
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
+};
+
 const ENDED_ONLY =
   "The old corridor has ended, but TAK didn't confirm the new one. Retry sends only the new one.";
 
@@ -62,10 +83,16 @@ export const useSendCorridor = ({
   const tried = useRef<TakItem>(undefined);
 
   const io = (undo: boolean) => ({
-    publish: async (event: CotEvent) => (await submitAll([event], { undo }))[0] ?? false,
+    publish: (event: CotEvent) =>
+      within(
+        submitAll([event], { undo }).then((answers) => answers[0] ?? false),
+        () => false,
+      ),
     addItem: async (feed: string, uid: string) => {
       if (!clientUid) throw new Error("no client uid");
-      await addItem(feed, uid, clientUid);
+      await within(addItem(feed, uid, clientUid), () => {
+        throw new Error(`TAK didn't answer about ${feed} in time`);
+      });
     },
   });
 
