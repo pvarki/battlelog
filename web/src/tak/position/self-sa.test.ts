@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
 import { toChange } from "../cot.ts";
-import { isSendDue, newSelfSaEvent } from "./self-sa.ts";
+import { isSendDue, manualFix, newSelfSaEvent } from "./self-sa.ts";
 
 const self = { uid: "BattleLog-Eversti", callsign: "Eversti", team: "Cyan", role: "Team Member" };
 const NOW = Date.UTC(2026, 9, 13, 12);
@@ -61,4 +61,10 @@ test("reports are paced every 5 s while moving and 30 s while still", () => {
   expect(isSendDue(last, moved, NOW + 5_000)).toBe(true);
   expect(isSendDue(last, here, NOW + 29_000)).toBe(false);
   expect(isSendDue(last, here, NOW + 30_000)).toBe(true);
+});
+
+test("a hand-placed position is sent as ATAK sends one without a location provider", () => {
+  const event = newSelfSaEvent(manualFix([25, 64]), self, { os: "x" }, NOW);
+  expect(event).toMatchObject({ how: "h-e", lat: 64, lon: 25, ce: 9_999_999 });
+  expect(event.detail).toContain('<precisionlocation geopointsrc="USER" altsrc="???"/>');
 });
