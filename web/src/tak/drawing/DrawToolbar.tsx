@@ -1,4 +1,15 @@
-import { Badge, Button, Divider, Group, Kbd, Menu, Paper, Text, Tooltip } from "@mantine/core";
+import {
+  ActionIcon,
+  Badge,
+  Button,
+  Divider,
+  Group,
+  Kbd,
+  Menu,
+  Paper,
+  Text,
+  Tooltip,
+} from "@mantine/core";
 import {
   IconArrowBackUp,
   IconChevronDown,
@@ -10,6 +21,8 @@ import {
   IconPointer,
   IconPolygon,
   IconRectangle,
+  IconRotate2,
+  IconRotateClockwise2,
   IconRoute,
   IconRuler2,
   IconShape,
@@ -46,7 +59,7 @@ const HINT: Record<Tool, string> = {
   marker: "Click where the marker goes.",
   line: "Click to add points; click the last point again to finish, or the first to close the line.",
   polygon: "Click to add corners; click the first corner to close.",
-  rectangle: "Click one corner, then the opposite corner.",
+  rectangle: "Click two corners for the first side, the front, then click to set the depth.",
   circle: "Click the centre, then click again at the edge.",
   route:
     "Click each checkpoint in order; click the last one again to finish, or the first to make a loop.",
@@ -64,6 +77,26 @@ const SYMBOL_HINT = "Click where the symbol goes.";
 
 const EDIT_HINT =
   "Drag the item or its points. On a line, route or area, drag a midpoint to add a point and right-click a point to remove it.";
+
+const RotateButtons = ({ onRotate }: { onRotate: (degrees: number) => void }) => (
+  <>
+    {([-1, 1] as const).map((way) => {
+      const label = `Rotate ${way < 0 ? "anticlockwise" : "clockwise"} 5° (Shift: 1°)`;
+      return (
+        <Tooltip key={way} label={label} withArrow>
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            aria-label={label}
+            onClick={(e) => onRotate(way * (e.shiftKey ? 1 : 5))}
+          >
+            {way < 0 ? <IconRotate2 size={16} /> : <IconRotateClockwise2 size={16} />}
+          </ActionIcon>
+        </Tooltip>
+      );
+    })}
+  </>
+);
 
 type Props = {
   tool: Tool | undefined;
@@ -87,7 +120,14 @@ type Props = {
   /** The measurement readout, shown while measuring. */
   children?: ReactNode;
   /** While an existing item's shape is being edited: its name and how to end the edit. */
-  editing?: { name: string; saveLabel: string; onSave: () => void; onCancel: () => void };
+  editing?: {
+    name: string;
+    saveLabel: string;
+    onSave: () => void;
+    onCancel: () => void;
+    /** Turns the edited item clockwise by `degrees`; undefined when it can't be turned. */
+    onRotate?: (degrees: number) => void;
+  };
   /** Several items picked together: shown in place of the drawing tools. */
   selection?: ReactNode;
   undo?: ReactNode;
@@ -163,6 +203,7 @@ export const DrawToolbar = ({
             Editing {editing.name}
           </Text>
           <Group gap={4} wrap="nowrap">
+            {editing.onRotate && <RotateButtons onRotate={editing.onRotate} />}
             <Button size="compact-xs" variant="subtle" color="gray" onClick={editing.onCancel}>
               Cancel (Esc)
             </Button>

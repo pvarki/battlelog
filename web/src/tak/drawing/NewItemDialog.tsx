@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import type { StrokeStyle } from "../cot.ts";
 import { formatDistance } from "../geo.ts";
 import { useIconsets } from "../map/iconsets.ts";
+import { BuildingSidesField } from "./BuildingSidesField.tsx";
 import { IconsetPicker } from "./IconsetPicker.tsx";
 import { DEFAULT_LAST_STYLE, useLastStyle } from "./last-style.ts";
 import {
@@ -127,6 +128,8 @@ export const NewItemDialog = ({
   const [strokeWeight, setStrokeWeight] = useState(initialStyle.strokeWeight);
   const [fillOpacity, setFillOpacity] = useState(initialStyle.fillOpacity);
   const [labelsOn, setLabelsOn] = useState(drawn.kind === "circle");
+  const [tacticalOverlay, setTacticalOverlay] = useState(false);
+  const [front, setFront] = useState(0);
   const [sidc, setSidc] = useState("");
   const [markerKind, setMarkerKind] = useState<NewMarker["kind"]>(
     initialSymbol ? "symbol" : "spot",
@@ -149,12 +152,25 @@ export const NewItemDialog = ({
     fillOpacity: closed ? fillOpacity : 0,
     labelsOn,
     sidc: sidc.trim() || undefined,
+    tacticalOverlay,
+    front,
   });
   // Re-announce only when a styled field changes.
   useEffect(() => {
     if (isShape) onStyle?.(shapeStyle());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the shape's kind and helpers are not style fields
-  }, [onStyle, name, color, strokeWeight, strokeStyle, fillOpacity, labelsOn, sidc]);
+  }, [
+    onStyle,
+    name,
+    color,
+    strokeWeight,
+    strokeStyle,
+    fillOpacity,
+    labelsOn,
+    sidc,
+    tacticalOverlay,
+    front,
+  ]);
 
   useEffect(() => {
     if (isShape) setLastStyle({ stroke: color, fillOpacity, strokeWeight, strokeStyle });
@@ -307,6 +323,15 @@ export const NewItemDialog = ({
               checked={labelsOn}
               onChange={(e) => setLabelsOn(e.currentTarget.checked)}
             />
+            {drawn.kind === "rectangle" && (
+              <BuildingSidesField
+                corners={drawn.points}
+                on={tacticalOverlay}
+                onOn={setTacticalOverlay}
+                front={front}
+                onFront={setFront}
+              />
+            )}
             <TextInput
               size="xs"
               label="Tactical graphic code (optional)"

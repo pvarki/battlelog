@@ -13,7 +13,9 @@ import {
 import ms from "milsymbol";
 import { useState } from "react";
 import { editEvent, setCallsign, setRemarks, setSymbol } from "../commands.ts";
-import type { CotEvent, TakItem } from "../cot.ts";
+import type { CotEvent, Position, TakItem } from "../cot.ts";
+import { setFront, setTacticalOverlay } from "../drawing/building-sides.ts";
+import { BuildingSidesField } from "../drawing/BuildingSidesField.tsx";
 import {
   type Affiliation,
   AFFILIATIONS,
@@ -50,7 +52,14 @@ export const EditItem = ({ item, status: preset, onSubmit, submitLabel, onDone }
     remarks: item.remarks ?? "",
     status: sidc ? unitStatusOf(sidc) : undefined,
     affiliation: item.type.split("-")[1],
+    tacticalOverlay: !!item.tacticalOverlay,
   }));
+  const corners: Position[] | undefined =
+    item.type === "u-d-r" && item.geometry.type === "Polygon"
+      ? item.geometry.coordinates[0]?.slice(0, 4)
+      : undefined;
+  const [tacticalOverlay, setOverlay] = useState(initial.tacticalOverlay);
+  const [front, setFrontEdge] = useState(0);
   const [name, setName] = useState(initial.name);
   const [remarks, setRemarksText] = useState(initial.remarks);
   const [status, setStatus] = useState<UnitStatus | undefined>(preset ?? initial.status);
@@ -96,6 +105,8 @@ export const EditItem = ({ item, status: preset, onSubmit, submitLabel, onDone }
       if (name.trim() && name !== initial.name) setCallsign(detail, name.trim());
       if (remarks !== initial.remarks) setRemarks(detail, remarks);
       if (symbol && symbol.sidc !== sidc) setSymbol(detail, symbol.sidc);
+      if (tacticalOverlay !== initial.tacticalOverlay) setTacticalOverlay(detail, tacticalOverlay);
+      if (tacticalOverlay) setFront(detail, front);
     });
     onSubmit(symbol ? { ...event, type: symbol.type } : event);
     onDone();
@@ -152,6 +163,15 @@ export const EditItem = ({ item, status: preset, onSubmit, submitLabel, onDone }
           onChange={(value) => value && setStatus(value as UnitStatus)}
           allowDeselect={false}
           comboboxProps={{ withinPortal: true }}
+        />
+      )}
+      {corners?.length === 4 && (
+        <BuildingSidesField
+          corners={corners}
+          on={tacticalOverlay}
+          onOn={setOverlay}
+          front={front}
+          onFront={setFrontEdge}
         />
       )}
       <Textarea
