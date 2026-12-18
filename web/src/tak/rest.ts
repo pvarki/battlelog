@@ -181,4 +181,7 @@ const CONTENT_URL = /\/Marti\/sync\/content\?hash=([0-9a-f]{64})/gi;
 
 /** TAK-stored files linked from a text, e.g. photos in remarks, as this browser fetches them. */
 export const contentLinks = (text: string | undefined): string[] =>
-  [...(text ?? "").matchAll(CONTENT_URL)].map((m) => contentUrl(m[1] as string));
+  contentHashes(text).map(contentUrl);
+
+export const contentHashes = (text: string | undefined): string[] =>
+  [...(text ?? "").matchAll(CONTENT_URL)].map((m) => m[1] as string);

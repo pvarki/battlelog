@@ -1,13 +1,18 @@
 import { Button, Group, Modal, Select, Stack, Text } from "@mantine/core";
+import { notifications } from "@mantine/notifications";
 import { useEffect, useState } from "react";
 import type { TakItem } from "../cot.ts";
 import { labelOf } from "../items.ts";
+import { type Attachment, attachmentCount, storeAttachments } from "../items/attachments.ts";
+import { IncludeAttachments } from "../items/IncludeAttachments.tsx";
 import { notifyFailure } from "../notify.ts";
 import type { Mission } from "./missions.ts";
-import { addItem, canWriteAs, loadSubscription, useSubscriptions } from "./writes.ts";
+import { addFiles, addItem, canWriteAs, loadSubscription, useSubscriptions } from "./writes.ts";
 
 type Props = {
   item: TakItem;
+  /** Offered to go along, as files of the feed. */
+  attachments: Attachment[];
   missions: Mission[];
   clientUid: string;
   opened: boolean;
@@ -15,9 +20,20 @@ type Props = {
 };
 
 /** Adds the item to one of the missions this user is subscribed to, like ATAK's Data Sync. */
-export const AddToMission = ({ item, missions, clientUid, opened, onClose }: Props) => {
+export const AddToMission = ({
+  item,
+  attachments,
+  missions,
+  clientUid,
+  opened,
+  onClose,
+}: Props) => {
   const [chosen, setChosen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [withAttachments, setWithAttachments] = useState(true);
+  useEffect(() => {
+    if (opened) setWithAttachments(true);
+  }, [opened]);
   const subscriptions = useSubscriptions();
   const candidates = missions.filter((m) => !m.itemUids.includes(item.uid));
   const candidateKey = candidates.map((m) => m.name).join("\n");
@@ -43,6 +59,18 @@ export const AddToMission = ({ item, missions, clientUid, opened, onClose }: Pro
     setBusy(true);
     try {
       await addItem(chosen, item.uid, clientUid);
+      if (withAttachments && attachments.length) {
+        await storeAttachments(attachments, clientUid)
+          .then((hashes) => addFiles(chosen, hashes, clientUid))
+          .then(
+            () =>
+              notifications.show({
+                color: "success",
+                message: `${labelOf(item)} added to ${chosen} with ${attachmentCount(attachments.length)}`,
+              }),
+            notifyFailure(`Attachments not added to ${chosen}`),
+          );
+      }
       onClose();
       setChosen(null);
     } catch (err) {
@@ -69,6 +97,12 @@ export const AddToMission = ({ item, missions, clientUid, opened, onClose }: Pro
           onChange={setChosen}
           searchable
           comboboxProps={{ withinPortal: true }}
+        />
+        <IncludeAttachments
+          count={attachments.length}
+          description="Added to the feed as files alongside the marker."
+          checked={withAttachments}
+          onChange={setWithAttachments}
         />
         <Text fz="xs" c="dimmed">
           Only feeds you're subscribed to take items: TAK ignores changes from users who aren't.
