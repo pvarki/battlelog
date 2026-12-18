@@ -1,7 +1,8 @@
 import { editEvent, ensureChild } from "./commands.ts";
 import type { CotEvent, TakItem } from "./cot.ts";
-import { sendDataPackage } from "./datapackage.ts";
+import { itemPackage, sendDataPackage } from "./datapackage.ts";
 import type { Sender } from "./identity.ts";
+import { labelOf } from "./items.ts";
 import { exportPlan, type Plan, reissuePlan, safeZipName } from "./plans/plans.ts";
 import { childNamed } from "./protocol/cot-event.ts";
 import { sendCot } from "./session.ts";
@@ -31,6 +32,35 @@ export const addressedEvent = (item: TakItem, callsigns: string[], now = Date.no
 export const sendItem = (item: TakItem, callsigns: string[]) => {
   if (!sendCot(addressedEvent(item, callsigns), { local: false }))
     throw new Error("Not connected to TAK");
+};
+
+/**
+ * ATAK's "send with attachments": the marker and its files in one data package,
+ * filed under the marker on ATAK. The addressed CoT goes too, so a receiver
+ * that doesn't import the package still gets the marker.
+ */
+export const sendItemWithFiles = async (
+  item: TakItem,
+  files: File[],
+  sender: Sender,
+  callsigns: string[],
+) => {
+  const packed = await Promise.all(
+    files.map(async (file) => ({
+      name: file.name,
+      bytes: new Uint8Array(await file.arrayBuffer()),
+    })),
+  );
+  const event = editEvent(item, (detail) => childNamed(detail, "marti")?.remove());
+  const zip = itemPackage(item, event, packed);
+  await sendDataPackage(
+    zip.slice(),
+    `${safeZipName(labelOf(item))}.zip`,
+    labelOf(item),
+    sender,
+    callsigns,
+  );
+  sendItem(item, callsigns);
 };
 
 /** The plan as a data package for `callsigns`; ATAK imports its items on receipt. */

@@ -233,7 +233,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const chatContacts = liveItems
     .flatMap((i) =>
       i.team && i.callsign && i.callsign !== callsign
-        ? [{ uid: i.uid, callsign: i.callsign, team: i.team }]
+        ? [{ uid: i.uid, callsign: i.callsign, team: i.team, role: i.role }]
         : [],
     )
     .sort((a, b) => a.callsign.localeCompare(b.callsign));

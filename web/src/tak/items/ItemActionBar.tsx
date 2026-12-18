@@ -17,10 +17,12 @@ import { useState } from "react";
 import type { WriteState } from "../commands.ts";
 import { type RecipientGroup, SendTo } from "../contacts/SendTo.tsx";
 import type { CotEvent, TakItem } from "../cot.ts";
+import { takSender } from "../identity.ts";
 import { hasPosition, labelOf } from "../items.ts";
 import { AddToMission } from "../missions/AddToMission.tsx";
 import type { Mission } from "../missions/missions.ts";
-import { sendItem } from "../send.ts";
+import { sendItem, sendItemWithFiles } from "../send.ts";
+import { loadAttachment, useItemAttachments } from "./attachments.ts";
 import { AttachPhoto } from "./AttachPhoto.tsx";
 import { DeleteItem } from "./DeleteItem.tsx";
 import { exportTrack, TRACK_FORMATS } from "./ExportTrack.tsx";
@@ -75,6 +77,12 @@ export const ItemActionBar = ({
   const [loggingAt, setLoggingAt] = useState<number>();
   const [dialog, setDialog] = useState<"feed" | "delete">();
   const [photo, setPhoto] = useState<File | null>(null);
+  const attachments = useItemAttachments(item);
+  const send = async (callsigns: string[], withAttachments: boolean) => {
+    if (!withAttachments) return sendItem(item, callsigns);
+    const files = await Promise.all(attachments.map(loadAttachment));
+    await sendItemWithFiles(item, files, takSender(callsign), callsigns);
+  };
   const photoDialog = useFileDialog({
     accept: "image/*",
     multiple: false,
@@ -123,7 +131,8 @@ export const ItemActionBar = ({
               contacts={contacts}
               note={planActive ? "Sent now, not staged in the active plan." : undefined}
               disabledReason={sendReason}
-              onSend={(callsigns) => sendItem(item, callsigns)}
+              attachments={attachments.length}
+              onSend={send}
             />
           )}
           {actions.more && (
@@ -205,6 +214,7 @@ export const ItemActionBar = ({
       {actions.addToFeed && clientUid && (
         <AddToMission
           items={[item]}
+          attachments={attachments}
           missions={allMissions}
           clientUid={clientUid}
           opened={dialog === "feed"}
