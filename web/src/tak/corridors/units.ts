@@ -245,13 +245,25 @@ const setupFrom = (zip: Uint8Array): Unit[] => {
 
 type Loaded = { units: Unit[]; refused: boolean };
 
+/** How long TAK gets to send the unit list before a stored one is used instead. */
+export const UNITS_WAIT_MS = 15_000;
+
 const load = async (clientUid: string, signal?: AbortSignal): Promise<Loaded> => {
   // TAK's tool-profile endpoint wants to know which client is asking, as OpenDefence Main tells it.
   const path = `${PROFILE}?${new URLSearchParams({ clientUid })}`;
   let failure: Error;
   let refused = false;
+  // A wait that runs out is a failure like any other; the caller's abort is not.
+  const waited = new AbortController();
+  const onAbort = () => waited.abort(signal?.reason);
+  if (signal?.aborted) onAbort();
+  else signal?.addEventListener("abort", onAbort);
+  const timer = setTimeout(
+    () => waited.abort(new Error(`TAK didn't answer in ${UNITS_WAIT_MS / 1000} s`)),
+    UNITS_WAIT_MS,
+  );
   try {
-    const { status, bytes } = await takGetBytes(path, signal, MAX_ZIP_BYTES);
+    const { status, bytes } = await takGetBytes(path, waited.signal, MAX_ZIP_BYTES);
     if (status === 204 || status === 404) return { units: [...BUILT_IN_UNITS], refused: false };
     if (status < 200 || status >= 300) {
       refused = status === 401 || status === 403;
@@ -264,6 +276,9 @@ const load = async (clientUid: string, signal?: AbortSignal): Promise<Loaded> =>
   } catch (err) {
     if (signal?.aborted) throw err;
     failure = err instanceof Error ? err : new Error(String(err));
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onAbort);
   }
   const units = readStored();
   if (!units) throw failure;
