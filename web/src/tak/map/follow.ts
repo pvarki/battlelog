@@ -1,7 +1,7 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import type { Position, TakItem } from "../cot.ts";
-import { hasPosition } from "../items.ts";
+import { anchorOf, hasPosition } from "../items.ts";
 import { groupOf, isHidden } from "../overlays.ts";
 
 /** What a map keeps in view: items by callsign, a mission's items, overlay groups. */
@@ -87,4 +87,66 @@ export const useFollow = (map: MapLibreMap | undefined, positions: Position[]) =
     const timer = setInterval(check, FOLLOW_CHECK_MS);
     return () => clearInterval(timer);
   }, [map]);
+};
+
+/** ATAK snaps a locked map back this long after the user lets go of it (`CamLockerReceiver`). */
+export const SNAP_BACK_MS = 400;
+
+/**
+ * Where the map locked on `uid` keeps its centre: the user's own fix, or the
+ * item's anchor. Undefined while it has no position, or once it is gone.
+ */
+export const lockPosition = (
+  uid: string,
+  items: TakItem[],
+  self: { uid: string; position: Position | undefined },
+): Position | undefined => {
+  if (uid === self.uid) return self.position;
+  const item = items.find((i) => i.uid === uid);
+  return item && hasPosition(item) ? anchorOf(item) : undefined;
+};
+
+/**
+ * Keeps `position` centred, keeping zoom and tilt, as ATAK's lock does. A user
+ * moving the map holds it there, and the map snaps back shortly after they
+ * let go; nothing here unlocks.
+ */
+export const useLockOn = (map: MapLibreMap | undefined, position: Position | undefined) => {
+  const latest = useRef(position);
+  latest.current = position;
+  const held = useRef(false);
+  const [lng, lat] = position ?? [];
+  const locked = position !== undefined;
+
+  useEffect(() => {
+    if (!map || !locked) return;
+    let snapBack: ReturnType<typeof setTimeout> | undefined;
+    // Only a user's move has an original event: the lock's own easing doesn't hold it.
+    const onStart = (e: { originalEvent?: unknown }) => {
+      if (!e.originalEvent) return;
+      held.current = true;
+      clearTimeout(snapBack);
+    };
+    const onEnd = () => {
+      if (!held.current) return;
+      clearTimeout(snapBack);
+      snapBack = setTimeout(() => {
+        held.current = false;
+        if (latest.current) map.easeTo({ center: latest.current });
+      }, SNAP_BACK_MS);
+    };
+    map.on("movestart", onStart);
+    map.on("moveend", onEnd);
+    return () => {
+      clearTimeout(snapBack);
+      held.current = false;
+      map.off("movestart", onStart);
+      map.off("moveend", onEnd);
+    };
+  }, [map, locked]);
+
+  useEffect(() => {
+    if (!map || lng === undefined || lat === undefined || held.current) return;
+    map.easeTo({ center: [lng, lat] });
+  }, [map, lng, lat]);
 };

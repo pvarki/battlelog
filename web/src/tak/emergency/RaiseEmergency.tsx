@@ -63,7 +63,7 @@ export const useRaiseEmergency = (
     hasPosition: !!fix,
     confirm: (kind: EmergencyKind) => {
       setChoosing(false);
-      if (fix) raise(kind, fix);
+      if (fix) raise(kind, { ...fix, picked: fix.manual });
       else setPicking(kind);
     },
     picking,

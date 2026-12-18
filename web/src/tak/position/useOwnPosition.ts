@@ -2,11 +2,12 @@ import { notifications } from "@mantine/notifications";
 import { type Map as MapLibreMap, Marker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import type { Position } from "../cot.ts";
-import { sendCot } from "../session.ts";
+import { sendCot, withdrawPosition } from "../session.ts";
 import {
   type Fix,
   IDLE_INTERVAL_MS,
   isSendDue,
+  manualFix,
   newSelfSaEvent,
   type SelfIdentity,
 } from "./self-sa.ts";
@@ -47,7 +48,11 @@ const selfMarkerElement = () => {
  */
 export const useOwnPosition = (map: MapLibreMap | undefined, self: SelfIdentity | undefined) => {
   const [locating, setLocating] = useState(false);
-  const [fix, setFix] = useState<Fix>();
+  const [gpsFix, setFix] = useState<Fix>();
+  // Kept for this page only, as ATAK keeps it until restart: a stale spot must not outlive the visit.
+  const [manual, setManual] = useState<Fix>();
+  // A fallback, as ATAK's manual provider has the lowest priority: real GPS wins.
+  const fix = gpsFix ?? manual;
   const [error, setError] = useState<string>();
   const flyPending = useRef(false);
   const lastSent = useRef<{ position: Position; time: number }>(undefined);
@@ -79,7 +84,12 @@ export const useOwnPosition = (map: MapLibreMap | undefined, self: SelfIdentity 
 
   useEffect(() => {
     if (!map || !fix) return;
-    const marker = new Marker({ element: selfMarkerElement(), rotationAlignment: "map" })
+    const element = selfMarkerElement();
+    if (fix.manual) {
+      element.dataset.manual = "";
+      element.title = "Manual position";
+    }
+    const marker = new Marker({ element, rotationAlignment: "map" })
       .setLngLat(fix.position)
       .setRotation(fix.course ?? 0)
       .addTo(map);
@@ -135,5 +145,11 @@ export const useOwnPosition = (map: MapLibreMap | undefined, self: SelfIdentity 
     setLocating(!locating);
   };
 
-  return { fix, error, locating, toggleLocate };
+  const placeManually = (at: Position | undefined) => {
+    // Cleared while it was what TAK saw: take it back now, not when it goes stale.
+    if (!at && !gpsFix && self) withdrawPosition();
+    setManual(at && manualFix(at));
+  };
+
+  return { fix, gpsFix, manual: manual?.position, placeManually, error, locating, toggleLocate };
 };
