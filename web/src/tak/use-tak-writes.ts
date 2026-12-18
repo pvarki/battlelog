@@ -1,9 +1,11 @@
+import { notifications } from "@mantine/notifications";
 import { useState } from "react";
 import { publish } from "./commands.ts";
 import { type CotEvent, type TakItem, toChange } from "./cot.ts";
+import { labelOf } from "./items.ts";
 import { draftOf, editPlan, type Plan, type PlanEntry } from "./plans/plans.ts";
 import { type TakStatus, takStore } from "./session.ts";
-import { undoEvents, type UndoStep, withoutItem, withStep } from "./undo.ts";
+import { overtaken, undoEvents, type UndoStep, withoutItem, withStep } from "./undo.ts";
 
 /** Changes to TAK items, into the active plan or straight to TAK, and undoing them. */
 export const useTakWrites = ({
@@ -97,7 +99,21 @@ export const useTakWrites = ({
       editPlan(activePlan, { add, remove });
       return;
     }
-    void sendAll(undoEvents(latestStep, canChange));
+    // The live copy or a feed's, whichever is later: either may carry someone else's change.
+    const held = (uid: string) => {
+      const live = takStore.get(uid);
+      const inFeed = missionItem(uid);
+      return (inFeed?.corridor?.mod ?? -1) > (live?.corridor?.mod ?? -1)
+        ? inFeed
+        : (live ?? inFeed);
+    };
+    for (const item of overtaken(latestStep, held)) {
+      notifications.show({
+        color: "warning",
+        message: `${labelOf(item)} was changed on TAK by ${item.corridor?.by ?? "someone else"} since, so Undo left it as it is.`,
+      });
+    }
+    void sendAll(undoEvents(latestStep, canChange, Date.now(), held));
   };
   return { submitAll, submit, forget, readOnlyReason, canChange, latestStep, undoReason, undo };
 };

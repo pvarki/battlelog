@@ -2,6 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { corridorDetail, corridorUid, nowS } from "./corridors/test-corridor.ts";
 import { type CotEvent, type TakItem, toChange } from "./cot.ts";
 import type { Plan } from "./plans/plans.ts";
 import { useTakWrites } from "./use-tak-writes.ts";
@@ -9,7 +10,9 @@ import { useTakWrites } from "./use-tak-writes.ts";
 const mocks = vi.hoisted(() => ({
   publish: vi.fn<(e: CotEvent) => Promise<boolean>>(),
   editPlan: vi.fn(),
+  notify: vi.fn(),
 }));
+vi.mock("@mantine/notifications", () => ({ notifications: { show: mocks.notify } }));
 vi.mock("./commands.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./commands.ts")>()),
   publish: mocks.publish,
@@ -74,6 +77,7 @@ const undo = () => act(() => writes.undo());
 beforeEach(() => {
   mocks.publish.mockReset().mockResolvedValue(true);
   mocks.editPlan.mockReset();
+  mocks.notify.mockReset();
   root = createRoot(document.createElement("div"));
 });
 afterEach(() => act(() => root.unmount()));
@@ -158,4 +162,29 @@ test("forget removes only that item's steps, the rest of a shared step stays und
   mocks.publish.mockClear();
   await undo();
   expect(mocks.publish.mock.calls.map(([e]) => e.uid)).toEqual(["other"]);
+});
+
+test("undo leaves a corridor someone else changed since, and says who", async () => {
+  const uid = corridorUid(7);
+  const corridor = (detail: string): CotEvent => ({
+    ...marker(uid, 60),
+    type: "u-d-f",
+    time: Date.now(),
+    detail,
+  });
+  held[uid] = itemOf(corridor(corridorDetail(nowS() - 60)));
+  mount();
+  await submit([corridor(corridorDetail(nowS() - 30, nowS() + 7200)), marker("other", 61)]);
+  // A phone ends it: a later copy, its validity over.
+  held[uid] = itemOf(
+    corridor(corridorDetail(nowS() - 10, nowS() - 10).replace('by="HQ-1"', 'by="Phone-2"')),
+  );
+  mocks.publish.mockClear();
+  await undo();
+  expect(mocks.publish.mock.calls.map(([e]) => e.uid)).toEqual(["other"]);
+  expect(mocks.notify).toHaveBeenCalledWith(
+    expect.objectContaining({
+      message: "K1 was changed on TAK by Phone-2 since, so Undo left it as it is.",
+    }),
+  );
 });
