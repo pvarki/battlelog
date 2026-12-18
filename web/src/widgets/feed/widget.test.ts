@@ -5,6 +5,12 @@ test("defaultConfig validates against configSchema", () => {
   expect(descriptor.configSchema.safeParse(descriptor.defaultConfig).success).toBe(true);
 });
 
+test("the image preview column is opt-in", () => {
+  const config = descriptor.configSchema.parse({ types: ["image"], columns: ["image", "header"] });
+  expect(labelFor(config.columns[0]!)).toBe("Image");
+  expect(descriptor.defaultConfig.columns.some((col) => col.source === "image")).toBe(false);
+});
+
 test("following the map selection is a valid option", () => {
   const config = { ...descriptor.defaultConfig, followTakSelection: true };
   expect(descriptor.configSchema.parse(config).followTakSelection).toBe(true);

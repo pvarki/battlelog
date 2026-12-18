@@ -6,7 +6,15 @@ import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
 import { eventFilterShape } from "../../event-binding/filter.ts";
 
 /** Built-in event fields a column can show, in canonical order. */
-export const FIELDS = ["time", "header", "type", "tags", "admiralty", "createdBy"] as const;
+export const FIELDS = [
+  "time",
+  "header",
+  "type",
+  "tags",
+  "admiralty",
+  "createdBy",
+  "image",
+] as const;
 export type Field = (typeof FIELDS)[number];
 
 export const FIELD_LABEL: Record<Field, string> = {
@@ -16,6 +24,7 @@ export const FIELD_LABEL: Record<Field, string> = {
   tags: "Tags",
   admiralty: "Adm.",
   createdBy: "By",
+  image: "Image",
 };
 
 const SOURCES = [...FIELDS, "data"] as const;
@@ -89,6 +98,7 @@ const descriptor: WidgetDescriptor<FeedConfig> = {
       "Follow new reports as they come in",
       "Filter by type, tags, header text, author or data values",
       "Pick and resize columns, including fields from event data",
+      "Add the Image column to preview image events",
       "Click a row to open the event and its earlier versions",
     ],
     technical: [

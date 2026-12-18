@@ -12,6 +12,7 @@ import {
 import { IconCurrentLocation, IconExternalLink } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import type { EventResponse } from "../../api.ts";
+import { EventImage } from "../../components/EventImage.tsx";
 import { formatDateTime } from "../../time.ts";
 import { type CoordFormat, formatCoord } from "../coords.ts";
 
@@ -49,7 +50,9 @@ export const EventDetails = ({
   onClose,
   children,
 }: Props) => {
-  const rows = dataRows(event.data);
+  const rows = dataRows(event.data).filter(
+    ([path]) => event.type !== "image" || !path.startsWith("images."),
+  );
   const admiralty = `${event.admiraltyReliability ?? ""}${event.admiraltyAccuracy ?? ""}`;
   return (
     <Stack gap="sm" h="100%">
@@ -103,6 +106,7 @@ export const EventDetails = ({
 
       {children}
 
+      <EventImage event={event} />
       <Table fz="xs" verticalSpacing={2}>
         <Table.Tbody>
           <Table.Tr>

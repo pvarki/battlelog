@@ -2,6 +2,7 @@ import { Anchor, Badge, Button, CloseButton, Group, Paper, Stack, Text } from "@
 import { IconCurrentLocation, IconExternalLink, IconNotes } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import type { EventResponse } from "../../api.ts";
+import { EventImage } from "../../components/EventImage.tsx";
 import { formatAge, formatDateTime } from "../../time.ts";
 import { type CoordFormat, formatCoord } from "../coords.ts";
 import type { TakItem } from "../cot.ts";
@@ -117,6 +118,7 @@ export const SelectionCard = ({
       <Card
         kicker={`Log entry${event.type ? ` · ${event.type}` : ""}`}
         title={event.header}
+        badge={<EventImage event={event} preview="link" />}
         lines={[
           formatDateTime(event.eventTime ?? event.createdAt),
           ...(point ? [formatCoord([point.lng, point.lat], coordFormat)] : []),

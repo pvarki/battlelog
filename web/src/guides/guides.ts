@@ -113,7 +113,7 @@ export const GUIDES: Record<GuideId, Guide> = {
     steps: [
       {
         title: "Everything is an event",
-        body: "An event is one entry in the log: a report, an observation, a status change. Forms post them, and notes, lists and tables save their contents as events too.",
+        body: "Forms, notes, lists and tables save entries in the log as events. Choose Upload images to publish each picture as its own event.",
         image: "events-0.jpg",
       },
       {

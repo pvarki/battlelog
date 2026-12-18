@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import type { EventResponse } from "../../api.ts";
+import { EventImage } from "../../components/EventImage.tsx";
 import { Placeholder } from "../../components/Placeholder.tsx";
 import { StaleNotice } from "../../components/StaleNotice.tsx";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
@@ -44,6 +45,7 @@ const CELL: Record<Field, (e: EventResponse) => ReactNode> = {
   tags: (e) => e.tags?.join(", "),
   admiralty: (e) => [e.admiraltyReliability, e.admiraltyAccuracy].filter(Boolean).join(""),
   createdBy: (e) => e.createdBy,
+  image: (e) => <EventImage event={e} preview="link" />,
 };
 
 const cell = (col: FeedColumn, e: EventResponse): ReactNode =>
