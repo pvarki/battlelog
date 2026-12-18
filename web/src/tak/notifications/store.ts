@@ -2,6 +2,7 @@ import { notifications } from "@mantine/notifications";
 import { useSyncExternalStore } from "react";
 import { loadCallsign, takSender } from "../identity.ts";
 import { MISSION_CHANGE_TYPE, parseMissionChanges } from "../missions/changes.ts";
+import { currentScope, savingEnabled } from "../picture-cache.ts";
 import type { CotEvent } from "../protocol/cot-event.ts";
 import { addTakReceiver } from "../session.ts";
 import {
@@ -14,11 +15,13 @@ import {
 } from "./notices.ts";
 
 /**
- * The Updates inbox, kept in this browser. Fed live by TAK's change notices,
- * which reach only a feed's subscribers; a replayed notice would re-flag old content.
+ * The Updates inbox. Fed live by TAK's change notices, which reach only a
+ * feed's subscribers; a replayed notice would re-flag old content. Kept in
+ * this browser per TAK server and callsign, like the saved picture, and only
+ * while saving is on.
  */
 
-const STORAGE_KEY = "battlelog.tak.notices";
+const KEY_PREFIX = "battlelog.tak.notices|";
 // A burst (a feed sync, a bulk add) is one toast, not dozens.
 const TOAST_DELAY_MS = 5_000;
 const TOAST_ID = "tak-notices";
@@ -33,34 +36,70 @@ const isNotice = (value: unknown): value is Notice => {
   );
 };
 
-const load = (): Notice[] => {
+let notices: Notice[] = [];
+const listeners = new Set<() => void>();
+let selfUid: string | undefined;
+/** Where the inbox is saved; undefined while it lives in memory only. */
+let storageKey: string | undefined;
+
+const forgetSaved = () => {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+    for (const key of Object.keys(localStorage))
+      if (key.startsWith(KEY_PREFIX)) localStorage.removeItem(key);
+  } catch {
+    // storage denied: nothing saved
+  }
+};
+
+const readSaved = (key: string): Notice[] => {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
     return Array.isArray(saved) ? saved.filter(isNotice) : [];
   } catch {
     return [];
   }
 };
 
-let notices = load();
-const listeners = new Set<() => void>();
-let selfUid: string | undefined;
+const emit = () => {
+  for (const listener of listeners) listener();
+};
+
+/** Applies `change` to what is saved, so another tab's changes aren't overwritten. */
+const update = (change: (current: Notice[]) => Notice[]) => {
+  if (storageKey && !savingEnabled()) {
+    storageKey = undefined;
+    forgetSaved();
+  }
+  notices = addNotices(change(storageKey ? readSaved(storageKey) : notices), []);
+  if (storageKey)
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(notices));
+    } catch {
+      // storage denied: the inbox lasts until reload
+    }
+  emit();
+};
+
+const restore = async () => {
+  const scope = await currentScope();
+  if (!scope || !savingEnabled()) return;
+  const received = notices;
+  storageKey = KEY_PREFIX + scope;
+  update((saved) => addNotices(saved, received));
+};
+
+addEventListener("storage", (event) => {
+  if (!storageKey || event.key !== storageKey) return;
+  notices = readSaved(storageKey);
+  emit();
+});
+
 void loadCallsign().then(
   (callsign) => {
     if (callsign) selfUid = takSender(callsign).uid;
   },
   () => undefined,
 );
-
-const set = (next: Notice[]) => {
-  notices = next;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(notices));
-  } catch {
-    // storage denied: the inbox lasts until reload
-  }
-  for (const listener of listeners) listener();
-};
 
 let pending: Notice[] = [];
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -85,16 +124,18 @@ export const receiveNotices = (event: CotEvent): boolean => {
   if (event.type !== MISSION_CHANGE_TYPE) return false;
   const added = parseMissionChanges(event).flatMap((c) => noticeOf(c, selfUid) ?? []);
   if (added.length === 0) return false;
-  set(addNotices(notices, added));
+  update((current) => addNotices(current, added));
   pending.push(...added);
   toastTimer ??= setTimeout(toast, TOAST_DELAY_MS);
   // The feed store files the same notice.
   return false;
 };
 
-export const markNoticesRead = (which: (n: Notice) => boolean) => set(markRead(notices, which));
-export const handleNotice = (id: string, handled: boolean) => set(setHandled(notices, id, handled));
-export const clearHandledNotices = () => set(clearHandled(notices));
+export const markNoticesRead = (which: (n: Notice) => boolean) =>
+  update((current) => markRead(current, which));
+export const handleNotice = (id: string, handled: boolean) =>
+  update((current) => setHandled(current, id, handled));
+export const clearHandledNotices = () => update(clearHandled);
 
 export const useNotices = (): Notice[] =>
   useSyncExternalStore(
@@ -107,4 +148,4 @@ export const useNotices = (): Notice[] =>
     () => notices,
   );
 
-addTakReceiver({ live: receiveNotices });
+addTakReceiver({ live: receiveNotices, restore: () => void restore() });

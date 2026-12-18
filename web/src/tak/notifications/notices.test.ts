@@ -70,3 +70,15 @@ test("handled notices are dropped after eight days", () => {
   expect(addNotices(handled, [], 7 * 86_400_000)).toHaveLength(1);
   expect(addNotices(handled, [], 9 * 86_400_000)).toHaveLength(0);
 });
+
+test("an unattributed addition counts before the own uid is known", () => {
+  expect(noticeOf(add({ creatorUid: undefined }), undefined)).toBeDefined();
+});
+
+test("a repeated or older delivery keeps the review state", () => {
+  const a = noticeOf(add({ time: 2000 }), undefined)!;
+  const handled = setHandled(addNotices([], [a, a]), a.id, true, 3000);
+  expect(handled).toHaveLength(1);
+  const again = addNotices(handled, [a, noticeOf(add({ time: 1000 }), undefined)!], 4000);
+  expect(again[0]).toMatchObject({ handled: 3000 });
+});

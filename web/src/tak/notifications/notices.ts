@@ -34,7 +34,8 @@ export const noticeOf = (
   now = Date.now(),
 ): Notice | undefined => {
   const key = change.uid ?? change.hash;
-  if (change.type !== "ADD_CONTENT" || !key || change.creatorUid === selfUid) return undefined;
+  const own = selfUid !== undefined && change.creatorUid === selfUid;
+  if (change.type !== "ADD_CONTENT" || !key || own) return undefined;
   return {
     id: feedNoticeId(change.mission, key),
     source: "feed",
@@ -48,10 +49,17 @@ export const noticeOf = (
   };
 };
 
-/** Newest first, a re-added item back on top as unread, old handled ones dropped. */
+/**
+ * Newest first, one per id: a newer change brings an item back on top as
+ * unread, an older or repeated one changes nothing. Old handled ones are dropped.
+ */
 export const addNotices = (notices: Notice[], added: Notice[], now = Date.now()): Notice[] => {
-  const ids = new Set(added.map((n) => n.id));
-  return [...added, ...notices.filter((n) => !ids.has(n.id))]
+  const byId = new Map(notices.map((n) => [n.id, n]));
+  for (const notice of added) {
+    const known = byId.get(notice.id);
+    if (!known || notice.time > known.time) byId.set(notice.id, notice);
+  }
+  return [...byId.values()]
     .filter((n) => n.handled === undefined || now - n.handled < HANDLED_KEPT_MS)
     .sort((a, b) => b.time - a.time)
     .slice(0, MAX_NOTICES);
