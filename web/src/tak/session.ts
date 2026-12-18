@@ -296,6 +296,13 @@ export const holdPositionSharing = (): (() => void) => {
   };
 };
 
+/** Withdraws a position the user took back, e.g. a cleared manual one: TAK gets one without a position. */
+export const withdrawPosition = () => {
+  if (!positionReport) return;
+  positionReport = undefined;
+  announce(true);
+};
+
 const saveWhenHidden = () => {
   if (document.visibilityState === "hidden") void save();
 };

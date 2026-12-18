@@ -2,7 +2,7 @@ import { notifications } from "@mantine/notifications";
 import { type Map as MapLibreMap, Marker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import type { Position } from "../cot.ts";
-import { sendCot } from "../session.ts";
+import { sendCot, withdrawPosition } from "../session.ts";
 import {
   type Fix,
   IDLE_INTERVAL_MS,
@@ -145,7 +145,11 @@ export const useOwnPosition = (map: MapLibreMap | undefined, self: SelfIdentity 
     setLocating(!locating);
   };
 
-  const placeManually = (at: Position | undefined) => setManual(at && manualFix(at));
+  const placeManually = (at: Position | undefined) => {
+    // Cleared while it was what TAK saw: take it back now, not when it goes stale.
+    if (!at && !gpsFix && self) withdrawPosition();
+    setManual(at && manualFix(at));
+  };
 
   return { fix, gpsFix, manual: manual?.position, placeManually, error, locating, toggleLocate };
 };

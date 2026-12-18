@@ -129,6 +129,7 @@ export const useLockOn = (map: MapLibreMap | undefined, position: Position | und
     };
     const onEnd = () => {
       if (!held.current) return;
+      clearTimeout(snapBack);
       snapBack = setTimeout(() => {
         held.current = false;
         if (latest.current) map.easeTo({ center: latest.current });
