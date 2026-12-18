@@ -44,7 +44,7 @@ export type ChatRoom = {
 };
 
 /** A TAK user as chat knows them from the live picture. */
-export type ChatContact = { uid: string; callsign: string; team?: string };
+export type ChatContact = { uid: string; callsign: string; team?: string; role?: string };
 
 export const EVERYONE: ChatRoom = {
   kind: "all",

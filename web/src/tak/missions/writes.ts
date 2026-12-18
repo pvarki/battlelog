@@ -396,6 +396,13 @@ export const addFile = async (name: string, file: File, clientUid: string) => {
   if (!(await readBack(name)).files.some((f) => f.hash === hash)) throw unconfirmed("the file");
 };
 
+/** Adds files already stored on TAK (by hash) to the feed in one change. */
+export const addFiles = async (name: string, hashes: string[], clientUid: string) => {
+  await writeAsSubscriber(name, clientUid, addContentsRequest(name, { hashes }, clientUid));
+  const stored = new Set((await readBack(name)).files.map((f) => f.hash.toLowerCase()));
+  if (hashes.some((hash) => !stored.has(hash.toLowerCase()))) throw unconfirmed("the files");
+};
+
 export const removeFile = async (name: string, hash: string, clientUid: string) => {
   await writeAsSubscriber(name, clientUid, removeContentRequest(name, { hash }, clientUid));
   if ((await readBack(name)).files.some((f) => f.hash === hash)) throw unconfirmed("the removal");
