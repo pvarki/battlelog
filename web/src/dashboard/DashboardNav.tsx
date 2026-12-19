@@ -369,12 +369,6 @@ export const DashboardNav = ({
                   Search views
                 </Menu.Item>
                 <Menu.Item
-                  leftSection={editing ? <IconCheck size={14} /> : <IconPencil size={14} />}
-                  onClick={toggleEditing}
-                >
-                  {editing ? "Done editing" : "Edit views"}
-                </Menu.Item>
-                <Menu.Item
                   // Editing lists every view, so the filter has nothing to do there.
                   disabled={editing}
                   leftSection={
