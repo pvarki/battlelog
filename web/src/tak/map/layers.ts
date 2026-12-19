@@ -23,6 +23,7 @@ import {
   tacticalFeatures,
   tacticalReady,
 } from "./tactical.ts";
+import { inTm35fin, tm35finConvergence } from "./tm35fin.ts";
 
 // ATAK hides marker names beyond 10 m per pixel, about zoom 12 at Finnish latitudes.
 const MARKER_LABEL_MIN_ZOOM = 12;
@@ -67,13 +68,19 @@ const DRAW_ORDER = [
 const RAD = Math.PI / 180;
 
 /**
- * Rotation for text along a segment on a map turned to `bearing`, flipped so
- * it never reads upside down on screen.
+ * Rotation for text along a segment on a map turned to `bearing`, whose up is
+ * `gridNorth` degrees from true north, flipped so it never reads upside down on screen.
  */
-const textAngle = ([lon1, lat1]: Position, [lon2, lat2]: Position, bearing: number) => {
+const textAngle = (
+  [lon1, lat1]: Position,
+  [lon2, lat2]: Position,
+  bearing: number,
+  gridNorth: number,
+) => {
   const east = (lon2 - lon1) * Math.cos(((lat1 + lat2) / 2) * RAD);
   const north = lat2 - lat1;
-  const onScreen = ((((-Math.atan2(north, east) / RAD - bearing + 540) % 360) + 360) % 360) - 180;
+  const onScreen =
+    ((((-Math.atan2(north, east) / RAD - gridNorth - bearing + 540) % 360) + 360) % 360) - 180;
   const upright = onScreen > 90 ? onScreen - 180 : onScreen < -90 ? onScreen + 180 : onScreen;
   return upright + bearing;
 };
@@ -145,6 +152,7 @@ type DrawContext = {
   now: number;
   bearing: number;
   northRef: NorthRef;
+  tm35fin: boolean;
   byUid: ReadonlyMap<string, TakItem>;
 };
 
@@ -152,7 +160,7 @@ const featuresOf = (
   map: MapLibreMap,
   item: TakItem,
   group: string[],
-  { now, bearing, northRef, byUid }: DrawContext,
+  { now, bearing, northRef, tm35fin, byUid }: DrawContext,
 ): ItemFeatures => {
   const out: ItemFeatures = {
     points: [],
@@ -166,6 +174,7 @@ const featuresOf = (
   const { points, shapes, markerLabels, lineLabels, decorations, tactical } = out;
   // Drafts get a dashed outline so they can't pass for what TAK has.
   const draft = item.draft === true;
+  const gridNorth = (at: Position) => (tm35fin ? tm35finConvergence(at) : 0);
   const icon = (uid: string, at: Position, image: MapImage, order: number) =>
     points.push(point(at, { uid, icon: image.id, offset: image.offset, order, draft }));
 
@@ -201,7 +210,7 @@ const featuresOf = (
       point(midpoint(from, to), {
         uid,
         icon: labelImage(text, style).id,
-        rotate: textAngle(from, to, bearing),
+        rotate: textAngle(from, to, bearing, gridNorth(from)),
         minZoom,
       }),
     );
@@ -395,7 +404,11 @@ const featuresOf = (
     const [from, to] = [line[0] as Position, line[1] as Position];
     alongLine(uid, from, to, rangeBearingText(item.rangeBearing, northRef, from), "emphasis");
     decorations.push(
-      point(to, { uid, icon: arrowhead(stroke).id, rotate: item.rangeBearing.bearing }),
+      point(to, {
+        uid,
+        icon: arrowhead(stroke).id,
+        rotate: item.rangeBearing.bearing - gridNorth(to),
+      }),
     );
     return out;
   }
@@ -418,12 +431,13 @@ type Cached = ItemFeatures & { context: string };
 const drawings = new WeakMap<MapLibreMap, WeakMap<TakItem, Cached>>();
 
 /** The inputs besides the item that change its drawing: when they're the same, so is the drawing. */
-const contextOf = (item: TakItem, { now, bearing, northRef, byUid }: DrawContext) => {
+const contextOf = (item: TakItem, { now, bearing, northRef, tm35fin, byUid }: DrawContext) => {
   const sensor = item.sensorUid ? byUid.get(item.sensorUid) : undefined;
   return [
     statusOf(item, now),
     bearing,
     northRef,
+    tm35fin,
     iconsetsVersion(),
     sensor ? `${statusOf(sensor, now)}${JSON.stringify(sensor.geometry.coordinates)}` : "",
   ].join("|");
@@ -470,7 +484,7 @@ const pictureOf = (
   });
   // Only shown items, so a hidden drone takes its SPI line with it.
   const byUid = new Map(shown.map(({ item }) => [item.uid, item]));
-  const context: DrawContext = { now, bearing, northRef, byUid };
+  const context: DrawContext = { now, bearing, northRef, tm35fin: inTm35fin(map), byUid };
   const drawn = new Map<string, ItemFeatures>();
   for (const { item, group } of shown) {
     drawn.set(

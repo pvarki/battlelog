@@ -1,5 +1,5 @@
 import type { Bounds } from "../geo.ts";
-import type { MapSource } from "./basemaps.ts";
+import { type MapSource, projectionOf } from "./basemaps.ts";
 
 /**
  * Downloading a map area ahead of time: every tile of the visible area for a
@@ -71,7 +71,6 @@ export const tileUrl = (template: string, tile: Tile, scheme: "xyz" | "tms" = "x
     .replace("{bbox-epsg-3857}", bbox3857(tile));
 };
 
-/** Online maps can be saved; offline files already are. */
 /** Only tiles the service worker's map-tiles cache takes (vite.config.ts): other sites', not TAK's. */
 const isCachedTileUrl = (template: string) => {
   try {
@@ -82,8 +81,11 @@ const isCachedTileUrl = (template: string) => {
   }
 };
 
+/** Online Web Mercator maps can be saved: the tiles are worked out on its grid. */
 export const canSaveArea = (source: MapSource) =>
-  !!source.spec.tiles?.length && source.spec.tiles.every(isCachedTileUrl);
+  projectionOf(source) === "mercator" &&
+  !!source.spec.tiles?.length &&
+  source.spec.tiles.every(isCachedTileUrl);
 
 /** Fetches every tile once; resolves with how many failed. */
 export const saveArea = async (
