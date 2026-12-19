@@ -16,6 +16,7 @@ import { eventRoutes } from "./routes/events/events.routes.ts";
 import { tableQueryRoutes } from "./routes/events/table-query.routes.ts";
 import { imageRoutes } from "./routes/images/images.routes.ts";
 import { meRoutes } from "./routes/me/me.routes.ts";
+import { pushRoutes } from "./routes/push/push.routes.ts";
 import { rmRoutes } from "./routes/rmapi/rmapi.routes.ts";
 import { rssRoutes } from "./routes/rss/rss.routes.ts";
 import { ruleRoutes } from "./routes/rules/rules.routes.ts";
@@ -87,6 +88,7 @@ export const createApp = () => {
     app.route(base, eventRoutes);
     app.route(base, dashboardRoutes);
     app.route(base, rssRoutes);
+    app.route(base, pushRoutes);
     app.route(base, meRoutes);
   }
 
