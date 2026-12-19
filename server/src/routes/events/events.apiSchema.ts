@@ -26,7 +26,12 @@ const eventFieldsSchema = z.object({
   data: z.unknown().nullish(),
 });
 
-export const createEventRequestSchema = eventFieldsSchema.openapi("CreateEventRequest");
+export const createEventRequestSchema = eventFieldsSchema
+  .extend({
+    /** Number the entry in the command post's diary; the number is kept by every later version. */
+    diary: z.boolean().optional(),
+  })
+  .openapi("CreateEventRequest");
 export type CreateEventRequest = z.infer<typeof createEventRequestSchema>;
 
 export const updateEventRequestSchema = eventFieldsSchema
@@ -59,6 +64,7 @@ export const eventResponseSchema = z
     // z.any (not z.unknown): unknown fails Hono's JSONValue constraint and
     // collapses typed responses to never.
     data: z.any().nullable(),
+    diaryNumber: z.number().int().nullable(),
   })
   .openapi("Event");
 export type EventResponse = z.infer<typeof eventResponseSchema>;
@@ -164,6 +170,7 @@ export const toCreateInput = (api: CreateEventRequest, createdBy: string): Creat
   sourceUri: api.sourceUri ?? null,
   type: api.type ?? null,
   data: api.data ?? null,
+  diary: api.diary,
 });
 
 /** Fields copied into the patch as-is (absent = keep, null = clear). */
@@ -213,4 +220,5 @@ export const toApiEvent = (row: EventRow): EventResponse => ({
   sourceUri: row.sourceUri,
   type: row.type,
   data: row.data,
+  diaryNumber: row.diaryNumber,
 });

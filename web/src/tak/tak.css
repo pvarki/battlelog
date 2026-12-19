@@ -2554,3 +2554,21 @@ body:has(.tak-workspace[data-mobile] .tak-own-card)
   .mantine-Notifications-root[data-position="bottom-right"] {
   display: none;
 }
+
+/* Slice 29: Log this…, a report into the diary; the panel scrolls and its buttons stay in view. */
+.tak-log-this-foot {
+  position: sticky;
+  bottom: -8px;
+  z-index: 1;
+  margin: 0 -10px -8px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--mantine-color-dark-4);
+  background: var(--mantine-color-dark-6);
+}
+
+.tak-log-this-modal .tak-log-this-foot {
+  bottom: 0;
+  margin: 0;
+  padding-inline: 0;
+  background: var(--mantine-color-body);
+}
