@@ -45,6 +45,7 @@ import {
   type CorridorFields,
   needsReplacing,
 } from "./events.ts";
+import { cornersOf } from "./held.ts";
 import { notifyMissingFeeds } from "./MissingFeeds.tsx";
 import { writtenMod } from "./reissue.ts";
 import { feedsHolding } from "./send.ts";
@@ -81,9 +82,6 @@ type Props = CorridorContext & {
 };
 
 type Field = keyof DraftErrors;
-
-const cornersOf = (item: TakItem): Position[] =>
-  item.geometry.type === "Polygon" ? (item.geometry.coordinates[0] ?? []).slice(0, -1) : [];
 
 // How long TAK gets to say what this user may do in a feed before the form stops waiting.
 const FEED_WAIT_MS = 15_000;

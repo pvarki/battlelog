@@ -17,6 +17,7 @@ import {
   readdCorridors,
 } from "./CorridorActions.tsx";
 import { type CorridorFields, newCorridorEvent } from "./events.ts";
+import { reissueCorridor } from "./reissue.ts";
 import { SEND_WAIT_MS } from "./send.ts";
 import { corridorAttr } from "./test-corridor.ts";
 import type { Unit } from "./units.ts";
@@ -293,6 +294,62 @@ test("a plan takes the change whatever the clock says: nothing reaches phones ye
     submitAll,
   });
   expect(submitAll).toHaveBeenCalledOnce();
+});
+
+/** The corridor as a phone wrote it a few seconds later: same uid, later mod. */
+const phoneCopy = (item: TakItem, fields: Partial<CorridorFields> = {}): TakItem => {
+  const change = toChange(
+    newCorridorEvent(
+      { name: "K1", type: "air", unit: "k-j1", t0: nowS - 600, t1: nowS + 6000, ...fields },
+      [
+        [22, 60],
+        [23, 60],
+        [23, 61],
+      ],
+      { uid: "ANDROID-2", callsign: "Phone-2" },
+      "1K / 1J",
+      NOW + 5_000,
+      item.uid,
+    ),
+  );
+  if (change?.kind !== "upsert") throw new Error("expected upsert");
+  return change.item;
+};
+const dialog = () => document.querySelector('[role="dialog"]')?.textContent ?? "";
+
+test("End now says so when someone changed the corridor after it was pressed, and ends only on a second go", async () => {
+  const item = corridorItem();
+  await render(item);
+  await press(button("End now"));
+  expect(dialog()).not.toContain("Changed on TAK");
+  await render(phoneCopy(item, { t1: nowS + 100 }));
+  expect(dialog()).toContain("Changed on TAK by Phone-2 since you chose End now.");
+  expect(dialog()).toContain("Drones in it keep flying");
+  expect(handlers.onEnd).not.toHaveBeenCalled();
+  await press(button("End anyway"));
+  expect(handlers.onEnd).toHaveBeenCalledOnce();
+});
+
+test("this session's own write landing is no change to warn of", async () => {
+  const item = corridorItem();
+  await render(item);
+  await press(button("End now"));
+  const own = toChange(reissueCorridor(item.event, NOW));
+  if (own?.kind !== "upsert") throw new Error("expected upsert");
+  await render(own.item);
+  expect(dialog()).not.toContain("Changed on TAK");
+});
+
+test("a corridor someone ended while the question was open takes the question away for good", async () => {
+  const item = corridorItem();
+  await render(item);
+  await press(button("End now"));
+  expect(dialog()).toContain("End K1 now?");
+  await render(phoneCopy(item, { t1: nowS - 5 }));
+  expect(text()).not.toContain("End K1 now?");
+  // Opened again by someone else: the old question must not come back.
+  await render(phoneCopy(item, { t1: nowS + 9000 }));
+  expect(text()).not.toContain("End K1 now?");
 });
 
 describe("a change goes only to the feeds this user may add to", () => {

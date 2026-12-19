@@ -7,6 +7,7 @@ import {
   stateAt,
 } from "../protocol/corridor-card.ts";
 import { browserZone } from "./draft.ts";
+import { newerCopy } from "./held.ts";
 
 export type CorridorRow = { item: TakItem; corridor: Corridor; state: CorridorState; note: string };
 
@@ -63,9 +64,9 @@ export const corridorRows = (
   const latest = new Map<string, TakItem & { corridor: Corridor }>();
   for (const item of items) {
     if (!item.corridor) continue;
-    const held = latest.get(item.uid);
-    if (!held || item.corridor.mod > held.corridor.mod)
-      latest.set(item.uid, item as TakItem & { corridor: Corridor });
+    // The copy phones keep, as the selected item is: on a tie the one listed first.
+    const copy = newerCopy(latest.get(item.uid), item as TakItem & { corridor: Corridor });
+    if (copy) latest.set(item.uid, copy);
   }
   const groups: Record<CorridorState, { key: number; row: CorridorRow }[]> = {
     open: [],
