@@ -30,19 +30,19 @@ import type { useTakWrites } from "../use-tak-writes.ts";
 import { CORRIDOR_TYPES, type CorridorType, MAX_PERIODS } from "./card.ts";
 import {
   browserZone,
-  type CorridorDraft,
   checkDraft,
-  type DraftErrors,
+  type CorridorDraft,
   defaultFeed,
+  type DraftErrors,
   draftOfCorridor,
   newDraft,
   parseTime,
 } from "./draft.ts";
 import {
+  changesVersion,
   CORRIDOR_COLOR,
   CORRIDOR_TYPE_LABEL,
   type CorridorFields,
-  changesVersion,
   needsReplacing,
 } from "./events.ts";
 import { notifyMissingFeeds } from "./MissingFeeds.tsx";
@@ -266,7 +266,7 @@ export const CorridorForm = ({
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a changed look is news
   useEffect(
     () => onLook?.({ name: draft.name.trim(), type: draft.type }),
-    [draft.name, draft.type],
+    [draft.name, draft.type, onLook],
   );
 
   const form = useRef<HTMLFormElement>(null);

@@ -26,7 +26,6 @@ import { endCorridor, sendCorridorChange } from "./corridors/CorridorActions.tsx
 import { type CorridorContext, CorridorForm, LAST_FEED_KEY } from "./corridors/CorridorForm.tsx";
 import { areaProblem } from "./corridors/events.ts";
 import { type Position, type TakItem, toChange } from "./cot.ts";
-import { DronesDrawer } from "./DronesDrawer.tsx";
 import { sendTestMarker } from "./dev-test-write.ts";
 import { nextBrightness } from "./display.ts";
 import { TouchDensity } from "./DisplayControls.tsx";
@@ -46,6 +45,7 @@ import { type Drawn, type Tool, useDrawing } from "./drawing/useDrawing.ts";
 import { useDrawingWorkflow } from "./drawing/useDrawingWorkflow.tsx";
 import { useMeasure } from "./drawing/useMeasure.ts";
 import { useRabLine } from "./drawing/useRabLine.ts";
+import { DronesDrawer } from "./DronesDrawer.tsx";
 import { ownEmergencyUid } from "./emergency/emergency.ts";
 import { EmergencyBanner } from "./emergency/EmergencyBanner.tsx";
 import {
