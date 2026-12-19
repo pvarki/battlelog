@@ -224,6 +224,7 @@ test("a key that isn't text doesn't break the settings", () => {
 
 test.each([
   ["the label's own key", "lent-j", undefined],
+  ["the label's numbered key", "lent-j-2", undefined],
   ["a key that isn't the label's", "pilot", "pilot"],
 ])("switching to a TAK item handles %s", (_, key, kept) => {
   const settings = openSettings({ ...unkeyed, fields: [{ ...pilotField, key }] });

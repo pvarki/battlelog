@@ -187,10 +187,12 @@ export const relabel = (f: DataField, label: string): Partial<DataField> =>
  * An input type change. A TAK item's link belongs under the default `tak`, so a
  * key that is only the label's own is dropped; any other key stays.
  */
-export const switchInput = (f: DataField, input: DataField["input"]): Partial<DataField> =>
-  input === "tak" && storedKey(f) === slugify(f.label).slice(0, KEY_MAX)
-    ? { input, key: undefined }
-    : { input };
+export const switchInput = (f: DataField, input: DataField["input"]): Partial<DataField> => {
+  const own = slugify(f.label).slice(0, KEY_MAX);
+  // Its own includes the numbered form a new field gets when the plain one is taken.
+  const automatic = storedKey(f).replace(/-\d+$/, "") === own || storedKey(f) === own;
+  return input === "tak" && automatic ? { input, key: undefined } : { input };
+};
 
 /** `key`, numbered when another field has it, so two fields don't share one value. */
 const freeKey = (key: string, taken: ReadonlySet<string>): string => {
