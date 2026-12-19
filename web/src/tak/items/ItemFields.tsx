@@ -9,6 +9,7 @@ import { formatDistance } from "../geo.ts";
 import { isImage, useAttachments } from "../inbox/import.ts";
 import { anchorOf, hasPosition, labelOf, shortDevice, UNIT_STATUSES } from "../items.ts";
 import { contentLinks } from "../rest.ts";
+import { CasevacFields } from "./CasevacFields.tsx";
 import { unitStatusOfItem } from "./item-actions.ts";
 import { ItemLogEntries } from "./ItemLog.tsx";
 import { VideoFeed } from "./VideoFeed.tsx";
@@ -112,6 +113,13 @@ export const ItemFields = ({
         </Field>
       ) : (
         <Field label="Position">No position fix</Field>
+      )}
+      {item.medevac && (
+        <CasevacFields
+          medevac={item.medevac}
+          location={hasPosition(item) ? coordinate : "–"}
+          callsign={item.callsign}
+        />
       )}
       {status2525 && status2525 !== "present" && (
         <Field label="Status">{UNIT_STATUSES[status2525].label}</Field>

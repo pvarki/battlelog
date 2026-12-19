@@ -19,6 +19,7 @@ export const GROUP_LABEL: Record<string, string> = {
   "markers/friendly/other": "Other",
   "markers/neutral": "Neutral",
   "markers/unknown": "Unknown",
+  "markers/casevac": "CASEVAC",
   "markers/spot": "Spot Map",
   navigation: "Navigation",
   "navigation/routes": "Routes",
@@ -53,6 +54,7 @@ export const groupOf = (item: TakItem): string[] => {
   }
   if (isA(t, "a-n")) return ["markers", "neutral"];
   if (isA(t, "a")) return ["markers", "unknown"];
+  if (isA(t, "b-r-f-h-c")) return ["markers", "casevac"];
   if (isA(t, "b-m-p-s")) return ["markers", "spot"];
   if (isA(t, "b-m-r")) return ["navigation", "routes"];
   if (["b-m-p-w", "b-m-p-c", "b-m-p-i"].some((p) => isA(t, p))) return ["navigation", "waypoints"];

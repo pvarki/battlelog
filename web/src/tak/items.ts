@@ -1,4 +1,11 @@
-import { destination, GEOFENCE_BREACH_TYPE, type Position, type TakItem } from "./cot.ts";
+import { patientCount } from "./casevac.ts";
+import {
+  CASEVAC_TYPE,
+  destination,
+  GEOFENCE_BREACH_TYPE,
+  type Position,
+  type TakItem,
+} from "./cot.ts";
 
 export type ItemStatus = "online" | "stale" | "offline";
 
@@ -87,7 +94,9 @@ export const isEmergency = (item: TakItem): boolean =>
 
 export const labelOf = (item: TakItem): string => {
   if (item.emergency && isEmergency(item)) return `${item.emergency.from} · ${item.emergency.kind}`;
-  return `${item.callsign ?? item.uid}${item.draft ? " (draft)" : ""}`;
+  // ATAK names a CASEVAC by its title; the callsign is line 2, who to call.
+  const name = item.medevac?.fields.title ?? item.callsign ?? item.uid;
+  return `${name}${item.draft ? " (draft)" : ""}`;
 };
 
 /** ATAK's team colours, as its team markers are tinted. */
@@ -190,6 +199,10 @@ export const describeType = (item: TakItem): string => {
   }
   // ATAK draws lines and areas as the same type; a closed one is an area.
   if (t.startsWith("u-d-f") && item.geometry.type === "Polygon") return "Area";
+  if (t.startsWith(CASEVAC_TYPE)) {
+    const patients = item.medevac ? patientCount(item.medevac) : 0;
+    return patients ? `CASEVAC · ${count(patients, "patient")}` : "CASEVAC";
+  }
   return OTHER_TYPE_NAME.find(([prefix]) => t.startsWith(prefix))?.[1] ?? "Map item";
 };
 
