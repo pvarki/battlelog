@@ -384,3 +384,31 @@
 .mantine-ActionIcon-root {
   --ai-size-sm: 24px;
 }
+
+/* A settings sub-view puts its own header in the drawer title, replacing the widget's. */
+.settings-header-slot:not(:empty) + .settings-header-default {
+  display: none;
+}
+
+/* A newly added widget, drawn over its own border so fading it leaves that one. */
+@media screen {
+  .widget-new::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: 3;
+    border: 2px solid var(--mantine-color-accent-4);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+}
+
+.widget-new-fades::after {
+  animation: widget-new-fade 20s linear forwards;
+}
+
+@keyframes widget-new-fade {
+  to {
+    opacity: 0;
+  }
+}

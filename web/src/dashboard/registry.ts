@@ -53,10 +53,20 @@ export interface WidgetHelp {
   technical: string[];
 }
 
+/** The headings of the Add widget panel, in the order shown. */
+export const WIDGET_GROUPS = {
+  events: "Log and events",
+  media: "Map and media",
+  team: "Team",
+  tools: "Tools and layout",
+} as const;
+
 export interface WidgetDescriptor<TConfig = unknown, TDoc = unknown> {
   type: string;
   name: string;
   description?: string;
+  /** Which heading of the Add widget panel lists it. */
+  group: keyof typeof WIDGET_GROUPS;
   /** Required so no widget ships without its (i) explanation. */
   help: WidgetHelp;
   /** Icon for the mobile switcher's bottom nav. */
@@ -67,11 +77,26 @@ export interface WidgetDescriptor<TConfig = unknown, TDoc = unknown> {
    * false and never appear in the mobile switcher.
    */
   showOnMobile?: boolean;
+  /**
+   * Applied to the config when its settings close: for values that must not be
+   * derived from half-typed input. Returns its argument when nothing changes.
+   * `opened` is the config the settings opened with; absent when the widget was
+   * added in them. The configs may not match the schema.
+   */
+  finalizeConfig?: (config: TConfig, opened?: TConfig) => TConfig;
   /** Input typed unknown so schemas may apply defaults (input ≠ output). */
   configSchema: z.ZodType<TConfig, z.ZodTypeDef, unknown>;
   defaultConfig: TConfig;
+  /** The settings form draws "Show on mobile" itself, so the drawer doesn't add it on top. */
+  ownsShowOnMobile?: boolean;
   defaultSize: { w: number; h: number };
   minSize: { w: number; h: number };
+  /**
+   * Does a newly added widget need configuring before it is any use? `false`
+   * if it works as added, else a test that is true while a required setting is
+   * missing: edit mode then fills the widget's ⋯ button with accent ("Needs setup").
+   */
+  needsSetup: false | ((config: TConfig) => boolean);
   /**
    * Present when the widget owns a versioned event document in addition to its
    * config. The config still stores `eventId`; this is the explicit registry
@@ -157,4 +182,28 @@ export const mapChildWidgets = (
     widget.config,
     children.map((child) => (isChildWidget(child) ? fn(child) : child)) as ChildWidget[],
   );
+};
+
+/**
+ * The widget's config after `finalizeConfig`, its children's included; the
+ * same object when nothing changes. `opened` is the widget as its settings
+ * opened.
+ */
+export const finalizedConfig = (widget: ChildWidget, opened?: ChildWidget): unknown => {
+  const finalize = getWidget(widget.type)?.finalizeConfig;
+  if (finalize) {
+    return isRecord(widget.config) ? finalize(widget.config, opened?.config) : widget.config;
+  }
+  const openedChildren = opened ? childWidgetsOf(opened) : [];
+  let changed = false;
+  const config = mapChildWidgets(widget, (child) => {
+    const next = finalizedConfig(
+      child,
+      openedChildren.find((c) => c.id === child.id),
+    );
+    if (next === child.config) return child;
+    changed = true;
+    return { ...child, config: next };
+  });
+  return changed ? config : widget.config;
 };

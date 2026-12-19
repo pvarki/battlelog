@@ -77,7 +77,10 @@ const dataFieldSchema = z.object({
   id: idSchema,
   kind: z.literal("data"),
   label: z.string().max(60),
-  /** Data-blob key. Empty falls back to the slugified label. */
+  /**
+   * Data-blob key. Stored by the settings form so relabelling keeps it;
+   * configs without one fall back to the slugified label.
+   */
   key: z.string().max(60).optional(),
   description: z.string().max(200).optional(),
   input: z.enum(["text", "textarea", "number", "select", "checkbox", "event", "images", "tak"]),
@@ -164,7 +167,71 @@ type DataField = Extract<FormField, { kind: "data" }>;
  * A TAK item defaults to `tak`, where the server's `takUid` filter looks.
  */
 export const dataKey = (f: DataField): string =>
-  f.key?.trim() || (f.input === "tak" ? "tak" : slugify(f.label));
+  storedKey(f) || (f.input === "tak" ? "tak" : slugify(f.label));
+
+// Imported and API-made configs are unchecked: the key may not be text.
+const storedKey = (f: DataField): string => (typeof f.key === "string" ? f.key.trim() : "");
+
+/** The schema's limit on a data key. */
+export const KEY_MAX = 60;
+
+/**
+ * A label edit that keeps the data key: a field without a stored one first
+ * stores what its current label gives. Not for a field still being named.
+ */
+export const relabel = (f: DataField, label: string): Partial<DataField> =>
+  // A TAK item's default key doesn't come from the label.
+  storedKey(f) || f.input === "tak" ? { label } : { label, key: dataKey(f).slice(0, KEY_MAX) };
+
+/**
+ * An input type change. A TAK item's link belongs under the default `tak`, so a
+ * key that is only the label's own is dropped; any other key stays.
+ */
+export const switchInput = (f: DataField, input: DataField["input"]): Partial<DataField> => {
+  const own = slugify(f.label).slice(0, KEY_MAX);
+  // Its own includes the numbered form a new field gets when the plain one is taken.
+  const automatic = storedKey(f).replace(/-\d+$/, "") === own || storedKey(f) === own;
+  return input === "tak" && automatic ? { input, key: undefined } : { input };
+};
+
+/** `key`, numbered when another field has it, so two fields don't share one value. */
+const freeKey = (key: string, taken: ReadonlySet<string>): string => {
+  let free = key.slice(0, KEY_MAX);
+  for (let n = 2; taken.has(free); n++) free = `${key.slice(0, KEY_MAX - `-${n}`.length)}-${n}`;
+  return free;
+};
+
+/**
+ * Stores every label-derived key that isn't stored yet; run when the settings
+ * close, so a new field is keyed by its finished label. `opened` is the config
+ * the settings opened with: its fields keep the key their events already use,
+ * while a new field's key avoids the others'. Returns `config` itself when
+ * there is nothing to store.
+ */
+export const storeDataKeys = (config: FormConfig, opened?: FormConfig): FormConfig => {
+  // Settings can hold a config the schema rejects.
+  if (!Array.isArray(config.fields)) return config;
+  const existing = new Set(Array.isArray(opened?.fields) ? opened.fields.map((f) => f?.id) : []);
+  const unkeyed = (f: FormField): f is DataField =>
+    f?.kind === "data" && f.input !== "tak" && !storedKey(f) && typeof f.label === "string";
+  const taken = new Set(
+    config.fields.flatMap((f) => {
+      if (f?.kind === "fixed") return f.target === "data" && f.key ? [f.key] : [];
+      if (f?.kind !== "data" || (unkeyed(f) && !existing.has(f.id))) return [];
+      return typeof f.label === "string" ? [dataKey(f)] : [];
+    }),
+  );
+  let changed = false;
+  const fields = config.fields.map((f) => {
+    if (!unkeyed(f)) return f;
+    changed = true;
+    if (existing.has(f.id)) return { ...f, key: dataKey(f).slice(0, KEY_MAX) };
+    const key = freeKey(dataKey(f), taken);
+    taken.add(key);
+    return { ...f, key };
+  });
+  return changed ? { ...config, fields } : config;
+};
 
 /** Input label: the configured override, else the built-in name of an event field. */
 export const fieldLabel = (f: VisibleField): string =>
@@ -175,7 +242,7 @@ export const fieldLabel = (f: VisibleField): string =>
       ? "Reference images"
       : "");
 
-/** Fallback data key for a custom field with no explicit key. Colliding keys: last one wins. */
+/** Data key made from a label. Colliding keys: last one wins. */
 export const slugify = (label: string): string =>
   label
     .toLowerCase()
@@ -408,7 +475,8 @@ const descriptor: WidgetDescriptor<FormConfig> = {
   type: "form",
   Icon: IconForms,
   name: "Form",
-  description: "Post events to the feed from configurable fields",
+  description: "Log events with your own fields",
+  group: "events",
   help: {
     summary: "Fill in fields and post a report as an event.",
     uses: [
@@ -425,10 +493,13 @@ const descriptor: WidgetDescriptor<FormConfig> = {
     ],
   },
   configSchema,
+  finalizeConfig: storeDataKeys,
   defaultConfig: { reportType: "report", fields: [] },
   defaultSize: { w: 8, h: 10 },
   minSize: { w: 5, h: 4 },
+  needsSetup: (c) => c.fields.length === 0,
   printable: true,
+  ownsShowOnMobile: true,
   View: lazy(() => import("./View.tsx")),
   ConfigForm: lazy(() => import("./Config.tsx")),
 };

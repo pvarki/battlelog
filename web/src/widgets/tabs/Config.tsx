@@ -1,6 +1,7 @@
 import { Accordion, Button, Menu, Stack, Text } from "@mantine/core";
 import { ItemActions, moveItem } from "../../dashboard/ItemCard.tsx";
 import { getWidget, registry, type WidgetConfigProps } from "../../dashboard/registry.ts";
+import { SettingsHeaderSlot } from "../../dashboard/SettingsSubview.tsx";
 import { TitleInput } from "../../dashboard/TitleInput.tsx";
 import { WidgetConfigPanel } from "../../dashboard/WidgetConfigPanel.tsx";
 import { tabLabel } from "./View.tsx";
@@ -46,13 +47,16 @@ const TabsConfigForm = ({ config, onChange }: WidgetConfigProps<TabsConfig>) => 
                     }}
                   />
                   {descriptor ? (
-                    <WidgetConfigPanel
-                      widget={tab}
-                      descriptor={descriptor}
-                      onChange={(next) =>
-                        setTabs(tabs.map((t) => (t.id === tab.id ? { ...t, config: next } : t)))
-                      }
-                    />
+                    // A tab's sub-views head their own panel, not the whole drawer.
+                    <SettingsHeaderSlot value={null}>
+                      <WidgetConfigPanel
+                        widget={tab}
+                        descriptor={descriptor}
+                        onChange={(next) =>
+                          setTabs(tabs.map((t) => (t.id === tab.id ? { ...t, config: next } : t)))
+                        }
+                      />
+                    </SettingsHeaderSlot>
                   ) : (
                     <Text fz="xs" c="dimmed">
                       Unknown widget type "{tab.type}" — remove this tab.

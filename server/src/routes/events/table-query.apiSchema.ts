@@ -28,7 +28,7 @@ export const tableQuerySchema = z.object({
             text: text.optional(),
             min: text.optional(),
             max: text.optional(),
-            values: z.array(text).max(20).optional(),
+            values: z.array(text).max(24).optional(),
             bool: z.enum(["yes", "no"]).optional(),
           })
           .optional(),

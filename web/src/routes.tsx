@@ -42,6 +42,7 @@ import { GuideHost } from "./guides/GuideHost.tsx";
 import { useAutoGuide } from "./guides/store.ts";
 import { DashboardsPage } from "./pages/DashboardsPage.tsx";
 import { RssFeedsPage } from "./pages/RssFeedsPage.tsx";
+import { RuleManager } from "./rules/RuleManager.tsx";
 import { useStoredSetting } from "./stored-setting.ts";
 import { TakIndicator } from "./tak/TakIndicator.tsx";
 import { useIsMobile } from "./viewport.ts";
@@ -228,18 +229,31 @@ const Shell = ({
           </Group>
         </Group>
       </AppShell.Header>
-      {dashboards && !isMobile && (
-        // The panel stays mounted while hidden or away on Events and Map, so its
-        // folded groups, edit mode, search and open dialogs are there on return.
-        // inert: out of sight, its controls would otherwise stay tabbable.
-        <AppShell.Navbar aria-label="Views" inert={!hasNav}>
-          <Box h="100%" display={navOpen ? undefined : "none"}>
-            <DashboardNav dashboards={dashboards} onCollapse={() => setNavOpen(false)} />
-          </Box>
-          {/* Hidden, the panel leaves a rail beside the view rather than a button over it. */}
-          {!navOpen && <DashboardRail dashboards={dashboards} onExpand={() => setNavOpen(true)} />}
-        </AppShell.Navbar>
-      )}
+      {/* Outside the panel's condition: narrowing the window or turning a tablet
+          drops the panel, and an open rule must not go with it. */}
+      <RuleManager>
+        {(showRules) =>
+          dashboards &&
+          !isMobile && (
+            // The panel stays mounted while hidden or away on Events and Map, so its
+            // folded groups, edit mode, search and open dialogs are there on return.
+            // inert: out of sight, its controls would otherwise stay tabbable.
+            <AppShell.Navbar aria-label="Views" inert={!hasNav}>
+              <Box h="100%" display={navOpen ? undefined : "none"}>
+                <DashboardNav
+                  dashboards={dashboards}
+                  onCollapse={() => setNavOpen(false)}
+                  onShowRules={showRules}
+                />
+              </Box>
+              {/* Hidden, the panel leaves a rail beside the view rather than a button over it. */}
+              {!navOpen && (
+                <DashboardRail dashboards={dashboards} onExpand={() => setNavOpen(true)} />
+              )}
+            </AppShell.Navbar>
+          )
+        }
+      </RuleManager>
       {isMobile && dashboards && (
         <MobileViews
           dashboards={dashboards}
