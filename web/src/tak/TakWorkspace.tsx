@@ -55,7 +55,7 @@ import { useShownEventLayers } from "./event-layers/useShownEventLayers.ts";
 import { breachEvent } from "./geofence/geofence.ts";
 import { GeofenceBanner } from "./geofence/GeofenceBanner.tsx";
 import { useGeofenceAlerts } from "./geofence/useGeofenceAlerts.ts";
-import { takSender, useCallsign } from "./identity.ts";
+import { takSender } from "./identity.ts";
 import { withAges } from "./item-ages.ts";
 import { anchorOf, hasPosition, labelOf } from "./items.ts";
 import { useItemListSettings } from "./items/FilterControls.tsx";
@@ -106,6 +106,7 @@ import { NotificationsDrawer } from "./notifications/NotificationsDrawer.tsx";
 import { useNotices } from "./notifications/store.ts";
 import { SidePanel } from "./panel.tsx";
 import { draftItems, workspacePicture } from "./picture.ts";
+import { PlanAccountGate } from "./plans/PlanAccountGate.tsx";
 import { usePlans } from "./plans/plans.ts";
 import { PlansDrawer } from "./plans/PlansDrawer.tsx";
 import { positionSharing } from "./position/own-position.ts";
@@ -158,13 +159,23 @@ type Props = {
  * The TAK client on the Map page: map, item list, layers, drawing and item
  * details around one shared TAK session. Dashboards show `TakMapView` instead.
  */
-export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
+export const TakWorkspace = (props: Props) => (
+  <PlanAccountGate>
+    {(callsign) => <AccountWorkspace {...props} callsign={callsign} />}
+  </PlanAccountGate>
+);
+
+const AccountWorkspace = ({
+  view,
+  selection,
+  onSelect,
+  callsign,
+}: Props & { callsign: string }) => {
   useTakSession();
   const picture = useTakItems();
   const tracks = useTakTracks();
   const status = useTakStatus();
   const now = useNow(60_000);
-  const callsign = useCallsign();
   // Other tabs announce this same user; BattleLog never lists itself.
   const liveItems = picture.filter((i) => i.uid !== takSender(callsign).uid);
   const settings = useMapSettings();

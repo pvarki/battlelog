@@ -1,10 +1,12 @@
 import { notifications } from "@mantine/notifications";
 import { strFromU8, strToU8, zipSync } from "fflate";
 import { useSyncExternalStore } from "react";
+import { pvarkiDeployment } from "../../deployment.ts";
 import { publish } from "../commands.ts";
 import { type CotEvent, toChange } from "../cot.ts";
-import type { Sender } from "../identity.ts";
+import { type Sender, verifiedCallsign } from "../identity.ts";
 import { escapeXml, parseCotXml, serializeCot } from "../protocol/cot-xml.ts";
+import { takBaseUrl } from "../rest.ts";
 import { unzipCapped } from "../zip.ts";
 import { geojsonToEvents, gpxToEvents, kmlToEvents } from "./overlay-files.ts";
 
@@ -29,19 +31,27 @@ export type PlansState = {
   status: "loading" | "loaded" | "failed";
 };
 
-const DB_NAME = "battlelog-tak-plans";
+const DB_NAME = "battlelog-tak-owned-plans";
+let owner: string | undefined;
+let locked = false;
+const scopeOf = (cn: string) =>
+  JSON.stringify([location.origin, pvarkiDeployment(), takBaseUrl(), cn]);
+const scope = () => {
+  if (!owner || locked) throw new Error("Verify your account before opening plans");
+  return owner;
+};
 const STORE = "plans";
-const ACTIVE_KEY = "battlelog.tak.activePlan";
+const activeKey = () => "battlelog.tak.activePlan." + scope();
 
 const readActive = () => {
   try {
-    return localStorage.getItem(ACTIVE_KEY) ?? undefined;
+    return localStorage.getItem(activeKey()) ?? undefined;
   } catch {
     return undefined;
   }
 };
 
-let state: PlansState = { plans: [], activeId: readActive(), status: "loading" };
+let state: PlansState = { plans: [], activeId: undefined, status: "loading" };
 const listeners = new Set<() => void>();
 
 const set = (patch: Partial<PlansState>) => {
@@ -61,7 +71,10 @@ const openDb = (): Promise<IDBDatabase | undefined> => {
   dbPromise ??= new Promise((resolve) => {
     try {
       const open = indexedDB.open(DB_NAME, 1);
-      open.onupgradeneeded = () => open.result.createObjectStore(STORE, { keyPath: "id" });
+      open.onupgradeneeded = () =>
+        open.result
+          .createObjectStore(STORE, { keyPath: ["owner", "id"] })
+          .createIndex("owner", "owner");
       open.onsuccess = () => resolve(open.result);
       open.onerror = () => resolve(undefined);
     } catch {
@@ -72,12 +85,13 @@ const openDb = (): Promise<IDBDatabase | undefined> => {
 };
 
 const write = async (plan: Stored) => {
+  const account = scope();
   const db = await openDb();
   if (!db) throw new Error("this browser keeps no stored data here");
   const tx = db.transaction(STORE, "readwrite");
   const store = tx.objectStore(STORE);
-  if ("deleted" in plan) store.delete(plan.id);
-  else store.put(plan);
+  if ("deleted" in plan) store.delete([account, plan.id]);
+  else store.put({ owner: account, id: plan.id, plan });
   await new Promise<void>((resolve, reject) => {
     tx.oncomplete = () => resolve();
     tx.onerror = tx.onabort = () => reject(tx.error);
@@ -92,8 +106,28 @@ type Stored = Plan | { id: string; deleted: true };
  * to the other tabs of this browser, which take it if it's newer.
  * ponytail: two tabs saving the same plan within one write's time still race; last write wins.
  */
-const tabs = typeof BroadcastChannel === "undefined" ? undefined : new BroadcastChannel(DB_NAME);
-tabs?.addEventListener("message", ({ data }: MessageEvent<Stored>) => {
+let tabs: BroadcastChannel | undefined;
+
+// A document never rebinds its store: outstanding imports and writes belong to its first account.
+export const bindPlanAccount = (cn: string | null) => {
+  const next = cn ? scopeOf(cn) : undefined;
+  if (owner && owner !== next) {
+    locked = true;
+    tabs?.close();
+    set({ plans: [], activeId: undefined, status: "failed" });
+  }
+  if (!next || locked) return false;
+  if (owner) return true;
+  owner = next;
+  set({ activeId: readActive() });
+  if (typeof BroadcastChannel !== "undefined") {
+    tabs = new BroadcastChannel(DB_NAME + owner);
+    tabs.addEventListener("message", receive);
+  }
+  return true;
+};
+const receive = ({ data }: MessageEvent<Stored>) => {
+  if (locked) return;
   const own = state.plans.find((p) => p.id === data.id);
   if ("deleted" in data) {
     if (!own) return;
@@ -103,11 +137,13 @@ tabs?.addEventListener("message", ({ data }: MessageEvent<Stored>) => {
     const plans = [data, ...state.plans.filter((p) => p.id !== data.id)];
     set({ plans: plans.sort((a, b) => b.updated - a.updated) });
   }
-});
+};
 
 const persist = (plan: Stored) =>
   write(plan)
-    .then(() => tabs?.postMessage(plan))
+    .then(() => {
+      if (!locked) tabs?.postMessage(plan);
+    })
     .catch((err: unknown) =>
       notifications.show({
         id: "plan-not-saved",
@@ -124,9 +160,14 @@ const load = () => {
     const db = await openDb();
     // Not "no plans": the active plan may be stored and merely unreadable now.
     if (!db) throw new Error("browser storage unavailable");
-    const stored = await request(
-      db.transaction(STORE).objectStore(STORE).getAll() as IDBRequest<Plan[]>,
+    const account = scope();
+    const records = await request(
+      db.transaction(STORE).objectStore(STORE).index("owner").getAll(account) as IDBRequest<
+        { plan: Plan }[]
+      >,
     );
+    if (locked) return;
+    const stored = records.map((record) => record.plan);
     // Plans made before the read finished are newer than anything stored.
     const made = new Set(state.plans.map((p) => p.id));
     const plans = [...state.plans, ...stored.filter((p) => !made.has(p.id))];
@@ -140,6 +181,7 @@ const load = () => {
 };
 
 const save = (plan: Plan) => {
+  scope();
   const stored = state.plans.find((p) => p.id === plan.id)?.updated ?? 0;
   // Strictly increasing: other tabs take a plan only when it's newer than theirs.
   const next = { ...plan, updated: Math.max(Date.now(), stored + 1) };
@@ -148,24 +190,26 @@ const save = (plan: Plan) => {
   return next;
 };
 
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+export const usePlanAccountLocked = () => useSyncExternalStore(subscribe, () => locked);
+
 export const usePlans = (): PlansState => {
   void load();
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    () => state,
-  );
+  return useSyncExternalStore(subscribe, () => state);
 };
 
 /** New items and changes go into the active plan. Live mode disables map edits. */
 export const setActivePlan = (id: string | undefined) => {
+  scope();
   try {
-    if (id) localStorage.setItem(ACTIVE_KEY, id);
-    else localStorage.removeItem(ACTIVE_KEY);
+    if (id) localStorage.setItem(activeKey(), id);
+    else localStorage.removeItem(activeKey());
   } catch {
     // storage denied: the choice lasts until reload
   }
@@ -178,6 +222,7 @@ export const createPlan = (name: string): Plan =>
 export const renamePlan = (plan: Plan, name: string) => save({ ...plan, name });
 
 export const deletePlan = (plan: Plan) => {
+  scope();
   set({ plans: state.plans.filter((p) => p.id !== plan.id) });
   if (state.activeId === plan.id) setActivePlan(undefined);
   void persist({ id: plan.id, deleted: true });
@@ -247,13 +292,23 @@ const dropFromPlan = (plan: Plan, done: ReadonlySet<PlanEntry>) => {
     save({ ...current, entries: current.entries.filter((e) => !doneKeys.has(draftKey(e))) });
 };
 
+export const planAccountVerified = async (plan: Plan) => {
+  if (!owner || locked) return false;
+  try {
+    return bindPlanAccount(await verifiedCallsign()) && state.plans.some((p) => p.id === plan.id);
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Sends every draft to TAK, re-issued now. Drafts TAK confirms leave the plan;
  * the rest stay so nothing is lost. Returns how many went out.
  */
 export const publishPlan = async (plan: Plan): Promise<{ sent: number; kept: number }> => {
+  if (!(await planAccountVerified(plan))) return { sent: 0, kept: plan.entries.length };
   const published = await sendDrafts(plan);
-  dropFromPlan(plan, new Set(published));
+  if (!locked) dropFromPlan(plan, new Set(published));
   return { sent: published.length, kept: plan.entries.length - published.length };
 };
 
