@@ -1,9 +1,9 @@
-import { ActionIcon, Box, Button, CopyButton, Group, Stack, Text, Tooltip } from "@mantine/core";
-import { IconCheck, IconCopy, IconPlayerPlay, IconPlayerStop } from "@tabler/icons-react";
-import { useState } from "react";
-import { Player } from "../../media/Player.tsx";
-import { detectSourceType, isBrowserPlayable } from "../../media/source.ts";
+import { ActionIcon, Button, CopyButton, Group, Stack, Text, Tooltip } from "@mantine/core";
+import { IconCheck, IconCopy, IconPlayerPlay } from "@tabler/icons-react";
+import { isBrowserPlayable } from "../../media/source.ts";
 import type { TakItem } from "../cot.ts";
+import { labelOf } from "../items.ts";
+import { openVideo } from "../video/store.ts";
 
 /** The URL as shown on screen; copying still gives the real one. */
 export const maskCredentials = (url: string) =>
@@ -11,26 +11,27 @@ export const maskCredentials = (url: string) =>
     .replace(/\/\/([^/@:]+):[^/@]+@/, "//$1:•••@")
     .replace(/([?&](?:pass|password|pwd|token)=)[^&]*/gi, "$1•••");
 
-/** An item's video feed: played in place when a browser can, otherwise its URL to open elsewhere. */
-export const VideoFeed = ({ video }: { video: NonNullable<TakItem["video"]> }) => {
-  const [watching, setWatching] = useState(false);
+/** An item's video feed: opened in the floating player when a browser can, otherwise its URL to open elsewhere. */
+export const VideoFeed = ({
+  item,
+}: {
+  item: TakItem & { video: NonNullable<TakItem["video"]> };
+}) => {
+  const { video } = item;
   const playable = isBrowserPlayable(video.url);
 
   return (
     <Stack gap={6}>
-      {watching && (
-        <Box style={{ aspectRatio: "16 / 9" }}>
-          <Player key={video.url} url={video.url} type={detectSourceType(video.url)} />
-        </Box>
-      )}
       {playable ? (
         <Button
           variant="default"
           size="xs"
-          leftSection={watching ? <IconPlayerStop size={14} /> : <IconPlayerPlay size={14} />}
-          onClick={() => setWatching(!watching)}
+          leftSection={<IconPlayerPlay size={14} />}
+          onClick={() =>
+            openVideo({ name: video.alias ?? labelOf(item), url: video.url, itemUid: item.uid })
+          }
         >
-          {watching ? "Stop video" : "Watch video"}
+          Open video
         </Button>
       ) : (
         <Text fz="xs" c="dimmed">

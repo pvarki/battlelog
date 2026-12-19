@@ -117,6 +117,7 @@ import { useMapTools } from "./use-map-tools.ts";
 import { type Selection, useCentreWhenReady, useSelection } from "./use-selection.ts";
 import { useTakWrites } from "./use-tak-writes.ts";
 import { useWorkspaceKeys } from "./use-workspace-keys.ts";
+import { VideoDock } from "./video/VideoDock.tsx";
 import { workspaceCommands } from "./workspace-commands.tsx";
 import {
   DRAWER_IDS,
@@ -1201,6 +1202,18 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
             {replaying && <ReplayBanner replay={replay} />}
             <ConnectionBanner status={status} />
           </div>
+          <VideoDock
+            items={liveItems}
+            contacts={contacts}
+            sender={sender}
+            sendReason={sendReason}
+            submitReason={activePlan ? blockedReason : drawReason}
+            onSubmit={submit}
+            onShowItem={pick}
+            coordFormat={settings.coordFormat}
+            map={map}
+            isMobile={isMobile}
+          />
           {tools.toolbarShown && (
             <DrawToolbar
               tool={drawing.tool}

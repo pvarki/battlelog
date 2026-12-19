@@ -13,6 +13,7 @@ import {
   IconPlus,
   IconPrinter,
   IconRoute,
+  IconVideo,
   IconX,
 } from "@tabler/icons-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
@@ -33,6 +34,7 @@ import type { Mission } from "./missions/missions.ts";
 import { createPlan, type Plan, setActivePlan } from "./plans/plans.ts";
 import type { MapSettings } from "./settings.ts";
 import { formatBearingIn, formatRange, type Units } from "./units.ts";
+import { openVideoList } from "./video/store.ts";
 
 const ICON = 16;
 const MAX_ITEMS = 20;
@@ -477,6 +479,15 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       keywords: ["history", "time"],
       icon: <IconHistory size={ICON} />,
       run: w.toggleReplay,
+    },
+    {
+      id: "action:video",
+      group: "Actions",
+      label: "Video",
+      detail: "Saved streams and video links",
+      keywords: ["stream", "camera", "drone", "uas", "alias", "webrtc", "hls"],
+      icon: <IconVideo size={ICON} />,
+      run: openVideoList,
     },
     {
       id: "action:locate",
