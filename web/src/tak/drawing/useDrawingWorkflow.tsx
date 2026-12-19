@@ -4,6 +4,8 @@ import { deleteEvent } from "../commands.ts";
 import { type CotEvent, type Position, type TakItem, toChange } from "../cot.ts";
 import type { takSender } from "../identity.ts";
 import { anchorOf, labelOf } from "../items.ts";
+import { stickyOn } from "../items/hashtags.ts";
+import { useStickyTags, withStickyTags } from "../items/tagging.ts";
 import { useNorthRef } from "../settings.ts";
 import { useLastStyle } from "./last-style.ts";
 import { markerLook } from "./mark-palette.ts";
@@ -44,7 +46,7 @@ export const useDrawingWorkflow = ({
   drawing,
   sender,
   nameFor,
-  submit,
+  submit: submitAny,
   submitLabel,
 }: {
   map: MapLibreMap | undefined;
@@ -54,6 +56,9 @@ export const useDrawingWorkflow = ({
   submit: (event: CotEvent) => void;
   submitLabel: string;
 }) => {
+  const [sticky] = useStickyTags();
+  /** Only what is created here takes the sticky tags, as ATAK adds them to user-placed items. */
+  const submit = (event: CotEvent) => submitAny(withStickyTags(event, stickyOn(sticky)));
   const [tacticalLook, setTacticalLook] = useState<TacticalLook>();
   const pointsOf = (shape: Drawn | undefined) => (shape && "points" in shape ? shape.points : []);
   const tacticalPoints = pointsOf(drawing.drawn);

@@ -35,19 +35,12 @@ import { download } from "../download.ts";
 import type { EventLayer } from "../event-layers/layers.ts";
 import { teamColor } from "../items.ts";
 import { useMapView } from "../map/camera.ts";
-import {
-  type Eye,
-  eyeOf,
-  GROUP_LABEL,
-  groupOf,
-  groupTree,
-  isHidden,
-  toggleEye,
-} from "../overlays.ts";
+import { type Eye, eyeOf, GROUP_LABEL, groupTree, isItemHidden, toggleEye } from "../overlays.ts";
 import { PanelActions, PanelFooter, PanelMenu, ViewOption } from "../panel.tsx";
 import { kmlBlob } from "../plans/overlay-files.ts";
 import type { MapSettings } from "../settings.ts";
 import { FilterPills, SortAndFilter, useItemListSettings } from "./FilterControls.tsx";
+import { HashtagsSection } from "./HashtagsSection.tsx";
 import { filterSources, filterTags, inBounds, matchesFilters } from "./item-filters.ts";
 import { ItemRow } from "./ItemRow.tsx";
 import {
@@ -79,6 +72,8 @@ type Props = {
   ownPosition: Position | undefined;
   /** Item uids per Data Sync feed, for the Source filter. */
   feeds: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Makes these items the selection, replacing what was picked. */
+  onSelectItems?: (uids: string[]) => void;
 };
 
 const LIST_COMPONENTS: Components<Row, ReactNode> = { Footer: ({ context }) => context };
@@ -104,6 +99,7 @@ export const ItemsDrawer = ({
   map,
   ownPosition,
   feeds,
+  onSelectItems,
 }: Props) => {
   const [query, setQuery] = useState("");
   const { filters, setFilters, sort, setSort } = useItemListSettings();
@@ -136,7 +132,7 @@ export const ItemsDrawer = ({
     hidden,
     isOpen: (group) => isGroupOpen(group, groupOpen, searching),
   });
-  const shown = listed.filter((i) => !isHidden(groupOf(i), hidden));
+  const shown = listed.filter((i) => !isItemHidden(i, hidden));
   const bounds = view?.bounds;
   const inViewCount = bounds ? listed.filter((i) => inBounds(i, bounds)).length : undefined;
   const groupKeyList = [...new Set([...Object.keys(GROUP_LABEL), ...groupKeys(groupTree(items))])];
@@ -208,18 +204,19 @@ export const ItemsDrawer = ({
     e.preventDefault();
   };
 
+  const itemRow = (item: TakItem, onRowPick: (e: { shiftKey: boolean }) => void) => (
+    <ItemRow
+      item={item}
+      now={now}
+      from={from}
+      compact={compact}
+      selected={item.uid === selectedUid || !!grouped?.has(item.uid)}
+      onPick={onRowPick}
+    />
+  );
+
   const renderRow = (row: Row) => {
-    if (row.kind === "item")
-      return (
-        <ItemRow
-          item={row.item}
-          now={now}
-          from={from}
-          compact={compact}
-          selected={row.item.uid === selectedUid || !!grouped?.has(row.item.uid)}
-          onPick={(e) => pickRow(row, e)}
-        />
-      );
+    if (row.kind === "item") return itemRow(row.item, (e) => pickRow(row, e));
     const { group, open } = row;
     const eye = eyeOf(group.key, hidden);
     return (
@@ -256,14 +253,28 @@ export const ItemsDrawer = ({
 
   const treeShown = sort === "name" && !searching;
   const overlaysSection = !searching && (
-    <MapOverlaysSection
-      settings={settings}
-      eventLayers={eventLayers}
-      open={groupOpen["map-overlays"] ?? false}
-      onOpen={(open) => setOpen("map-overlays", open)}
-      eventsOpen={groupOpen["battlelog-events"] ?? false}
-      onEventsOpen={(open) => setOpen("battlelog-events", open)}
-    />
+    <>
+      <HashtagsSection
+        items={items}
+        hidden={hidden}
+        setHidden={setHidden}
+        open={groupOpen.hashtags ?? false}
+        onOpen={(open) => setOpen("hashtags", open)}
+        renderItem={(item) =>
+          itemRow(item, (e) => (e.shiftKey && onToggleGrouped ? onToggleGrouped : onPick)(item))
+        }
+        onSelect={onSelectItems}
+        onTagOnMap={lassoing ? undefined : onToggleLasso}
+      />
+      <MapOverlaysSection
+        settings={settings}
+        eventLayers={eventLayers}
+        open={groupOpen["map-overlays"] ?? false}
+        onOpen={(open) => setOpen("map-overlays", open)}
+        eventsOpen={groupOpen["battlelog-events"] ?? false}
+        onEventsOpen={(open) => setOpen("battlelog-events", open)}
+      />
+    </>
   );
 
   return (

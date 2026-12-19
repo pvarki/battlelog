@@ -2,7 +2,7 @@ import type { Feature, FeatureCollection } from "geojson";
 import type { Position, TakItem } from "./cot.ts";
 import { distance } from "./geo.ts";
 import { hasPosition, teamColor } from "./items.ts";
-import { groupOf, isHidden } from "./overlays.ts";
+import { isItemHidden } from "./overlays.ts";
 import type { CotEvent } from "./protocol/cot-event.ts";
 
 /**
@@ -100,8 +100,7 @@ export const trackFeatures = (
   const features: Feature[] = [];
   for (const item of items) {
     const track = tracks.get(item.uid);
-    if (!track?.length || item.geometry.type !== "Point" || isHidden(groupOf(item), hidden))
-      continue;
+    if (!track?.length || item.geometry.type !== "Point" || isItemHidden(item, hidden)) continue;
     features.push(...trackDrawing(item, track));
   }
   return { type: "FeatureCollection", features };
