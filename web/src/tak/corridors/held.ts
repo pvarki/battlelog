@@ -1,6 +1,6 @@
+import { writtenMod } from "../corridor-stamp.ts";
 import type { Position, TakItem } from "../cot.ts";
 import { compareCards } from "../protocol/corridor-card.ts";
-import { writtenMod } from "./reissue.ts";
 
 /**
  * Of two copies of one item, the one phones keep. For a corridor that is the one with the later `mod`

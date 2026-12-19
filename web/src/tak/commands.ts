@@ -1,7 +1,7 @@
 import { notifications } from "@mantine/notifications";
 import { useSyncExternalStore } from "react";
 import { clockProblem } from "../server-clock.ts";
-import { reissueHeld } from "./corridors/reissue.ts";
+import { reissueHeld } from "./corridor-stamp.ts";
 import { type CotEvent, type Geofence, type TakItem } from "./cot.ts";
 import { CORRIDOR_SHAPE, CORRIDOR_UID } from "./protocol/corridor-card.ts";
 import { childNamed } from "./protocol/cot-event.ts";

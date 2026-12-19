@@ -1,4 +1,5 @@
 import { editEvent, ensureChild, setCallsign, setRemarks } from "../commands.ts";
+import { byOf } from "../corridor-stamp.ts";
 import type { Position, TakItem } from "../cot.ts";
 import { newShapeEvent, type ShapeStyle, toArgb } from "../drawing/new-items.ts";
 import type { Sender } from "../identity.ts";
@@ -14,7 +15,6 @@ import {
   versionOf,
 } from "../protocol/corridor-card.ts";
 import type { CotEvent } from "../protocol/cot-event.ts";
-import { byOf } from "./reissue.ts";
 
 /** What the form decides; times are epoch seconds. */
 export type CorridorFields = {

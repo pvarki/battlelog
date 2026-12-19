@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { noteServerDate } from "../../server-clock.ts";
 import { theme } from "../../theme.ts";
+import { reissueCorridor } from "../corridor-stamp.ts";
 import { type CotEvent, type TakItem, toChange } from "../cot.ts";
 import type { Mission } from "../missions/missions.ts";
 import type { Subscription } from "../missions/writes.ts";
@@ -17,7 +18,6 @@ import {
   readdCorridors,
 } from "./CorridorActions.tsx";
 import { type CorridorFields, newCorridorEvent } from "./events.ts";
-import { reissueCorridor } from "./reissue.ts";
 import { SEND_WAIT_MS } from "./send.ts";
 import { corridorAttr } from "./test-corridor.ts";
 import type { Unit } from "./units.ts";

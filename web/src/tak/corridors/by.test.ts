@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { editEvent } from "../commands.ts";
+import { byOf, reissueCorridor } from "../corridor-stamp.ts";
 import { type CotEvent, type TakItem, toChange } from "../cot.ts";
 import { editGeometryEvent } from "../drawing/edit-geometry.ts";
 import { movedEvent } from "../drawing/move-items.ts";
@@ -8,7 +9,6 @@ import { loadCallsign } from "../identity.ts";
 import { createPlan, reissuePlan } from "../plans/plans.ts";
 import { addressedEvent } from "../send.ts";
 import { undoEvents } from "../undo.ts";
-import { byOf, reissueCorridor } from "./reissue.ts";
 import { corridorAttr, corridorDetail, corridorUid, stopClock } from "./test-corridor.ts";
 
 stopClock();

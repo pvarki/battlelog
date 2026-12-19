@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
+import { reissueCorridor } from "../corridor-stamp.ts";
 import { type Position, type TakItem, toChange } from "../cot.ts";
 import { newCorridorEvent } from "./events.ts";
 import { areaChangedSince, changedSince, cornersOf, newerCopy } from "./held.ts";
-import { reissueCorridor } from "./reissue.ts";
 import { corridorUid, nowS, stopClock } from "./test-corridor.ts";
 
 stopClock();

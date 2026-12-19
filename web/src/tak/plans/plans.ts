@@ -3,7 +3,7 @@ import { strFromU8, strToU8, zipSync } from "fflate";
 import { useSyncExternalStore } from "react";
 import { pvarkiDeployment } from "../../deployment.ts";
 import { publish } from "../commands.ts";
-import { reissueHeld } from "../corridors/reissue.ts";
+import { reissueHeld } from "../corridor-stamp.ts";
 import { type CotEvent, toChange } from "../cot.ts";
 import { type Sender, verifiedCallsign } from "../identity.ts";
 import { escapeXml, parseCotXml, serializeCot } from "../protocol/cot-xml.ts";
