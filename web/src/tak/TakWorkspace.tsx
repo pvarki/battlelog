@@ -1,7 +1,7 @@
 import "./tak.css";
 import { Button, Drawer, Group, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconMapPin, IconRoute } from "@tabler/icons-react";
+import { IconMapPin, IconRoute, IconX } from "@tabler/icons-react";
 import { type Map as MapLibreMap, Marker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { useStoredSetting } from "../stored-setting.ts";
@@ -21,6 +21,7 @@ import { CommandBar, openCommandBar } from "./commands/CommandBar.tsx";
 import { useTakSession } from "./connect.ts";
 import { ContactsDrawer } from "./contacts/ContactsDrawer.tsx";
 import { recipientGroups } from "./contacts/SendTo.tsx";
+import { formatCoord } from "./coords.ts";
 import { type Position, type TakItem, toChange } from "./cot.ts";
 import { sendTestMarker } from "./dev-test-write.ts";
 import { nextBrightness } from "./display.ts";
@@ -66,12 +67,17 @@ import { useKeymap } from "./keys/useKeymap.ts";
 import { LayersDrawer } from "./layers/LayersDrawer.tsx";
 import { DEFAULT_BASEMAP, type MapSource, useMapSources } from "./map/basemaps.ts";
 import { centreOnItem, flyToPosition } from "./map/camera.ts";
+import { CentreDesignator } from "./map/CentreDesignator.tsx";
 import { createCursor } from "./map/cursor.ts";
 import { lockPosition, useLockOn } from "./map/follow.ts";
+import { GoToCard } from "./map/GoToCard.tsx";
 import { LockChip } from "./map/LockChip.tsx";
 import { drawnOverlays } from "./map/map-overlays.ts";
 import { MapCanvas } from "./map/MapCanvas.tsx";
+import { OffscreenIndicators } from "./map/OffscreenIndicators.tsx";
 import { PickChooser } from "./map/PickChooser.tsx";
+import { redXLabel } from "./map/redx.ts";
+import { RedX } from "./map/RedX.tsx";
 import { ConnectionBanner, MapButtons } from "./MapButtons.tsx";
 import { MapChrome } from "./MapChrome.tsx";
 import { MissionsDrawer } from "./missions/MissionsDrawer.tsx";
@@ -423,6 +429,27 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     goToPin.current = pin;
   };
 
+  // ATAK's Red X: one at a time, in this browser only.
+  const [redX, setRedX] = useState<Position>();
+  const [goToCard, setGoToCard] = useState<{ initial?: Position }>();
+  const toggleRedX = () => {
+    if (tools.placingRedX) return tools.stopMode();
+    setPlacingSelf(false);
+    tools.placeRedX();
+    if (isMobile) setDrawer(null);
+  };
+  const markAt = (position: Position) => {
+    const reason = activePlan ? blockedReason : drawReason;
+    if (reason) return notifications.show({ color: "warning", message: reason });
+    tools.beforeDrawing();
+    drawing.markAt(position);
+  };
+  const houndTo = (position: Position) => {
+    if (needsPosition()) return;
+    tools.stopMode();
+    hound.houndPoint(position);
+  };
+
   const centreOn = (item: TakItem) => {
     if (lock?.uid !== item.uid) unlock(true);
     return mapRef.current && centreOnItem(mapRef.current, item);
@@ -539,6 +566,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     dim: () => settings.setBrightness(nextBrightness(settings.brightness)),
     replay: toggleReplay,
     locate,
+    goTo: () => setGoToCard({}),
+    redX: toggleRedX,
     ...Object.fromEntries(DRAWER_IDS.map((id) => [`drawer.${id}`, () => toggleDrawer(id)])),
   };
 
@@ -619,6 +648,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     pick,
     centreOn,
     goTo,
+    openGoTo: () => setGoToCard({}),
+    placingRedX: tools.placingRedX,
+    toggleRedX,
+    dropRedX: setRedX,
+    centreDesignator: settings.centreDesignator ?? isMobile,
     chatWith: openChatWith,
     tracking: (uid) => settings.showAllTracks || trackedUids.has(uid),
     toggleTrack: settings.showAllTracks ? undefined : toggleTrack,
@@ -916,6 +950,10 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
               const target = uids.map(currentItem).find((i) => i && houndOf(i));
               return target ? hound.houndItem(target.uid) : hound.houndPoint(position);
             }
+            if (tools.placingRedX) {
+              tools.stopMode();
+              return setRedX(position);
+            }
             if (tools.movingGroup) return moveGroupTo(position);
             if (tools.busy) return;
             if (shift) {
@@ -947,6 +985,36 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           replayWindowMs={replay.windowMs ?? 0}
           onEvents={onLayerEvents}
         />
+        {map && redX && (
+          <RedX
+            key={redX.join()}
+            map={map}
+            at={redX}
+            label={redXLabel(redX, ownPosition.fix?.position, settings.coordFormat, settings.units)}
+            coordinates={formatCoord(redX, settings.coordFormat)}
+            onMark={() => markAt(redX)}
+            onRangeBearing={() => tools.rabFrom(redX)}
+            onBloodhound={() => houndTo(redX)}
+            onAdjust={() => setGoToCard({ initial: redX })}
+            onRemove={() => setRedX(undefined)}
+          />
+        )}
+        {map && (settings.centreDesignator ?? isMobile) && (
+          <CentreDesignator map={map} coordFormat={settings.coordFormat} />
+        )}
+        {map && settings.offscreenIndicators && !replaying && (
+          <OffscreenIndicators
+            map={map}
+            items={liveItems}
+            team={settings.team}
+            selfUid={sender.uid}
+            houndUid={hound.item?.uid}
+            ownPosition={ownPosition.fix?.position}
+            distanceUnit={settings.units.distance}
+            now={now}
+            onShow={centreOn}
+          />
+        )}
         <MapButtons map={map} locating={ownPosition.locating} onLocate={locate} />
         <EmergencyCorner
           raise={raiseEmergency}
@@ -1023,6 +1091,16 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                 Cancel
               </Button>
             </Group>
+          ) : tools.placingRedX ? (
+            <Group className="tak-map-prompt" gap="xs" wrap="nowrap">
+              <IconX size={14} color="var(--mantine-color-danger-5)" />
+              <Text fz="sm" role="status">
+                {isMobile ? "Tap" : "Click"} the map to drop the Red X
+              </Text>
+              <Button size="compact-sm" variant="default" onClick={tools.stopMode}>
+                Cancel
+              </Button>
+            </Group>
           ) : (
             (lock ?? relock) && (
               <LockChip
@@ -1050,6 +1128,20 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
               selfUid={sender.uid}
               isMobile={isMobile}
               northRef={settings.northRef}
+            />
+          )}
+          {goToCard && (
+            <GoToCard
+              initial={goToCard.initial}
+              near={() => {
+                const centre = mapRef.current?.getCenter();
+                return centre && [centre.lng, centre.lat];
+              }}
+              coordFormat={settings.coordFormat}
+              onGo={goTo}
+              onMark={markAt}
+              onRedX={setRedX}
+              onClose={() => setGoToCard(undefined)}
             />
           )}
           {hound.target && (

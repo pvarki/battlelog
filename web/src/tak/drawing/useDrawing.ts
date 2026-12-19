@@ -298,6 +298,13 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
     draw.current?.setMode(next ? TOOLS[next].mode : "static");
   };
 
+  /** A marker at `position` without a map click, as from the Red X: straight to its dialog. */
+  const markAt = (position: Position) => {
+    choose("marker");
+    draw.current?.setMode("static");
+    setDrawn({ kind: "marker", position });
+  };
+
   /** False when the item's geometry can't be edited here. */
   const edit = (item: TakItem): boolean => {
     const terra = draw.current;
@@ -357,6 +364,7 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
     drawn,
     sketch,
     choose,
+    markAt,
     clear,
     editing: editing?.item,
     /** Turns the edited item; undefined when it isn't a rectangle. */
