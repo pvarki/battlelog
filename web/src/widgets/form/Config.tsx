@@ -30,8 +30,10 @@ import {
   fieldLabel,
   type FormConfig,
   type FormField,
+  KEY_MAX,
   relabel,
   storeDataKeys,
+  switchInput,
   type VisibleField,
 } from "./widget.ts";
 
@@ -312,6 +314,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                     label="Data key"
                     size="xs"
                     style={{ flex: 1 }}
+                    maxLength={KEY_MAX}
                     placeholder={dataKey(closed.fields[index] as typeof field)}
                     value={keyEdit?.id === field.id ? keyEdit.text : (field.key ?? "")}
                     onChange={(e) => {
@@ -321,7 +324,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                           ? keyEdit.before
                           : added.includes(field.id)
                             ? field.key
-                            : dataKey(field);
+                            : dataKey(field).slice(0, KEY_MAX);
                       setKeyEdit({ id: field.id, text, before });
                       setField(field.id, { key: text.trim() ? text : before });
                     }}
@@ -337,7 +340,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                     onChange={(v) =>
                       v &&
                       setField(field.id, {
-                        input: v as typeof field.input,
+                        ...switchInput(field, v as typeof field.input),
                         ...(v === "event" && !field.eventSelect
                           ? { eventSelect: EMPTY_EVENT_SELECT }
                           : {}),

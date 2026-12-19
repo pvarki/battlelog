@@ -173,7 +173,7 @@ export const dataKey = (f: DataField): string =>
 const storedKey = (f: DataField): string => (typeof f.key === "string" ? f.key.trim() : "");
 
 /** The schema's limit on a data key. */
-const KEY_MAX = 60;
+export const KEY_MAX = 60;
 
 /**
  * A label edit that keeps the data key: a field without a stored one first
@@ -182,6 +182,15 @@ const KEY_MAX = 60;
 export const relabel = (f: DataField, label: string): Partial<DataField> =>
   // A TAK item's default key doesn't come from the label.
   storedKey(f) || f.input === "tak" ? { label } : { label, key: dataKey(f).slice(0, KEY_MAX) };
+
+/**
+ * An input type change. A TAK item's link belongs under the default `tak`, so a
+ * key that is only the label's own is dropped; any other key stays.
+ */
+export const switchInput = (f: DataField, input: DataField["input"]): Partial<DataField> =>
+  input === "tak" && storedKey(f) === slugify(f.label).slice(0, KEY_MAX)
+    ? { input, key: undefined }
+    : { input };
 
 /** `key`, numbered when another field has it, so two fields don't share one value. */
 const freeKey = (key: string, taken: ReadonlySet<string>): string => {
