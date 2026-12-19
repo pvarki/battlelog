@@ -1,23 +1,21 @@
 import { Badge, CloseButton, Group, ScrollArea, Stack, Switch, Text, Title } from "@mantine/core";
+import { useFileDialog } from "@mantine/hooks";
 import { useState } from "react";
 import { useNow } from "../../use-now.ts";
 import { useWrites, type WriteState } from "../commands.ts";
 import type { RecipientGroup } from "../contacts/SendTo.tsx";
 import type { CoordFormat } from "../coords.ts";
-import type { CotEvent, TakItem } from "../cot.ts";
+import type { CotEvent, Position, TakItem } from "../cot.ts";
 import { canBeFence } from "../geofence/geofence.ts";
 import { GeofenceSection } from "../geofence/GeofenceSection.tsx";
-import {
-  describeType,
-  labelOf,
-  STATUS_LABEL,
-  statusOf,
-  teamColor,
-  type UnitStatus,
-} from "../items.ts";
+import { labelOf, STATUS_LABEL, statusOf, type UnitStatus } from "../items.ts";
+import { iconUrl } from "../map/symbols.ts";
 import type { Mission } from "../missions/missions.ts";
+import { useNorthRef } from "../settings.ts";
+import { AttachPhoto } from "./AttachPhoto.tsx";
 import { EditItem } from "./EditItem.tsx";
 import { isPointItem, itemActions } from "./item-actions.ts";
+import { headerFacts, typeLine } from "./item-summary.ts";
 import { ItemActionBar } from "./ItemActionBar.tsx";
 import { ItemFields } from "./ItemFields.tsx";
 
@@ -63,6 +61,10 @@ type Props = {
   /** Whether the map is locked on this item. */
   following: boolean;
   onFollow: () => void;
+  /** Opens a chat with a TAK user. */
+  onChat: () => void;
+  /** Where I am, for the item's distance and bearing; undefined without a fix. */
+  from: Position | undefined;
   bloodhound?: { active: boolean; onToggle: () => void };
   onClose: () => void;
 };
@@ -100,6 +102,8 @@ export const ItemDetails = ({
   onCenter,
   following,
   onFollow,
+  onChat,
+  from,
   bloodhound,
   onClose,
 }: Props) => {
@@ -107,7 +111,16 @@ export const ItemDetails = ({
   const now = replayAt ?? liveNow;
   const [editing, setEditing] = useState<false | { status?: UnitStatus }>(false);
   const write = useWrites().get(item.uid);
+  const [northRef] = useNorthRef();
   const status = statusOf(item, now);
+  const icon = iconUrl(item, status !== "online");
+  const [photo, setPhoto] = useState<File | null>(null);
+  const photoDialog = useFileDialog({
+    accept: "image/*",
+    multiple: false,
+    resetOnOpen: true,
+    onChange: (files) => setPhoto(files?.[0] ?? null),
+  });
   const actions = itemActions(item, {
     readOnlyReason,
     callsign,
@@ -118,38 +131,30 @@ export const ItemDetails = ({
 
   return (
     <Stack gap="sm" h="100%">
-      <Group justify="space-between" wrap="nowrap" align="flex-start">
-        <div style={{ minWidth: 0 }}>
-          <Text fz="xs" c="dimmed" tt="uppercase" fw={600}>
-            {describeType(item)}
+      <Group justify="space-between" wrap="nowrap" align="flex-start" gap="sm">
+        {icon && <img src={icon} alt="" className="tak-item-icon" />}
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <Text fz="xs" c="dimmed" tt="uppercase" fw={600} truncate>
+            {typeLine(item)}
           </Text>
           <Title order={3} fz="lg" style={{ overflowWrap: "anywhere" }}>
             {labelOf(item)}
           </Title>
+          <Group gap={6} wrap="nowrap">
+            <Badge
+              variant="outline"
+              tt="none"
+              style={{ flexShrink: 0 }}
+              color={status === "online" ? "success" : status === "stale" ? "warning" : "gray"}
+            >
+              {STATUS_LABEL[status]}
+            </Badge>
+            <Text fz="xs" c="dimmed" className="tak-mono" truncate>
+              {headerFacts(item, now, from, northRef)}
+            </Text>
+          </Group>
         </div>
         <CloseButton size="sm" onClick={onClose} aria-label="Close details" />
-      </Group>
-
-      <Group gap="xs">
-        <Badge
-          variant="outline"
-          tt="none"
-          color={status === "online" ? "success" : status === "stale" ? "warning" : "gray"}
-        >
-          {STATUS_LABEL[status]}
-        </Badge>
-        {item.team && (
-          <Badge
-            variant="outline"
-            color="gray"
-            leftSection={
-              <span className="tak-swatch" style={{ background: teamColor(item.team) }} />
-            }
-          >
-            {item.team}
-            {item.role ? ` · ${item.role}` : ""}
-          </Badge>
-        )}
       </Group>
 
       {write && (
@@ -175,6 +180,9 @@ export const ItemDetails = ({
         following={following}
         onFollow={onFollow}
         bloodhound={bloodhound}
+        onChat={onChat}
+        readOnlyReason={readOnlyReason}
+        onAttachPhoto={photoDialog.open}
         onEdit={() => setEditing({})}
         onMarkDestroyed={() => setEditing({ status: "destroyed" })}
         onEditShape={onEditShape}
@@ -188,16 +196,6 @@ export const ItemDetails = ({
 
       <ScrollArea style={{ flex: 1 }} offsetScrollbars="present">
         <Stack gap="sm">
-          {isPointItem(item) && !editing && (
-            <Switch
-              size="xs"
-              label="Show track"
-              description={onToggleTrack ? undefined : "All tracks are shown (Layers)"}
-              checked={tracking}
-              disabled={!onToggleTrack}
-              onChange={onToggleTrack}
-            />
-          )}
           <ItemFields
             item={item}
             now={now}
@@ -207,6 +205,20 @@ export const ItemDetails = ({
             onTag={onTag}
             missions={missions}
             onOpenEvent={onOpenEvent}
+            onAddPhoto={actions.attachPhoto && !editing ? photoDialog.open : undefined}
+            track={
+              isPointItem(item) &&
+              !editing && (
+                <Switch
+                  size="xs"
+                  label="Show track"
+                  description={onToggleTrack ? undefined : "All tracks are shown (Layers)"}
+                  checked={tracking}
+                  disabled={!onToggleTrack}
+                  onChange={onToggleTrack}
+                />
+              )
+            }
             geofence={
               canBeFence(item) &&
               !editing && (
@@ -221,6 +233,15 @@ export const ItemDetails = ({
           />
         </Stack>
       </ScrollArea>
+      {actions.attachPhoto && callsign && (
+        <AttachPhoto
+          item={item}
+          callsign={callsign}
+          contacts={contacts}
+          photo={photo}
+          onClose={() => setPhoto(null)}
+        />
+      )}
 
       {editing ? (
         <EditItem

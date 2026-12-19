@@ -67,7 +67,7 @@ const artOf = (id: string): Art | undefined => {
   return ART[kind](...rest);
 };
 
-const imageData = (art: Art, ratio: number): ImageData => {
+const paint = (art: Art, ratio: number): CanvasRenderingContext2D => {
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(art.width * ratio);
   canvas.height = Math.ceil(art.height * ratio);
@@ -75,7 +75,18 @@ const imageData = (art: Art, ratio: number): ImageData => {
   const ctx = canvas.getContext("2d", { willReadFrequently: true }) as CanvasRenderingContext2D;
   ctx.scale(ratio, ratio);
   art.paint(ctx);
-  return ctx.getImageData(0, 0, canvas.width, canvas.height);
+  return ctx;
+};
+
+const imageData = (art: Art, ratio: number): ImageData => {
+  const ctx = paint(art, ratio);
+  return ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
+};
+
+/** The item's icon as the map draws it, for showing beside its name. */
+export const iconUrl = (item: TakItem, stale: boolean): string | undefined => {
+  const art = artOf(iconFor(item, stale).id);
+  return art && paint(art, pixelRatio()).canvas.toDataURL();
 };
 
 /**
