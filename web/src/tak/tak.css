@@ -1022,3 +1022,55 @@ body:has(.tak-workspace[data-mobile]) .mantine-Notifications-root[data-position=
     min-height: 80px;
   }
 }
+
+/* Updates: one inbox (slice 20). */
+.tak-notice-row {
+  min-height: 52px;
+  padding-left: 10px;
+}
+
+.tak-notice-open {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+}
+
+.tak-notice-symbol {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  color: var(--mantine-color-dimmed);
+}
+
+.tak-notice-row[data-selected] {
+  outline: 1px solid var(--mantine-color-accent-4);
+  outline-offset: -1px;
+}
+
+/* The labelled Handled button shows where it is about to be used: on the row pointed at or chosen. */
+@media (hover: hover) {
+  .tak-notice-row:not(:hover, :focus-within, [data-selected]) .tak-notice-handle {
+    visibility: hidden;
+  }
+}
+
+.tak-notice-keys kbd {
+  padding: 0 4px;
+  border: 1px solid var(--mantine-color-dark-4);
+  border-radius: 3px;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 10px;
+}
+
+.tak-notice-toast {
+  cursor: pointer;
+}
+
+.tak-notice-row[data-unread]::after {
+  top: calc(50% - 3px);
+  left: 2px;
+}
