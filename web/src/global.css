@@ -275,6 +275,27 @@
   opacity: 1;
 }
 
+/* A maximized widget fills the dashboard's visible grid area (DashboardPage
+ * sets the custom properties). It stays in its grid slot, so it keeps its
+ * state; !important beats react-grid-layout's inline position. The other
+ * widgets stay mounted but can't be seen, clicked or focused. */
+.react-grid-item.widget-slot-maximized {
+  top: var(--grid-scroll-top) !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: var(--grid-visible-h) !important;
+  z-index: 10;
+}
+
+.react-grid-layout:has(> .widget-slot-maximized) > .react-grid-item:not(.widget-slot-maximized) {
+  visibility: hidden;
+}
+
+/* The restore button stays in sight, not only on hover. */
+.widget-slot-maximized .widget-info-float {
+  opacity: 1;
+}
+
 /* Resize grip, the bottom-right corner in edit mode (handles exist only while
  * the canvas is editable). react-grid-layout draws it black and hover-only,
  * which vanishes on this dark theme. */
