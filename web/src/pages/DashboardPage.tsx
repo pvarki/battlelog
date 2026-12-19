@@ -12,7 +12,7 @@ import {
   Title,
   UnstyledButton,
 } from "@mantine/core";
-import { useElementSize } from "@mantine/hooks";
+import { useElementSize, useMergedRef } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { IconArrowBackUp, IconArrowForwardUp } from "@tabler/icons-react";
 import { getRouteApi, useRouter } from "@tanstack/react-router";
@@ -33,6 +33,11 @@ import {
   type Snapshot,
   step,
 } from "../dashboard/history.ts";
+import {
+  escapeRestoresMaximized,
+  type MaximizedSlot,
+  maximizedWidgetId,
+} from "../dashboard/maximize.ts";
 import { MobileSwitcher } from "../dashboard/MobileSwitcher.tsx";
 import { placeAll } from "../dashboard/placement.ts";
 import { rememberOpened } from "../dashboard/recent.ts";
@@ -137,7 +142,21 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
   });
   const [adding, setAdding] = useState(false);
   const addButton = useRef<HTMLButtonElement>(null);
-  const { ref: gridRef, width, height } = useElementSize();
+  const { ref: sizeRef, width, height } = useElementSize();
+  const gridEl = useRef<HTMLDivElement>(null);
+  const gridRef = useMergedRef(sizeRef, gridEl);
+  // The widget filling the grid area. A view-only state: it never touches
+  // `widgets`, so maximizing saves nothing and leaves no undo entry. The
+  // widget stays mounted in its slot (CSS stretches it), so a map or document
+  // keeps its state across the toggle.
+  // `top` is the grid's scroll offset when it was maximized: the slot covers
+  // what was on screen, and the grid stays pinned there until it is restored.
+  const [maximizedSlot, setMaximizedSlot] = useState<MaximizedSlot | null>(null);
+  const maximized = maximizedWidgetId(maximizedSlot, editMode, widgets);
+  const toggleMaximize = (id: string) =>
+    setMaximizedSlot((slot) =>
+      slot?.id === id ? null : { id, top: gridEl.current?.scrollTop ?? 0 },
+    );
   const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const savedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const version = useRef(dashboard.version);
@@ -193,6 +212,16 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
   useEffect(() => {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // Esc restores a maximized widget, unless the Esc is someone else's.
+  const onEscape = useEffectEvent((e: KeyboardEvent) => {
+    if (maximized && escapeRestoresMaximized(e, document)) setMaximizedSlot(null);
+  });
+
+  useEffect(() => {
+    window.addEventListener("keydown", onEscape, { capture: true });
+    return () => window.removeEventListener("keydown", onEscape, { capture: true });
   }, []);
 
   // One save in flight at a time: overlapping PATCHes would read a stale
@@ -307,6 +336,7 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
     if (editMode && dashboard.isTemplate) schedule({ widgets });
     setAdding(false);
     setAdded(null);
+    setMaximizedSlot(null);
     setEditMode((v) => !v);
   };
 
@@ -592,7 +622,22 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
         </Group>
 
         <Box flex={1} mih={0} pos="relative" style={{ display: "flex", flexDirection: "column" }}>
-          <Box ref={gridRef} flex={1} mih={0} style={{ overflow: "auto" }}>
+          <Box
+            ref={gridRef}
+            flex={1}
+            mih={0}
+            // A maximized widget fills exactly the visible grid area.
+            style={{
+              overflow: maximized ? "hidden" : "auto",
+              "--grid-visible-h": `${height}px`,
+              "--grid-scroll-top": `${maximizedSlot?.top ?? 0}px`,
+            }}
+            // overflow:hidden still scrolls from code (a widget's scrollIntoView),
+            // which would slide the maximized slot out of view: pin it back.
+            onScroll={(e) => {
+              if (maximized && maximizedSlot) e.currentTarget.scrollTop = maximizedSlot.top;
+            }}
+          >
             {width > 0 && height > 0 && (
               <GridLayout
                 width={width}
@@ -621,7 +666,12 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
               >
                 {widgets.map((w) => (
                   // The margin keeps a scrolled-to widget clear of the message.
-                  <div key={w.id} id={`widget-slot-${w.id}`} style={{ scrollMarginBottom: 72 }}>
+                  <div
+                    key={w.id}
+                    id={`widget-slot-${w.id}`}
+                    className={w.id === maximized ? "widget-slot-maximized" : undefined}
+                    style={{ scrollMarginBottom: 72 }}
+                  >
                     <WidgetWrapper
                       instance={w}
                       editMode={editMode}
@@ -639,6 +689,8 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
                       entering={enteringIds.includes(w.id)}
                       isNew={editMode && newIds.includes(w.id) && !opened.includes(w.id)}
                       settingsOpened={opened.includes(w.id)}
+                      maximized={w.id === maximized}
+                      onToggleMaximize={() => toggleMaximize(w.id)}
                     />
                   </div>
                 ))}

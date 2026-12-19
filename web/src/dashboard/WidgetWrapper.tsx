@@ -1,5 +1,5 @@
 import { ActionIcon, Box, Group, Indicator, Loader, Menu, Paper, Stack, Text } from "@mantine/core";
-import { IconDots } from "@tabler/icons-react";
+import { IconArrowsMaximize, IconArrowsMinimize, IconDots } from "@tabler/icons-react";
 import { Component, type ReactNode, Suspense, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Widget } from "../api.ts";
@@ -32,6 +32,10 @@ type Props = {
   isNew?: boolean;
   /** The user has been to this widget's settings, so it no longer asks for setup. */
   settingsOpened?: boolean;
+  /** Fills the host's widget area; the host owns the state and the layout. */
+  maximized?: boolean;
+  /** Without it (mobile, where every widget is already fullscreen) no toggle shows. */
+  onToggleMaximize?: () => void;
 };
 
 class WidgetErrorBoundary extends Component<
@@ -80,6 +84,8 @@ export const WidgetWrapper = ({
   entering,
   isNew,
   settingsOpened,
+  maximized = false,
+  onToggleMaximize,
 }: Props) => {
   const descriptor = getWidget(instance.type);
 
@@ -127,6 +133,10 @@ export const WidgetWrapper = ({
   const [headerActions, setHeaderActions] = useState(0);
   const hasHeader = editMode || !!title || headerActions > 0;
   const info = descriptor && <WidgetInfo descriptor={descriptor} />;
+  // Arranging happens on the grid, so the toggle is off while editing.
+  const maximize = onToggleMaximize && !editMode && (
+    <MaximizeButton maximized={maximized} onToggle={onToggleMaximize} />
+  );
 
   return (
     <Paper
@@ -164,7 +174,12 @@ export const WidgetWrapper = ({
       </div>
       {/* An untitled widget has no header outside edit mode: its (i) floats in
           the corner and shows on hover, so a wall display stays clean. */}
-      {!hasHeader && info && <div className="widget-info-float screen-only">{info}</div>}
+      {!hasHeader && (info || maximize) && (
+        <Group gap={2} wrap="nowrap" className="widget-info-float screen-only">
+          {maximize}
+          {info}
+        </Group>
+      )}
       {hasHeader && (
         <Group
           className="widget-drag-handle screen-only"
@@ -192,6 +207,7 @@ export const WidgetWrapper = ({
           </div>
           <Group gap={2} wrap="nowrap">
             <div ref={setHeaderSlot} style={{ display: "contents" }} />
+            {maximize}
             {info}
             {editMode && (
               <Menu position="bottom-end" onOpen={() => setPrintScope(readPrintScope())}>
@@ -248,6 +264,22 @@ export const WidgetWrapper = ({
         </WidgetHeaderSlotContext.Provider>
       </Box>
     </Paper>
+  );
+};
+
+const MaximizeButton = ({ maximized, onToggle }: { maximized: boolean; onToggle: () => void }) => {
+  const label = maximized ? "Restore widget" : "Maximize widget";
+  return (
+    <ActionIcon
+      variant="subtle"
+      color="gray"
+      size="sm"
+      aria-label={label}
+      title={maximized ? `${label} (Esc)` : label}
+      onClick={onToggle}
+    >
+      {maximized ? <IconArrowsMinimize size={16} /> : <IconArrowsMaximize size={16} />}
+    </ActionIcon>
   );
 };
 
