@@ -44,10 +44,13 @@ import {
   searchSymbols,
   sidcOf,
   SYMBOL_CATALOGUE,
+  withAffiliation,
 } from "./symbol-catalogue.ts";
 
 const MAX_RESULTS = 60;
 const GROUPS = [...new Set(SYMBOL_CATALOGUE.map((s) => s.group))];
+// Black frames and unfilled symbols need a light outline on the dark palette.
+const ON_DARK_STYLE = { infoColor: "#f6f7f9", outlineColor: "#f6f7f9", outlineWidth: 2 };
 
 // ponytail: never freed; bounded by the catalogue and the imported icons.
 const imageCache = new Map<string, string>();
@@ -78,7 +81,7 @@ export const MarkImage = ({ mark, size = 28 }: { mark: Mark; size?: number }) =>
       <img
         alt=""
         src={cached(`${mark.sidc}@${size}`, () =>
-          new ms.Symbol(mark.sidc, { size: size * 0.6 }).toDataURL(),
+          new ms.Symbol(mark.sidc, { size: size * 0.6, ...ON_DARK_STYLE }).toDataURL(),
         )}
       />
     );
@@ -207,6 +210,8 @@ const Modifiers = ({ mark, onPick }: { mark: Mark; onPick: (mark: Mark) => void 
 type Props = {
   value: Mark | undefined;
   onPick: (mark: Mark) => void;
+  /** Changing the selected symbol's affiliation should leave the phone palette open. */
+  onAdjust?: (mark: Mark) => void;
   /** Only 2525 symbols: changing an existing unit's symbol. */
   only2525?: boolean;
   /** Under the selection: what happens next. */
@@ -217,7 +222,7 @@ type Props = {
  * ATAK's point dropper as one palette: Favourites, Recent, Spot, 2525 and one
  * tab per imported icon set, searched all at once; opens on the tab used last.
  */
-export const MarkPalette = ({ value, onPick, only2525, hint }: Props) => {
+export const MarkPalette = ({ value, onPick, onAdjust = onPick, only2525, hint }: Props) => {
   const [state, setState] = usePaletteState();
   const [favourites, setFavourites] = useFavouriteMarks();
   const [recent] = useRecentMarks();
@@ -260,7 +265,14 @@ export const MarkPalette = ({ value, onPick, only2525, hint }: Props) => {
     }));
 
   const searchResults = () => [
-    ...favourites.filter((m) => usable(m) && matches(markLabel(m))).map((mark) => ({ mark })),
+    ...favourites
+      .filter(
+        (m) =>
+          usable(m) &&
+          matches(markLabel(m)) &&
+          (m.kind !== "symbol" || choiceOf(m.sidc)?.affiliation === affiliation),
+      )
+      .map((mark) => ({ mark })),
     ...searchSymbols(query).map((s) => symbolTile(s, affiliation)),
     ...(only2525
       ? []
@@ -423,7 +435,12 @@ export const MarkPalette = ({ value, onPick, only2525, hint }: Props) => {
             label: AFFILIATIONS[a].label,
           }))}
           value={affiliation}
-          onChange={(a) => setState({ ...state, affiliation: a as Affiliation })}
+          onChange={(a) => {
+            const next = a as Affiliation;
+            setState({ ...state, affiliation: next });
+            if (value?.kind === "symbol")
+              onAdjust({ kind: "symbol", sidc: withAffiliation(value.sidc, next) });
+          }}
         />
       )}
       <ScrollArea.Autosize mah="min(340px, 45dvh)" type="auto" offsetScrollbars>
@@ -519,6 +536,7 @@ export const MarkButton = ({
       )}
       <MarkPalette
         value={value}
+        onAdjust={onPick}
         onPick={(mark) => {
           onPick(mark);
           if (compact) onChange(false);

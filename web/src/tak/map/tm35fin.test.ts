@@ -72,7 +72,11 @@ describe("TM35FIN", () => {
     const topographic = source("topographic");
     const osm = source("osm");
     expect(topographic && projectionOf(topographic)).toBe(TM35FIN);
-    expect(topographic?.spec.tiles?.[0]).toContain("SRS=EPSG:3067&BBOX={bbox}");
+    for (const id of ["topographic", "background", "orthophoto"]) {
+      const tile = source(id)?.spec.tiles?.[0];
+      expect(tile).toContain("SRS=EPSG:3067&BBOX={bbox}&WIDTH=1024&HEIGHT=1024");
+      expect(tile).toContain("FORMAT=image/png&TRANSPARENT=true");
+    }
     expect(osm && projectionOf(osm)).toBe("mercator");
     expect(topographic && osm && overlayFits(topographic, osm)).toBe(false);
     expect(osm && overlayFits(osm, osm)).toBe(true);
