@@ -19,8 +19,8 @@ export const TAK_DATABASES = [
 ];
 /** Origin-private file system directories: imported offline maps. */
 export const TAK_DIRECTORIES = ["offline-maps"];
-/** Cache Storage: map tiles kept by the service worker and "Save this area". */
-export const TAK_CACHES = ["map-tiles"];
+/** Cache Storage: map tiles kept by the service worker, and downloaded areas. */
+export const TAK_CACHES = ["map-tiles", "offline-areas"];
 
 const PENDING_KEY = "battlelog.tak.clearPending";
 const channel =
