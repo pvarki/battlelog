@@ -1,11 +1,12 @@
 import "./tak.css";
-import { Button, Drawer, Group, Text, UnstyledButton } from "@mantine/core";
+import { Button, Drawer, Group, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconMapPin, IconPencil, IconRoute } from "@tabler/icons-react";
+import { IconMapPin, IconRoute } from "@tabler/icons-react";
 import { type Map as MapLibreMap, Marker } from "maplibre-gl";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useStoredSetting } from "../stored-setting.ts";
 import { ACCENT } from "../theme.ts";
+import { useNow } from "../use-now.ts";
 import { useIsMobile } from "../viewport.ts";
 import { NEEDS_POSITION } from "./bloodhound/bloodhound.ts";
 import { BloodhoundChip } from "./bloodhound/BloodhoundChip.tsx";
@@ -46,6 +47,7 @@ import { GeofenceBanner } from "./geofence/GeofenceBanner.tsx";
 import { useGeofenceAlerts } from "./geofence/useGeofenceAlerts.ts";
 import { takSender, useCallsign } from "./identity.ts";
 import { useInbox } from "./inbox/store.ts";
+import { withAges } from "./item-ages.ts";
 import { hasPosition, labelOf } from "./items.ts";
 import { useItemListSettings } from "./items/FilterControls.tsx";
 import { tagKey } from "./items/hashtags.ts";
@@ -61,14 +63,15 @@ import { lockPosition, useLockOn } from "./map/follow.ts";
 import { LockChip } from "./map/LockChip.tsx";
 import { MapCanvas } from "./map/MapCanvas.tsx";
 import { PickChooser } from "./map/PickChooser.tsx";
-import { ConnectionBanner, MapButtons } from "./MapButtons.tsx";
+import { ConnectionBanner, MapButtons, SosButton } from "./MapButtons.tsx";
+import { MapChrome } from "./MapChrome.tsx";
 import { MissionsDrawer } from "./missions/MissionsDrawer.tsx";
 import { feedItemUids, useMissions, useMissionsSync } from "./missions/store.ts";
 import { useMissionSubscriptions } from "./missions/writes.ts";
 import { isUnreadNotice, type Notice } from "./notifications/notices.ts";
 import { NotificationsDrawer } from "./notifications/NotificationsDrawer.tsx";
 import { useNotices } from "./notifications/store.ts";
-import { DETAILS_WIDTH, DRAWER_WIDTH, Panel, ResizeHandle } from "./panel.tsx";
+import { SidePanel } from "./panel.tsx";
 import { draftItems, workspacePicture } from "./picture.ts";
 import { usePlans } from "./plans/plans.ts";
 import { PlansDrawer } from "./plans/PlansDrawer.tsx";
@@ -102,6 +105,7 @@ import {
   type DrawerId,
   DRAWERS,
   focusRailButton,
+  panelTitle,
   WorkspaceRail,
 } from "./WorkspaceRail.tsx";
 
@@ -126,6 +130,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const tracks = useTakTracks();
   const [trackedUids, setTrackedUids] = useState<ReadonlySet<string>>(new Set());
   const status = useTakStatus();
+  const now = useNow(60_000);
   const callsign = useCallsign();
   // Other tabs announce this same user; BattleLog never lists itself.
   const liveItems = picture.filter((i) => i.uid !== takSender(callsign).uid);
@@ -139,21 +144,23 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const shownMissions = new Set(settings.shownMissions);
   const isMobile = useIsMobile();
   const [drawer, setDrawer] = useState<DrawerId | null>(isMobile ? null : "items");
-  const [drawerWidth, setDrawerWidth] = useStoredSetting({
-    key: "battlelog.tak.drawerWidth",
-    defaultValue: DRAWER_WIDTH,
-  });
-  const [detailsWidth, setDetailsWidth] = useStoredSetting({
-    key: "battlelog.tak.detailsWidth",
-    defaultValue: DETAILS_WIDTH,
-  });
+  // `[` folds the panel to the rail; opening a drawer or selecting something unfolds it.
+  const [collapsed, setCollapsed] = useState(false);
   const {
     selectedUid,
     selectedEventId,
-    selectUid: setSelectedUid,
-    selectEvent,
+    selectUid,
+    selectEvent: selectEventId,
     pendingCentre,
   } = useSelection({ selection, onSelect });
+  const setSelectedUid = (uid: string | undefined) => {
+    if (uid) setCollapsed(false);
+    selectUid(uid);
+  };
+  const selectEvent = (eventId: string | undefined) => {
+    if (eventId) setCollapsed(false);
+    selectEventId(eventId);
+  };
   const [chooser, setChooser] = useState<{ uids: string[]; at: { x: number; y: number } }>();
   const [openMission, setOpenMission] = useState<string>();
   const [openPlan, setOpenPlan] = useState<string>();
@@ -230,8 +237,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     key: READ_AT_KEY,
     defaultValue: {},
   });
-  const unreadChats =
-    drawer === "chat" ? 0 : chatMessages.filter((m) => isUnread(m, chatReadAt, sender.uid)).length;
+  // Under open details the chat is out of sight: its messages stay unread.
+  const chatShown = drawer === "chat" && !collapsed && !selectedUid && !selectedEventId;
+  const unreadChats = chatShown
+    ? 0
+    : chatMessages.filter((m) => isUnread(m, chatReadAt, sender.uid)).length;
   const [chatWith, setChatWith] = useState<ChatRoom>();
   const sharing = settings.sharePosition && !!callsign;
   useEffect(() => {
@@ -437,17 +447,17 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     const item = notice.uid ? currentItem(notice.uid) : undefined;
     if (item) return pick(item);
     setOpenMission(notice.feed);
-    setDrawer("missions");
+    openDrawer("missions");
   };
   const { setFilters: setItemFilters } = useItemListSettings();
   const showTagged = (tag: string) => {
     setItemFilters({ tags: [tagKey(tag)] });
     setChatWith(undefined);
-    setDrawer("items");
+    openDrawer("items");
   };
   const openChatWith = (item: TakItem) => {
     setChatWith(directRoom(item.uid, item.callsign ?? item.uid));
-    setDrawer("chat");
+    openDrawer("chat");
   };
   const editShape = (item: TakItem) => {
     if (tools.laser) tools.stopMode();
@@ -455,6 +465,13 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     if (drawing.edit(item) && isMobile) setSelectedUid(undefined);
   };
 
+  /** A drawer asked for is shown: details covering it close. */
+  const openDrawer = (id: DrawerId) => {
+    setCollapsed(false);
+    setSelectedUid(undefined);
+    selectEvent(undefined);
+    setDrawer(id);
+  };
   /** Closes the drawer, handing focus back to its rail button rather than losing it to the page. */
   const closeDrawer = () => {
     if (drawer) focusRailButton(drawer);
@@ -462,7 +479,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   };
   const toggleDrawer = (id: DrawerId) => {
     setChatWith(undefined);
-    setDrawer((open) => (open === id ? null : id));
+    const covered = !!(selectedUid || selectedEventId);
+    if (drawer === id && !collapsed && !covered) return setDrawer(null);
+    openDrawer(id);
   };
 
   const startTool = (tool: Tool) => {
@@ -473,6 +492,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   };
   const keyActions: Record<string, () => void> = {
     commandBar: openCommandBar,
+    panel: () => setCollapsed((folded) => !folded),
     shortcuts: () => setShowShortcuts((open) => !open),
     undo: () => {
       setDrawOpen(true);
@@ -529,7 +549,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     shortcutOf,
     openDrawer: (id) => {
       setChatWith(undefined);
-      setDrawer(id as DrawerId);
+      openDrawer(id as DrawerId);
     },
     chooseTool: (tool) => {
       setDrawOpen(true);
@@ -567,13 +587,13 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     missions: missions.missions ?? [],
     openFeed: (name) => {
       setOpenMission(name);
-      setDrawer("missions");
+      openDrawer("missions");
     },
     plans: plans.plans,
     activePlanId: plans.activeId ?? undefined,
     openPlan: (id) => {
       setOpenPlan(id);
-      setDrawer("plans");
+      openDrawer("plans");
     },
     items,
     currentItem,
@@ -596,6 +616,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
             reason: readOnlyReason(item),
           }
         : undefined,
+    map,
   });
 
   const drawerContent = (id: DrawerId) =>
@@ -719,6 +740,10 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     />
   );
 
+  const closeDetails = () => {
+    setSelectedUid(undefined);
+    selectEvent(undefined);
+  };
   const eventPoint = selectedEvent?.locationPoint;
   const eventDetails = !selected && selectedEvent && (
     <EventDetails
@@ -767,31 +792,31 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     />
   );
 
+  const shownDetails = details || eventDetails;
+  const panelList = drawer && !(drawer === "chat" && shownDetails) && drawerContent(drawer);
+
   return (
-    <div className="tak-workspace" data-mobile={isMobile || undefined}>
+    <div
+      className="tak-workspace"
+      data-mobile={isMobile || undefined}
+      data-connection={status.connection}
+    >
       <WorkspaceRail
-        open={drawer}
+        open={collapsed ? null : drawer}
         onToggle={toggleDrawer}
         badges={badges}
         shortcutOf={shortcutOf}
       />
 
-      {!isMobile && drawer && (
-        <aside
-          className="tak-drawer"
-          aria-label={DRAWERS[drawer].label}
-          style={{ "--tak-panel-width": `${drawerWidth}px` } as CSSProperties}
-        >
-          <Panel title={DRAWERS[drawer].label} onClose={closeDrawer}>
-            {drawerContent(drawer)}
-          </Panel>
-          <ResizeHandle
-            width={drawerWidth}
-            onWidth={setDrawerWidth}
-            defaultWidth={DRAWER_WIDTH}
-            label="Drawer width"
-          />
-        </aside>
+      {!isMobile && (drawer || shownDetails) && (
+        <SidePanel
+          hidden={collapsed}
+          title={drawer ? panelTitle(drawer) : ""}
+          onClose={closeDrawer}
+          onBack={closeDetails}
+          list={panelList}
+          details={shownDetails}
+        />
       )}
 
       <div className="tak-main">
@@ -799,7 +824,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           cursor={cursor}
           preview={{ sketch: drawing.sketch, build: previewOf }}
           items={[
-            ...items.filter((i) => i.uid !== drawing.editing?.uid),
+            ...(status.connection === "down" && !replaying ? withAges(items, now) : items).filter(
+              (i) => i.uid !== drawing.editing?.uid,
+            ),
             ...(hound.waypoint ? [hound.waypoint] : []),
           ]}
           tracks={trackFeatures(
@@ -855,18 +882,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           replayWindowMs={replay.windowMs ?? 0}
           onEvents={onLayerEvents}
         />
-        <MapButtons
-          map={map}
-          locating={ownPosition.locating}
-          onLocate={locate}
-          replaying={replaying}
-          onReplay={toggleReplay}
-          coordFormat={settings.coordFormat}
-          emergency={{
-            active: liveItems.some((i) => i.uid === ownEmergency),
-            reason: sendReason,
-            onRaise: raiseEmergency.choose,
-          }}
+        <MapButtons map={map} locating={ownPosition.locating} onLocate={locate} />
+        <SosButton
+          active={liveItems.some((i) => i.uid === ownEmergency)}
+          reason={sendReason}
+          onRaise={raiseEmergency.choose}
         />
         <RaiseEmergencyDialog raise={raiseEmergency} />
         <ShortcutsDialog
@@ -875,26 +895,23 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           onEdit={() => {
             setShowShortcuts(false);
             setSettingsPage("shortcuts");
-            setDrawer("settings");
+            openDrawer("settings");
           }}
         />
         <div className="tak-overlay">
           {/* Search and draw together: the tools open right under the button that opens them. */}
-          <div className="tak-command-row">
-            <div className="tak-search-slot">
-              <CommandBar {...commandBar} shortcut={shortcutOf("commandBar")} />
-            </div>
-            <UnstyledButton
-              className="tak-draw-toggle"
-              aria-pressed={tools.toolbarShown}
-              aria-label="Drawing tools"
-              onClick={tools.toggleDrawing}
-              title="Drawing tools (D)"
-            >
-              <IconPencil size={18} stroke={1.5} />
-              {!isMobile && <span>Draw</span>}
-            </UnstyledButton>
-          </div>
+          <MapChrome
+            search={<CommandBar {...commandBar} shortcut={shortcutOf("commandBar")} />}
+            onMark={() => startTool("marker")}
+            markKey={shortcutOf("draw.marker")}
+            drawShown={tools.toolbarShown}
+            onToggleDraw={tools.toggleDrawing}
+            drawKey={shortcutOf("drawingTools")}
+            plans={plans.plans}
+            activePlan={activePlan}
+            onManagePlans={() => openDrawer("plans")}
+            compact={isMobile}
+          />
           {placingSelf ? (
             <Group className="tak-map-prompt" gap="xs" wrap="nowrap">
               <IconMapPin size={14} color="var(--mantine-color-accent-4)" />
@@ -1076,53 +1093,28 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         )}
       </div>
 
-      {!isMobile && (details || eventDetails) && (
-        <aside
-          className="tak-details"
-          aria-label="Item details"
-          style={{ "--tak-panel-width": `${detailsWidth}px` } as CSSProperties}
-        >
-          <div className="tak-details-body">{details || eventDetails}</div>
-          <ResizeHandle
-            width={detailsWidth}
-            onWidth={setDetailsWidth}
-            defaultWidth={DETAILS_WIDTH}
-            label="Details width"
-            edge="left"
-          />
-        </aside>
-      )}
-
       {isMobile && (
-        <>
-          <Drawer
-            opened={drawer !== null}
+        <Drawer
+          opened={drawer !== null || !!shownDetails}
+          onClose={() => {
+            setDrawer(null);
+            closeDetails();
+          }}
+          position="bottom"
+          size={drawer ? "70%" : "60%"}
+          // The panel shows the title; Mantine's stays, hidden, to name the dialog.
+          title={drawer ? panelTitle(drawer) : "Details"}
+          styles={{ header: { display: "none" }, body: { height: "100%", padding: 0 } }}
+        >
+          <SidePanel
+            sheet
+            title={drawer ? panelTitle(drawer) : ""}
             onClose={() => setDrawer(null)}
-            position="bottom"
-            size="70%"
-            // The panel shows the title; Mantine's stays, hidden, to name the dialog.
-            title={drawer ? DRAWERS[drawer].label : undefined}
-            styles={{ header: { display: "none" }, body: { height: "100%" } }}
-          >
-            {drawer && (
-              <Panel title={DRAWERS[drawer].label} onClose={() => setDrawer(null)}>
-                {drawerContent(drawer)}
-              </Panel>
-            )}
-          </Drawer>
-          <Drawer
-            opened={!!(details || eventDetails)}
-            onClose={() => {
-              setSelectedUid(undefined);
-              selectEvent(undefined);
-            }}
-            position="bottom"
-            size="60%"
-            withCloseButton={false}
-          >
-            {details || eventDetails}
-          </Drawer>
-        </>
+            onBack={closeDetails}
+            list={panelList}
+            details={shownDetails}
+          />
+        </Drawer>
       )}
 
       {drawingDialog}
@@ -1134,8 +1126,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         itemCount={items.length}
         planName={activePlan?.name}
         sharing={positionSharing}
+        accuracy={ownPosition.gpsFix?.accuracy}
         shareReason={shareReason}
-        onOpenSharing={() => setDrawer("contacts")}
+        onOpenSharing={() => openDrawer("contacts")}
       />
     </div>
   );
