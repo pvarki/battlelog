@@ -283,7 +283,15 @@ export const CorridorForm = ({
         : draft.feed
           ? [draft.feed]
           : [];
-    const sent = await send({ fields: ready, points, item, unsent, feeds, units });
+    const sent = await send({
+      fields: ready,
+      points,
+      item,
+      unsent,
+      feeds,
+      units,
+      staged: !!planName,
+    });
     if (!sent) return;
     if (!opened) {
       setLastUnit(ready.unit);

@@ -4,6 +4,7 @@ import { Notifications, notifications } from "@mantine/notifications";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { noteServerDate } from "../../server-clock.ts";
 import { theme } from "../../theme.ts";
 import { type CotEvent, type TakItem, toChange } from "../cot.ts";
 import type { Mission } from "../missions/missions.ts";
@@ -87,10 +88,14 @@ const button = (label: string) => {
   return found;
 };
 const press = (el: HTMLElement) => act(async () => el.click());
+/** BattleLog's server clock reads this much ahead of this computer's, as its latest answer said. */
+const serverAhead = (ms: number) =>
+  noteServerDate({ headers: new Headers({ Date: new Date(NOW + ms).toUTCString() }) }, NOW);
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 beforeEach(() => {
   vi.setSystemTime(NOW);
+  serverAhead(0);
   localStorage.setItem(
     "battlelog.tak.units",
     JSON.stringify([
@@ -111,6 +116,7 @@ afterEach(async () => {
   });
   document.body.innerHTML = "";
   localStorage.clear();
+  serverAhead(0);
   vi.useRealTimers();
 });
 
@@ -215,4 +221,37 @@ test("corridors a move or undo changed go back into their feeds, once TAK confir
   mocks.addItem.mockClear();
   await readdCorridors([moved.event], [true], { ...writes, planActive: true });
   expect(mocks.addItem).not.toHaveBeenCalled();
+});
+
+test("nothing is ended while this computer's clock is more than five minutes off the server's", async () => {
+  const item = corridorItem();
+  const submitAll = vi.fn<CorridorWrites["submitAll"]>(async (events) => events.map(() => true));
+  await render(item);
+  serverAhead(-9 * 60_000);
+  await act(async () => {
+    await endCorridor(item, {
+      sender,
+      clientUid: sender.uid,
+      missions: [feed("UAV", [item.uid])],
+      planActive: false,
+      submitAll,
+    });
+  });
+  expect(submitAll).not.toHaveBeenCalled();
+  expect(mocks.addItem).not.toHaveBeenCalled();
+  expect(text()).toContain("This computer's clock is 9 min ahead of BattleLog's server");
+});
+
+test("a plan takes the change whatever the clock says: nothing reaches phones yet", async () => {
+  const item = corridorItem();
+  const submitAll = vi.fn<CorridorWrites["submitAll"]>(async (events) => events.map(() => true));
+  serverAhead(-9 * 60_000);
+  await endCorridor(item, {
+    sender,
+    clientUid: sender.uid,
+    missions: [],
+    planActive: true,
+    submitAll,
+  });
+  expect(submitAll).toHaveBeenCalledOnce();
 });

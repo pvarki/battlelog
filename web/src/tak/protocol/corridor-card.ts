@@ -25,13 +25,14 @@ export const MAX_NAME = 32;
 export const MAX_CORNERS = 200;
 export const MIN_CORNERS = 3;
 export const MAX_PERIODS = 6;
-const MAX_CALLSIGN = 24;
+export const MAX_CALLSIGN = 24;
 const MAX_ATTRIBUTES = 28;
 const MAX_VALUE = 64;
 const WINDOW_S = 30 * 86_400;
 const MAX_VALIDITY_S = 604_800;
 const MAX_AHEAD_S = 3600;
 const DAY_MIN = 1440;
+const DAY_S = 86_400;
 
 const EPOCH = /^[1-9][0-9]{0,15}$/;
 const UNIT = /^[A-Za-z0-9._-]{1,32}$/;
@@ -68,6 +69,9 @@ const formatterFor = (zone: string): Intl.DateTimeFormat | null => {
     const made = new Intl.DateTimeFormat("en-US", {
       timeZone: zone,
       hourCycle: "h23",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
       hour: "numeric",
       minute: "numeric",
       second: "numeric",
@@ -89,12 +93,26 @@ const formatterFor = (zone: string): Intl.DateTimeFormat | null => {
 
 export const isZone = (zone: string): boolean => ZONE.test(zone) && formatterFor(zone) !== null;
 
-/** Seconds after local midnight in the zone. */
-const localSeconds = (zone: string, atS: number): number => {
+/** The zone's wall clock at `atS` read as if it were UTC: the date and time there as epoch seconds. */
+const wallSeconds = (zone: string, atS: number): number => {
   const parts = (formatterFor(zone) as Intl.DateTimeFormat).formatToParts(atS * 1000);
   const part = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-  return (part("hour") % 24) * 3600 + part("minute") * 60 + part("second");
+  return (
+    Date.UTC(
+      part("year"),
+      part("month") - 1,
+      part("day"),
+      part("hour") % 24,
+      part("minute"),
+      part("second"),
+    ) / 1000
+  );
 };
+
+const mod = (n: number, by: number) => ((n % by) + by) % by;
+
+/** Seconds after local midnight in the zone. */
+const localSeconds = (zone: string, atS: number): number => mod(wallSeconds(zone, atS), DAY_S);
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export const hhmm = (minutes: number) => `${pad(Math.floor(minutes / 60))}${pad(minutes % 60)}`;
@@ -226,30 +244,53 @@ export const stateAt = (c: Corridor, atS: number): CorridorState => {
   return inPeriods(c.daily.periods, minute) ? "open" : "closed";
 };
 
-/** When the state next changes; undefined once ended. */
+/** The seconds the zone's clock is ahead of UTC at `atS`. */
+const offsetOf = (zone: string, atS: number): number => wallSeconds(zone, atS) - atS;
+
+/**
+ * When the state next changes; undefined once ended. As the plugin looks for it: the period edges on
+ * today's date in the zone and the next two, the first of them (after `atS`) at which the state differs.
+ * A clock change makes a day 23 or 25 hours, so an edge is tried under the zone's offset now and in three
+ * days; an offset that is wrong for it lands where the state doesn't differ, or later than the right one.
+ */
 export const nextChange = (c: Corridor, atS: number): number | undefined => {
   if (atS > c.t1) return undefined;
   if (atS < c.t0) return c.t0;
   const end = c.t1 + 1;
   if (!c.daily) return end;
-  const local = localSeconds(c.daily.zone, atS);
-  const minute = Math.floor(local / 60);
-  const boundaries = c.daily.periods.flat();
-  let wait = DAY_MIN;
-  let target = minute;
-  for (const b of boundaries) {
-    const d = (b - minute + DAY_MIN) % DAY_MIN || DAY_MIN;
-    if (d < wait) {
-      wait = d;
-      target = b;
+  const { periods, zone } = c.daily;
+  const now = offsetOf(zone, atS);
+  const offsets = new Set([now, offsetOf(zone, atS + 3 * DAY_S)]);
+  const today = atS + now - localSeconds(zone, atS);
+  const edges = periods.flat();
+  const candidates: number[] = [];
+  for (let day = 0; day < 3; day++) {
+    for (const minute of edges) {
+      for (const offset of offsets) {
+        const at = today + day * DAY_S + minute * 60 - offset;
+        if (at > atS && at < end) candidates.push(at);
+      }
     }
   }
-  let candidate = atS - (local % 60) + wait * 60;
-  // A clock change between now and then moves the local time off the boundary.
-  const off = Math.floor(localSeconds(c.daily.zone, candidate) / 60) - target;
-  const shift = ((off + DAY_MIN + DAY_MIN / 2) % DAY_MIN) - DAY_MIN / 2;
-  if (shift !== 0) candidate -= shift * 60;
-  return Math.min(Math.max(candidate, atS + 1), end);
+  const state = stateAt(c, atS);
+  return candidates.sort((a, b) => a - b).find((at) => stateAt(c, at) !== state) ?? end;
+};
+
+/** The known attributes sorted by key, as `k=v` joined by `|`: one text for one card on every phone. */
+export const canonicalOf = (c: Corridor): string =>
+  Object.entries(encodeCorridor(c))
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([key, value]) => `${key}=${value}`)
+    .join("|");
+
+/**
+ * Orders two copies of one corridor as the phones' stores do (UavopsDetail.supersedes): the later `mod`
+ * wins, and on one `mod` the greater canonical text. Positive when `a` wins, 0 for the same card.
+ */
+export const compareCards = (a: Corridor, b: Corridor): number => {
+  if (a.mod !== b.mod) return a.mod - b.mod;
+  const [x, y] = [canonicalOf(a), canonicalOf(b)];
+  return x < y ? -1 : x > y ? 1 : 0;
 };
 
 /** Ends it by the plugin's rule: reads as ended at once, and works for one that hasn't started. */

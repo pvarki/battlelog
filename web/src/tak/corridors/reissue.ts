@@ -1,4 +1,11 @@
-import { CORRIDOR_SHAPE, CORRIDOR_UID, parseCorridor } from "../protocol/corridor-card.ts";
+import { BL_TAG, currentSender, type Sender } from "../identity.ts";
+import {
+  CORRIDOR_SHAPE,
+  CORRIDOR_UID,
+  MAX_CALLSIGN,
+  parseCorridor,
+} from "../protocol/corridor-card.ts";
+import { isText } from "../protocol/corridor-text.ts";
 import { childNamed, type CotEvent } from "../protocol/cot-event.ts";
 import { takStore } from "../session.ts";
 
@@ -9,10 +16,28 @@ const written = new Map<string, number>();
 const MAX_WRITTEN = 1000;
 
 /**
- * The event re-issued so phones holding the corridor take it as current: phones keep the copy with the
- * later `mod`. Any other event comes back as the same object.
+ * Who a corridor says wrote it: the sender's callsign with its `-BL` tag. A callsign too long for the
+ * 24 characters phones take is shortened before the tag, so the tag always shows.
  */
-export const reissueCorridor = (event: CotEvent, now = Date.now(), heldMod?: number): CotEvent => {
+export const byOf = (sender: Sender): string => {
+  const { callsign } = sender;
+  const by = callsign.endsWith(BL_TAG)
+    ? `${callsign.slice(0, -BL_TAG.length).slice(0, MAX_CALLSIGN - BL_TAG.length)}${BL_TAG}`
+    : callsign.slice(0, MAX_CALLSIGN);
+  return isText(by, MAX_CALLSIGN) ? by : "?";
+};
+
+/**
+ * The event re-issued so phones holding the corridor take it as current: phones keep the copy with the
+ * later `mod`. `sender`, when given, is who the corridor says wrote it from now on. Any other event
+ * comes back as the same object.
+ */
+export const reissueCorridor = (
+  event: CotEvent,
+  now = Date.now(),
+  heldMod?: number,
+  sender?: Sender,
+): CotEvent => {
   if (event.type !== CORRIDOR_SHAPE || !CORRIDOR_UID.test(event.uid)) return event;
   const doc = new DOMParser().parseFromString(
     `<detail>${event.detail}</detail>`,
@@ -31,6 +56,7 @@ export const reissueCorridor = (event: CotEvent, now = Date.now(), heldMod?: num
   written.set(event.uid, mod);
   if (written.size > MAX_WRITTEN) written.delete(written.keys().next().value as string);
   element.setAttribute("mod", String(mod));
+  if (sender) element.setAttribute("by", byOf(sender));
   const serializer = new XMLSerializer();
   return {
     ...event,
@@ -44,8 +70,16 @@ export const reissueCorridor = (event: CotEvent, now = Date.now(), heldMod?: num
 /** The mod this session last wrote for the corridor: a held copy with it is this session's own. */
 export const writtenMod = (uid: string): number | undefined => written.get(uid);
 
-/** `reissueCorridor`, outdating the copy this session holds of it too; ordinary events cost nothing. */
+/**
+ * `reissueCorridor`, outdating the copy this session holds of it too and crediting whoever this
+ * browser writes as; ordinary events cost nothing.
+ */
 export const reissueHeld = (event: CotEvent, now = Date.now()): CotEvent =>
   event.type !== CORRIDOR_SHAPE || !CORRIDOR_UID.test(event.uid)
     ? event
-    : reissueCorridor(event, now, takStore.recordOf(event.uid)?.item?.corridor?.mod);
+    : reissueCorridor(
+        event,
+        now,
+        takStore.recordOf(event.uid)?.item?.corridor?.mod,
+        currentSender(),
+      );

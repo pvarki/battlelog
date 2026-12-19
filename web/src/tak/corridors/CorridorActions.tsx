@@ -3,6 +3,7 @@ import { notifications } from "@mantine/notifications";
 import { IconClockPlay, IconClockStop, IconPencil, IconShape } from "@tabler/icons-react";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
+import { clockProblem } from "../../server-clock.ts";
 import { useNow } from "../../use-now.ts";
 import { type CotEvent, type TakItem, toChange } from "../cot.ts";
 import type { Sender } from "../identity.ts";
@@ -34,6 +35,12 @@ export const sendCorridorChange = async (
   name: string,
   { clientUid, missions, planActive, submitAll }: CorridorWrites,
 ) => {
+  // Phones order changes by the stamp this computer's clock gave it; nothing is sent in a plan yet.
+  const clock = planActive ? undefined : clockProblem();
+  if (clock) {
+    notifications.show({ color: "danger", message: clock });
+    return false;
+  }
   const feeds = planActive ? [] : feedsHolding(missions, event.uid);
   const { stored, missingFeeds } = await sendCorridor(event, feeds, {
     publish: async (e) => (await submitAll([e]))[0] ?? false,
