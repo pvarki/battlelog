@@ -1,5 +1,5 @@
-import { ActionIcon, Alert, Button } from "@mantine/core";
-import { IconCurrentLocation, IconPlugConnectedX, IconUrgent } from "@tabler/icons-react";
+import { ActionIcon, Alert } from "@mantine/core";
+import { IconCurrentLocation, IconPlugConnectedX } from "@tabler/icons-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { createPortal } from "react-dom";
 import type { TakStatus } from "./session.ts";
@@ -33,32 +33,6 @@ export const MapButtons = ({
     controls,
   );
 };
-
-/** Raise emergency, alone in the map's corner so it is never hit for a map button, nor missed. */
-export const SosButton = ({
-  active,
-  reason,
-  onRaise,
-}: {
-  /** Whether the user's own alert is up. */
-  active: boolean;
-  /** Why the user can't raise one, if so. */
-  reason: string | undefined;
-  onRaise: () => void;
-}) => (
-  <Button
-    className="tak-sos"
-    color="danger"
-    leftSection={<IconUrgent size={18} />}
-    title={reason ?? (active ? "Your emergency is up" : "Raise emergency")}
-    aria-label="Raise emergency"
-    aria-pressed={active}
-    disabled={!!reason}
-    onClick={onRaise}
-  >
-    SOS
-  </Button>
-);
 
 export const ConnectionBanner = ({ status }: { status: TakStatus }) => {
   if (status.connection !== "down") return null;
