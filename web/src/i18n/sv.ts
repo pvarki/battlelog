@@ -1175,7 +1175,8 @@ export const sv: Messages = {
   "tak.drawing.spacingM": "Avstånd (m)",
   "tak.drawing.cancelMoveEsc": "Avbryt flytt (Esc)",
   "tak.drawing.clearEsc": "Rensa (Esc)",
-  "tak.drawing.searchAllSymbolsEG": "Sök bland alla symboler, t.ex. stridsvagn, granatkastare, bro",
+  "tak.drawing.searchAllSymbolsEG":
+    "Sök bland alla symboler (på engelska), t.ex. tank, mortar, bridge",
   "tak.drawing.searchSymbols": "Sök symboler",
   "tak.drawing.noSuchSymbol": "Ingen sådan symbol",
   "tak.drawing.affiliation": "Tillhörighet",
@@ -1426,7 +1427,7 @@ export const sv: Messages = {
     "Bara flöden du prenumererar på tar emot objekt: TAK ignorerar ändringar från användare som inte gör det. Prenumerera i Data Sync.",
   "tak.missions.copyFeed": "Kopiera flöde",
   "tak.missions.aNameCanTContain": "Ett namn får inte innehålla /",
-  "tak.missions.password": "Lösenord",
+  "tak.missions.password": "Lösenord", // pragma: allowlist secret
   "tak.missions.theOriginalSPasswordIsn":
     "Originalets lösenord kopieras inte: ange ett för att hålla kopian stängd",
   "tak.missions.optionalSubscribersMustEnterIt":
@@ -1440,7 +1441,7 @@ export const sv: Messages = {
   "tak.missions.keywords": "Nyckelord",
   "tak.missions.addKeyword": "Lägg till nyckelord",
   "tak.missions.showOnTheMap": "Visa på kartan",
-  "tak.missions.feedPassword": "Flödets lösenord",
+  "tak.missions.feedPassword": "Flödets lösenord", // pragma: allowlist secret
   "tak.missions.noCallsignOpenBattlelogFrom":
     "Ingen anropssignal: öppna BattleLog från Deploy App för att ändra flöden.",
   "tak.missions.downloadKml": "Ladda ned KML",
@@ -1450,7 +1451,7 @@ export const sv: Messages = {
   "tak.missions.youReAReadOnly":
     "Du är prenumerant med läsrätt: en ägare kan låta dig ändra flödet.",
   "tak.missions.takDidnTLetYou": "TAK lät dig inte läsa flödet",
-  "tak.missions.passwordOrInvitationNeeded": "Lösenord eller inbjudan krävs.",
+  "tak.missions.passwordOrInvitationNeeded": "Lösenord eller inbjudan krävs.", // pragma: allowlist secret
   "tak.missions.yourTakUserHasNo": "Din TAK-användare har inte åtkomst till det.",
   "tak.missions.couldnTLoadTheItems": "Det gick inte att läsa in objekten",
   "tak.missions.theyAreFetchedAgainAutomatically": "De hämtas igen automatiskt.",
@@ -1471,8 +1472,8 @@ export const sv: Messages = {
   "tak.missions.invitee": "Inbjuden",
   "tak.missions.roleForTheInvitee": "Den inbjudnas roll",
   "tak.missions.invite": "Bjud in",
-  "tak.missions.newPassword": "Nytt lösenord",
-  "tak.missions.removePassword": "Ta bort lösenord",
+  "tak.missions.newPassword": "Nytt lösenord", // pragma: allowlist secret
+  "tak.missions.removePassword": "Ta bort lösenord", // pragma: allowlist secret
   "tak.missions.members": "Medlemmar",
   "tak.missions.couldnTLoadTheMembers": "Det gick inte att läsa in medlemmarna",
   "tak.missions.shownOnTheMap": "Visas på kartan",
@@ -1482,7 +1483,7 @@ export const sv: Messages = {
   "tak.missions.noDataSyncFeedsYet": "Inga Data Sync-flöden ännu",
   "tak.missions.thisTakServerHasNone": "Den här TAK-servern har inga; Nytt flöde skapar ett.",
   "tak.missions.inviteOnly": "Endast inbjudna",
-  "tak.missions.passwordProtected": "Lösenordsskyddat",
+  "tak.missions.passwordProtected": "Lösenordsskyddat", // pragma: allowlist secret
   "tak.missions.invitationsForMe": "Inbjudningar till mig",
   "tak.missions.join": "Gå med",
   "tak.missions.showAsATree": "Visa som träd",
@@ -2091,8 +2092,8 @@ export const sv: Messages = {
   "tak.missions.passwordProtected2": " · lösenordsskyddat",
   "tak.missions.unsubscribe": "Avsluta prenumeration",
   "tak.missions.subscribe": "Prenumerera",
-  "tak.missions.changePassword": "Byt lösenord",
-  "tak.missions.setPassword": "Ange lösenord",
+  "tak.missions.changePassword": "Byt lösenord", // pragma: allowlist secret
+  "tak.missions.setPassword": "Ange lösenord", // pragma: allowlist secret
   "tak.plans.drawingIntoThisPlanSwitch": "Ritar i den här planen — byt till Live",
   "tak.plans.drawAndEditIntoThis": "Rita och redigera i den här planen",
   "tak.plans.itArrivesAsAData": "Det kommer fram som ett datapaket; planen förblir ett utkast här.",

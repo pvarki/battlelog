@@ -4,15 +4,18 @@ import "@mantine/notifications/styles.css";
 import "@mantine/spotlight/styles.css";
 import "react-grid-layout/css/styles.css";
 import "@fontsource-variable/inter";
+import "dayjs/locale/fi";
 import "dayjs/locale/sv";
 import "./global.css";
 import "./print.css";
 import { MantineProvider } from "@mantine/core";
+import { DatesProvider } from "@mantine/dates";
 import { Notifications } from "@mantine/notifications";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
+import { language } from "./i18n/index.ts";
 import { routerDefaults, routeTree } from "./routes.tsx";
 import { cssVariablesResolver, theme } from "./theme.ts";
 
@@ -45,8 +48,10 @@ createRoot(rootEl).render(
       forceColorScheme="dark"
       cssVariablesResolver={cssVariablesResolver}
     >
-      <Notifications position="bottom-right" />
-      <RouterProvider router={router} />
+      <DatesProvider settings={{ locale: language }}>
+        <Notifications position="bottom-right" />
+        <RouterProvider router={router} />
+      </DatesProvider>
     </MantineProvider>
   </StrictMode>,
 );

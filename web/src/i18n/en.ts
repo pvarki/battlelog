@@ -1414,7 +1414,7 @@ export const en = {
     "Only feeds you're subscribed to take items: TAK ignores changes from users who aren't. Subscribe in Data Sync.",
   "tak.missions.copyFeed": "Copy feed",
   "tak.missions.aNameCanTContain": "A name can't contain /",
-  "tak.missions.password": "Password",
+  "tak.missions.password": "Password", // pragma: allowlist secret
   "tak.missions.theOriginalSPasswordIsn":
     "The original's password isn't copied: set one to keep the copy closed",
   "tak.missions.optionalSubscribersMustEnterIt": "Optional: subscribers must enter it to join",
@@ -1427,7 +1427,7 @@ export const en = {
   "tak.missions.keywords": "Keywords",
   "tak.missions.addKeyword": "Add keyword",
   "tak.missions.showOnTheMap": "Show on the map",
-  "tak.missions.feedPassword": "Feed password",
+  "tak.missions.feedPassword": "Feed password", // pragma: allowlist secret
   "tak.missions.noCallsignOpenBattlelogFrom":
     "No callsign: open BattleLog from the deploy app to change feeds.",
   "tak.missions.downloadKml": "Download KML",
@@ -1437,7 +1437,7 @@ export const en = {
   "tak.missions.youReAReadOnly":
     "You're a read-only subscriber: an owner can let you change the feed.",
   "tak.missions.takDidnTLetYou": "TAK didn't let you read this feed",
-  "tak.missions.passwordOrInvitationNeeded": "Password or invitation needed.",
+  "tak.missions.passwordOrInvitationNeeded": "Password or invitation needed.", // pragma: allowlist secret
   "tak.missions.yourTakUserHasNo": "Your TAK user has no access to it.",
   "tak.missions.couldnTLoadTheItems": "Couldn't load the items",
   "tak.missions.theyAreFetchedAgainAutomatically": "They are fetched again automatically.",
@@ -1458,8 +1458,8 @@ export const en = {
   "tak.missions.invitee": "Invitee",
   "tak.missions.roleForTheInvitee": "Role for the invitee",
   "tak.missions.invite": "Invite",
-  "tak.missions.newPassword": "New password",
-  "tak.missions.removePassword": "Remove password",
+  "tak.missions.newPassword": "New password", // pragma: allowlist secret
+  "tak.missions.removePassword": "Remove password", // pragma: allowlist secret
   "tak.missions.members": "Members",
   "tak.missions.couldnTLoadTheMembers": "Couldn't load the members",
   "tak.missions.shownOnTheMap": "Shown on the map",
@@ -1469,7 +1469,7 @@ export const en = {
   "tak.missions.noDataSyncFeedsYet": "No Data Sync feeds yet",
   "tak.missions.thisTakServerHasNone": "This TAK server has none; New feed creates one.",
   "tak.missions.inviteOnly": "Invite-only",
-  "tak.missions.passwordProtected": "Password-protected",
+  "tak.missions.passwordProtected": "Password-protected", // pragma: allowlist secret
   "tak.missions.invitationsForMe": "Invitations for me",
   "tak.missions.join": "Join",
   "tak.missions.showAsATree": "Show as a tree",
@@ -2036,11 +2036,11 @@ export const en = {
     "It leaves this browser's list of maps; add it again with its address.",
   "tak.layers.stopShowingOverTheBackground": "Stop showing over the background",
   "tak.layers.showOverTheBackground": "Show over the background",
-  "tak.missions.passwordProtected2": "· password-protected",
+  "tak.missions.passwordProtected2": "· password-protected", // pragma: allowlist secret
   "tak.missions.unsubscribe": "Unsubscribe",
   "tak.missions.subscribe": "Subscribe",
-  "tak.missions.changePassword": "Change password",
-  "tak.missions.setPassword": "Set password",
+  "tak.missions.changePassword": "Change password", // pragma: allowlist secret
+  "tak.missions.setPassword": "Set password", // pragma: allowlist secret
   "tak.plans.drawingIntoThisPlanSwitch": "Drawing into this plan — switch to Live",
   "tak.plans.drawAndEditIntoThis": "Draw and edit into this plan",
   "tak.plans.itArrivesAsAData": "It arrives as a data package; the plan stays a draft here.",
