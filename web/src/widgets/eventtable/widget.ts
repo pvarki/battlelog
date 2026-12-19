@@ -19,12 +19,18 @@ export const SOURCE_LABEL: Record<BuiltinSource | "data", string> = {
   createdBy: "Created by",
 };
 
+/** Most options of a choice column and values of its filter: what a form's choice field holds. */
+export const MAX_CHOICES = 24;
+
+/** A form's options are longer than a status widget's. */
+const columnOptionSchema = optionSchema.extend({ value: z.string().min(1).max(60) });
+
 /** Narrowing of a column's rows; which fields apply depends on the column kind. */
 const columnFilterSchema = z.object({
   text: z.string().max(200).optional(),
   min: z.string().max(40).optional(),
   max: z.string().max(40).optional(),
-  values: z.array(z.string().max(200)).max(20).optional(),
+  values: z.array(z.string().max(200)).max(MAX_CHOICES).optional(),
   bool: z.enum(["yes", "no"]).optional(),
 });
 export type ColumnFilter = z.infer<typeof columnFilterSchema>;
@@ -38,7 +44,7 @@ const columnSchema = z.object({
   field: z.string().max(200).default(""),
   kind: z.enum(["text", "count", "choice", "boolean", "images"]).default("text"),
   width: z.number().int().min(48).max(1200).optional(),
-  options: z.array(optionSchema).max(12).default([]),
+  options: z.array(columnOptionSchema).max(MAX_CHOICES).default([]),
   /** Data fields (and the header) only: cells write back to the event. */
   editable: z.boolean().default(false),
   /** Applied when the table opens; viewers may change it per session when filtering is allowed. */

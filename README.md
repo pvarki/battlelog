@@ -84,7 +84,7 @@ Gallery settings offer **Grid** (default) and **Carousel** for both sources. Wit
 
 To add or remove tags later, open a current image event in Events or the full-screen feed, or find it in an event-based gallery. Choose **Edit tags** and **Save tags**. The update keeps the same picture and event ID and records a new version. Earlier versions remain read-only.
 
-Filter widgets by event type `image`. In **Event feed**, select the **Image** column. In **Event Table**, choose **Add image column**. In **Image gallery**, choose **Event image field** and keep the field set to `images`. The gallery can publish new pictures with its tags.
+Filter widgets by event type `image`. In **Event feed**, select the **Image** column. In **Event Table**, choose **Add → Image column**. In **Image gallery**, choose **Event image field** and keep the field set to `images`. The gallery can publish new pictures with its tags.
 
 API clients first stage each picture with `POST /api/v1/images`, then send one `POST /api/v1/events` per returned ID. An image event requires exactly one picture in `data.images`.
 
