@@ -116,20 +116,23 @@ export const theme = createTheme({
       "#244e84",
     ],
   },
-  // Type ramp: body 14, small 13, caption 12.
+  // Scale typography independently of the viewport-sized rem used for layout.
   fontSizes: {
-    xs: "0.75rem",
-    sm: "0.8125rem",
-    md: "0.875rem",
-    lg: "1rem",
-    xl: "1.125rem",
+    xs: "0.825rem",
+    sm: "0.89375rem",
+    md: "0.9625rem",
+    lg: "1.1rem",
+    xl: "1.2375rem",
   },
   headings: {
     fontWeight: "700",
     sizes: {
-      h1: { fontSize: "2rem" },
-      h2: { fontSize: "1.5rem" },
-      h3: { fontSize: "1.125rem" },
+      h1: { fontSize: "2.2rem" },
+      h2: { fontSize: "1.65rem" },
+      h3: { fontSize: "1.2375rem" },
+      h4: { fontSize: "1.2375rem" },
+      h5: { fontSize: "1.1rem" },
+      h6: { fontSize: "0.9625rem" },
     },
   },
   components: {
