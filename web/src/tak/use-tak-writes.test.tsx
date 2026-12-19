@@ -3,13 +3,20 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 import { publish } from "./commands.ts";
 import { newMarkerEvent } from "./drawing/new-items.ts";
-import { createPlan, draftOf, type Plan, publishPlan } from "./plans/plans.ts";
+import { bindPlanAccount, createPlan, draftOf, type Plan, publishPlan } from "./plans/plans.ts";
 import { useTakWrites } from "./use-tak-writes.ts";
+
+vi.mock("./identity.ts", async (original) => ({
+  ...(await original<typeof import("./identity.ts")>()),
+  verifiedCallsign: async () => "Fixture",
+}));
 
 vi.mock("./commands.ts", async (original) => ({
   ...(await original<typeof import("./commands.ts")>()),
   publish: vi.fn(),
 }));
+
+bindPlanAccount("Fixture");
 
 const marker = newMarkerEvent(
   { position: [1, 2], name: "Synthetic", remarks: "", kind: "spot", color: "#ffff00" },

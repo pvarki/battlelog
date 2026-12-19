@@ -15,6 +15,7 @@ export const TAK_DATABASE_PREFIX = "battlelog-tak-";
 export const TAK_DATABASES = [
   "battlelog-tak-picture",
   "battlelog-tak-plans",
+  "battlelog-tak-owned-plans",
   "battlelog-tak-iconsets",
 ];
 /** Origin-private file system directories: imported offline maps. */
