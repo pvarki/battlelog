@@ -339,7 +339,7 @@ const vehicleOf = (
 };
 
 /** As ATAK's ConnectionEntryBase.getURL, without the player options it appends. */
-const connectionUrl = (entry: Element): string | undefined => {
+export const connectionUrl = (entry: Element): string | undefined => {
   const address = entry.getAttribute("address");
   if (!address) return undefined;
   const protocol = entry.getAttribute("protocol") ?? "raw";
@@ -350,14 +350,14 @@ const connectionUrl = (entry: Element): string | undefined => {
   return `${protocol}://${address}${port === -1 ? "" : `:${port}`}${separator}${path}`;
 };
 
-const videoOf = (el: Element | undefined): TakItem["video"] => {
+export const videoOf = (el: Element | undefined): TakItem["video"] => {
   if (!el) return undefined;
   const entry = childNamed(el, "ConnectionEntry");
   const url = el.getAttribute("url") || (entry && connectionUrl(entry));
   return url ? { url, alias: entry?.getAttribute("alias") || undefined } : undefined;
 };
 
-const parseDetail = (xml: string): Element | undefined => {
+export const parseDetail = (xml: string): Element | undefined => {
   const doc = new DOMParser().parseFromString(`<detail>${xml}</detail>`, "application/xml");
   return doc.getElementsByTagName("parsererror").length > 0 ? undefined : doc.documentElement;
 };
