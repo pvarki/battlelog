@@ -36,3 +36,10 @@ test("a picked shortcut becomes its current callsigns, each once", () => {
 test("no shortcuts without roles or teams", () => {
   expect(recipientGroups([{ callsign: "Nomad" }]).map((g) => g.group)).toEqual(["No team"]);
 });
+
+test("a callsign spelled like a role, team or feed value is left out", () => {
+  const groups = recipientGroups([{ callsign: "feed:RECON" }, { callsign: "role:HQ" }, ...users]);
+  const values = groups.flatMap((g) => g.items.map((i) => i.value));
+  expect(values).not.toContain("feed:RECON");
+  expect(expandRecipients(["role:HQ"], groups)).toEqual(["Bea", "Eetu"]);
+});
