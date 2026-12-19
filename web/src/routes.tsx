@@ -109,7 +109,9 @@ const ConnectionIndicator = () => {
       <Icon size={16} stroke={1.5} />
       {/* Icon-only on phones: a label wraps the 48px header onto the page. */}
       <Text fz="xs" c={state === "live" ? "dark.0" : undefined} visibleFrom="sm">
-        {state === "live" ? t("tak.items.log") : `Log ${label.toLowerCase()}`}
+        {state === "live"
+          ? t("tak.missions.log")
+          : `${t("tak.missions.log")} ${label.toLowerCase()}`}
       </Text>
       <VisuallyHidden hiddenFrom="sm">{t("routes.eventStream", { state: label })}</VisuallyHidden>
     </Group>

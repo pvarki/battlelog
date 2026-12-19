@@ -21,7 +21,7 @@ export const univerSv = {
       decrement: "minska",
     },
     Confirm: {
-      cancel: "avbryt",
+      cancel: "Avbryt",
     },
     CascaderList: {
       empty: "Ingen",
@@ -59,7 +59,7 @@ export const univerSv = {
     },
     ColorPicker: {
       more: "Fler färger",
-      cancel: "avbryt",
+      cancel: "Avbryt",
     },
     GradientColorPicker: {
       linear: "Linjär",
@@ -95,7 +95,7 @@ export const univerSv = {
       section: "Avsnitt",
     },
     layout: {
-      progress: "Lägger ut dokumentet…",
+      progress: "Formaterar dokumentet…",
       recovering: "Återställer dokumentets layout…",
     },
     toolbar: {
