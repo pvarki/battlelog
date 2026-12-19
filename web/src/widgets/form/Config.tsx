@@ -12,6 +12,7 @@ import {
   TextInput,
 } from "@mantine/core";
 import { IconX } from "@tabler/icons-react";
+import { useState } from "react";
 import { SectionHeading } from "../../components/SectionHeading.tsx";
 import { ItemCard, moveItem } from "../../dashboard/ItemCard.tsx";
 import type { WidgetConfigProps } from "../../dashboard/registry.ts";
@@ -29,6 +30,10 @@ import {
   fieldLabel,
   type FormConfig,
   type FormField,
+  KEY_MAX,
+  relabel,
+  storeDataKeys,
+  switchInput,
   type VisibleField,
 } from "./widget.ts";
 
@@ -169,7 +174,19 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
   const setFields = (fields: FormField[]) => onChange({ ...config, fields });
   const setField = (id: string, patch: Partial<FormField>) =>
     setFields(config.fields.map((f) => (f.id === id ? ({ ...f, ...patch } as FormField) : f)));
-  const add = (field: FormField) => setFields([...config.fields, field]);
+  /** Fields added since the settings opened: their key follows the label until they close. */
+  const [added, setAdded] = useState<string[]>([]);
+  /** The data key input being typed in, and the key to keep if it is emptied. */
+  const [keyEdit, setKeyEdit] = useState<{ id: string; text: string; before?: string }>();
+  const add = (field: FormField) => {
+    setAdded((ids) => [...ids, field.id]);
+    setFields([...config.fields, field]);
+  };
+  /** The config as closing the settings would leave it, to show the key a new field gets. */
+  const closed = storeDataKeys(config, {
+    ...config,
+    fields: config.fields.filter((f) => !added.includes(f.id)),
+  });
   const hasCoordinates = config.fields.some(
     (f) => f.kind === "event" && f.field === "locationPoint",
   );
@@ -283,16 +300,35 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                     label="Label"
                     size="xs"
                     style={{ flex: 1 }}
+                    maxLength={60}
                     value={field.label}
-                    onChange={(e) => setField(field.id, { label: e.currentTarget.value })}
+                    onChange={(e) => {
+                      const label = e.currentTarget.value;
+                      setField(
+                        field.id,
+                        added.includes(field.id) ? { label } : relabel(field, label),
+                      );
+                    }}
                   />
                   <TextInput
                     label="Data key"
                     size="xs"
                     style={{ flex: 1 }}
-                    placeholder={dataKey({ ...field, key: undefined })}
-                    value={field.key ?? ""}
-                    onChange={(e) => setField(field.id, { key: e.currentTarget.value })}
+                    maxLength={KEY_MAX}
+                    placeholder={dataKey(closed.fields[index] as typeof field)}
+                    value={keyEdit?.id === field.id ? keyEdit.text : (field.key ?? "")}
+                    onChange={(e) => {
+                      const text = e.currentTarget.value;
+                      const before =
+                        keyEdit?.id === field.id
+                          ? keyEdit.before
+                          : added.includes(field.id)
+                            ? field.key
+                            : dataKey(field).slice(0, KEY_MAX);
+                      setKeyEdit({ id: field.id, text, before });
+                      setField(field.id, { key: text.trim() ? text : before });
+                    }}
+                    onBlur={() => setKeyEdit(undefined)}
                   />
                 </Group>
                 <Group wrap="nowrap" align="flex-end">
@@ -304,7 +340,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                     onChange={(v) =>
                       v &&
                       setField(field.id, {
-                        input: v as typeof field.input,
+                        ...switchInput(field, v as typeof field.input),
                         ...(v === "event" && !field.eventSelect
                           ? { eventSelect: EMPTY_EVENT_SELECT }
                           : {}),
