@@ -124,6 +124,21 @@ export const mergeAlias = (aliases: VideoAlias[], alias: VideoAlias): VideoAlias
   return [...aliases.filter((a) => a.uid !== alias.uid), alias];
 };
 
+/**
+ * A received alias joins the list unless it would take over one added here or
+ * sent by someone else: anyone on TAK can send a b-i-v with any uid. A clock
+ * ahead of ours can't pin it as newest.
+ */
+export const receiveAlias = (
+  aliases: VideoAlias[],
+  alias: VideoAlias,
+  now = Date.now(),
+): VideoAlias[] => {
+  const known = aliases.find((a) => a.uid === alias.uid);
+  if (known && known.from !== alias.from) return aliases;
+  return mergeAlias(aliases, { ...alias, time: Math.min(alias.time, now) });
+};
+
 const FORMATS = { whep: "WebRTC", hls: "HLS", mjpeg: "MJPEG", video: "HTTP video" } as const;
 
 /** What a stream is, and whether this browser can play it; RTSP and the like need a gateway. */

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { readLike } from "../../stored-setting.ts";
 import { addTakReceiver } from "../session.ts";
-import { mergeAlias, parseAliasEvent, type VideoAlias } from "./aliases.ts";
+import { mergeAlias, parseAliasEvent, receiveAlias, type VideoAlias } from "./aliases.ts";
 
 /** What the floating player shows: a saved alias or the feed of a map item. */
 export type OpenVideo = { name: string; url: string; itemUid?: string };
@@ -57,7 +57,7 @@ export const useVideoState = (): State =>
 addTakReceiver({
   live: (event) => {
     const alias = parseAliasEvent(event);
-    if (alias) saveAlias(alias);
+    if (alias) set({ aliases: receiveAlias(state.aliases, alias) });
     return !!alias;
   },
 });
