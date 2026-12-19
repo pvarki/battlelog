@@ -33,6 +33,7 @@ import {
 } from "./symbol-catalogue.ts";
 
 const MAX_RESULTS = 60;
+const SELECTED_OUTLINE = "2px solid var(--mantine-color-accent-4)";
 
 export const DEFAULT_SYMBOL: SymbolChoice = {
   symbol: QUICK_SYMBOLS[0]?.symbol as CatalogueSymbol,
@@ -41,6 +42,16 @@ export const DEFAULT_SYMBOL: SymbolChoice = {
   status: "present",
   headquarters: false,
 };
+
+/** The UI's text colour: the picker sits on a dark surface. */
+const ON_DARK = "#f6f7f9";
+
+/**
+ * milsymbol draws for a light background: frame lines, echelon, headquarters
+ * staff and unframed icons are black, which vanishes on the dark dialog. A
+ * light outline keeps every part visible against it, and text turns light.
+ */
+export const ON_DARK_STYLE = { infoColor: ON_DARK, outlineColor: ON_DARK, outlineWidth: 2 };
 
 const SymbolImage = ({
   choice,
@@ -53,7 +64,11 @@ const SymbolImage = ({
 }) => (
   <img
     alt=""
-    src={new ms.Symbol(sidcOf(choice), { size, uniqueDesignation: name ?? "" }).toDataURL()}
+    src={new ms.Symbol(sidcOf(choice), {
+      size,
+      uniqueDesignation: name ?? "",
+      ...ON_DARK_STYLE,
+    }).toDataURL()}
   />
 );
 
@@ -74,7 +89,9 @@ const SymbolButton = ({
       aria-pressed={selected}
       onClick={onClick}
       style={{
-        outline: selected ? "2px solid var(--mantine-color-accent-4)" : undefined,
+        outline: selected ? SELECTED_OUTLINE : undefined,
+        // Inside the button, so no scroll edge or overlay clips it in the first or last row.
+        outlineOffset: -2,
         borderRadius: 4,
         height: 40,
       }}
@@ -99,28 +116,28 @@ export const SymbolPicker = ({ value, onChange, name }: Props) => {
   const results = searchSymbols(query);
   const landUnit = isLandUnit(value.symbol);
   const pick = (symbol: CatalogueSymbol) => onChange({ ...value, symbol, headquarters: false });
+  const quickChoices = QUICK_SYMBOLS.map((quick) => ({
+    label: quick.label,
+    choice: {
+      ...value,
+      symbol: quick.symbol,
+      headquarters: !!quick.headquarters,
+    } satisfies SymbolChoice,
+  }));
 
   return (
     <Group align="flex-start" gap="md" wrap="nowrap">
       <Stack gap="xs" style={{ flex: 1, minWidth: 0 }}>
         <SimpleGrid cols={5} spacing={4} verticalSpacing={4}>
-          {QUICK_SYMBOLS.map((quick) => {
-            const choice: SymbolChoice = {
-              ...value,
-              symbol: quick.symbol,
-              affiliation: quick.affiliation ?? value.affiliation,
-              headquarters: !!quick.headquarters,
-            };
-            return (
-              <SymbolButton
-                key={quick.label}
-                label={quick.label}
-                choice={choice}
-                selected={sidcOf(choice) === sidcOf(value)}
-                onClick={() => onChange(choice)}
-              />
-            );
-          })}
+          {quickChoices.map(({ label, choice }) => (
+            <SymbolButton
+              key={label}
+              label={label}
+              choice={choice}
+              selected={sidcOf(choice) === sidcOf(value)}
+              onClick={() => onChange(choice)}
+            />
+          ))}
         </SimpleGrid>
         <TextInput
           size="xs"
@@ -141,10 +158,9 @@ export const SymbolPicker = ({ value, onChange, name }: Props) => {
                   px={4}
                   py={2}
                   style={{
-                    outline:
-                      symbol.id === value.symbol.id
-                        ? "2px solid var(--mantine-color-accent-4)"
-                        : undefined,
+                    outline: symbol.id === value.symbol.id ? SELECTED_OUTLINE : undefined,
+                    outlineOffset: -2,
+                    borderRadius: 4,
                   }}
                 >
                   <Group gap="xs" wrap="nowrap">
