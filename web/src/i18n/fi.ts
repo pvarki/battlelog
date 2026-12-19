@@ -955,16 +955,16 @@ export const fi: Messages = {
   "guides.guides.2Templates": "2 · Mallit",
   "guides.guides.3Edit": "3 · Muokkaa",
   "guides.guides.4WidgetInfo": "4 · Kortin tiedot",
-  "guides.guides.5LiveConnection": "5 · Reaaliaikainen yhteys",
+  "guides.guides.5LiveConnection": "5 · Yhteyden tila",
   "guides.guides.6Help": "6 · Ohje",
   "guides.guides.editMode": "Muokkaustila",
   "guides.guides.editModeIsOn": "Muokkaustila on päällä",
   "guides.guides.1AddWidgetAndDone": "1 · Lisää kortti ja Valmis",
-  "guides.guides.2MoveAndResize": "2 · Siirrä ja muuta kokoa",
+  "guides.guides.2MoveAndResize": "2 · Siirto ja koko",
   "guides.guides.3WidgetMenu": "3 · Kortin valikko",
   "guides.guides.4Help": "4 · Ohje",
-  "guides.guides.howEventsWork": "Miten tapahtumat toimivat",
-  "guides.guides.everythingIsAnEvent": "Kaikki on tapahtumia",
+  "guides.guides.howEventsWork": "Näin tapahtumat toimivat",
+  "guides.guides.everythingIsAnEvent": "Kaikki tallentuu tapahtumina",
   "guides.guides.1Search": "1 · Haku",
   "guides.guides.2Filters": "2 · Suodattimet",
   "guides.guides.3TheLog": "3 · Loki",
@@ -2001,41 +2001,41 @@ export const fi: Messages = {
   "guides.guideHost.next": "Seuraava",
   "guides.guideHost.guide": "Opas",
   "guides.guides.battlelogIsTheSharedEvent":
-    "BattleLog on tilannekuvasi takana oleva yhteinen tapahtumaloki. Tämä lyhyt kierros käy näytön läpi numeroitu osa kerrallaan.",
+    "BattleLog on yhteinen tapahtumaloki, jonka varaan tilannekuvasi rakentuu. Tällä lyhyellä kierroksella käydään näytön osat läpi numerojärjestyksessä.",
   "guides.guides.yourViewsClickOneTo":
-    "Näkymäsi. Avaa näkymä napsauttamalla; tähdellä se kiinnittyy Suosikkeihin. Vasemman yläkulman valikkopainike piilottaa ja näyttää tämän paneelin.",
+    "Tässä ovat näkymäsi. Avaa näkymä napsauttamalla sitä, ja tähdellä merkitsemäsi näkyvät Suosikeissa. Vasemman yläkulman valikkopainikkeella saat paneelin piiloon ja esiin.",
   "guides.guides.createsAViewAnEmpty":
-    "+ luo näkymän: tyhjän, mallista tehdyn tai jonkun jakamasta tiedostosta tuodun.",
+    "Plus-painikkeella luot uuden näkymän. Voit aloittaa tyhjästä, käyttää mallia tai tuoda näkymän tiedostosta, jonka joku on jakanut.",
   "guides.guides.clickAndChooseFromTemplate":
-    "Napsauta + ja valitse Mallista…, niin aloitat valmiista näkymästä tyhjän sijaan.",
+    "Valitse plus-painikkeesta Mallin pohjalta…, jos haluat aloittaa valmiista näkymästä tyhjän sijaan.",
   "guides.guides.theListShowsTheReady":
-    "Luettelossa ovat valmiit näkymät: osa tuli BattleLogin mukana, osan on tallentanut joku yksikössäsi. Saat oman kopion; malli pysyy ennallaan.",
+    "Luettelossa on valmiita näkymiä: osa tulee BattleLogin mukana, osan on tallentanut joku yksikössäsi. Saat mallista oman kopion, eikä itse malli muutu.",
   "guides.guides.everyWidgetHasAnI":
-    "Jokaisessa kortissa on (i). Vie osoitin sen päälle nähdäksesi yhden rivin yhteenvedon; napsauta nähdäksesi, mitä kortilla voi tehdä ja miten se toimii.",
+    "Jokaisessa kortissa on (i)-painike. Kun viet osoittimen sen päälle, näet lyhyen kuvauksen. Napsauttamalla näet, mihin korttia käytetään ja miten se toimii.",
   "guides.guides.theDotInTheTop":
-    "Oikean yläkulman piste näyttää, oletko yhteydessä palvelimeen ja näetkö ajantasaiset tiedot. Vihreä: uudet tapahtumat näkyvät heti.",
+    "Oikean yläkulman pallo kertoo, onko yhteys palvelimeen kunnossa ja ovatko tiedot ajan tasalla. Kun pallo on vihreä, uudet tapahtumat näkyvät heti.",
   "guides.guides.opensTheGuideForThe":
-    "Avaa oppaan sivulle, jolla olet: tämän kierroksen näkymässä, muokkausoppaan muokkaustilassa ja tapahtumien toiminnan Tapahtumaselaimessa.",
+    "Painike avaa kulloisenkin sivun oppaan: näkymässä tämän esittelyn, muokkaustilassa muokkausoppaan ja Tapahtumat-sivulla oppaan tapahtumista.",
   "guides.guides.widgetsGetADashedOutline":
-    "Korteilla on katkoviivareunus, kun näkymää voi muokata. Muutokset tallentuvat itsestään, ja kaikki näkymän avanneet näkevät ne.",
+    "Muokkaustilassa korttien ympärillä on katkoviiva. Muutokset tallentuvat itsestään, ja ne näkyvät heti kaikille, joilla näkymä on auki.",
   "guides.guides.dragAWidgetByIts":
-    "Siirrä korttia vetämällä sen otsikosta. Muuta kokoa vetämällä oikeasta alakulmasta.",
+    "Siirrä korttia vetämällä sitä otsikkopalkista. Kokoa voit muuttaa vetämällä kortin oikeasta alakulmasta.",
   "guides.guides.opensTheWidgetSMenu":
-    "… avaa kortin valikon: Asetukset (otsikko, tietolähde, sarakkeet jne.), Monista, Palauta koko ja Poista.",
+    "…-painikkeesta aukeaa kortin valikko. Siinä ovat Asetukset (esim. otsikko, tietolähde ja sarakkeet), Monista, Palauta koko ja Poista.",
   "guides.guides.inEditModeTheButton":
-    "Muokkaustilassa kulman painike avaa tämän oppaan. Muokkaustilan ulkopuolella se avaa näytön esittelykierroksen.",
+    "Muokkaustilassa kulman painike avaa tämän oppaan. Muulloin se avaa näytön esittelyn.",
   "guides.guides.formsNotesListsAndTables":
-    "Lomakkeet, muistiinpanot, listat ja taulukot tallentavat merkinnät lokiin tapahtumina. Valitse Lataa kuvia, niin jokainen kuva julkaistaan omana tapahtumanaan.",
+    "Lomakkeet, muistiinpanot, listat ja taulukot tallentavat kirjaukset lokiin tapahtumina. Lataa kuvia -toiminnolla jokainen kuva julkaistaan omana tapahtumanaan.",
   "guides.guides.matchesEventHeadersAndApplies":
-    "Hakee tapahtumien otsikoista ja suodattaa kirjoittaessasi.",
+    "Haku kohdistuu tapahtumien otsikoihin, ja tulokset päivittyvät jo kirjoittaessasi.",
   "guides.guides.narrowsByTypeTagsTime":
-    "Rajaa tyypin, tunnisteiden, ajan, alueen, lähteen luotettavuuden tai tekijän mukaan. Muutokset tulevat voimaan Käytä-painikkeesta; suodatinsirun × poistaa sen.",
+    "Rajaa tapahtumia tyypin, tunnisteiden, ajan, alueen, lähteen luotettavuuden tai kirjaajan mukaan. Rajaus tulee voimaan Käytä-painikkeella; × poistaa suodattimen.",
   "guides.guides.newestFirstNewEventsAppear":
-    "Uusimmat ensin. Uudet tapahtumat ilmestyvät tähän reaaliajassa ilman uudelleenlatausta. Avaa koko tapahtuma napsauttamalla riviä.",
+    "Uusimmat tapahtumat ovat ylimpänä, ja uudet ilmestyvät listaan heti ilman sivun päivittämistä. Napsauta riviä, niin näet koko tapahtuman.",
   "guides.guides.editingAnEventAddsA":
-    "Tapahtuman muokkaus lisää uuden version ja säilyttää aiemmat; ”Näytä tapahtuman kaikki versiot” listaa ne. Jos kaksi muokkaa yhtä aikaa, ensimmäinen tallennus voittaa.",
+    "Muokkaus tekee tapahtumasta uuden version, ja aiemmat säilyvät kohdassa ”Näytä tapahtuman kaikki versiot”. Jos kaksi muokkaa yhtä aikaa, ensin tallennettu jää voimaan.",
   "guides.guides.onThisPageTheButton":
-    "Tällä sivulla kulman painike avaa tämän tapahtumia koskevan oppaan.",
+    "Tällä sivulla kulman painike avaa tämän tapahtumia käsittelevän oppaan.",
   "media.imageViewer.fullSizeImage": "Täysikokoinen kuva",
   "media.imageViewer.attachedImage": "Liitetty kuva",
   "media.images.uploading": "Ladataan…",
@@ -2103,7 +2103,7 @@ export const fi: Messages = {
   "widgets.feed.clearTheMapSelection": "Tyhjennä karttavalinta",
   "widgets.map.viewerS": "Katsojan",
   "guides.guides.editModeBody":
-    "Ottaa käyttöön muokkaustilan, jossa lisäät, siirrät ja muutat korttien kokoa ({mod}+E). Ensimmäisellä kerralla lyhyt opas näyttää, miten.",
+    "Muokkaustilassa lisäät kortteja, siirrät niitä ja muutat niiden kokoa ({mod}+E). Ensimmäisellä kerralla saat siihen lyhyen opastuksen.",
   "guides.guides.addWidgetBody":
-    "Lisää kortti sijoittaa uuden kortin ensimmäiseen vapaaseen kohtaan; Valmis lopettaa muokkauksen. {mod}+Z ja {mod}+Shift+Z kumoavat ja tekevät uudelleen asettelun ja asetusten muutokset.",
+    "Lisää kortti sijoittaa uuden kortin ensimmäiseen vapaaseen kohtaan, Valmis lopettaa muokkauksen. {mod}+Z kumoaa muutoksen ja {mod}+Shift+Z palauttaa sen.",
 };
