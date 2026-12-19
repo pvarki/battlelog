@@ -806,6 +806,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       following={lock?.uid === selected.uid}
       onFollow={() => (lock?.uid === selected.uid ? unlock(false) : lockOnItem(selected))}
       bloodhound={houndOf(selected)}
+      onChat={() => openChatWith(selected)}
+      from={ownPosition.fix?.position}
       onClose={() => setSelectedUid(undefined)}
     />
   );
