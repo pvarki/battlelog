@@ -194,13 +194,13 @@ export const useDrawingWorkflow = ({
       saveLabel={submitLabel}
       onSave={() => {
         const event = ringsEvent();
-        if (event) submit(event);
+        if (event) (existing ? submitAny : submit)(event);
         closeRings();
       }}
       onRemove={
         existing &&
         (() => {
-          submit(deleteEvent(existing));
+          submitAny(deleteEvent(existing));
           closeRings();
         })
       }
