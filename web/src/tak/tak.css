@@ -2195,15 +2195,9 @@ body:has(.tak-workspace[data-mobile] .tak-sos-own)
 }
 
 .tak-video-list {
-  display: flex;
-  flex-direction: column;
   min-height: 0;
-  padding: 10px 12px 12px;
-}
-
-.tak-video-rows {
   overflow-y: auto;
-  min-height: 0;
+  padding: 10px 12px 12px;
 }
 
 .tak-video-row {
