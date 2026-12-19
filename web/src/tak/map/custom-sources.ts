@@ -96,7 +96,8 @@ const wmsUrl = (text: SourceFields) => {
 };
 
 export const sourceFromFields = (text: SourceFields, wms: boolean, id: string): CustomSource => {
-  const srid = text("srid");
+  // ATAK's map source files say coordinatesystem (lowercase), TAK Server's layers coordinateSystem.
+  const srid = text("srid") ?? text("coordinatesystem") ?? text("coordinateSystem");
   if (!wms && srid && !isWebMercator(srid))
     throw new MapSourceError(
       `Only Web Mercator tile sources work here, not EPSG:${epsgCode(srid)}.`,

@@ -85,14 +85,18 @@ test("non-map events and broken detail are ignored", () => {
   expect(toChange({ ...base, detail: "<contact" })).toBeNull();
 });
 
-test("an ellipse keeps both axes and its angle", () => {
+test("an ellipse's axes arrive whole, as ATAK writes them, and become semi-axes", () => {
   const change = toChange({
     ...base,
     type: "u-d-c-e",
     detail: '<shape><ellipse major="100" minor="20" angle="45"/></shape>',
   });
   if (change?.kind !== "upsert") throw new Error("expected upsert");
-  expect(change.item.ellipse).toEqual({ major: 100, minor: 20, angle: 45 });
+  expect(change.item.ellipse).toEqual({ major: 50, minor: 10, angle: 45 });
+  const circle = (ellipse: string) =>
+    upsert({ type: "u-d-c-c", detail: `<shape>${ellipse}</shape>` }).ellipse;
+  expect(circle('<ellipse major="100" minor="100" angle="360"/>')).toMatchObject({ major: 100 });
+  expect(circle('<ellipse major="100" minor="60" angle="0"/>')).toMatchObject({ major: 50 });
 });
 
 test("an impossible timestamp is rejected, so it can't block the uid forever", () => {
@@ -166,7 +170,7 @@ test("range and bearing runs from its point to the computed end", () => {
     lon: 25,
     detail: '<range value="1000"/><bearing value="90"/><northRef value="0"/>',
   });
-  expect(item.rangeBearing).toEqual({ range: 1000, bearing: 90, northRef: "T" });
+  expect(item.rangeBearing).toEqual({ range: 1000, bearing: 90 });
   if (item.geometry.type !== "LineString") throw new Error("expected a line");
   const [, end] = item.geometry.coordinates;
   expect(end?.[1]).toBeCloseTo(60, 3);
@@ -307,12 +311,12 @@ test("a sensor with an impossible field of view draws no cone", () => {
   expect(sensorWith("72.7")).toBeDefined();
 });
 
-test("a bullseye in other distance units, and range rings in any order", () => {
+test("a bullseye is in metres whatever units ATAK shows it in, and range rings in any order", () => {
   const bullseye = toChange({
     ...base,
     type: "u-r-b-bullseye",
     detail:
-      '<bullseye mils="false" distance="2" bearingRef="M" distanceUnits="km" edgeToCenter="false" rangeRingVisible="true" hasRangeRings="true" ringDist="0.5" ringNumber="3" title="B"/>',
+      '<bullseye mils="false" distance="2000.0" bearingRef="M" distanceUnits="km" edgeToCenter="false" rangeRingVisible="true" hasRangeRings="true" ringDist="500.0" ringNum="3" title="B"/>',
   });
   expect(bullseye?.kind === "upsert" && bullseye.item.bullseye).toEqual({
     radius: 2000,
