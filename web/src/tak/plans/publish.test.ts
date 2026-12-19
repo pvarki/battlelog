@@ -115,3 +115,17 @@ test("sending to people refuses a new corridor chosen without the end the plan h
   expect(replacementProblem(whole, new Set([corridorUid(1), corridorUid(2)]))).toBeUndefined();
   expect(replacementProblem(whole)).toBeUndefined();
 });
+
+// Last: an account change locks plans for the rest of the page.
+test("an account change while TAK confirms an end sends nothing more", async () => {
+  const whole = {
+    ...createPlan("K"),
+    entries: [{ event: draft(corridorUid(2)) }, ended(corridorUid(1))],
+  };
+  mocks.publish.mockReset().mockImplementation(async () => {
+    bindPlanAccount("Someone else");
+    return true;
+  });
+  await publishPlan(whole);
+  expect(mocks.publish.mock.calls.map(([e]) => e.uid)).toEqual([corridorUid(1)]);
+});

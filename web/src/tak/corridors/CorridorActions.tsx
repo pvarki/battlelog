@@ -143,6 +143,7 @@ export const readdCorridors = async (
     planActive,
   }: Pick<CorridorWrites, "clientUid" | "missions" | "planActive">,
   except?: string,
+  stopped: () => boolean = () => false,
 ) => {
   if (planActive) return;
   await Promise.all(
@@ -151,6 +152,7 @@ export const readdCorridors = async (
       const feeds = feedsHolding(missions, event.uid).filter((feed) => feed !== except);
       if (feeds.length === 0) return;
       const { writable, skipped, unchecked } = await feedsToAdd(feeds, clientUid);
+      if (stopped()) return;
       const missingFeeds = await addToFeeds(event.uid, writable, {
         addItem: timedAdd(addTo(clientUid)),
       });
@@ -171,12 +173,14 @@ export const readdPublished = (
   events: CotEvent[],
   writes: Pick<CorridorWrites, "clientUid" | "missions" | "planActive">,
   except?: string,
+  stopped?: () => boolean,
 ) =>
   readdCorridors(
     events,
     events.map(() => true),
     { ...writes, planActive: false },
     except,
+    stopped,
   );
 
 /** Ends it now by the plugin's rule, in every feed that holds it; nothing is deleted. */

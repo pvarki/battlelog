@@ -204,7 +204,8 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-export const usePlanAccountLocked = () => useSyncExternalStore(subscribe, () => locked);
+export const planAccountLocked = () => locked;
+export const usePlanAccountLocked = () => useSyncExternalStore(subscribe, planAccountLocked);
 
 export const usePlans = (): PlansState => {
   void load();
@@ -304,6 +305,7 @@ const sendDrafts = async (plan: Plan, whole: Plan = plan): Promise<PlanEntry[]> 
   const nowS = Math.floor(Date.now() / 1000);
   const ends = plan.entries.filter((entry) => endsCorridor(entry, nowS));
   const endsSent = await publishAll(plan, ends);
+  if (locked) return endsSent;
   // Old phones keep a version 1 corridor they hold and refuse its version 2 replacement, so a new
   // corridor goes out only once TAK has confirmed every end the plan holds, chosen or not.
   const allEnded =

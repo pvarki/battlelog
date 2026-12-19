@@ -116,7 +116,7 @@ import { useNotices } from "./notifications/store.ts";
 import { SidePanel } from "./panel.tsx";
 import { draftItems, mapItems, workspacePicture } from "./picture.ts";
 import { PlanAccountGate } from "./plans/PlanAccountGate.tsx";
-import { LOCAL_PLAN_ID, LOCAL_PLAN_NAME, usePlans } from "./plans/plans.ts";
+import { LOCAL_PLAN_ID, LOCAL_PLAN_NAME, planAccountLocked, usePlans } from "./plans/plans.ts";
 import { PlansDrawer } from "./plans/PlansDrawer.tsx";
 import { pluginFeatures } from "./plugin-features.ts";
 import { positionSharing } from "./position/own-position.ts";
@@ -947,7 +947,9 @@ const AccountWorkspace = ({
         clientUid={writerUid}
         // Published, the plan's corridor changes reach the feeds that hold them, as every other write does.
         // Broadcast, the plan's corridor changes reach the feeds that already hold them.
-        onPublished={(events) => void readdPublished(events, corridorWrites)}
+        onPublished={(events) =>
+          void readdPublished(events, corridorWrites, undefined, planAccountLocked)
+        }
         open={openPlan}
         onOpen={setOpenPlan}
       />
