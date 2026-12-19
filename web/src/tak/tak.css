@@ -904,7 +904,8 @@ body:has(.tak-workspace[data-mobile]) .mantine-Notifications-root[data-position=
 
 .tak-mark-tile[aria-pressed="true"] {
   border-color: var(--mantine-color-accent-4);
-  outline: 1px solid var(--mantine-color-accent-4);
+  outline: 2px solid var(--mantine-color-accent-4);
+  outline-offset: -2px;
 }
 
 .tak-mark-tile-image {
