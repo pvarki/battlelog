@@ -83,9 +83,14 @@ export const useSendCorridor = ({
   const newUid = useRef<string>(undefined);
   const tried = useRef<TakItem>(undefined);
 
-  const io = (undo: boolean) =>
+  // `replaced` links the new corridor to the old one, so broadcasting it reaches the old one's feeds.
+  const io = (undo: boolean, replaced?: { by: string; uid: string }) =>
     timed({
-      publish: (event) => submitAll([event], { undo }).then((answers) => answers[0] ?? false),
+      publish: (event) =>
+        submitAll([event], {
+          undo,
+          replaces: event.uid === replaced?.by ? replaced.uid : undefined,
+        }).then((answers) => answers[0] ?? false),
       addItem: async (feed, uid) => {
         if (!clientUid) throw new Error("no client uid");
         await addItem(feed, uid, clientUid);
@@ -118,7 +123,12 @@ export const useSendCorridor = ({
     if (endsOld) {
       const end = endCorridorEvent(previous, sender, unitLabel(units, before.unit));
       const { event, remember } = create();
-      const result = await replaceCorridor(end, event, feeds, io(false));
+      const result = await replaceCorridor(
+        end,
+        event,
+        feeds,
+        io(false, { by: event.uid, uid: previous.uid }),
+      );
       if (result.stored)
         return { uid: event.uid, missingFeeds: result.missingFeeds, edited: false };
       if (!result.endedOld) {

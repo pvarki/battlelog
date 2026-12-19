@@ -42,15 +42,19 @@ export const useTakWrites = ({
         : undefined);
   const target = () => activePlan ?? ensureLocalPlan();
   const targetId = activePlan?.id ?? LOCAL_PLAN_ID;
-  const stageAll = (plan: Plan, events: CotEvent[]) => {
+  const stageAll = (plan: Plan, events: CotEvent[], replaces?: string) => {
     const add: PlanEntry[] = [];
     const remove: string[] = [];
     for (const event of events) {
       const existing = takStore.get(event.uid) ?? missionItem(event.uid);
+      const draft = draftOf(plan, event.uid);
       // Deleting an item that exists only in the plan just drops its draft.
-      if (toChange(event)?.kind === "delete" && !existing && draftOf(plan, event.uid))
-        remove.push(event.uid);
-      else add.push({ event, basedOn: existing?.time });
+      if (toChange(event)?.kind === "delete" && !existing && draft) remove.push(event.uid);
+      else {
+        // A later edit of a replacement still replaces the same corridor.
+        const replaced = replaces ?? draft?.replaces;
+        add.push({ event, basedOn: existing?.time, ...(replaced && { replaces: replaced }) });
+      }
     }
     editPlan(plan, { add, remove });
   };
@@ -58,8 +62,12 @@ export const useTakWrites = ({
   /**
    * Stages one action's changes and remembers how to take them back; says per event whether
    * it was staged. `undo: false` records nothing, for a change that undo could not safely reverse.
+   * `replaces` is the uid of the corridor these replace, whose feeds they join when broadcast.
    */
-  const submitAll = (events: CotEvent[], { undo = true } = {}): Promise<boolean[]> => {
+  const submitAll = (
+    events: CotEvent[],
+    { undo = true, replaces }: { undo?: boolean; replaces?: string } = {},
+  ): Promise<boolean[]> => {
     if (writeReason) return Promise.resolve(events.map(() => false));
     if (events.length === 0) return Promise.resolve([]);
     const plan = target();
@@ -74,7 +82,7 @@ export const useTakWrites = ({
       return { before, after, draft };
     });
     if (undo) setUndoSteps((steps) => withStep(steps, { planId: plan.id, changes }));
-    stageAll(plan, events);
+    stageAll(plan, events, replaces);
     return Promise.resolve(events.map(() => true));
   };
   /** Keeps the photo with the item's draft here; nothing is uploaded. */

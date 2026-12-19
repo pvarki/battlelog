@@ -947,8 +947,11 @@ const AccountWorkspace = ({
         clientUid={writerUid}
         // Published, the plan's corridor changes reach the feeds that hold them, as every other write does.
         // Broadcast, the plan's corridor changes reach the feeds that already hold them.
-        onPublished={(events) =>
-          void readdPublished(events, corridorWrites, undefined, planAccountLocked)
+        onPublished={(events, replaces) =>
+          void readdPublished(events, corridorWrites, undefined, {
+            stopped: planAccountLocked,
+            replaces,
+          })
         }
         open={openPlan}
         onOpen={setOpenPlan}

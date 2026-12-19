@@ -284,6 +284,44 @@ test("a published plan's corridors go into their feeds, all confirmed, whatever 
   expect(mocks.addItem.mock.calls).toEqual([["Other", moved.uid, sender.uid]]);
 });
 
+test("a broadcast replacement goes into the feeds of the corridor it replaced", async () => {
+  const old = corridorItem({ t1: nowS - 1 });
+  const fresh = corridorItem();
+  const writes = { clientUid: sender.uid, missions: [feed("UAV", [old.uid])], planActive: true };
+  const show = vi.spyOn(notifications, "show");
+  await readdPublished([old.event, fresh.event], writes, undefined, {
+    replaces: { [fresh.uid]: old.uid },
+  });
+  expect(mocks.addItem.mock.calls).toEqual([
+    ["UAV", old.uid, sender.uid],
+    ["UAV", fresh.uid, sender.uid],
+  ]);
+  expect(show).not.toHaveBeenCalled();
+  show.mockRestore();
+});
+
+test("a broadcast corridor that may replace one in a feed, but can't say which, says it reached none", async () => {
+  const old = corridorItem({ t1: nowS - 1 });
+  const fresh = corridorItem();
+  const writes = { clientUid: sender.uid, missions: [feed("UAV", [old.uid])], planActive: true };
+  const show = vi.spyOn(notifications, "show");
+  await readdPublished([old.event, fresh.event], writes);
+  expect(mocks.addItem.mock.calls).toEqual([["UAV", old.uid, sender.uid]]);
+  expect(show).toHaveBeenCalledWith(
+    expect.objectContaining({
+      message: expect.stringMatching(/K1 was broadcast but is in no feed.*UAV/),
+    }),
+  );
+  show.mockRestore();
+});
+
+test("feeds aren't written once the plan account locks", async () => {
+  const moved = corridorItem();
+  const writes = { clientUid: sender.uid, missions: [feed("UAV", [moved.uid])], planActive: true };
+  await readdPublished([moved.event], writes, undefined, { stopped: () => true });
+  expect(mocks.addItem).not.toHaveBeenCalled();
+});
+
 test("nothing is ended while this computer's clock is more than five minutes off the server's", async () => {
   const item = corridorItem();
   const submitAll = vi.fn<CorridorWrites["submitAll"]>(async (events) => events.map(() => true));

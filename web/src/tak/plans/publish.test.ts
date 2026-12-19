@@ -116,6 +116,44 @@ test("sending to people refuses a new corridor chosen without the end the plan h
   expect(replacementProblem(whole)).toBeUndefined();
 });
 
+// Staged while this computer ran an hour fast, then broadcast once the clock was put right.
+const endedAhead = (uid: string): PlanEntry => {
+  const ahead = Date.now() + 3_600_000;
+  return {
+    event: {
+      ...draft(uid),
+      time: ahead,
+      start: ahead,
+      detail: corridorDetail(nowS(), nowS() + 3599),
+    },
+    basedOn: Date.now() - 60_000,
+  };
+};
+
+test("an end stamped ahead of the clock is still an end: neither it nor the replacement goes out", async () => {
+  mocks.publish.mockReset().mockResolvedValue(true);
+  const whole = {
+    ...createPlan("K"),
+    entries: [{ event: draft(corridorUid(2)) }, endedAhead(corridorUid(1))],
+  };
+  expect(replacementProblem(whole)).toMatch(/clock ran ahead/);
+  expect(replacementProblem(whole, new Set([corridorUid(2)]))).toMatch(/clock ran ahead|end too/);
+  const result = await publishPlan(whole, new Set([corridorUid(2)]));
+  expect(mocks.publish).not.toHaveBeenCalled();
+  expect(result).toMatchObject({ sent: 0, kept: 1 });
+  await publishPlan(whole);
+  expect(mocks.publish).not.toHaveBeenCalled();
+});
+
+test("a broadcast replacement names the corridor it replaced, for that one's feeds", async () => {
+  mocks.publish.mockReset().mockResolvedValue(true);
+  const result = await publishPlan({
+    ...createPlan("K"),
+    entries: [{ event: draft(corridorUid(2)), replaces: corridorUid(1) }, ended(corridorUid(1))],
+  });
+  expect(result.replaces).toEqual({ [corridorUid(2)]: corridorUid(1) });
+});
+
 // Last: an account change locks plans for the rest of the page.
 test("an account change while TAK confirms an end sends nothing more", async () => {
   const whole = {

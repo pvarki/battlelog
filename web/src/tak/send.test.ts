@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { noteServerDate } from "../server-clock.ts";
 import { corridorDetail, corridorUid, stopClock } from "./corridors/test-corridor.ts";
 import { toChange } from "./cot.ts";
-import { bindPlanAccount, createPlan, type Plan } from "./plans/plans.ts";
+import { addToPlan, bindPlanAccount, createPlan, type Plan } from "./plans/plans.ts";
 import type { CotEvent } from "./protocol/cot-event.ts";
 import { addressedEvent, sendItem, sendItemWithFiles, sendPlan } from "./send.ts";
 
@@ -142,5 +142,22 @@ test("an area with photos isn't packaged for people while the clock is off", asy
     ]),
   ).rejects.toThrow(/clock is 30 min ahead/);
   expect(upload).not.toHaveBeenCalled();
+  expect(mocks.sendCot).not.toHaveBeenCalled();
+});
+
+test("a replacement drafted with its end unsent can't go to people on its own", async () => {
+  const plan = planOf();
+  const replacement: CotEvent = { ...areaEvent(), uid: corridorUid(4) };
+  const nowS = Math.floor(Date.now() / 1000);
+  const end: CotEvent = { ...areaEvent(), detail: corridorDetail(nowS - 50, nowS - 1) };
+  addToPlan(plan, { event: replacement, replaces: end.uid });
+  addToPlan(plan, { event: end, basedOn: Date.now() - 60_000 });
+  const change = toChange(replacement);
+  if (change?.kind !== "upsert") throw new Error("expected an area");
+  mocks.sendCot.mockClear();
+  expect(() => sendItem(change.item, ["Eetu"])).toThrow(/end too/);
+  await expect(
+    sendItemWithFiles(change.item, [], { uid: "BattleLog-Eetu", callsign: "Eetu-BL" }, ["Eetu"]),
+  ).rejects.toThrow(/end too/);
   expect(mocks.sendCot).not.toHaveBeenCalled();
 });

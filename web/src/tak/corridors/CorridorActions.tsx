@@ -129,10 +129,13 @@ const tellSkipped = (name: string, skipped: string[], unchecked: string[]) => {
     });
 };
 
+type ReaddOptions = { stopped?: () => boolean; replaces?: Record<string, string> };
+
 /**
  * After writes sent another way, a group move, an undo or a published plan, adds each corridor TAK
  * confirmed to the feeds known to hold it again, as `sendCorridorChange` does; says which feeds it
- * didn't reach and which it skipped. `except` is a feed that has them already.
+ * didn't reach and which it skipped. `except` is a feed that has them already. A corridor in `replaces`
+ * goes to the feeds of the one it replaced. Stops before writing to a feed once `stopped` says so.
  */
 export const readdCorridors = async (
   events: CotEvent[],
@@ -143,13 +146,14 @@ export const readdCorridors = async (
     planActive,
   }: Pick<CorridorWrites, "clientUid" | "missions" | "planActive">,
   except?: string,
-  stopped: () => boolean = () => false,
+  { stopped = () => false, replaces = {} }: ReaddOptions = {},
 ) => {
   if (planActive) return;
   await Promise.all(
     events.map(async (event, i) => {
       if (!confirmed[i] || event.type !== CORRIDOR_SHAPE || !CORRIDOR_UID.test(event.uid)) return;
-      const feeds = feedsHolding(missions, event.uid).filter((feed) => feed !== except);
+      const holder = replaces[event.uid] ?? event.uid;
+      const feeds = feedsHolding(missions, holder).filter((feed) => feed !== except);
       if (feeds.length === 0) return;
       const { writable, skipped, unchecked } = await feedsToAdd(feeds, clientUid);
       if (stopped()) return;
@@ -173,15 +177,44 @@ export const readdPublished = (
   events: CotEvent[],
   writes: Pick<CorridorWrites, "clientUid" | "missions" | "planActive">,
   except?: string,
-  stopped?: () => boolean,
-) =>
-  readdCorridors(
+  options?: ReaddOptions,
+) => {
+  tellUnfiled(events, writes.missions, options?.replaces ?? {});
+  return readdCorridors(
     events,
     events.map(() => true),
     { ...writes, planActive: false },
     except,
-    stopped,
+    options,
   );
+};
+
+/**
+ * A plan from a file has lost which corridor each replacement took over from: when one went out with
+ * an end held by feeds, says it reached no feed rather than leave those feeds' people without it.
+ */
+const tellUnfiled = (events: CotEvent[], missions: Mission[], replaces: Record<string, string>) => {
+  const nowS = Math.floor(Date.now() / 1000);
+  const corridors = events.flatMap((event) => {
+    const change = toChange(event);
+    return change?.kind === "upsert" && change.item.corridor && CORRIDOR_UID.test(event.uid)
+      ? [{ item: change.item, corridor: change.item.corridor }]
+      : [];
+  });
+  const linked = new Set(Object.values(replaces));
+  const endFeeds = corridors
+    .filter(({ item, corridor }) => stateAt(corridor, nowS) === "ended" && !linked.has(item.uid))
+    .flatMap(({ item }) => feedsHolding(missions, item.uid));
+  if (endFeeds.length === 0) return;
+  for (const { item, corridor } of corridors) {
+    if (stateAt(corridor, nowS) === "ended" || item.uid in replaces) continue;
+    if (feedsHolding(missions, item.uid).length > 0) continue;
+    notifications.show({
+      color: "warning",
+      message: `${labelOf(item)} was broadcast but is in no feed. If it replaces a corridor in ${[...new Set(endFeeds)].join(", ")}, add it there.`,
+    });
+  }
+};
 
 /** Ends it now by the plugin's rule, in every feed that holds it; nothing is deleted. */
 export const endCorridor = async (item: TakItem, writes: CorridorWrites) => {

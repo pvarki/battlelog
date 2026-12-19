@@ -4,6 +4,7 @@ import { itemPackage, sendDataPackage } from "./datapackage.ts";
 import type { Sender } from "./identity.ts";
 import { labelOf } from "./items.ts";
 import {
+  draftSendProblem,
   exportPlan,
   type Plan,
   planAccountVerified,
@@ -36,6 +37,8 @@ export const addressedEvent = (item: TakItem, callsigns: string[], now = Date.no
 
 /** The addressed copy isn't applied here: it would carry its recipients into the next ordinary edit. */
 export const sendItem = (item: TakItem, callsigns: string[]) => {
+  const replacement = draftSendProblem(item.uid);
+  if (replacement) throw new Error(replacement);
   // Before the re-stamp: an area refused here must not use up a `mod`.
   const clock = areaClockProblem([item.event]);
   if (clock) throw new Error(clock);
@@ -54,6 +57,8 @@ export const sendItemWithFiles = async (
   sender: Sender,
   callsigns: string[],
 ) => {
+  const replacement = draftSendProblem(item.uid);
+  if (replacement) throw new Error(replacement);
   const packed = await Promise.all(
     files.map(async (file) => ({
       name: file.name,

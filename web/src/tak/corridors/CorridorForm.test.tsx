@@ -599,7 +599,7 @@ test("replacing warns, ends the old one, and sends a new one to the same feed wi
   expect(create?.uid).not.toBe(item.uid);
   expect(submitAll.mock.calls.map(([, options]) => options)).toEqual([
     { undo: false },
-    { undo: false },
+    { undo: false, replaces: item.uid },
   ]);
   expect(forget).toHaveBeenCalledWith(item.uid);
   expect(mocks.addItem.mock.calls).toEqual([["UAV", create?.uid, sender.uid]]);

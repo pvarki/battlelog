@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { corridorDetail, corridorUid, hold, nowS } from "./corridors/test-corridor.ts";
 import { type CotEvent, type TakItem, toChange } from "./cot.ts";
-import type { Plan } from "./plans/plans.ts";
+import type { Plan, PlanEntry } from "./plans/plans.ts";
 import { useTakWrites } from "./use-tak-writes.ts";
 
 const mocks = vi.hoisted(() => ({
@@ -186,4 +186,24 @@ test("the step's earlier version of a corridor is the later copy, live or in a f
   mount();
   await submit([corridor(nowS() - 10)]);
   expect(writes.latestStep?.changes[0]?.before?.corridor?.mod).toBe(nowS() - 30);
+});
+
+test("a replacement is staged with the corridor it replaces, and later edits keep the link", async () => {
+  const fresh: CotEvent = {
+    ...marker(corridorUid(5), 60),
+    type: "u-d-f",
+    time: Date.now(),
+    detail: corridorDetail(),
+  };
+  mount();
+  await act(async () => {
+    await writes.submitAll([fresh], { replaces: corridorUid(1) });
+  });
+  const [, first] = mocks.editPlan.mock.calls[0] as [Plan, { add: PlanEntry[] }];
+  expect(first.add[0]?.replaces).toBe(corridorUid(1));
+  mocks.editPlan.mockClear();
+  mount({ activePlan: { ...plan, entries: [{ event: fresh, replaces: corridorUid(1) }] } });
+  await submit([{ ...fresh, time: fresh.time + 1 }]);
+  const [, edit] = mocks.editPlan.mock.calls[0] as [Plan, { add: PlanEntry[] }];
+  expect(edit.add[0]?.replaces).toBe(corridorUid(1));
 });

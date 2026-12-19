@@ -202,7 +202,12 @@ test("an unconfirmed explicit broadcast keeps the draft for recovery", async () 
   publish.mockResolvedValueOnce(false);
   const plan = local();
   if (!plan) throw new Error("no drafts");
-  await expect(plans.publishPlan(plan)).resolves.toEqual({ sent: 0, kept: 1, published: [] });
+  await expect(plans.publishPlan(plan)).resolves.toEqual({
+    sent: 0,
+    kept: 1,
+    published: [],
+    replaces: {},
+  });
   expect(local()?.entries).toHaveLength(1);
   publish.mockClear();
 });

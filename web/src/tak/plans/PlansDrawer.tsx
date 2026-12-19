@@ -62,8 +62,11 @@ type Props = {
   contacts: RecipientGroup[];
   /** Who this browser writes to TAK missions as; undefined without a callsign. */
   clientUid: string | undefined;
-  /** Hears what a broadcast sent to TAK, so the feeds that hold a changed item can be told of the change. */
-  onPublished?: (events: CotEvent[]) => void;
+  /**
+   * Hears what a broadcast sent to TAK, so the feeds that hold a changed item can be told of the change;
+   * `replaces` names the corridor each replacement took over from.
+   */
+  onPublished?: (events: CotEvent[], replaces: Record<string, string>) => void;
   /** The plan shown in full, or undefined for the list. */
   open: string | undefined;
   onOpen: (id: string | undefined) => void;
@@ -94,11 +97,16 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
 
   const publishAll = async () => {
     if (props.publishReason || publishing || !drafts.length) return;
+    const problem = replacementProblem(plan, uids);
+    if (problem) {
+      notifications.show({ color: "danger", title: "Nothing was broadcast", message: problem });
+      return;
+    }
     setPublishing(true);
-    const { sent, kept, published } = await publishPlan(plan, uids);
+    const { sent, kept, published, replaces } = await publishPlan(plan, uids);
     setPicked(new Set());
     setPublishing(false);
-    props.onPublished?.(published);
+    props.onPublished?.(published, replaces);
     notifications.show(
       kept
         ? {

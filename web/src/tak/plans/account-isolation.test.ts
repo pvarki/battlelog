@@ -36,6 +36,7 @@ test.each(["account", "deployment"])(
       sent: 0,
       kept: 1,
       published: [],
+      replaces: {},
     });
     expect(publish).not.toHaveBeenCalled();
     expect(() => renamePlan(plan, "Stale edit")).toThrow();
