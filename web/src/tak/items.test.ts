@@ -5,6 +5,7 @@ import {
   activeEmergencies,
   describeType,
   extentOf,
+  labelOf,
   unitStatusOf,
   withUnitStatus,
 } from "./items.ts";
@@ -89,4 +90,23 @@ test("a shape's extent covers its vertices, a circle its radius, and a marker no
   expect(east).toBeGreaterThan(25);
   expect(west).toBeLessThan(25);
   expect(extentOf(item({ type: "Point", coordinates: [25, 60] }))).toBeUndefined();
+});
+
+test("an emergency is named for who raised it and what kind, not ATAK's alert uid", () => {
+  const alert = {
+    uid: "eversti-BL-9-1-1",
+    type: "b-a-o-tbl",
+    callsign: "eversti-BL-Alert",
+    emergency: { kind: "911 Alert", from: "eversti-BL" },
+  } as TakItem;
+  const breach = {
+    uid: "f",
+    type: "b-a-g",
+    callsign: "Fence",
+    emergency: { kind: "Breach", from: "B" },
+  };
+  expect(labelOf(alert)).toBe("eversti-BL · 911 Alert");
+  expect(describeType(alert)).toBe("Emergency");
+  expect(labelOf(breach as TakItem)).toBe("Fence");
+  expect(describeType(breach as TakItem)).toBe("Geofence breach");
 });

@@ -82,8 +82,13 @@ export const activeEmergencies = (items: TakItem[], now: number): TakItem[] =>
 export const activeBreachAlerts = (items: TakItem[], now: number): TakItem[] =>
   activeAlerts(items, now).filter((i) => i.type === GEOFENCE_BREACH_TYPE);
 
-export const labelOf = (item: TakItem): string =>
-  `${item.callsign ?? item.uid}${item.draft ? " (draft)" : ""}`;
+export const isEmergency = (item: TakItem): boolean =>
+  !!item.emergency && item.type !== GEOFENCE_BREACH_TYPE;
+
+export const labelOf = (item: TakItem): string => {
+  if (item.emergency && isEmergency(item)) return `${item.emergency.from} · ${item.emergency.kind}`;
+  return `${item.callsign ?? item.uid}${item.draft ? " (draft)" : ""}`;
+};
 
 /** ATAK's team colours, as its team markers are tinted. */
 const TEAM_COLOR: Record<string, string> = {
@@ -156,6 +161,8 @@ const DIMENSION_NAME: Record<string, string> = {
 
 // Most specific prefix first.
 const OTHER_TYPE_NAME: [prefix: string, name: string][] = [
+  [GEOFENCE_BREACH_TYPE, "Geofence breach"],
+  ["b-a-", "Emergency"],
   ["b-m-p-s-p-i", "Sensor point of interest"],
   ["b-m-p-s-m", "Spot marker"],
   ["b-m-p-w", "Waypoint"],

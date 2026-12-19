@@ -1,7 +1,7 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import ms from "milsymbol";
 import type { TakItem } from "../cot.ts";
-import { sidcOf, teamColor } from "../items.ts";
+import { isEmergency, sidcOf, teamColor } from "../items.ts";
 import { type IconsetImage, iconsetImage } from "./iconsets.ts";
 import { oldestUnused, remember, touch } from "./lru.ts";
 
@@ -48,7 +48,7 @@ type Art = {
   paint: (ctx: CanvasRenderingContext2D) => void;
 };
 
-type Kind = "label" | "user" | "iconset" | "sidc" | "dot" | "arrow";
+type Kind = "label" | "user" | "iconset" | "sidc" | "dot" | "arrow" | "emergency";
 
 const ID_PREFIX = "tak-img:";
 
@@ -339,6 +339,30 @@ const labelArt = (text: string, style: LabelStyle): Art => {
   };
 };
 
+/** ATAK's red alert marker, so an emergency stands out from every other point. */
+const emergencyArt = (): Art => {
+  const size = 26;
+  const c = size / 2;
+  return {
+    width: size,
+    height: size,
+    ax: c,
+    ay: c,
+    paint: (ctx) => {
+      ctx.beginPath();
+      ctx.arc(c, c, c - 2, 0, Math.PI * 2);
+      ctx.fillStyle = "#e03131";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(c - 1.5, 6, 3, 9);
+      ctx.fillRect(c - 1.5, 17, 3, 3);
+    },
+  };
+};
+
 const ART: Record<Kind, (...args: string[]) => Art | undefined> = {
   label: (style, text) => labelArt(text ?? "", style as LabelStyle),
   user: (color, role) => roleArt(color ?? WHITE, role ?? ""),
@@ -350,6 +374,7 @@ const ART: Record<Kind, (...args: string[]) => Art | undefined> = {
   sidc: (sidc, stale) => milsymbolArt(sidc ?? "", stale === "true"),
   dot: (color, radius) => dotArt(color ?? WHITE, Number(radius)),
   arrow: (color) => arrowArt(color ?? WHITE),
+  emergency: emergencyArt,
 };
 
 // ponytail: SPOTMAP "…/LABEL" (text only, no icon) draws a dot; handle it if senders use it.
@@ -361,6 +386,7 @@ const SPOT_MAP = "COT_MAPPING_SPOTMAP";
  * back like ATAK without the set to the 2525 symbol for the type.
  */
 export const iconFor = (item: TakItem, stale: boolean): MapImage => {
+  if (isEmergency(item)) return sized(imageId("emergency"));
   if (item.team) {
     const color = stale ? STALE_TEAM_COLOR : teamColor(item.team);
     const role = item.role && MARKED_ROLES.has(item.role) ? item.role : "";
