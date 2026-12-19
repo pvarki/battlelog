@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import type { FeedOption } from "../contacts/send-targets.ts";
 import type { TakItem } from "../cot.ts";
 import { type Attachment, storeAttachments } from "../items/attachments.ts";
 import { notifyFailure } from "../notify.ts";
@@ -14,8 +15,8 @@ export type FeedTarget = {
   clientUid: string;
 };
 
-/** The feeds still missing some of the items; only subscribed, writable ones can be picked. */
-export const useFeedOptions = (target: FeedTarget | undefined, opened: boolean) => {
+/** The feeds still missing some of the items, and whether each can take them now. */
+export const useFeedOptions = (target: FeedTarget | undefined, opened: boolean): FeedOption[] => {
   const subscriptions = useSubscriptions();
   const candidates = (target?.missions ?? []).filter((m) =>
     target?.items.some((i) => !m.itemUids.includes(i.uid)),
@@ -31,12 +32,12 @@ export const useFeedOptions = (target: FeedTarget | undefined, opened: boolean) 
 
   return candidates.map((m) => {
     const subscription = subscriptions.get(m.name);
-    const why = !subscription
-      ? " (subscribe first)"
+    const state = !subscription
+      ? "unsubscribed"
       : canWriteAs(subscription.role)
-        ? ""
-        : " (read-only)";
-    return { value: m.name, label: m.name + why, disabled: !!why };
+        ? "writable"
+        : "read-only";
+    return { name: m.name, state };
   });
 };
 
