@@ -51,3 +51,28 @@ export const buildTree = (items: { id: string; name: string }[]): TreeNode[] => 
   }
   return sortTree(root);
 };
+
+const segmentsOf = (name: string) =>
+  name
+    .split("/")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+/** "Ops/Medical/Triage" → "Ops/Medical": the folder as a path, "" at the top. */
+export const folderOf = (name: string): string => segmentsOf(name).slice(0, -1).join("/");
+
+/** The name stored for `leaf` in `folder`; blank folder means the top level. */
+export const joinPath = (folder: string, leaf: string): string => {
+  const path = [...segmentsOf(folder), leaf.trim()].filter(Boolean);
+  return path.join("/");
+};
+
+/** Every folder the names make, parents included: ["Ops", "Ops/Medical"]. */
+export const folderPaths = (names: string[]): string[] => {
+  const paths = new Set<string>();
+  for (const name of names) {
+    const segments = segmentsOf(name).slice(0, -1);
+    for (let i = 1; i <= segments.length; i++) paths.add(segments.slice(0, i).join("/"));
+  }
+  return [...paths].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+};

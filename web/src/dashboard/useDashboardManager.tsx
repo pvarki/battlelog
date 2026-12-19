@@ -1,6 +1,7 @@
 import {
   ActionIcon,
   Anchor,
+  Autocomplete,
   Box,
   Button,
   Checkbox,
@@ -44,7 +45,15 @@ import {
   toExportJson,
   widgetEventPointers,
 } from "./transfer.ts";
-import { buildTree, collectItemIds, type TreeNode } from "./tree.ts";
+import {
+  buildTree,
+  collectItemIds,
+  folderOf,
+  folderPaths,
+  joinPath,
+  splitPath,
+  type TreeNode,
+} from "./tree.ts";
 
 /** Matches the server's cap, so the field can't compose a body the API rejects. */
 const DESCRIPTION_MAX = 280;
@@ -121,6 +130,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
   const [form, setForm] = useState({ name: "", description: "" });
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [templateQuery, setTemplateQuery] = useState("");
+  const [saveFolder, setSaveFolder] = useState("");
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState("");
   const [importError, setImportError] = useState<string | null>(null);
@@ -129,6 +139,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
   const templates = all.filter((d) => d.isTemplate);
   const shownTemplates = templates.filter((t) => matchesQuery(t, templateQuery));
   const searchable = templates.length > SEARCH_FROM;
+  const templateFolders = folderPaths(templates.map((t) => t.name));
 
   // Navigation alone keeps the root loader's list: the side panel only refetches when invalidated.
   const openCreated = async (dashboardId: string) => {
@@ -227,8 +238,11 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
 
   // Naming the template here is the point: reusing the dashboard's name is what
   // made a second save collide with the first and report an unfixable failure.
-  const openSaveTemplate = (d: DashboardResponse) =>
-    open({ kind: "saveTemplate", id: d.id }, d.name, d.description);
+  // The folder gets its own field; the name field holds only the template's own name.
+  const openSaveTemplate = (d: DashboardResponse) => {
+    setSaveFolder(folderOf(d.name));
+    open({ kind: "saveTemplate", id: d.id }, splitPath(d.name).leaf, d.description);
+  };
 
   // The selection drives everything the template modal offers: a lone pick keeps
   // today's rename affordance, many at once each keep their own name and path.
@@ -296,7 +310,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
     if (!current) return;
     if (target.kind === "saveTemplate") {
       create({
-        name,
+        name: joinPath(saveFolder, name),
         description,
         isTemplate: true,
         // Without this every dashboard made from the template would write into
@@ -647,6 +661,17 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
                 </Button>
               )}
             </>
+          )}
+          {target?.kind === "saveTemplate" && (
+            <Autocomplete
+              label="Folder"
+              description="Pick a folder or type a new one; leave empty for the top level. Use / for a folder inside a folder."
+              placeholder="No folder"
+              data={templateFolders}
+              value={saveFolder}
+              onChange={setSaveFolder}
+              maxLength={100}
+            />
           )}
           {(target?.kind !== "fromTemplate" || renameActive) && (
             <>
