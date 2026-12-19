@@ -1,26 +1,44 @@
 import { useState } from "react";
 import { type CotEvent, type TakItem, toChange } from "./cot.ts";
-import { draftOf, editPlan, type Plan, type PlanEntry } from "./plans/plans.ts";
+import {
+  draftOf,
+  editPlan,
+  ensureLocalPlan,
+  LOCAL_PLAN_ID,
+  type Plan,
+  type PlanEntry,
+  type PlansState,
+} from "./plans/plans.ts";
 import { takStore } from "./session.ts";
 import { type UndoStep, withStep } from "./undo.ts";
 
-/** Map changes are staged locally. Broadcasting is a separate action in Plans. */
+/**
+ * Map changes are kept in this browser, in the active plan or else in My
+ * drafts, as ATAK keeps a placed marker. Sending is always a separate action.
+ */
 export const useTakWrites = ({
   activePlan,
-  plans,
+  plans: { plans, status },
   missionItem,
   blockedReason,
   callsign,
 }: {
   activePlan: Plan | undefined;
-  plans: Plan[];
+  plans: PlansState;
   missionItem: (uid: string) => TakItem | undefined;
   blockedReason: string | undefined;
   callsign: string | null | undefined;
 }) => {
+  // Writing before stored drafts are read would replace them with an empty copy.
   const writeReason =
     blockedReason ??
-    (!activePlan ? "Open Plans and activate a plan to save changes locally" : undefined);
+    (status === "loading"
+      ? "Opening your drafts…"
+      : status === "failed"
+        ? "Your drafts couldn't be read from this browser, so changes are held back: reload"
+        : undefined);
+  const target = () => activePlan ?? ensureLocalPlan();
+  const targetId = activePlan?.id ?? LOCAL_PLAN_ID;
   const stageAll = (plan: Plan, events: CotEvent[]) => {
     const add: PlanEntry[] = [];
     const remove: string[] = [];
@@ -36,10 +54,11 @@ export const useTakWrites = ({
   const [undoSteps, setUndoSteps] = useState<UndoStep[]>([]);
   /** Stages one action's changes and remembers how to take them back. */
   const submitAll = (events: CotEvent[]) => {
-    if (!activePlan || events.length === 0 || writeReason) return;
+    if (events.length === 0 || writeReason) return;
+    const plan = target();
     // From the store and the stored plan: two quick changes would both see the last render's state.
     const changes = events.map((after) => {
-      const draft = draftOf(activePlan, after.uid) ?? null;
+      const draft = draftOf(plan, after.uid) ?? null;
       const drafted = draft && toChange(draft.event);
       const before =
         (drafted?.kind === "upsert" ? drafted.item : undefined) ??
@@ -47,8 +66,24 @@ export const useTakWrites = ({
         missionItem(after.uid);
       return { before, after, draft };
     });
-    setUndoSteps((steps) => withStep(steps, { planId: activePlan.id, changes }));
-    stageAll(activePlan, events);
+    setUndoSteps((steps) => withStep(steps, { planId: plan.id, changes }));
+    stageAll(plan, events);
+  };
+  /** Keeps the photo with the item's draft here; nothing is uploaded. */
+  const attachPhoto = (item: TakItem, photo: File) => {
+    if (writeReason) return;
+    const plan = target();
+    const draft = draftOf(plan, item.uid);
+    const existing = takStore.get(item.uid) ?? missionItem(item.uid);
+    editPlan(plan, {
+      add: [
+        {
+          event: draft?.event ?? item.event,
+          basedOn: existing?.time,
+          photos: [...(draft?.photos ?? []), photo],
+        },
+      ],
+    });
   };
   const submit = (event: CotEvent) => submitAll([event]);
   const readOnlyReason = (item: TakItem) => {
@@ -62,25 +97,30 @@ export const useTakWrites = ({
     writeReason ??
     (!callsign
       ? "No callsign: open BattleLog from the deploy app to change TAK items"
-      : latestStep && latestStep.planId !== activePlan?.id
-        ? `Activate plan ${plans.find((p) => p.id === latestStep.planId)?.name ?? "(deleted)"} to undo this change`
+      : latestStep && latestStep.planId !== targetId
+        ? `Switch to ${plans.find((p) => p.id === latestStep.planId)?.name ?? "the deleted plan"} to undo this change`
         : undefined);
   const undo = () => {
-    if (!activePlan || !latestStep || undoReason) return;
+    if (!latestStep || undoReason) return;
+    const plan = target();
     setUndoSteps(undoSteps.slice(0, -1));
     const add: PlanEntry[] = [];
     const remove: string[] = [];
     for (const { before, after, draft } of latestStep.changes) {
       if (before && !canChange(before)) continue;
+      const photos = draftOf(plan, after.uid)?.photos;
       if (draft) add.push(draft);
+      // Photos attached since stay with the item as it was.
+      else if (photos && before) add.push({ event: before.event, basedOn: before.time, photos });
       else remove.push(after.uid);
     }
-    editPlan(activePlan, { add, remove });
+    editPlan(plan, { add, remove });
   };
   return {
     writeReason,
     submitAll,
     submit,
+    attachPhoto,
     readOnlyReason,
     canChange,
     latestStep,
