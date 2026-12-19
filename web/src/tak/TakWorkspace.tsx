@@ -4,6 +4,7 @@ import { notifications } from "@mantine/notifications";
 import { IconPencil } from "@tabler/icons-react";
 import { type Map as MapLibreMap, Marker } from "maplibre-gl";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { useOpendefencePlugins } from "../opendefence-plugins.ts";
 import { useStoredSetting } from "../stored-setting.ts";
 import { ACCENT } from "../theme.ts";
 import { useIsMobile } from "../viewport.ts";
@@ -20,6 +21,7 @@ import { recipientGroups } from "./contacts/SendTo.tsx";
 import { endCorridor, readdCorridors, sendCorridorChange } from "./corridors/CorridorActions.tsx";
 import { type CorridorContext, CorridorForm, LAST_FEED_KEY } from "./corridors/CorridorForm.tsx";
 import { areaProblem } from "./corridors/events.ts";
+import { useUnits } from "./corridors/units.ts";
 import { type Position, type TakItem, toChange } from "./cot.ts";
 import { sendTestMarker } from "./dev-test-write.ts";
 import { DrawToolbar, UndoButton } from "./drawing/DrawToolbar.tsx";
@@ -59,6 +61,7 @@ import { DETAILS_WIDTH, DRAWER_WIDTH, Panel, ResizeHandle } from "./panel.tsx";
 import { draftItems, mapItems, workspacePicture } from "./picture.ts";
 import { usePlans } from "./plans/plans.ts";
 import { PlansDrawer } from "./plans/PlansDrawer.tsx";
+import { pluginFeatures } from "./plugin-features.ts";
 import { OwnPositionPanel } from "./position/OwnPositionPanel.tsx";
 import { useOwnPosition } from "./position/useOwnPosition.ts";
 import { ReplayBanner, ReplayBar } from "./replay/ReplayBar.tsx";
@@ -85,13 +88,7 @@ import { type Selection, useCentreWhenReady, useSelection } from "./use-selectio
 import { useTakWrites } from "./use-tak-writes.ts";
 import { useWorkspaceKeys } from "./use-workspace-keys.ts";
 import { workspaceCommands } from "./workspace-commands.tsx";
-import {
-  DRAWER_IDS,
-  type DrawerId,
-  DRAWERS,
-  focusRailButton,
-  WorkspaceRail,
-} from "./WorkspaceRail.tsx";
+import { type DrawerId, DRAWERS, focusRailButton, WorkspaceRail } from "./WorkspaceRail.tsx";
 
 type Props = {
   /** Where the map opens, e.g. from an "Open in Map" link; absent = where this browser left it. */
@@ -116,6 +113,16 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const liveItems = picture.filter((i) => i.uid !== takSender(callsign).uid);
   const settings = useMapSettings();
   const clientUid = callsign ? takSender(callsign).uid : undefined;
+  // What works with the OpenDefence ATAK plugins: the Drones drawer and its tools, only where the
+  // deployment uses them, and the corridor tool and list only while the setup doesn't switch them off.
+  const plugins = useOpendefencePlugins() === true;
+  const units = useUnits(plugins);
+  const {
+    corridors: corridorTool,
+    drawerIds,
+    tools: drawTools,
+    hiddenActions,
+  } = pluginFeatures(plugins, units.areasOn);
   const mapSources = useMapSources(settings.customSources, clientUid);
   const sourceById = (id: string | null) => mapSources.find((s) => s.id === id);
   const basemap = sourceById(settings.basemap) ?? (sourceById(DEFAULT_BASEMAP) as MapSource);
@@ -263,6 +270,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     clientUid: writerUid,
     missions: missions.missions ?? [],
     planActive: !!activePlan,
+    units: units.units,
     submitAll,
   };
   const listedFeedContents = listedFeed ? missions.contents.get(listedFeed) : undefined;
@@ -432,11 +440,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     dim: () => settings.setDim(!settings.dim),
     replay: toggleReplay,
     locate: ownPosition.toggleLocate,
-    ...Object.fromEntries(DRAWER_IDS.map((id) => [`drawer.${id}`, () => toggleDrawer(id)])),
+    ...Object.fromEntries(drawerIds.map((id) => [`drawer.${id}`, () => toggleDrawer(id)])),
   };
 
   useWorkspaceKeys({
-    keymap,
+    keymap: new Map([...keymap].filter(([id]) => !hiddenActions.has(id))),
     actions: keyActions,
     onEscape: () => {
       if (chooser) setChooser(undefined);
@@ -454,8 +462,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   });
 
   const commandBar = workspaceCommands({
-    drawers: DRAWER_IDS.map((id) => ({ id, ...DRAWERS[id] })),
+    drawers: drawerIds.map((id) => ({ id, ...DRAWERS[id] })),
     shortcutOf,
+    tools: drawTools,
     openDrawer: (id) => {
       setChatWith(undefined);
       setDrawer(id as DrawerId);
@@ -608,6 +617,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         clientUid={writerUid}
         page={settingsPage}
         onPage={setSettingsPage}
+        hiddenActions={hiddenActions}
       >
         {import.meta.env.DEV && callsign && (
           <Button
@@ -687,6 +697,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   return (
     <div className="tak-workspace" data-mobile={isMobile || undefined}>
       <WorkspaceRail
+        ids={drawerIds}
         open={drawer}
         onToggle={toggleDrawer}
         badges={badges}
@@ -769,6 +780,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         />
         <ShortcutsDialog
           opened={showShortcuts}
+          hiddenActions={hiddenActions}
           onClose={() => setShowShortcuts(false)}
           onEdit={() => {
             setShowShortcuts(false);
@@ -824,6 +836,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           {tools.toolbarShown && (
             <DrawToolbar
               tool={drawing.tool}
+              droneTools={corridorTool}
               onChoose={tools.chooseTool}
               graphic={drawing.graphic}
               symbol={drawing.symbol}

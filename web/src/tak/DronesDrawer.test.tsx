@@ -45,9 +45,11 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
   vi.setSystemTime(NOW);
   mocks.units = {
-    units: [{ id: "k-j1", path: "1K / 1J" }],
+    units: [{ id: "k-j1", path: "1R/1J" }],
     failed: false,
     refused: false,
+    areasOn: true,
+    builtIn: false,
     retry: vi.fn(),
   };
   onPick.mockReset();
@@ -67,7 +69,7 @@ test("the Corridors tab lists corridors by state, with type and unit in words", 
   expect(section("Open now")).toContain("Open now (1)");
   expect(section("Open now")).toContain("K1");
   expect(section("Open now")).toContain("Air");
-  expect(section("Open now")).toContain("1K / 1J");
+  expect(section("Open now")).toContain("1R/1J");
   expect(section("Ended")).toContain("Old");
 });
 
@@ -91,4 +93,33 @@ test("a corridor ending while the drawer is open moves to Ended by itself", asyn
 test("with no corridors it says where they come from", async () => {
   await render([]);
   expect(document.body.textContent).toContain("No corridors");
+});
+
+test("a unit the list lacks is 'Unit not known', not its id", async () => {
+  await render([corridor("K1", nowS - 600, nowS + 3600, "gone")]);
+  expect(section("Open now")).toContain("Unit not known");
+  expect(section("Open now")).not.toContain("gone");
+});
+
+test("while the unit list loads, no unit is named yet", async () => {
+  mocks.units = { ...mocks.units, units: undefined };
+  await render([corridor("K1", nowS - 600, nowS + 3600)]);
+  expect(section("Open now")).not.toContain("Unit not known");
+});
+
+test("with Quotas and corridors off in the setup the list is replaced by a note", async () => {
+  mocks.units = { ...mocks.units, areasOn: false };
+  await render([corridor("K1", nowS - 600, nowS + 3600)]);
+  expect(document.body.textContent).toContain("Corridors are off");
+  expect(section("Open now")).toBe("");
+  expect(document.querySelector('[aria-label="Unit"]')).toBeNull();
+});
+
+test("a stored list standing in, or the built-in company, is said in one line", async () => {
+  mocks.units = { ...mocks.units, storedAt: new Date(2026, 11, 17, 9, 5).getTime() };
+  await render([]);
+  expect(document.body.textContent).toContain("Units from 0905. TAK did not answer.");
+  mocks.units = { ...mocks.units, storedAt: undefined, builtIn: true };
+  await render([]);
+  expect(document.body.textContent).toContain("No unit list published. Built-in units in use.");
 });

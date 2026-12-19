@@ -49,6 +49,7 @@ import { notifyMissingFeeds } from "./MissingFeeds.tsx";
 import { writtenMod } from "./reissue.ts";
 import { feedsHolding } from "./send.ts";
 import { unitLabel, useUnits } from "./units.ts";
+import { UnitsNote } from "./UnitsNote.tsx";
 import { useSendCorridor } from "./use-send-corridor.ts";
 
 /** The feed the last new corridor went to, which the Drones drawer lists even when it isn't shown. */
@@ -176,7 +177,14 @@ export const CorridorForm = ({
     );
   const change = (patch: Partial<CorridorDraft>) => setTyped((before) => ({ ...before, ...patch }));
 
-  const { units, failed: unitsFailed, refused: unitsRefused, retry: retryUnits } = useUnits();
+  const {
+    units,
+    failed: unitsFailed,
+    refused: unitsRefused,
+    storedAt: unitsStoredAt,
+    builtIn: unitsBuiltIn,
+    retry: retryUnits,
+  } = useUnits();
   const { send, sending, problem, endedOld } = useSendCorridor({
     sender,
     clientUid,
@@ -421,6 +429,7 @@ export const CorridorForm = ({
                 nothingFoundMessage="No unit by that name"
                 comboboxProps={{ withinPortal: true }}
               />
+              <UnitsNote storedAt={unitsStoredAt} builtIn={unitsBuiltIn} />
               {unitsProblem && <RetryButton what="loading units" onClick={retryUnits} />}
             </div>
             <Group grow align="flex-start" gap="xs">

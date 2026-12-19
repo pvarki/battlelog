@@ -176,7 +176,14 @@ beforeEach(() => {
   serverAhead(0);
   localStorage.clear();
   localStorage.setItem("battlelog.tak.corridorUnit", JSON.stringify("k-j1"));
-  mocks.units = { units, failed: false, refused: false, retry: vi.fn() };
+  mocks.units = {
+    units,
+    failed: false,
+    refused: false,
+    areasOn: true,
+    builtIn: false,
+    retry: vi.fn(),
+  };
   mocks.subscriptions = new Map([
     ["UAV", { token: "t", role: "MISSION_SUBSCRIBER" }],
     ["Read", { token: "t", role: "MISSION_READONLY_SUBSCRIBER" }],
@@ -325,7 +332,14 @@ test.each([
   [false, "Units couldn't be loaded"],
 ])("without a unit list (refused: %s) the form says so and offers Retry", async (refused, why) => {
   const retry = vi.fn();
-  mocks.units = { units: undefined, failed: true, refused, retry };
+  mocks.units = {
+    units: undefined,
+    failed: true,
+    refused,
+    areasOn: true,
+    builtIn: false,
+    retry,
+  };
   await open();
   expect(errorOf(field("For unit"))).toContain(why);
   expect(button("Send").disabled).toBe(true);
@@ -334,10 +348,29 @@ test.each([
 });
 
 test("a stored list works normally although TAK refused a fresh one", async () => {
-  mocks.units = { units, failed: false, refused: true, retry: vi.fn() };
+  mocks.units = { ...mocks.units, refused: true };
   await open();
   expect(text()).not.toContain("refused");
   expect(button("Send").disabled).toBe(false);
+});
+
+test("a stored list standing in says when it was read and that TAK did not answer", async () => {
+  mocks.units = { ...mocks.units, storedAt: new Date(2026, 11, 17, 9, 5).getTime() };
+  await open();
+  expect(text()).toContain("Units from 0905. TAK did not answer.");
+  expect(button("Send").disabled).toBe(false);
+});
+
+test("with no setup published it says the built-in units are in use", async () => {
+  mocks.units = { ...mocks.units, builtIn: true };
+  await open();
+  expect(text()).toContain("No unit list published. Built-in units in use.");
+});
+
+test("TAK's own list gets no note", async () => {
+  await open();
+  expect(text()).not.toContain("Units from");
+  expect(text()).not.toContain("No unit list published");
 });
 
 test("in a plan the feed is hidden and nothing is added to one", async () => {

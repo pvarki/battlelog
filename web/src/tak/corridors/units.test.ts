@@ -1,48 +1,49 @@
 // @vitest-environment happy-dom
-import { crc32 } from "node:zlib";
 import { strToU8, zipSync } from "fflate";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { takBaseUrl } from "../rest.ts";
+import { published, zipOf, zipWith } from "./test-setup.ts";
 import {
   BUILT_IN_UNITS,
   loadUnits,
-  parseSetup,
+  type Unit,
+  UNIT_NOT_KNOWN,
   unitLabel,
+  UNITS_MAX_AGE_MS,
   UNITS_WAIT_MS,
+  unitsForNaming,
   useUnits,
 } from "./units.ts";
 
-const COMPANY = "10031000151211000000";
-const PLATOON = "10031000141211000000";
-const EMPTY_PALETTES =
-  "odmain_palette_enemy\nodmain_palette_unknown\nodmain_palette_neutral\nodmain_palette_friendly";
-
-const crc = (rest: string) => crc32(rest).toString(16).padStart(8, "0");
-
-/** A published setup as ODMain writes it: meta line, then the sections its checksum covers. */
-const published = (
-  orbat = `k|1K|${COMPANY}|\nk-j1|1J|${PLATOON}|k\nk-j1-r1|1R|${PLATOON}|k-j1`,
-  {
-    format = "1",
-    sum,
-    tail = "",
-    version = "14",
-    at = "1792245720",
-  }: { format?: string; sum?: string; tail?: string; version?: string; at?: string } = {},
-) => {
-  const rest = `odmain_orbat\n${orbat}\n${EMPTY_PALETTES}${tail}`;
-  return `${format}|${version}|${at}|OMEGA|ab12cd34|${sum ?? crc(rest)}\n${rest}`;
-};
-
-const zipOf = (text: string) =>
-  zipSync({ "file0/odmain-setup.txt": strToU8(text) }) as Uint8Array<ArrayBuffer>;
+const UAVOPS_OFF = "\nodmain_plugins\nfi.opendefence.atak.uavops|quotas|off";
 
 const answer = (status: number, body?: Uint8Array<ArrayBuffer>) =>
   vi.fn<(url: string) => Promise<Response>>(async () => new Response(body ?? null, { status }));
 
 const STORED = "battlelog.tak.units";
 const UID = "BattleLog-Alpha 1";
+const KEPT_AT = new Date(2026, 11, 17, 9, 5).getTime();
+
+/** What this browser kept of a TAK's list, as the page writes it. */
+const keep = (units: Unit[], over: Record<string, unknown> = {}) =>
+  localStorage.setItem(
+    STORED,
+    JSON.stringify({
+      tak: takBaseUrl(),
+      setupId: "ab12cd34",
+      version: "14",
+      at: KEPT_AT,
+      areasOn: true,
+      units,
+      ...over,
+    }),
+  );
+const KEPT: Unit[] = [
+  { id: "k", path: "1K" },
+  { id: "k-j1", path: "KEPT", parent: "k" },
+];
 
 // Who the page says it is; `undefined` while that is still being found out.
 const who = vi.hoisted(() => ({ callsign: "Alpha 1" as string | null | undefined }));
@@ -60,433 +61,483 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test("the checksum is pinned to the main plugin's own", () => {
-  // SetupTest's `the canonical text and its checksum are pinned`
-  const rest = `odmain_orbat\nk|1K|${COMPANY}|\n${EMPTY_PALETTES}`;
-  expect(crc(rest)).toBe("f601cbec");
-  expect(parseSetup(`1|1|1|OMEGA|ab12cd34|f601cbec\n${rest}`)).toEqual([{ id: "k", path: "1K" }]);
+test("the built-in company has the main plugin's units, labelled as the plugin labels them", () => {
+  const label = (id: string) => BUILT_IN_UNITS.find((u) => u.id === id);
+  expect(label("k")).toEqual({ id: "k", path: "1K" });
+  expect(label("k-j1")).toEqual({ id: "k-j1", path: "1J", parent: "k" });
+  expect(label("k-j1-r2")?.path).toBe("2R/1J");
+  expect(label("k-huol-tayd2")?.path).toBe("2TÄYDR/HUOLJ");
+  expect(BUILT_IN_UNITS).toHaveLength(46);
+  // The plugin's own test: no two units read alike.
+  expect(new Set(BUILT_IN_UNITS.map((u) => u.path)).size).toBe(46);
 });
 
-test("a published setup gives its units, each with its path", () => {
-  expect(parseSetup(published())).toEqual([
-    { id: "k", path: "1K" },
-    { id: "k-j1", path: "1K / 1J", parent: "k" },
-    { id: "k-j1-r1", path: "1K / 1J / 1R", parent: "k-j1" },
-  ]);
-});
+describe("a unit's name", () => {
+  const units = [{ id: "k-j1", path: "1J" }];
 
-test("sections after the ORBAT that BattleLog doesn't know don't refuse the setup", () => {
-  const tail = "\nodmain_settings\nstale_hours|48\nodmain_future\nanything|goes";
-  expect(parseSetup(published(undefined, { tail }))).toHaveLength(3);
-});
-
-test.each([
-  ["a wrong checksum", published(undefined, { sum: "00000000" })],
-  ["format 2", published(undefined, { format: "2" })],
-  ["no meta line", `odmain_orbat\nk|1K|${COMPANY}|\n${EMPTY_PALETTES}`],
-  ["a parent listed after its child", published(`c|1J|${PLATOON}|k\nk|1K|${COMPANY}|`)],
-  ["a duplicate id", published(`k|1K|${COMPANY}|\nk|2K|${COMPANY}|`)],
-  ["no ORBAT", published("").replace("odmain_orbat\n", "")],
-  ["an empty ORBAT", published("")],
-  [
-    "501 units",
-    published(Array.from({ length: 501 }, (_, i) => `u${i}|U${i}|${COMPANY}|`).join("\n")),
-  ],
-  ["a slash in a designation", published(`k|1/K|${COMPANY}|`)],
-  ["a designation over 24 characters", published(`k|${"x".repeat(25)}|${COMPANY}|`)],
-  ["a bad id", published(`k k|1K|${COMPANY}|`)],
-  ["an enemy symbol", published("k|1K|10061000151211000000|")],
-  ["a line that skips a field", published("k|1K|")],
-])("%s is refused", (_why, text) => {
-  expect(() => parseSetup(text)).toThrow();
-});
-
-test("500 units are fine", () => {
-  const units = Array.from({ length: 500 }, (_, i) => `u${i}|U${i}|${COMPANY}|`).join("\n");
-  expect(parseSetup(published(units))).toHaveLength(500);
-});
-
-test("the built-in company has the main plugin's units", () => {
-  expect(BUILT_IN_UNITS.find((u) => u.id === "k-j1")).toEqual({
-    id: "k-j1",
-    path: "1K / 1J",
-    parent: "k",
+  test("is its label, or 'Unit not known', never its id", () => {
+    expect(unitLabel(units, "k-j1")).toBe("1J");
+    expect(unitLabel(units, "gone")).toBe(UNIT_NOT_KNOWN);
+    expect(unitLabel(undefined, "k-j1")).toBe(UNIT_NOT_KNOWN);
+    expect(UNIT_NOT_KNOWN).toBe("Unit not known");
   });
-  expect(BUILT_IN_UNITS[0]).toEqual({ id: "k", path: "1K" });
-  expect(BUILT_IN_UNITS.find((u) => u.id === "k-huol-tayd2")?.path).toBe("1K / HUOLJ / 2TÄYDR");
-  expect(BUILT_IN_UNITS).toHaveLength(46);
+
+  test("comes, where nobody can wait for TAK, from the list the page loaded", () => {
+    keep(KEPT);
+    expect(unitsForNaming(units)).toBe(units);
+  });
+
+  test("then from the list this browser kept of this TAK", () => {
+    keep(KEPT);
+    expect(unitsForNaming(undefined)).toEqual(KEPT);
+  });
+
+  test("then from the built-in company, so there is always a list", () => {
+    expect(unitsForNaming(undefined)).toBe(BUILT_IN_UNITS);
+    keep(KEPT, { tak: "https://tak.elsewhere.test:8443" });
+    expect(unitsForNaming(undefined)).toBe(BUILT_IN_UNITS);
+  });
 });
 
-test("a published list is loaded and kept as the last good one", async () => {
-  const fetchMock = answer(200, zipOf(published()));
-  vi.stubGlobal("fetch", fetchMock);
-  expect(await loadUnits(UID)).toHaveLength(3);
-  expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
-    "/Marti/api/device/profile/tool/odmain-setup",
-  );
-  expect(JSON.parse(localStorage.getItem(STORED) as string)).toHaveLength(3);
-});
-
-test("the request carries the uid BattleLog speaks as, URL-encoded", async () => {
-  const fetchMock = answer(200, zipOf(published()));
-  vi.stubGlobal("fetch", fetchMock);
-  await loadUnits("BattleLog-Ä & 1/2");
-  expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(
-    /\/Marti\/api\/device\/profile\/tool\/odmain-setup\?clientUid=BattleLog-%C3%84\+%26\+1%2F2$/,
-  );
-});
-
-test("useUnits asks with the uid made from the callsign", async () => {
-  const fetchMock = answer(200, zipOf(published()));
-  vi.stubGlobal("fetch", fetchMock);
-  await mount();
-  await settled();
-  expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
-    `?clientUid=${new URLSearchParams({ clientUid: UID }).get("clientUid")?.replace(" ", "+")}`,
-  );
-});
-
-test("useUnits sends nothing without a callsign, and is not failed", async () => {
-  const fetchMock = answer(200, zipOf(published()));
-  vi.stubGlobal("fetch", fetchMock);
-  for (const callsign of [undefined, null]) {
-    who.callsign = callsign;
-    await mount();
-    await act(async () => {});
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(latest).toMatchObject({ failed: false, refused: false });
-    expect(latest?.units).toBeUndefined();
-    await act(async () => root?.unmount());
-  }
-});
-
-test("useUnits loads once the callsign arrives, with one request", async () => {
-  const fetchMock = answer(200, zipOf(published()));
-  vi.stubGlobal("fetch", fetchMock);
-  who.callsign = undefined;
-  await mount();
-  expect(fetchMock).not.toHaveBeenCalled();
-  who.callsign = "Alpha 1";
-  await act(async () => root?.render(createElement(Probe)));
-  await vi.waitFor(() => expect(latest?.units).toHaveLength(3));
-  await act(async () => root?.render(createElement(Probe)));
-  expect(fetchMock).toHaveBeenCalledTimes(1);
-});
-
-test.each([204, 404])(
-  "TAK's %i means no setup is published: the built-in company",
-  async (status) => {
-    vi.stubGlobal("fetch", answer(status));
-    expect(await loadUnits(UID)).toEqual(BUILT_IN_UNITS);
-  },
-);
-
-test("a TAK failure gives the last good list, or throws with none", async () => {
-  vi.stubGlobal("fetch", answer(200, zipOf(published())));
-  const good = await loadUnits(UID);
-  vi.stubGlobal("fetch", answer(500));
-  expect(await loadUnits(UID)).toEqual(good);
-  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
-  expect(await loadUnits(UID)).toEqual(good);
-  localStorage.clear();
-  await expect(loadUnits(UID)).rejects.toThrow();
-});
-
-test("TAK that doesn't answer in time is a failure: the last good list, or throws with none", async () => {
-  vi.stubGlobal("fetch", answer(200, zipOf(published())));
-  const good = await loadUnits(UID);
-  // A request that hangs until it is aborted, as a stalled TAK does.
-  const hang = vi.fn(
-    (_url: string, init?: RequestInit) =>
-      new Promise<Response>((_, reject) =>
-        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason)),
-      ),
-  );
-  vi.stubGlobal("fetch", hang);
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  try {
-    const stored = loadUnits(UID);
-    await vi.advanceTimersByTimeAsync(UNITS_WAIT_MS);
-    expect(await stored).toEqual(good);
-    localStorage.clear();
-    const none = loadUnits(UID);
-    const failed = expect(none).rejects.toThrow();
-    await vi.advanceTimersByTimeAsync(UNITS_WAIT_MS);
-    await failed;
-  } finally {
-    vi.useRealTimers();
-  }
-});
-
-test("a 401 or 403 is a refusal, and still gives the last good list", async () => {
-  vi.stubGlobal("fetch", answer(200, zipOf(published())));
-  const good = await loadUnits(UID);
-  vi.stubGlobal("fetch", answer(403));
-  expect(await loadUnits(UID)).toEqual(good);
-  localStorage.clear();
-  await expect(loadUnits(UID)).rejects.toMatchObject({ status: 403 });
-});
-
-test("a malformed setup from TAK is a failure, not a crash, and the stored list stays", async () => {
-  vi.stubGlobal("fetch", answer(200, zipOf(published())));
-  const good = await loadUnits(UID);
-  for (const body of [
-    zipOf(published(undefined, { sum: "00000000" })),
-    zipOf("not a setup"),
-    zipSync({ "file0/other.txt": strToU8("x") }) as Uint8Array<ArrayBuffer>,
-    new Uint8Array([1, 2, 3, 4, 5]),
-  ]) {
-    vi.stubGlobal("fetch", answer(200, body));
-    expect(await loadUnits(UID)).toEqual(good);
-  }
-  localStorage.clear();
-  await expect(loadUnits(UID)).rejects.toThrow();
-});
-
-const zipWith = (files: Record<string, Uint8Array>) => zipSync(files) as Uint8Array<ArrayBuffer>;
-
-test("a zip of 16 entries is read, 17 is refused", async () => {
-  const entries = (n: number) =>
-    Object.fromEntries(
-      Array.from({ length: n }, (_, i) => [`file${i}/x${i}.txt`, strToU8("x")] as const),
+describe("loading the list", () => {
+  test("a published list is loaded, with its setting, and kept with where and when it came from", async () => {
+    const fetchMock = answer(200, zipOf(published()));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(KEPT_AT);
+    const loaded = await loadUnits(UID);
+    expect(loaded).toMatchObject({ areasOn: true, refused: false, builtIn: false });
+    expect(loaded.units).toHaveLength(3);
+    expect(loaded.storedAt).toBeUndefined();
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
+      "/Marti/api/device/profile/tool/odmain-setup",
     );
-  const setup = { "file99/odmain-setup.txt": strToU8(published()) };
-  vi.stubGlobal("fetch", answer(200, zipWith({ ...entries(15), ...setup })));
-  expect(await loadUnits(UID)).toHaveLength(3);
-  localStorage.clear();
-  vi.stubGlobal("fetch", answer(200, zipWith({ ...entries(16), ...setup })));
-  await expect(loadUnits(UID)).rejects.toThrow();
-});
+    expect(JSON.parse(localStorage.getItem(STORED) as string)).toEqual({
+      tak: takBaseUrl(),
+      setupId: "ab12cd34",
+      version: "14",
+      at: KEPT_AT,
+      areasOn: true,
+      units: loaded.units,
+    });
+    vi.useRealTimers();
+  });
 
-test("an entry that inflates past 512 KiB is stopped by the zip limit", async () => {
-  // The refusal's message tells the zip limit ("expands too large") from the 136 KiB text cap ("too long").
-  const entry = strToU8(`${published()}\n${"x".repeat(513 * 1024)}`);
-  vi.stubGlobal("fetch", answer(200, zipWith({ "file0/odmain-setup.txt": entry })));
-  await expect(loadUnits(UID)).rejects.toThrow(/expands too large/);
-});
+  test("the setup's Quotas and corridors setting comes with it, and is kept", async () => {
+    vi.stubGlobal("fetch", answer(200, zipOf(published(undefined, { tail: UAVOPS_OFF }))));
+    expect((await loadUnits(UID)).areasOn).toBe(false);
+    vi.stubGlobal("fetch", answer(500));
+    expect(await loadUnits(UID)).toMatchObject({ areasOn: false, storedAt: expect.any(Number) });
+  });
 
-test("a download over 4 MiB is refused", async () => {
-  vi.stubGlobal("fetch", answer(200, new Uint8Array(4 * 1024 * 1024 + 1)));
-  await expect(loadUnits(UID)).rejects.toThrow(/over/);
-});
+  test("the request carries the uid BattleLog speaks as, URL-encoded", async () => {
+    const fetchMock = answer(200, zipOf(published()));
+    vi.stubGlobal("fetch", fetchMock);
+    await loadUnits("BattleLog-Ä & 1/2");
+    expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(
+      /\/Marti\/api\/device\/profile\/tool\/odmain-setup\?clientUid=BattleLog-%C3%84\+%26\+1%2F2$/,
+    );
+  });
 
-test("a stored list that isn't a list of units is not used", async () => {
-  vi.stubGlobal("fetch", answer(500));
-  for (const stored of [
-    "not json",
-    '{"a":1}',
-    '[{"id":"k","path":1}]',
-    '[{"id":"a b","path":"x"}]',
-    '[{"id":"c","path":"x","parent":"k"}]',
-    '[{"id":"k","path":"1K\\u0007"}]',
-  ]) {
-    localStorage.setItem(STORED, stored);
+  test("TAK's 204 means no setup is published: the built-in company, and nothing is kept", async () => {
+    vi.stubGlobal("fetch", answer(204));
+    expect(await loadUnits(UID)).toEqual({
+      units: BUILT_IN_UNITS,
+      areasOn: true,
+      refused: false,
+      builtIn: true,
+    });
+    expect(localStorage.getItem(STORED)).toBeNull();
+  });
+
+  test("a 204 gives the built-in company even where a list was kept: the setup is gone", async () => {
+    keep(KEPT);
+    vi.stubGlobal("fetch", answer(204));
+    expect((await loadUnits(UID)).builtIn).toBe(true);
+  });
+
+  test("a 404 is a failure, not 'nothing published': the kept list stands in, or it throws", async () => {
+    vi.stubGlobal("fetch", answer(404));
+    await expect(loadUnits(UID)).rejects.toMatchObject({ status: 404 });
+    keep(KEPT);
+    expect(await loadUnits(UID)).toMatchObject({ units: KEPT, builtIn: false, storedAt: KEPT_AT });
+  });
+
+  test("the built-in list handed out can't be changed for the next caller", async () => {
+    vi.stubGlobal("fetch", answer(204));
+    (await loadUnits(UID)).units.pop();
+    expect((await loadUnits(UID)).units).toEqual(BUILT_IN_UNITS);
+    expect(BUILT_IN_UNITS).toHaveLength(46);
+  });
+
+  test("a TAK failure gives the list kept of it, saying when it was read, or throws with none", async () => {
+    vi.stubGlobal("fetch", answer(200, zipOf(published())));
+    const good = await loadUnits(UID);
+    vi.stubGlobal("fetch", answer(500));
+    expect(await loadUnits(UID)).toMatchObject({ units: good.units, storedAt: expect.any(Number) });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
+    expect((await loadUnits(UID)).units).toEqual(good.units);
+    localStorage.clear();
     await expect(loadUnits(UID)).rejects.toThrow();
-  }
+  });
+
+  test("TAK that doesn't answer in time is a failure: the kept list, or throws with none", async () => {
+    keep(KEPT);
+    // A request that hangs until it is aborted, as a stalled TAK does.
+    const hang = vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_, reject) =>
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason)),
+        ),
+    );
+    vi.stubGlobal("fetch", hang);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const stored = loadUnits(UID);
+      await vi.advanceTimersByTimeAsync(UNITS_WAIT_MS);
+      expect((await stored).units).toEqual(KEPT);
+      localStorage.clear();
+      const none = loadUnits(UID);
+      const failed = expect(none).rejects.toThrow();
+      await vi.advanceTimersByTimeAsync(UNITS_WAIT_MS);
+      await failed;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("a 401 or 403 is a refusal, and still gives the kept list", async () => {
+    keep(KEPT);
+    vi.stubGlobal("fetch", answer(403));
+    expect(await loadUnits(UID)).toMatchObject({ units: KEPT, refused: true });
+    localStorage.clear();
+    await expect(loadUnits(UID)).rejects.toMatchObject({ status: 403 });
+  });
+
+  test("a malformed setup from TAK is a failure, not a crash, and the kept list stays", async () => {
+    keep(KEPT);
+    for (const body of [
+      zipOf(published(undefined, { sum: "00000000" })),
+      zipOf("not a setup"),
+      zipSync({ "file0/other.txt": strToU8("x") }) as Uint8Array<ArrayBuffer>,
+      new Uint8Array([1, 2, 3, 4, 5]),
+    ]) {
+      vi.stubGlobal("fetch", answer(200, body as Uint8Array<ArrayBuffer>));
+      expect((await loadUnits(UID)).units).toEqual(KEPT);
+    }
+    localStorage.clear();
+    await expect(loadUnits(UID)).rejects.toThrow();
+  });
+
+  test("a download with an entry over 512 KiB is a failure the kept list covers", async () => {
+    keep(KEPT);
+    const setup = { "file99/odmain-setup.txt": strToU8(published()) };
+    vi.stubGlobal(
+      "fetch",
+      answer(200, zipWith({ ...setup, "file1/other.bin": new Uint8Array(513 * 1024) })),
+    );
+    expect((await loadUnits(UID)).units).toEqual(KEPT);
+  });
+
+  test("a download over 4 MiB is refused", async () => {
+    vi.stubGlobal("fetch", answer(200, new Uint8Array(4 * 1024 * 1024 + 1)));
+    await expect(loadUnits(UID)).rejects.toThrow(/over/);
+  });
+
+  test("blocked storage doesn't stop loading", async () => {
+    const blocked = () => {
+      throw new DOMException("blocked", "SecurityError");
+    };
+    vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked });
+    vi.stubGlobal("fetch", answer(200, zipOf(published())));
+    expect((await loadUnits(UID)).units).toHaveLength(3);
+    vi.stubGlobal("fetch", answer(500));
+    await expect(loadUnits(UID)).rejects.toThrow();
+  });
 });
 
-test("blocked storage doesn't stop loading", async () => {
-  const blocked = () => {
-    throw new DOMException("blocked", "SecurityError");
+describe("a kept list is used only when it is this TAK's and whole", () => {
+  const used = async (stored: unknown) => {
+    vi.stubGlobal("fetch", answer(500));
+    localStorage.setItem(STORED, typeof stored === "string" ? stored : JSON.stringify(stored));
+    return loadUnits(UID).then(
+      (loaded) => loaded.units,
+      () => undefined,
+    );
   };
-  vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked });
-  vi.stubGlobal("fetch", answer(200, zipOf(published())));
-  expect(await loadUnits(UID)).toHaveLength(3);
-  vi.stubGlobal("fetch", answer(500));
-  await expect(loadUnits(UID)).rejects.toThrow();
-});
+  const record = (over: Record<string, unknown> = {}) => ({
+    tak: takBaseUrl(),
+    setupId: "ab12cd34",
+    version: "14",
+    at: KEPT_AT,
+    areasOn: true,
+    units: KEPT,
+    ...over,
+  });
 
-test("a unit shows as its path, or the raw id when unknown", () => {
-  const units = parseSetup(published());
-  expect(unitLabel(units, "k-j1")).toBe("1K / 1J");
-  expect(unitLabel(units, "gone")).toBe("gone");
-  expect(unitLabel(undefined, "k-j1")).toBe("k-j1");
-});
+  test("the whole record is used", async () => {
+    expect(await used(record())).toEqual(KEPT);
+  });
 
-test("stored units come back as clean objects without extra fields", async () => {
-  vi.stubGlobal("fetch", answer(500));
-  localStorage.setItem(STORED, JSON.stringify([{ id: "k", path: "1K", evil: "x" }]));
-  expect(await loadUnits(UID)).toEqual([{ id: "k", path: "1K" }]);
-});
+  test.each([
+    ["another TAK's", { tak: "https://tak.elsewhere.test:8443" }],
+    ["one with no address", { tak: undefined }],
+    ["one with no setup id", { setupId: undefined }],
+    ["one with a setup id that is none", { setupId: "AB12CD34" }],
+    ["one with no version", { version: undefined }],
+    ["one with a version that is none", { version: "01" }],
+    ["one with no time", { at: undefined }],
+    ["one with a time that is none", { at: "yesterday" }],
+    ["one with no setting", { areasOn: undefined }],
+    ["one with no units", { units: undefined }],
+  ])("%s is not", async (_why, over) => {
+    expect(await used(record(over))).toBeUndefined();
+  });
 
-test("the built-in list handed out can't be changed for the next caller", async () => {
-  vi.stubGlobal("fetch", answer(404));
-  (await loadUnits(UID)).pop();
-  expect(await loadUnits(UID)).toEqual(BUILT_IN_UNITS);
-  expect(BUILT_IN_UNITS).toHaveLength(46);
+  test("a list from before the setup id and address were kept is not", async () => {
+    expect(await used(KEPT)).toBeUndefined();
+  });
+
+  test.each([
+    ["not json", "not json"],
+    ["an object with a list that is not a list", record({ units: { a: 1 } })],
+    ["a unit with a path that is not text", record({ units: [{ id: "k", path: 1 }] })],
+    ["a unit with a bad id", record({ units: [{ id: "a b", path: "x" }] })],
+    [
+      "a unit whose parent isn't kept before it",
+      record({ units: [{ id: "c", path: "x", parent: "k" }] }),
+    ],
+    ["a path with a control character", record({ units: [{ id: "k", path: "1K\u0007" }] })],
+    ["no units", record({ units: [] })],
+  ])("a record with %s is not", async (_why, stored) => {
+    expect(await used(stored)).toBeUndefined();
+  });
+
+  test("units come back as clean objects without extra fields", async () => {
+    expect(await used(record({ units: [{ id: "k", path: "1K", evil: "x" }] }))).toEqual([
+      { id: "k", path: "1K" },
+    ]);
+  });
 });
 
 type Hook = ReturnType<typeof useUnits>;
-let root: Root | undefined;
-let latest: Hook | undefined;
-const Probe = () => {
-  latest = useUnits();
+const roots: Root[] = [];
+const seen = new Map<string, Hook>();
+const Probe = ({ name, enabled }: { name: string; enabled: boolean }) => {
+  seen.set(name, useUnits(enabled));
   return null;
 };
-const mount = async () => {
-  latest = undefined;
-  root = createRoot(document.createElement("div"));
-  await act(async () => root?.render(createElement(Probe)));
+const mount = async (name = "a", enabled = true) => {
+  const root = createRoot(document.createElement("div"));
+  roots.push(root);
+  await act(async () => root.render(createElement(Probe, { name, enabled })));
+  return root;
 };
+const latest = (name = "a") => seen.get(name) as Hook;
 afterEach(async () => {
-  await act(async () => root?.unmount());
-  root = undefined;
+  await act(async () => {
+    for (const root of roots) root.unmount();
+  });
+  roots.length = 0;
+  seen.clear();
 });
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const settled = () => vi.waitFor(() => expect(latest?.units || latest?.failed).toBeTruthy());
+const settled = (name = "a") =>
+  vi.waitFor(() => expect(latest(name)?.units || latest(name)?.failed).toBeTruthy());
 
-test("useUnits gives the units, not failed, not refused", async () => {
-  vi.stubGlobal("fetch", answer(200, zipOf(published())));
-  await mount();
-  await settled();
-  expect(latest).toMatchObject({ failed: false, refused: false });
-  expect(latest?.units).toHaveLength(3);
-});
+describe("the hook", () => {
+  test("asks with the uid made from the callsign", async () => {
+    const fetchMock = answer(200, zipOf(published()));
+    vi.stubGlobal("fetch", fetchMock);
+    await mount();
+    await settled();
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("?clientUid=BattleLog-Alpha+1");
+  });
 
-test("useUnits: a refusal with nothing stored is failed and refused", async () => {
-  vi.stubGlobal("fetch", answer(403));
-  vi.spyOn(console, "warn").mockImplementation(() => {});
-  await mount();
-  await settled();
-  expect(latest).toMatchObject({ failed: true, refused: true });
-  expect(latest?.units).toBeUndefined();
-});
+  test("sends nothing without a callsign, and is not failed", async () => {
+    const fetchMock = answer(200, zipOf(published()));
+    vi.stubGlobal("fetch", fetchMock);
+    for (const callsign of [undefined, null]) {
+      who.callsign = callsign;
+      const root = await mount();
+      await act(async () => {});
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(latest()).toMatchObject({ failed: false, refused: false, areasOn: true });
+      expect(latest().units).toBeUndefined();
+      await act(async () => root.unmount());
+    }
+  });
 
-test("useUnits: a refusal with a stored list uses it and says refused", async () => {
-  vi.stubGlobal("fetch", answer(200, zipOf(published())));
-  await loadUnits(UID);
-  vi.stubGlobal("fetch", answer(401));
-  await mount();
-  await settled();
-  expect(latest).toMatchObject({ failed: false, refused: true });
-  expect(latest?.units).toHaveLength(3);
-});
+  test("sends nothing while it isn't enabled, and asks once it is", async () => {
+    const fetchMock = answer(200, zipOf(published()));
+    vi.stubGlobal("fetch", fetchMock);
+    const root = await mount("a", false);
+    await act(async () => {});
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(latest()).toMatchObject({ failed: false, areasOn: true });
+    await act(async () => root.render(createElement(Probe, { name: "a", enabled: true })));
+    await settled();
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
 
-test("useUnits: another failure is failed but not refused", async () => {
-  vi.stubGlobal("fetch", answer(500));
-  vi.spyOn(console, "warn").mockImplementation(() => {});
-  await mount();
-  await settled();
-  expect(latest).toMatchObject({ failed: true, refused: false });
-});
+  test("loads once the callsign arrives, with one request", async () => {
+    const fetchMock = answer(200, zipOf(published()));
+    vi.stubGlobal("fetch", fetchMock);
+    who.callsign = undefined;
+    const root = await mount();
+    expect(fetchMock).not.toHaveBeenCalled();
+    who.callsign = "Alpha 1";
+    await act(async () => root.render(createElement(Probe, { name: "a", enabled: true })));
+    await vi.waitFor(() => expect(latest().units).toHaveLength(3));
+    await act(async () => root.render(createElement(Probe, { name: "a", enabled: true })));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 
-test("useUnits: retry asks again and recovers", async () => {
-  vi.stubGlobal("fetch", answer(403));
-  vi.spyOn(console, "warn").mockImplementation(() => {});
-  await mount();
-  await settled();
-  expect(latest?.failed).toBe(true);
-  vi.stubGlobal("fetch", answer(200, zipOf(published())));
-  await act(async () => latest?.retry());
-  await vi.waitFor(() => expect(latest?.units).toHaveLength(3));
-  expect(latest).toMatchObject({ failed: false, refused: false });
-});
+  test("gives the units, not failed, not refused, with the setting On", async () => {
+    vi.stubGlobal("fetch", answer(200, zipOf(published())));
+    await mount();
+    await settled();
+    expect(latest()).toMatchObject({
+      failed: false,
+      refused: false,
+      areasOn: true,
+      builtIn: false,
+    });
+    expect(latest().storedAt).toBeUndefined();
+    expect(latest().units).toHaveLength(3);
+  });
 
-test("useUnits: unmounting aborts the request", async () => {
-  let signal: AbortSignal | undefined;
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (_url: string, init?: RequestInit) => {
+  test("gives the setting Off when the setup says so", async () => {
+    vi.stubGlobal("fetch", answer(200, zipOf(published(undefined, { tail: UAVOPS_OFF }))));
+    await mount();
+    await settled();
+    expect(latest().areasOn).toBe(false);
+  });
+
+  test("with no setup published says so, with the built-in company", async () => {
+    vi.stubGlobal("fetch", answer(204));
+    await mount();
+    await settled();
+    expect(latest()).toMatchObject({ builtIn: true, failed: false, areasOn: true });
+    expect(latest().units).toHaveLength(46);
+  });
+
+  test("a refusal with nothing kept is failed and refused", async () => {
+    vi.stubGlobal("fetch", answer(403));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await mount();
+    await settled();
+    expect(latest()).toMatchObject({ failed: true, refused: true });
+    expect(latest().units).toBeUndefined();
+  });
+
+  test("a refusal with a kept list uses it, says refused, and says when it was read", async () => {
+    keep(KEPT);
+    vi.stubGlobal("fetch", answer(401));
+    await mount();
+    await settled();
+    expect(latest()).toMatchObject({ failed: false, refused: true, storedAt: KEPT_AT });
+    expect(latest().units).toEqual(KEPT);
+  });
+
+  test("another failure is failed but not refused", async () => {
+    vi.stubGlobal("fetch", answer(500));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await mount();
+    await settled();
+    expect(latest()).toMatchObject({ failed: true, refused: false });
+  });
+
+  test("retry asks again and recovers", async () => {
+    vi.stubGlobal("fetch", answer(403));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await mount();
+    await settled();
+    expect(latest().failed).toBe(true);
+    vi.stubGlobal("fetch", answer(200, zipOf(published())));
+    await act(async () => latest().retry());
+    await vi.waitFor(() => expect(latest().units).toHaveLength(3));
+    expect(latest()).toMatchObject({ failed: false, refused: false });
+  });
+
+  test("unmounting the last part to need the list aborts the request, and the next one asks afresh", async () => {
+    let signal: AbortSignal | undefined;
+    const hang = vi.fn(async (_url: string, init?: RequestInit) => {
       signal = init?.signal as AbortSignal;
       return new Promise<Response>(() => {});
-    }),
-  );
-  await mount();
-  expect(signal?.aborted).toBe(false);
-  await act(async () => root?.unmount());
-  expect(signal?.aborted).toBe(true);
-});
-
-describe("a download of every setup ever published", () => {
-  const one = (id: string, extra = {}) => published(`k|${id}|${COMPANY}|`, extra);
-  const download = (files: Record<string, string>) =>
-    zipWith(Object.fromEntries(Object.entries(files).map(([n, t]) => [n, strToU8(t)])));
-  const pathOf = async (files: Record<string, string>) => {
-    vi.stubGlobal("fetch", answer(200, download(files)));
-    return (await loadUnits(UID))[0]?.path;
-  };
-
-  test("an old unreadable entry first doesn't hide the good one after it", async () => {
-    expect(
-      await pathOf({ "file0/odmain-setup.txt": "garbage", "file1/odmain-setup.txt": one("A") }),
-    ).toBe("A");
+    });
+    vi.stubGlobal("fetch", hang);
+    const root = await mount();
+    expect(signal?.aborted).toBe(false);
+    await act(async () => root.unmount());
+    expect(signal?.aborted).toBe(true);
+    vi.stubGlobal("fetch", answer(200, zipOf(published())));
+    await mount("b");
+    await settled("b");
+    expect(latest("b").units).toHaveLength(3);
   });
 
-  test("an entry that isn't UTF-8 is skipped too", async () => {
-    vi.stubGlobal(
-      "fetch",
-      answer(
-        200,
-        zipWith({
-          "file0/odmain-setup.txt": new Uint8Array([0x4a, 0xe4]),
-          "file1/odmain-setup.txt": strToU8(one("A")),
-        }),
-      ),
-    );
-    expect((await loadUnits(UID))[0]?.path).toBe("A");
-  });
-
-  test("the higher version wins, in either order", async () => {
-    const lo = one("LOW", { version: "9" });
-    const hi = one("HIGH", { version: "10" });
-    expect(await pathOf({ "file0/odmain-setup.txt": lo, "file1/odmain-setup.txt": hi })).toBe(
-      "HIGH",
-    );
-    expect(await pathOf({ "file0/odmain-setup.txt": hi, "file1/odmain-setup.txt": lo })).toBe(
-      "HIGH",
-    );
-  });
-
-  test("versions of 18 digits are compared exactly", async () => {
-    const a = one("A", { version: "999999999999999998" });
-    const b = one("B", { version: "999999999999999999" });
-    expect(await pathOf({ "file0/odmain-setup.txt": b, "file1/odmain-setup.txt": a })).toBe("B");
-  });
-
-  test("equal versions fall back to published", async () => {
-    const old = one("OLD", { at: "100" });
-    const late = one("LATE", { at: "200" });
-    expect(await pathOf({ "file0/odmain-setup.txt": late, "file1/odmain-setup.txt": old })).toBe(
-      "LATE",
-    );
-    expect(await pathOf({ "file0/odmain-setup.txt": old, "file1/odmain-setup.txt": late })).toBe(
-      "LATE",
-    );
-  });
-
-  test("a tie in the meta line falls to the checksum, in either order", async () => {
-    const a = one("A");
-    const b = one("B");
-    const first = await pathOf({ "file0/odmain-setup.txt": a, "file1/odmain-setup.txt": b });
-    expect(await pathOf({ "file0/odmain-setup.txt": b, "file1/odmain-setup.txt": a })).toBe(first);
-  });
-
-  test("with none readable it fails and says how many", async () => {
-    vi.stubGlobal(
-      "fetch",
-      answer(200, download({ "file0/odmain-setup.txt": "x", "file1/odmain-setup.txt": "y" })),
-    );
-    await expect(loadUnits(UID)).rejects.toThrow(/2 found, 2 couldn't be read/);
-  });
-
-  test("an entry not named file<N>/odmain-setup.txt is ignored", async () => {
-    const newest = one("NEWEST", { version: "99" });
-    expect(
-      await pathOf({
-        "odmain-setup.txt": newest,
-        "file1/odmain-setup.txt/": "",
-        "file2/other.txt": newest,
-        "file3/odmain-setup.txt": one("A"),
-      }),
-    ).toBe("A");
+  test("logs why the list failed", async () => {
+    vi.stubGlobal("fetch", answer(200, zipWith({ "file0/odmain-setup.txt": strToU8("x") })));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await mount();
+    await settled();
+    expect(String(warn.mock.calls[0]?.[0])).toMatch(/no readable setup/);
   });
 });
 
-test("useUnits logs why the list failed", async () => {
-  vi.stubGlobal("fetch", answer(200, zipWith({ "file0/odmain-setup.txt": strToU8("x") })));
-  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-  await mount();
-  await settled();
-  expect(String(warn.mock.calls[0]?.[0])).toMatch(/no readable setup/);
+describe("one list for the whole page", () => {
+  test("two parts that need the units share one ask and one list", async () => {
+    const fetchMock = answer(200, zipOf(published()));
+    vi.stubGlobal("fetch", fetchMock);
+    await mount("a");
+    await mount("b");
+    await settled("a");
+    await settled("b");
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(latest("b").units).toBe(latest("a").units);
+  });
+
+  test("a part that doesn't ask itself sees the list another asked for", async () => {
+    const fetchMock = answer(200, zipOf(published()));
+    vi.stubGlobal("fetch", fetchMock);
+    await mount("asks");
+    await mount("reads", false);
+    await settled("reads");
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(latest("reads").units).toHaveLength(3);
+  });
+
+  test("a part opened later uses the list, until it is five minutes old, then asks again", async () => {
+    const fetchMock = answer(200, zipOf(published()));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(KEPT_AT);
+      await mount("a");
+      await settled("a");
+      vi.setSystemTime(KEPT_AT + UNITS_MAX_AGE_MS - 1);
+      await mount("b");
+      await act(async () => {});
+      expect(fetchMock).toHaveBeenCalledOnce();
+      vi.setSystemTime(KEPT_AT + UNITS_MAX_AGE_MS);
+      await mount("c");
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("a list that failed is asked for again by the next part to need it", async () => {
+    vi.stubGlobal("fetch", answer(500));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await mount("a");
+    await settled("a");
+    expect(latest("a").failed).toBe(true);
+    vi.stubGlobal("fetch", answer(200, zipOf(published())));
+    await mount("b");
+    await vi.waitFor(() => expect(latest("b").units).toHaveLength(3));
+    expect(latest("a")).toMatchObject({ failed: false });
+  });
 });

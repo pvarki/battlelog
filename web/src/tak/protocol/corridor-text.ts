@@ -10,7 +10,7 @@ const isSurrogate = (code: number) => code >= 0xd800 && code <= 0xdfff;
 const isNoncharacter = (code: number) =>
   (code >= 0xfdd0 && code <= 0xfdef) || code === 0xfffe || code === 0xffff;
 // What draws nothing and is not a format character.
-const isHidden = (code: number) =>
+export const isHidden = (code: number) =>
   code === 0x034f ||
   (code >= 0x115f && code <= 0x1160) ||
   (code >= 0x17b4 && code <= 0x17b5) ||
