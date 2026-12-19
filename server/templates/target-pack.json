@@ -1,5 +1,6 @@
 {
-  "name": "Target pack",
+  "name": "Päivystäjä/Target pack",
+  "previousName": "Target pack",
   "description": "Sisältää kaksi taulukkoa: Henkilölistaus ja Ajoneuvolistaus.",
   "widgets": [
     {
