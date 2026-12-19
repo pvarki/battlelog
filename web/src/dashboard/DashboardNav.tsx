@@ -32,9 +32,9 @@ import { Link, useParams, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import type { DashboardResponse } from "../api.ts";
 import { MOD } from "../platform.ts";
+import { RuleManager } from "../rules/RuleManager.tsx";
 import { useStoredSetting } from "../stored-setting.ts";
 import { FAVORITES_KEY, type Filter, NAV_FILTER_KEY } from "./nav-prefs.ts";
-import { RuleManager } from "./RuleManager.tsx";
 import { buildTree, splitPath, type TreeNode } from "./tree.ts";
 import { useDashboardManager } from "./useDashboardManager.tsx";
 

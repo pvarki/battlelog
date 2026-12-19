@@ -40,6 +40,9 @@ export const savedRule = definition.extend({
   version: z.string().uuid(),
   updatedBy: z.string(),
 });
+export const listedRule = savedRule.extend({
+  held: z.object({ reservations: z.number().int(), events: z.number().int() }),
+});
 export const ruleInput = definition
   .refine(
     (r) =>
