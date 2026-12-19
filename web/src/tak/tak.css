@@ -1687,3 +1687,56 @@ body:has(.tak-workspace[data-mobile] .tak-sos-own)
     display: none;
   }
 }
+
+/* Contacts (slice 23) */
+.tak-contact {
+  min-height: 44px;
+}
+
+.tak-contact-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: inherit;
+}
+
+.tak-contact-dot {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  border: 1px solid rgb(0 0 0 / 40%);
+  border-radius: 50%;
+}
+
+.tak-contact[data-faded] .tak-contact-dot {
+  opacity: 0.5;
+}
+
+.tak-contact-role-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-5);
+  color: var(--mantine-color-warning-4);
+}
+
+.tak-contact-star {
+  flex-shrink: 0;
+  color: var(--mantine-color-warning-4);
+}
+
+/* Shown on hover or focus, always on touch: a star there for every row would read as favourites. */
+@media (pointer: fine) {
+  .tak-contact:not(:hover, :focus-within) .tak-contact-favourite {
+    opacity: 0;
+  }
+}
+
+.tak-contact[data-favourite] .tak-contact-favourite {
+  color: var(--mantine-color-warning-4);
+}
