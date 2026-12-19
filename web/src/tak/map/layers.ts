@@ -1,10 +1,10 @@
 import type { Feature, FeatureCollection } from "geojson";
 import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
-import { stateAt } from "../corridors/card.ts";
 import type { Position, Sensor, TakItem } from "../cot.ts";
 import { bearing as bearingOf, destination, distance } from "../geo.ts";
 import { anchorOf, hasPosition, labelOf, statusOf } from "../items.ts";
 import { groupOf, isItemHidden } from "../overlays.ts";
+import { stateAt } from "../protocol/corridor-card.ts";
 import { formatBearingIn, formatRange, type Units } from "../units.ts";
 import { iconsetsVersion } from "./iconsets.ts";
 import { BETWEEN_SPOKES, bullseyeMarks, bullseyeRadii, circleLine, ellipseLine } from "./rings.ts";

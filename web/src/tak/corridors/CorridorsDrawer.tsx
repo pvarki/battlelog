@@ -5,7 +5,11 @@ import { SectionHeading } from "../../components/SectionHeading.tsx";
 import { useNow } from "../../use-now.ts";
 import type { TakItem } from "../cot.ts";
 import { labelOf } from "../items.ts";
-import { CORRIDOR_TYPES, type CorridorState, type CorridorType } from "./card.ts";
+import {
+  CORRIDOR_TYPES,
+  type CorridorState,
+  type CorridorType,
+} from "../protocol/corridor-card.ts";
 import { CORRIDOR_COLOR, CORRIDOR_TYPE_LABEL } from "./events.ts";
 import { CORRIDOR_STATES, type CorridorFilter, type CorridorRow, corridorRows } from "./list.ts";
 import { unitLabel, useUnits } from "./units.ts";

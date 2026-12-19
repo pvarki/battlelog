@@ -1,7 +1,14 @@
 import type { Position, TakItem } from "../cot.ts";
-import { type CorridorType, hhmm, isZone, MAX_NAME, MAX_PERIODS, periodsProblem } from "./card.ts";
+import {
+  type CorridorType,
+  hhmm,
+  isZone,
+  MAX_NAME,
+  MAX_PERIODS,
+  periodsProblem,
+} from "../protocol/corridor-card.ts";
+import { isText } from "../protocol/corridor-text.ts";
 import { areaProblem, type CorridorFields } from "./events.ts";
-import { isText } from "./text.ts";
 import type { Unit } from "./units.ts";
 
 /** What the form holds while it is being filled in; daily hours are text, as typed. */

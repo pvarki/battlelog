@@ -26,8 +26,8 @@ import type { Sender } from "../identity.ts";
 import { labelOf } from "../items.ts";
 import { type MissionsState, refreshMissions } from "../missions/store.ts";
 import { canWriteAs, loadSubscription, useSubscriptions } from "../missions/writes.ts";
+import { CORRIDOR_TYPES, type CorridorType, MAX_PERIODS } from "../protocol/corridor-card.ts";
 import type { useTakWrites } from "../use-tak-writes.ts";
-import { CORRIDOR_TYPES, type CorridorType, MAX_PERIODS } from "./card.ts";
 import {
   browserZone,
   checkDraft,
