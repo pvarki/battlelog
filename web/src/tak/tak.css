@@ -2173,3 +2173,37 @@ body:has(.tak-workspace[data-mobile] .tak-sos-own)
   justify-content: flex-end;
   min-width: 0;
 }
+
+.tak-more-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.tak-more-header > span {
+  grid-column: 2;
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--mantine-color-dimmed);
+}
+.tak-more-header > button {
+  justify-self: end;
+  width: 72px;
+  height: 44px;
+}
+.tak-more-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(82px, 1fr));
+  gap: 8px;
+}
+.tak-more-grid button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 82px;
+  text-align: center;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-default);
+}
