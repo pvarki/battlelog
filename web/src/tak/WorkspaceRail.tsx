@@ -1,15 +1,20 @@
-import { Indicator, UnstyledButton } from "@mantine/core";
+import { Button, Drawer, Indicator, UnstyledButton } from "@mantine/core";
 import {
   IconAddressBook,
   IconBell,
   IconChecklist,
   IconClipboardList,
+  IconDownload,
   IconFolders,
+  IconGridDots,
   IconMap,
   IconMessage,
   IconSettings,
   IconStack2,
+  IconUpload,
 } from "@tabler/icons-react";
+import { useRef, useState } from "react";
+import { exportSettings, useSettingsImport } from "./settings-files.tsx";
 
 type Drawer = { label: string; title?: string; Icon: typeof IconMap };
 
@@ -39,19 +44,82 @@ export const panelTitle = (id: DrawerId) => {
 export const focusRailButton = (id: DrawerId) =>
   document.querySelector<HTMLElement>(`.tak-rail-button[data-drawer="${id}"]`)?.focus();
 
+const MobileMore = ({ onSettings }: { onSettings: () => void }) => {
+  const [opened, setOpened] = useState(false);
+  const pendingSettings = useRef(false);
+  const settingsImport = useSettingsImport();
+  return (
+    <>
+      <UnstyledButton
+        className="tak-rail-button"
+        aria-expanded={opened}
+        aria-haspopup="dialog"
+        onClick={() => setOpened(true)}
+      >
+        <IconGridDots size={20} />
+        <span>More</span>
+      </UnstyledButton>
+      <Drawer
+        opened={opened}
+        onClose={() => setOpened(false)}
+        position="bottom"
+        size="auto"
+        title="More"
+        withCloseButton={false}
+        onExitTransitionEnd={() => {
+          if (pendingSettings.current) {
+            pendingSettings.current = false;
+            onSettings();
+          }
+        }}
+      >
+        <div className="tak-more-header">
+          <span aria-hidden="true" />
+          <Button variant="default" data-autofocus onClick={() => setOpened(false)}>
+            Close
+          </Button>
+        </div>
+        <div className="tak-more-grid">
+          <UnstyledButton
+            onClick={() => {
+              pendingSettings.current = true;
+              setOpened(false);
+            }}
+          >
+            <IconSettings />
+            Settings
+          </UnstyledButton>
+          <UnstyledButton onClick={settingsImport.open}>
+            <IconUpload />
+            Import settings
+          </UnstyledButton>
+          <UnstyledButton onClick={exportSettings}>
+            <IconDownload />
+            Export settings
+          </UnstyledButton>
+        </div>
+        {settingsImport.dialog}
+      </Drawer>
+    </>
+  );
+};
+
 /** The map page's drawers, one button each, with unread counts. */
 export const WorkspaceRail = ({
   open,
   onToggle,
   badges,
+  onMoreSettings,
   shortcutOf,
 }: {
+  onMoreSettings?: () => void;
   open: DrawerId | null;
   onToggle: (id: DrawerId) => void;
   badges: Partial<Record<DrawerId, number>>;
   shortcutOf: (action: string) => string | undefined;
 }) => (
   <nav className="tak-rail" aria-label="Map tools">
+    {onMoreSettings && <MobileMore onSettings={onMoreSettings} />}
     {DRAWER_IDS.map((id) => {
       const { label, Icon } = DRAWERS[id];
       const key = shortcutOf(`drawer.${id}`);
