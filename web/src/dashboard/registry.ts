@@ -53,10 +53,20 @@ export interface WidgetHelp {
   technical: string[];
 }
 
+/** The headings of the Add widget panel, in the order shown. */
+export const WIDGET_GROUPS = {
+  events: "Log and events",
+  media: "Map and media",
+  team: "Team",
+  tools: "Tools and layout",
+} as const;
+
 export interface WidgetDescriptor<TConfig = unknown, TDoc = unknown> {
   type: string;
   name: string;
   description?: string;
+  /** Which heading of the Add widget panel lists it. */
+  group: keyof typeof WIDGET_GROUPS;
   /** Required so no widget ships without its (i) explanation. */
   help: WidgetHelp;
   /** Icon for the mobile switcher's bottom nav. */
@@ -72,6 +82,12 @@ export interface WidgetDescriptor<TConfig = unknown, TDoc = unknown> {
   defaultConfig: TConfig;
   defaultSize: { w: number; h: number };
   minSize: { w: number; h: number };
+  /**
+   * Does a newly added widget need configuring before it is any use? `false`
+   * if it works as added, else a test that is true while a required setting is
+   * missing: edit mode then fills the widget's ⋯ button with accent ("Needs setup").
+   */
+  needsSetup: false | ((config: TConfig) => boolean);
   /**
    * Present when the widget owns a versioned event document in addition to its
    * config. The config still stores `eventId`; this is the explicit registry

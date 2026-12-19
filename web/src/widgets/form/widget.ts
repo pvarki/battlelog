@@ -408,7 +408,8 @@ const descriptor: WidgetDescriptor<FormConfig> = {
   type: "form",
   Icon: IconForms,
   name: "Form",
-  description: "Post events to the feed from configurable fields",
+  description: "Log events with your own fields",
+  group: "events",
   help: {
     summary: "Fill in fields and post a report as an event.",
     uses: [
@@ -428,6 +429,7 @@ const descriptor: WidgetDescriptor<FormConfig> = {
   defaultConfig: { reportType: "report", fields: [] },
   defaultSize: { w: 8, h: 10 },
   minSize: { w: 5, h: 4 },
+  needsSetup: (c) => c.fields.length === 0,
   printable: true,
   View: lazy(() => import("./View.tsx")),
   ConfigForm: lazy(() => import("./Config.tsx")),

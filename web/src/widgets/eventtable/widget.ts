@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { WidgetDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
 import { optionSchema } from "../../event-binding/options.ts";
-import { eventQueryShape } from "../../event-binding/query.ts";
+import { eventQueryShape, queryFilter } from "../../event-binding/query.ts";
 
 /** Event columns every event has; shown read-only except an opt-in editable header. */
 export const BUILTIN_SOURCES = ["header", "type", "time", "tags", "createdBy"] as const;
@@ -74,7 +74,8 @@ const descriptor: WidgetDescriptor<EventTableConfig> = {
   type: "eventtable",
   Icon: IconTableColumn,
   name: "Event table",
-  description: "One row per matching event, with typed and editable columns",
+  description: "Editable rows, one per event",
+  group: "events",
   help: {
     summary: "One row per matching event, with editable columns.",
     uses: [
@@ -112,6 +113,7 @@ const descriptor: WidgetDescriptor<EventTableConfig> = {
   },
   defaultSize: { w: 16, h: 10 },
   minSize: { w: 8, h: 4 },
+  needsSetup: (c) => !queryFilter(c) || c.columns.length === 0,
   showOnMobile: false,
   View: lazy(() => import("./View.tsx")),
   ConfigForm: lazy(() => import("./Config.tsx")),

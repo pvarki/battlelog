@@ -50,7 +50,8 @@ export const descriptor: WidgetDescriptor<TodoConfig, TodoDoc> = {
   type: "todo",
   Icon: IconChecklist,
   name: "Todo",
-  description: "Checkbox list stored as a versioned event — tap to mark done",
+  description: "Checklist you tick off",
+  group: "events",
   help: {
     summary: "Shared checklist: tap an item to mark it done.",
     uses: ["Add items and tick them off", "Share one list between widgets", "Print the list"],
@@ -64,6 +65,7 @@ export const descriptor: WidgetDescriptor<TodoConfig, TodoDoc> = {
   defaultConfig: {},
   defaultSize: { w: 8, h: 8 },
   minSize: { w: 4, h: 3 },
+  needsSetup: false,
   document: widgetDocument,
   printable: true,
   View: lazy(() => import("./View.tsx")),
