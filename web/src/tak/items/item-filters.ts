@@ -2,6 +2,7 @@ import type { Position, TakItem } from "../cot.ts";
 import { type Bounds, distance } from "../geo.ts";
 import { anchorOf, extentOf, hasPosition, type ItemStatus, labelOf, statusOf } from "../items.ts";
 import { groupOf } from "../overlays.ts";
+import { hashtagsOf, tagKey } from "./hashtags.ts";
 
 export type Affiliation = "friendly" | "hostile" | "neutral" | "unknown";
 export type ItemKind = "people" | "markers" | "shapes" | "routes";
@@ -16,6 +17,8 @@ export type ItemFilters = {
   updatedWithin: number | null;
   /** `feedSource(name)` per Data Sync feed, and `PLAN_SOURCE` for the active plan's drafts. */
   sources: string[];
+  /** Lower-case hashtags; an item with any of them is listed. */
+  tags: string[];
 };
 
 export const PLAN_SOURCE = "plan";
@@ -29,6 +32,7 @@ export const NO_FILTERS: ItemFilters = {
   kinds: [],
   updatedWithin: null,
   sources: [],
+  tags: [],
 };
 
 /** How many filters narrow the list, for the Filters button. */
@@ -40,6 +44,7 @@ export const activeFilters = (f: ItemFilters): number =>
     f.kinds.length,
     f.updatedWithin,
     f.sources.length,
+    f.tags.length,
   ].filter(Boolean).length;
 
 /** Team members are friendly; spot map markers and non-markers have no affiliation. */
@@ -98,6 +103,8 @@ export const matchesFilters = (item: TakItem, f: ItemFilters, ctx: FilterContext
   if (f.kinds.length && !f.kinds.includes(kindOf(item))) return false;
   if (f.updatedWithin !== null && item.time < ctx.now - f.updatedWithin * 60_000) return false;
   if (f.sources.length && !fromSource(item, f.sources, ctx.feeds)) return false;
+  if (f.tags.length && !hashtagsOf(item.remarks).some((t) => f.tags.includes(tagKey(t))))
+    return false;
   return true;
 };
 
@@ -125,3 +132,14 @@ export const filterSources = (
   ...(items.some((i) => i.draft) ? [{ value: PLAN_SOURCE, label: "Plan drafts" }] : []),
   ...[...feeds.keys()].sort().map((name) => ({ value: feedSource(name), label: name })),
 ];
+
+/** The Tags filter's choices: every tag on the picture, in its first spelling, alphabetically. */
+export const filterTags = (items: TakItem[]): { value: string; label: string }[] => {
+  const tags = new Map<string, string>();
+  for (const item of items)
+    for (const tag of hashtagsOf(item.remarks))
+      if (!tags.has(tagKey(tag))) tags.set(tagKey(tag), tag);
+  return [...tags]
+    .map(([value, label]) => ({ value, label }))
+    .sort((a, b) => collator.compare(a.value, b.value));
+};
