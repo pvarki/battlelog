@@ -126,6 +126,27 @@ describe.runIf(await checkDbUp("reservation rules"))("event reservation rules", 
           rule: { ...rule, enabled: false },
         }),
       });
+    // What the list returns, saved back as it is, changes nothing.
+    const listed = async () => {
+      const res = await app.request("/api/v1/event-rules", {
+        headers: { "x-clientcert-dn": "CN=" + actor },
+      });
+      const { rules } = (await res.json()) as { rules: (typeof saved & { held: unknown })[] };
+      return rules.find((r) => r!.id === saved!.id)!;
+    };
+    const { held, id, version, ...found } = (await listed()) as typeof saved & { held: unknown };
+    const { name, sourceType: from, field, active, completed, targets, enabled } = found;
+    const stored = { name, sourceType: from, field, active, completed, targets, enabled };
+    expect(held).toEqual({ reservations: 1, events: 1 });
+    const before = await get(second.eventId);
+    const again = await app.request("/api/v1/event-rules", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, version, rule: stored, preview: false }),
+    });
+    expect(await again.json()).toMatchObject({ count: 0 });
+    expect((await get(second.eventId)).id).toBe(before.id);
+    Object.assign(saved!, await listed());
     expect((await disable(true)).status).toBe(200);
     expect((await get(second.eventId)).data.status).toBe("booked");
     expect((await disable(false)).status).toBe(200);
