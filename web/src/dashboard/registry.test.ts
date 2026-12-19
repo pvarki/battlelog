@@ -31,3 +31,9 @@ test("validateWidgetConfig flags unknown types and invalid configs", () => {
   const good = validateWidgetConfig("clock", {});
   expect(good).toEqual({ ok: true, value: { format: "24h" } });
 });
+
+test("a widget that needs setup says so as it is added", () => {
+  for (const [type, { needsSetup, defaultConfig }] of registry) {
+    if (needsSetup) expect(needsSetup(defaultConfig), type).toBe(true);
+  }
+});

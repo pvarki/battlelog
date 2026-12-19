@@ -1,4 +1,4 @@
-import { ActionIcon, Box, Group, Loader, Menu, Paper, Stack, Text } from "@mantine/core";
+import { ActionIcon, Box, Group, Indicator, Loader, Menu, Paper, Stack, Text } from "@mantine/core";
 import { IconArrowsMaximize, IconArrowsMinimize, IconDots } from "@tabler/icons-react";
 import { Component, type ReactNode, Suspense, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -28,6 +28,10 @@ type Props = {
   onUpdateConfig?: (config: unknown) => void;
   /** Just added to the canvas: plays the entrance animation once. */
   entering?: boolean;
+  /** Placed by the last add: an accent border picks it out. */
+  isNew?: boolean;
+  /** The user has been to this widget's settings, so it no longer asks for setup. */
+  settingsOpened?: boolean;
   /** Fills the host's widget area; the host owns the state and the layout. */
   maximized?: boolean;
   /** Without it (mobile, where every widget is already fullscreen) no toggle shows. */
@@ -56,6 +60,12 @@ class WidgetErrorBoundary extends Component<
   }
 }
 
+const isSetupMissing = ({ type, config }: Pick<Widget, "type" | "config">): boolean => {
+  const test = getWidget(type)?.needsSetup;
+  const validation = validateWidgetConfig(type, config);
+  return !!test && validation.ok && test(validation.value);
+};
+
 /**
  * Owns all widget chrome (header, menu, failure placeholders) — Views get no
  * "delete me" callbacks. Each widget is its own error boundary, so one crash
@@ -72,6 +82,8 @@ export const WidgetWrapper = ({
   onResetConfig = noop,
   onUpdateConfig = noop,
   entering,
+  isNew,
+  settingsOpened,
   maximized = false,
   onToggleMaximize,
 }: Props) => {
@@ -83,6 +95,7 @@ export const WidgetWrapper = ({
   const title = configTitle(instance.config);
 
   const typeName = descriptor?.name ?? instance.type;
+  const needsSetup = !settingsOpened && isSetupMissing(instance);
   const paperRef = useRef<HTMLDivElement>(null);
   const [printHeader, setPrintHeader] = useState({ at: "", kicker: "", title: "" });
   const [printScope, setPrintScope] = useState<PrintScope>({ activeChildId: null, pending: false });
@@ -130,7 +143,15 @@ export const WidgetWrapper = ({
       ref={paperRef}
       withBorder
       h="100%"
-      className={entering ? "widget-chrome widget-enter" : "widget-chrome"}
+      className={[
+        "widget-chrome",
+        entering && "widget-enter",
+        isNew && "widget-new",
+        // Nothing left to do on it: the border fades instead of waiting for Done.
+        isNew && !needsSetup && "widget-new-fades",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       style={{
         position: "relative",
         display: "flex",
@@ -191,12 +212,27 @@ export const WidgetWrapper = ({
             {editMode && (
               <Menu position="bottom-end" onOpen={() => setPrintScope(readPrintScope())}>
                 <Menu.Target>
-                  <ActionIcon variant="subtle" color="gray" size="sm" aria-label="Widget menu">
+                  {/* Needing setup, the dots become a button that asks to be pressed. */}
+                  <ActionIcon
+                    variant={needsSetup ? "filled" : "subtle"}
+                    color={needsSetup ? "accent.4" : "gray"}
+                    radius={needsSetup ? "xl" : undefined}
+                    size="sm"
+                    aria-label={needsSetup ? "Widget menu, needs setup" : "Widget menu"}
+                    title={needsSetup ? "Needs setup" : undefined}
+                  >
                     <IconDots size={16} />
                   </ActionIcon>
                 </Menu.Target>
                 <Menu.Dropdown>
-                  {descriptor?.ConfigForm && <Menu.Item onClick={onConfigure}>Settings</Menu.Item>}
+                  {descriptor?.ConfigForm && (
+                    <Menu.Item
+                      onClick={onConfigure}
+                      rightSection={needsSetup && <Indicator color="accent.4" size={8} mr={4} />}
+                    >
+                      Settings
+                    </Menu.Item>
+                  )}
                   <Menu.Item onClick={onDuplicate}>Duplicate</Menu.Item>
                   <PrintItems instance={instance} scope={printScope} onPrint={print} />
                   <Menu.Item onClick={onResetSize} disabled={!descriptor}>

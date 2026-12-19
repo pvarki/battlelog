@@ -50,6 +50,7 @@ const descriptor: WidgetDescriptor<IframeConfig> = {
   Icon: IconWorldWww,
   name: "Iframe",
   description: "Embed a web page",
+  group: "media",
   help: {
     summary: "An external web page embedded in the dashboard.",
     uses: ["Enter the address of the page to display", "Set an optional refresh interval"],
@@ -62,6 +63,7 @@ const descriptor: WidgetDescriptor<IframeConfig> = {
   defaultConfig: { url: "", sandbox: "standard" },
   defaultSize: { w: 10, h: 8 },
   minSize: { w: 4, h: 3 },
+  needsSetup: (c) => !c.url.trim(),
   View: lazy(() => import("./View.tsx")),
   ConfigForm: lazy(() => import("./Config.tsx")),
 };

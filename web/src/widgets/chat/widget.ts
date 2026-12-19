@@ -80,7 +80,8 @@ const descriptor: WidgetDescriptor<ChatConfig> = {
   type: "chat",
   Icon: IconMessages,
   name: "Chat",
-  description: "Matrix room chat, sent as your own Matrix account",
+  description: "Talk in a Matrix room",
+  group: "team",
   help: {
     summary: "Matrix chat room, as your own Matrix account.",
     uses: [
@@ -99,6 +100,7 @@ const descriptor: WidgetDescriptor<ChatConfig> = {
   defaultConfig: {},
   defaultSize: { w: 10, h: 10 },
   minSize: { w: 6, h: 6 },
+  needsSetup: (c) => !c.roomId,
   View: lazy(() => import("./View.tsx")),
   ConfigForm: lazy(() => import("./Config.tsx")),
 };
