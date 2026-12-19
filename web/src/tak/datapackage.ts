@@ -134,21 +134,3 @@ export const sendDataPackage = async (
   );
   if (!sendCot(announcement)) throw new Error("Not connected to TAK");
 };
-
-/** Packages the photo for the item, uploads it and announces it to `recipients` (callsigns; empty = everyone). */
-export const sendPhotoPackage = async (
-  item: TakItem,
-  photo: File,
-  callsign: string,
-  recipients: string[],
-) => {
-  const fileName = photo.name || "photo.jpg";
-  const zip = attachmentPackage(item, fileName, new Uint8Array(await photo.arrayBuffer()));
-  await sendDataPackage(
-    zip.slice(),
-    `${fileName.replace(/\.[^.]*$/, "")}.zip`,
-    `${labelOf(item)}: ${fileName}`,
-    { uid: `BattleLog-${callsign}`, callsign },
-    recipients,
-  );
-};

@@ -21,6 +21,8 @@ export type PlanEntry = {
   event: CotEvent;
   /** For a changed existing item: its TAK version when the change was made. */
   basedOn?: number;
+  /** Photos kept with the draft in this browser; only an explicit send to people delivers them. */
+  photos?: File[];
 };
 
 export type Plan = { id: string; name: string; updated: number; entries: PlanEntry[] };
@@ -41,6 +43,9 @@ const scope = () => {
   return owner;
 };
 const STORE = "plans";
+/** Where map edits go when no named plan is active, like ATAK's placed markers: kept here, sent only on request. */
+export const LOCAL_PLAN_ID = "local";
+export const LOCAL_PLAN_NAME = "My drafts";
 const activeKey = () => "battlelog.tak.activePlan." + scope();
 
 const readActive = () => {
@@ -201,7 +206,8 @@ export const usePlanAccountLocked = () => useSyncExternalStore(subscribe, () => 
 
 export const usePlans = (): PlansState => {
   void load();
-  return useSyncExternalStore(subscribe, () => state);
+  const snapshot = () => state;
+  return useSyncExternalStore(subscribe, snapshot, snapshot);
 };
 
 /** New items and changes go into the active plan. Live mode disables map edits. */
@@ -214,6 +220,16 @@ export const setActivePlan = (id: string | undefined) => {
     // storage denied: the choice lasts until reload
   }
   set({ activeId: id });
+};
+
+/** The plan map edits go into without a named one; made on first use once stored plans are read, so it never shadows a stored copy. */
+export const ensureLocalPlan = (): Plan => {
+  scope();
+  if (state.status !== "loaded") throw new Error("Local drafts are still loading");
+  return (
+    state.plans.find((p) => p.id === LOCAL_PLAN_ID) ??
+    save({ id: LOCAL_PLAN_ID, name: LOCAL_PLAN_NAME, updated: 0, entries: [] })
+  );
 };
 
 export const createPlan = (name: string): Plan =>
@@ -247,7 +263,11 @@ export const editPlan = (
     const previous = byUid.get(entry.event.uid);
     // Re-added at the end, as the newest draft.
     byUid.delete(entry.event.uid);
-    byUid.set(entry.event.uid, { ...entry, basedOn: previous?.basedOn ?? entry.basedOn });
+    byUid.set(entry.event.uid, {
+      ...entry,
+      basedOn: previous?.basedOn ?? entry.basedOn,
+      photos: entry.photos ?? previous?.photos,
+    });
   }
   save({ ...plan, entries: [...byUid.values()] });
 };
@@ -281,7 +301,8 @@ const sendDrafts = async (plan: Plan): Promise<PlanEntry[]> => {
 };
 
 // The whole draft: two tabs can make different edits of an item in the same millisecond.
-const draftKey = (entry: PlanEntry) => JSON.stringify(entry);
+const draftKey = ({ photos, ...entry }: PlanEntry) =>
+  JSON.stringify([entry, photos?.map((f) => [f.name, f.size, f.lastModified])]);
 
 const dropFromPlan = (plan: Plan, done: ReadonlySet<PlanEntry>) => {
   // Drafts added or changed while publishing aren't the ones that were done: keep them.
@@ -292,20 +313,33 @@ const dropFromPlan = (plan: Plan, done: ReadonlySet<PlanEntry>) => {
     save({ ...current, entries: current.entries.filter((e) => !doneKeys.has(draftKey(e))) });
 };
 
-export const planAccountVerified = async (plan: Plan) => {
+/** Whether the server still names the account these drafts belong to; checked before anything leaves the browser. */
+export const accountVerified = async () => {
   if (!owner || locked) return false;
   try {
-    return bindPlanAccount(await verifiedCallsign()) && state.plans.some((p) => p.id === plan.id);
+    return bindPlanAccount(await verifiedCallsign());
   } catch {
     return false;
   }
 };
 
+export const planAccountVerified = async (plan: Plan) =>
+  (await accountVerified()) && state.plans.some((p) => p.id === plan.id);
+
+/** The plan narrowed to the drafts of `uids`; every draft without them. */
+export const planSubset = (plan: Plan, uids?: ReadonlySet<string>): Plan =>
+  uids ? { ...plan, entries: plan.entries.filter((e) => uids.has(e.event.uid)) } : plan;
+
 /**
- * Sends every draft to TAK, re-issued now. Drafts TAK confirms leave the plan;
- * the rest stay so nothing is lost. Returns how many went out.
+ * Broadcasts the drafts of `uids` (all without) to TAK, re-issued now, CoT
+ * only: photos stay here. Drafts TAK confirms leave the plan; the rest stay so
+ * nothing is lost.
  */
-export const publishPlan = async (plan: Plan): Promise<{ sent: number; kept: number }> => {
+export const publishPlan = async (
+  whole: Plan,
+  uids?: ReadonlySet<string>,
+): Promise<{ sent: number; kept: number }> => {
+  const plan = planSubset(whole, uids);
   if (!(await planAccountVerified(plan))) return { sent: 0, kept: plan.entries.length };
   const published = await sendDrafts(plan);
   if (!locked) dropFromPlan(plan, new Set(published));

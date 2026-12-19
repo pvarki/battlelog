@@ -20,6 +20,7 @@ import { type LocationErrorCat, locationErrorCat } from "../location-error.ts";
 import { contentLinks } from "../rest.ts";
 import { useUnits } from "../settings.ts";
 import { formatRange } from "../units.ts";
+import { localPhotoUrl } from "./attachments.ts";
 import { CasevacFields } from "./CasevacFields.tsx";
 import { remarksParts } from "./hashtags.ts";
 import { isTakUser, unitStatusOfItem } from "./item-actions.ts";
@@ -117,6 +118,8 @@ type Props = {
   track: ReactNode;
   /** Opens the photo picker; undefined when photos can't be attached. */
   onAddPhoto: (() => void) | undefined;
+  /** Photos kept with the item's draft in this browser only. */
+  localPhotos?: File[];
 };
 
 /** A TAK user's live state at a glance: value over label. */
@@ -173,12 +176,14 @@ export const ItemFields = ({
   geofence,
   track,
   onAddPhoto,
+  localPhotos = [],
 }: Props) => {
   const units = useUnits();
   const received = useAttachments(item.uid);
   const photos = [
     ...contentLinks(item.remarks),
     ...received.filter((f) => isImage(f.name)).map((f) => f.url),
+    ...localPhotos.map(localPhotoUrl),
   ];
   const files = received.filter((f) => !isImage(f.name));
   const status2525 = unitStatusOfItem(item);
@@ -203,6 +208,11 @@ export const ItemFields = ({
         <section>
           <Group justify="space-between" wrap="nowrap">
             <SectionHeading>Photos {photos.length}</SectionHeading>
+            {localPhotos.length > 0 && (
+              <Text fz="xs" c="dimmed">
+                {localPhotos.length} only in this browser
+              </Text>
+            )}
             {onAddPhoto && (
               <Anchor component="button" type="button" fz="xs" onClick={onAddPhoto}>
                 Add

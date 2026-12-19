@@ -98,8 +98,6 @@ type Props = {
   readOnlyReason: string | undefined;
   /** Why it can't be sent to people, or undefined when it can. */
   sendReason: string | undefined;
-  /** Changes then go into a plan, so nothing is forwarded. */
-  planActive: boolean;
   hasNext: boolean;
   onSubmit: (event: CotEvent) => void;
   onBack: () => void;
@@ -126,7 +124,6 @@ export const ProcessView = ({
   sender,
   readOnlyReason,
   sendReason,
-  planActive,
   hasNext,
   onSubmit,
   onBack,
@@ -160,7 +157,7 @@ export const ProcessView = ({
     clientUid ? { items: [item], attachments, missions, clientUid } : undefined,
     true,
   );
-  const canForward = !planActive && !!clientUid;
+  const canForward = !!clientUid;
   const writableFeeds = canForward ? feedOptions.filter((f) => f.state === "writable") : [];
   const people = contacts.flatMap((g) => g.items);
   const shownTargets = (canForward ? targets : []).filter(
@@ -256,6 +253,8 @@ export const ProcessView = ({
       }
     for (const feed of feeds)
       try {
+        // A feed only lists TAK's copy, which lacks the edit kept here.
+        if (event) throw new Error("your edit is only in this browser; feeds get TAK's copy");
         if (clientUid)
           await addToFeed({ items: [sent], attachments, missions, clientUid }, feed, including);
       } catch (err) {
@@ -408,9 +407,7 @@ export const ProcessView = ({
           <SectionHeading>3 Forward</SectionHeading>
           {!canForward ? (
             <Text fz="xs" c="dimmed">
-              {planActive
-                ? "Changes go into the active plan: switch to Live to forward."
-                : "No callsign: open BattleLog from the deploy app to forward."}
+              No callsign: open BattleLog from the deploy app to forward.
             </Text>
           ) : (
             <Group gap={6} role="group" aria-label="Forward to">

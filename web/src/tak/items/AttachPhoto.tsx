@@ -1,33 +1,20 @@
-import { Button, Checkbox, Group, Image, Modal, Radio, Stack } from "@mantine/core";
-import { notifications } from "@mantine/notifications";
+import { Button, Group, Image, Modal, Stack, Text } from "@mantine/core";
 import { useEffect, useState } from "react";
-import { attachPhotoLink } from "../commands.ts";
-import { type RecipientGroup, RecipientPicker } from "../contacts/SendTo.tsx";
 import type { TakItem } from "../cot.ts";
-import { sendPhotoPackage } from "../datapackage.ts";
 import { labelOf } from "../items.ts";
 
 type Props = {
   item: TakItem;
-  callsign: string;
-  /** TAK users a photo can be sent to. */
-  contacts: RecipientGroup[];
   /** The photo picked to attach; null closes the dialog. */
   photo: File | null;
+  /** Keeps the photo with the item's local draft. */
+  onKeep: (photo: File) => void;
   onClose: () => void;
 };
 
-/**
- * Picks a photo and delivers it to TAK in one or both ways: as a link in the
- * item's remarks (every client shows it) and as an ATAK data package, which
- * lands in the marker's own attachments on ATAK.
- */
-export const AttachPhoto = ({ item, callsign, contacts, photo, onClose }: Props) => {
+/** Keeps a photo with the item in this browser, as ATAK attaches one on the device; sending it is a separate, explicit step. */
+export const AttachPhoto = ({ item, photo, onKeep, onClose }: Props) => {
   const [preview, setPreview] = useState<string>();
-  const [link, setLink] = useState(true);
-  const [toAtak, setToAtak] = useState(true);
-  const [audience, setAudience] = useState<"everyone" | "chosen">("everyone");
-  const [chosen, setChosen] = useState<string[]>([]);
   useEffect(() => {
     if (!photo) return;
     const url = URL.createObjectURL(photo);
@@ -35,71 +22,29 @@ export const AttachPhoto = ({ item, callsign, contacts, photo, onClose }: Props)
     return () => URL.revokeObjectURL(url);
   }, [photo]);
 
-  const recipients = audience === "everyone" ? [] : chosen;
-  const nothingToDo =
-    (!link && !toAtak) || (toAtak && audience === "chosen" && chosen.length === 0);
-
-  const attach = async () => {
-    if (!photo) return;
-    onClose();
-    const failed = (what: string) => (err: unknown) =>
-      notifications.show({
-        color: "danger",
-        title: `Photo not ${what}`,
-        message: err instanceof Error ? err.message : String(err),
-      });
-    if (link) await attachPhotoLink(item, photo, callsign).catch(failed("linked"));
-    if (toAtak) {
-      await sendPhotoPackage(item, photo, callsign, recipients).then(
-        () =>
-          notifications.show({
-            color: "success",
-            message: `Photo sent to ${recipients.length ? recipients.join(", ") : "every TAK user"}`,
-          }),
-        failed("sent to ATAK users"),
-      );
-    }
-  };
-
   return (
     <Modal opened={!!photo} onClose={onClose} title={`Attach photo to ${labelOf(item)}`} centered>
       <Stack gap="sm">
         {preview && (
           <Image src={preview} alt="Photo to attach" radius="sm" mah={280} fit="contain" />
         )}
-        <Checkbox
-          size="xs"
-          label="Link it in the remarks"
-          description="Every TAK client shows the link; BattleLog shows the photo."
-          checked={link}
-          onChange={(e) => setLink(e.currentTarget.checked)}
-        />
-        <Checkbox
-          size="xs"
-          label="Send it to ATAK users"
-          description="Arrives in the marker's attachments, as when sent from ATAK."
-          checked={toAtak}
-          onChange={(e) => setToAtak(e.currentTarget.checked)}
-        />
-        {toAtak && (
-          <Stack gap="xs" pl="lg">
-            <Radio.Group value={audience} onChange={(v) => setAudience(v as typeof audience)}>
-              <Group gap="md">
-                <Radio size="xs" value="everyone" label="Everyone" />
-                <Radio size="xs" value="chosen" label="Chosen users" />
-              </Group>
-            </Radio.Group>
-            {audience === "chosen" && (
-              <RecipientPicker contacts={contacts} value={chosen} onChange={setChosen} />
-            )}
-          </Stack>
-        )}
+        <Text fz="xs" c="dimmed">
+          Kept with this item's draft in this browser. Nothing is uploaded. To share it, send the
+          item to chosen people with its photos.
+        </Text>
         <Group justify="flex-end" gap="xs">
           <Button size="xs" variant="default" onClick={onClose}>
             Cancel
           </Button>
-          <Button size="xs" onClick={() => void attach()} disabled={nothingToDo} data-autofocus>
-            Attach
+          <Button
+            size="xs"
+            onClick={() => {
+              if (photo) onKeep(photo);
+              onClose();
+            }}
+            data-autofocus
+          >
+            Keep photo
           </Button>
         </Group>
       </Stack>

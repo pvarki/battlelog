@@ -23,7 +23,6 @@ const item = (type: string, extra: Partial<TakItem> = {}): TakItem => ({
 const ctx: ActionContext = {
   readOnlyReason: undefined,
   callsign: "ME",
-  planActive: false,
   clientUid: "me",
   missionCount: 1,
 };
@@ -55,12 +54,12 @@ test("read only leaves sending, logging, feeds and tracks", () => {
   });
 });
 
-test("a plan draft stays in the browser: nothing that reaches TAK", () => {
+test("a draft can go to chosen people and keep photos, but not to feeds or logs", () => {
   const actions = itemActions(item("a-h-G", { draft: true }), ctx);
   expect(actions).toMatchObject({
-    send: false,
+    send: true,
     addToFeed: false,
-    attachPhoto: false,
+    attachPhoto: true,
     log: false,
     exportTrack: false,
     edit: true,
@@ -68,9 +67,9 @@ test("a plan draft stays in the browser: nothing that reaches TAK", () => {
   });
 });
 
-test("photos need a callsign and no active plan; feeds need an identity and a mission", () => {
+test("photos need a callsign and local edits; feeds need an identity and a mission", () => {
   expect(itemActions(item("a-h-G"), { ...ctx, callsign: null }).attachPhoto).toBe(false);
-  expect(itemActions(item("a-h-G"), { ...ctx, planActive: true }).attachPhoto).toBe(false);
+  expect(itemActions(item("a-h-G"), { ...ctx, readOnlyReason: "loading" }).attachPhoto).toBe(false);
   expect(itemActions(item("a-h-G"), { ...ctx, clientUid: undefined }).addToFeed).toBe(false);
   expect(itemActions(item("a-h-G"), { ...ctx, missionCount: 0 }).addToFeed).toBe(false);
 });
