@@ -1,6 +1,7 @@
 import { notifications } from "@mantine/notifications";
 import {
   IconArrowBackUp,
+  IconCamera,
   IconClipboardList,
   IconCrosshair,
   IconFolders,
@@ -10,17 +11,21 @@ import {
   IconMapPin,
   IconPencil,
   IconPlus,
+  IconPrinter,
   IconRoute,
 } from "@tabler/icons-react";
+import type { Map as MapLibreMap } from "maplibre-gl";
 import type { ComponentType } from "react";
 import type { Command } from "./commands/commands.ts";
 import { type CoordFormat, formatCoord, parseCoord } from "./coords.ts";
 import type { Position, TakItem } from "./cot.ts";
+import { download } from "./download.ts";
 import { type Tool, TOOLS } from "./drawing/useDrawing.ts";
 import type { EventLayer } from "./event-layers/layers.ts";
 import { bearing, distance, formatDistance } from "./geo.ts";
 import { anchorOf, describeType, hasPosition, labelOf } from "./items.ts";
 import type { MapSource } from "./map/basemaps.ts";
+import { mapImageBlob, printImage } from "./map/map-image.ts";
 import type { Mission } from "./missions/missions.ts";
 import { formatDegrees, type NorthRef } from "./north.ts";
 import { createPlan, type Plan, setActivePlan } from "./plans/plans.ts";
@@ -87,7 +92,17 @@ export type WorkspaceCommands = {
   tracking: (uid: string) => boolean;
   toggleTrack: ((uid: string) => void) | undefined;
   editShape: (item: TakItem) => { run: () => void; reason: string | undefined } | undefined;
+  map: MapLibreMap | undefined;
 };
+
+const fileStamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
+
+const imageFailed = (err: unknown) =>
+  notifications.show({
+    color: "danger",
+    title: "Couldn't make the map image",
+    message: err instanceof Error ? err.message : String(err),
+  });
 
 const onOff = (on: boolean) => (on ? "On" : "Off");
 
@@ -430,6 +445,29 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       keywords: ["gps", "manual", "position"],
       icon: <IconMapPin size={ICON} />,
       run: w.placeSelf,
+    },
+    {
+      id: "action:map-image",
+      group: "Actions",
+      label: "Save the map as an image",
+      keywords: ["screenshot", "picture", "png", "export"],
+      icon: <IconCamera size={ICON} />,
+      disabledReason: w.map ? undefined : "The map is still loading",
+      run: () =>
+        w.map &&
+        void mapImageBlob(w.map, w.coordFormat).then(
+          (blob) => download(blob, `battlelog-map-${fileStamp()}.png`),
+          imageFailed,
+        ),
+    },
+    {
+      id: "action:print-map",
+      group: "Actions",
+      label: "Print the map",
+      keywords: ["paper", "image"],
+      icon: <IconPrinter size={ICON} />,
+      disabledReason: w.map ? undefined : "The map is still loading",
+      run: () => w.map && void mapImageBlob(w.map, w.coordFormat).then(printImage, imageFailed),
     },
     {
       id: "action:shortcuts",

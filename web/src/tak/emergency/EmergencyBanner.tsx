@@ -75,7 +75,7 @@ export const EmergencyBanner = ({
                   color="danger"
                   onClick={() => onCenter(item)}
                 >
-                  Center
+                  Centre
                 </Button>
               )}
               {own && isOwn(item) ? (
