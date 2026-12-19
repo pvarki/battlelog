@@ -164,6 +164,8 @@ export const ChoiceChip = ({
             type="button"
             color={selected?.color ?? "gray"}
             variant={selected ? "filled" : "outline"}
+            tt="none"
+            maw="100%"
             style={{ cursor: "pointer" }}
           >
             {label}
