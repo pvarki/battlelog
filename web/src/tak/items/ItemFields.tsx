@@ -8,6 +8,7 @@ import type { TakItem } from "../cot.ts";
 import { formatDistance } from "../geo.ts";
 import { isImage, useAttachments } from "../inbox/import.ts";
 import { anchorOf, hasPosition, labelOf, shortDevice, UNIT_STATUSES } from "../items.ts";
+import { type LocationErrorCat, locationErrorCat } from "../location-error.ts";
 import { contentLinks } from "../rest.ts";
 import { unitStatusOfItem } from "./item-actions.ts";
 import { ItemLogEntries } from "./ItemLog.tsx";
@@ -41,6 +42,13 @@ const ItemLink = ({
       {labelOf(target)}
     </Anchor>
   );
+};
+
+/** ATAK's TLECategory colours; the rest keep the text colour. */
+const CAT_COLOR: Partial<Record<LocationErrorCat, string>> = {
+  CAT1: "green.5",
+  CAT2: "yellow.5",
+  CAT3: "red.5",
 };
 
 const absoluteTime = (ms: number) => formatDateTime(ms);
@@ -82,6 +90,7 @@ export const ItemFields = ({
   const position = anchorOf(item);
   const coordinate = formatCoord(position, coordFormat);
   const secondary = formatCoord(position, coordFormat === "dd" ? "mgrs" : "dd");
+  const errorCat = locationErrorCat(item.event.ce);
   const spi = item.sensor || item.vehicle ? items.find((i) => i.sensorUid === item.uid) : undefined;
 
   return (
@@ -112,6 +121,14 @@ export const ItemFields = ({
         </Field>
       ) : (
         <Field label="Position">No position fix</Field>
+      )}
+      {errorCat && (
+        <Field label="Location error">
+          {Math.round(item.event.ce)} m ·{" "}
+          <Text span inherit fw={600} c={CAT_COLOR[errorCat]}>
+            {errorCat}
+          </Text>
+        </Field>
       )}
       {status2525 && status2525 !== "present" && (
         <Field label="Status">{UNIT_STATUSES[status2525].label}</Field>

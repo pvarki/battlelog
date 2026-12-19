@@ -116,6 +116,17 @@ test("markers: a spot marker in its colour, units by affiliation, with who place
   expect(hostile).toMatchObject({ type: "a-h-G", stale: 1_000 + 365 * 86_400_000 });
 });
 
+test("markers carry the chosen location error as ce, unknown by default", () => {
+  const marker = {
+    position: [22, 60] as [number, number],
+    name: "K",
+    remarks: "",
+    color: "#ffff00",
+  };
+  expect(newMarkerEvent({ ...marker, kind: "h", locationError: "CAT2" }, sender).ce).toBe(15);
+  expect(newMarkerEvent({ ...marker, kind: "h" }, sender).ce).toBe(9_999_999);
+});
+
 test("icon-set markers: white like ATAK's palette, unknown ground unless the set names a type", () => {
   const marker = {
     position: [22, 60] as [number, number],
