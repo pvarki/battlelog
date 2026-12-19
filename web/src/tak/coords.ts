@@ -7,6 +7,7 @@ export const COORD_FORMATS = {
   dd: "Decimal degrees",
   ddm: "Degrees, decimal minutes",
   dms: "Degrees, minutes, seconds",
+  utm: "UTM",
   tm35fin: "ETRS-TM35FIN",
 } as const;
 
@@ -44,6 +45,17 @@ const sexagesimal = (value: number, withSeconds: boolean, degreeDigits: number) 
   return `${String(degrees).padStart(degreeDigits, "0")}°${String(minutes).padStart(2, "0")}'${seconds.toFixed(1).padStart(4, "0")}"`;
 };
 
+/** `35V`: the grid zone MGRS puts `position` in, Norway's exceptions included. */
+const mgrsZoneOf = (position: Position): string | undefined => formatMgrs(position)?.split(" ")[0];
+
+/** `35V 385700E 6672500N`: MGRS's zone and latitude band, then easting and northing. */
+const formatUtm = (position: Position): string | undefined => {
+  const zone = mgrsZoneOf(position);
+  if (!zone) return undefined;
+  const [e, n] = utm(Number.parseInt(zone, 10), position[1] < 0).forward(position);
+  return `${zone} ${Math.round(e)}E ${Math.round(n)}N`;
+};
+
 export const formatCoord = ([lon, lat]: Position, format: CoordFormat): string => {
   const ns = hemisphere(lat, "N", "S");
   const ew = hemisphere(lon, "E", "W");
@@ -56,6 +68,8 @@ export const formatCoord = ([lon, lat]: Position, format: CoordFormat): string =
       return `${sexagesimal(lat, false, 2)}${ns} ${sexagesimal(lon, false, 3)}${ew}`;
     case "dms":
       return `${sexagesimal(lat, true, 2)}${ns} ${sexagesimal(lon, true, 3)}${ew}`;
+    case "utm":
+      return formatUtm([lon, lat]) ?? formatCoord([lon, lat], "dd");
     case "tm35fin": {
       const [e, n] = TM35FIN.forward([lon, lat]);
       return `N ${Math.round(n)} E ${Math.round(e)}`;
@@ -66,8 +80,11 @@ export const formatCoord = ([lon, lat]: Position, format: CoordFormat): string =
 const inRange = ([lon, lat]: Position): Position | undefined =>
   Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? [lon, lat] : undefined;
 
-const parseMgrs = (text: string): Position | undefined => {
-  const compact = text.replace(/\s+/g, "").toUpperCase();
+/** A reference without its grid zone, `LH 607 693`, is read in the zone of `near`, as ATAK does. */
+const parseMgrs = (text: string, near?: Position): Position | undefined => {
+  let compact = text.replace(/\s+/g, "").toUpperCase();
+  const zone = near && mgrsZoneOf(near);
+  if (zone && /^[A-Z]{2}(\d{2}){1,5}$/.test(compact)) compact = zone + compact;
   if (!/^\d{1,2}[C-X][A-Z]{2}(\d{2}){0,5}$/.test(compact)) return undefined;
   try {
     const [lon, lat] = toPoint(compact);
@@ -75,6 +92,19 @@ const parseMgrs = (text: string): Position | undefined => {
   } catch {
     return undefined;
   }
+};
+
+/** `35V 385700E 6672500N`; the band letter says the hemisphere, N and later being north. */
+const parseUtm = (text: string): Position | undefined => {
+  const m =
+    /^(\d{1,2})\s*([C-HJ-NP-X])\s+(\d{1,6}(?:\.\d+)?)\s*E?[\s,;]+(\d{1,7}(?:\.\d+)?)\s*N?$/i.exec(
+      text,
+    );
+  if (!m) return undefined;
+  const zone = Number(m[1]);
+  if (zone < 1 || zone > 60) return undefined;
+  const south = (m[2] as string).toUpperCase() < "N";
+  return inRange(utm(zone, south).inverse([Number(m[3]), Number(m[4])]));
 };
 
 /** `N 6675000 E 385000`; Finnish P/I letters too. Western Åland eastings have 5 digits. */
@@ -106,9 +136,14 @@ const parseLatLon = (text: string): Position | undefined => {
   return inRange([lon, lat]);
 };
 
-/** Any supported format, whatever the display setting; undefined if it isn't a coordinate. */
-export const parseCoord = (text: string): Position | undefined => {
+/**
+ * Any supported format, whatever the display setting; undefined if it isn't a
+ * coordinate. `near` lends its grid zone to an MGRS reference typed without one.
+ */
+export const parseCoord = (text: string, near?: Position): Position | undefined => {
   const trimmed = text.trim();
   if (!trimmed) return undefined;
-  return parseMgrs(trimmed) ?? parseTm35fin(trimmed) ?? parseLatLon(trimmed);
+  return (
+    parseMgrs(trimmed, near) ?? parseUtm(trimmed) ?? parseTm35fin(trimmed) ?? parseLatLon(trimmed)
+  );
 };

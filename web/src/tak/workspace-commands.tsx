@@ -13,6 +13,7 @@ import {
   IconPlus,
   IconPrinter,
   IconRoute,
+  IconX,
 } from "@tabler/icons-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import type { ComponentType } from "react";
@@ -93,6 +94,14 @@ export type WorkspaceCommands = {
   pick: (item: TakItem) => void;
   centreOn: (item: TakItem) => void;
   goTo: (position: Position) => void;
+  /** Opens the Go to coordinates card. */
+  openGoTo: () => void;
+  /** The next map click drops the Red X. */
+  placingRedX: boolean;
+  toggleRedX: () => void;
+  dropRedX: (position: Position) => void;
+  /** Whether the centre designator is shown now, the device's default included. */
+  centreDesignator: boolean;
   chatWith: (item: TakItem) => void;
   tracking: (uid: string) => boolean;
   toggleTrack: ((uid: string) => void) | undefined;
@@ -226,7 +235,8 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
 
   const search = (query: string): Command[] => {
     const q = query.trim().toLowerCase();
-    const position = parseCoord(query);
+    const centre = w.map?.getCenter();
+    const position = parseCoord(query, centre && [centre.lng, centre.lat]);
     const coordinate: Command[] = position
       ? [
           {
@@ -237,6 +247,14 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
             // Matched by parsing, not by label.
             keywords: [q],
             run: () => w.goTo(position),
+          },
+          {
+            id: "redx-at",
+            group: "Coordinates",
+            label: `Red X at ${formatCoord(position, w.coordFormat)}`,
+            icon: <IconX size={ICON} />,
+            keywords: [q],
+            run: () => w.dropRedX(position),
           },
         ]
       : [];
@@ -333,6 +351,42 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       keywords: ["day", "dim", "night", "dark"],
       icon: mapIcon,
       run: () => settings.setBrightness(nextBrightness(settings.brightness)),
+    },
+    {
+      id: "map:goto",
+      group: "Map",
+      label: "Go to coordinates…",
+      shortcut: w.shortcutOf("goTo"),
+      keywords: ["mgrs", "utm", "lat", "lon", "coordinate"],
+      icon: <IconCrosshair size={ICON} />,
+      run: w.openGoTo,
+    },
+    {
+      id: "map:redx",
+      group: "Map",
+      label: w.placingRedX ? "Stop dropping the Red X" : "Red X",
+      shortcut: w.shortcutOf("redX"),
+      keywords: ["point", "range", "bearing"],
+      icon: <IconX size={ICON} />,
+      run: w.toggleRedX,
+    },
+    {
+      id: "map:centre-designator",
+      group: "Map",
+      label: "Centre designator",
+      detail: onOff(w.centreDesignator),
+      keywords: ["crosshair", "centre", "center"],
+      icon: mapIcon,
+      run: () => settings.setCentreDesignator(!w.centreDesignator),
+    },
+    {
+      id: "map:offscreen",
+      group: "Map",
+      label: "Off-screen indicators",
+      detail: onOff(settings.offscreenIndicators),
+      keywords: ["edge", "team", "alerts"],
+      icon: mapIcon,
+      run: () => settings.setOffscreenIndicators(!settings.offscreenIndicators),
     },
     ...w.sources.map((source) => ({
       id: `map:basemap:${source.id}`,
