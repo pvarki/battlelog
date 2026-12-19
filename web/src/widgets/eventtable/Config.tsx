@@ -66,6 +66,7 @@ const KIND_OPTIONS = [
   { label: "Text", value: "text" },
   { label: "Count", value: "count" },
   { label: "Choice", value: "choice" },
+  { label: "Multi", value: "multi" },
   { label: "Boolean", value: "boolean" },
   { label: "Images", value: "images" },
 ];
@@ -232,7 +233,7 @@ const EventTableConfigForm = ({ config, onChange }: WidgetConfigProps<EventTable
                 onChange={(e) => setColumn(col.id, { editable: e.currentTarget.checked })}
               />
             )}
-            {col.source === "data" && col.kind === "choice" && (
+            {col.source === "data" && (col.kind === "choice" || col.kind === "multi") && (
               <OptionsEditor
                 options={col.options}
                 onChange={(options) => setColumn(col.id, { options })}

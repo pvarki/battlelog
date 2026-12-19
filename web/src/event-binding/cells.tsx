@@ -8,7 +8,9 @@ import {
   Text,
   TextInput,
   Tooltip,
+  UnstyledButton,
 } from "@mantine/core";
+import { IconCheck } from "@tabler/icons-react";
 import { useState } from "react";
 import type { StatusOption, ValueSpec } from "./options.ts";
 import type { BoundState, BoundValue } from "./paths.ts";
@@ -52,6 +54,20 @@ export const ValueCell = ({
     );
   }
   const readOnly = !spec.editable;
+  if (spec.kind === "multi") {
+    const picked = Array.isArray(state.value)
+      ? state.value
+      : typeof state.value === "string" && state.value
+        ? [state.value]
+        : [];
+    return (
+      <ChoiceList options={spec.options} picked={picked} readOnly={readOnly} onChange={onWrite} />
+    );
+  }
+  // A list in a single-value cell is shown only: editing it here would flatten it.
+  if (Array.isArray(state.value)) {
+    return <Text fz="sm">{state.value.join(", ") || "—"}</Text>;
+  }
   const shown = state.value === null ? undefined : String(state.value);
   switch (spec.kind) {
     case "count":
@@ -184,6 +200,66 @@ export const ChoiceChip = ({
                 {option.description}
               </Text>
             )}
+          </Menu.Item>
+        ))}
+      </Menu.Dropdown>
+    </Menu>
+  );
+};
+
+/** The picks of a list value as chips; editable ones open a menu that ticks them on and off. */
+const ChoiceList = ({
+  options,
+  picked,
+  onChange,
+  readOnly,
+}: {
+  options: StatusOption[];
+  picked: string[];
+  onChange: (value: string[]) => void;
+  readOnly: boolean;
+}) => {
+  const colorOf = (value: string) => options.find((o) => o.value === value)?.color ?? "gray";
+  const chips = picked.length ? (
+    <Group gap={4}>
+      {picked.map((value) => (
+        <Badge key={value} color={colorOf(value)} tt="none">
+          {value}
+        </Badge>
+      ))}
+    </Group>
+  ) : (
+    <Text fz="sm" c="dimmed">
+      —
+    </Text>
+  );
+  if (readOnly) return chips;
+  const choices = [...new Set([...options.map((o) => o.value), ...picked])];
+  return (
+    <Menu position="bottom-end" closeOnItemClick={false}>
+      <Menu.Target>
+        <UnstyledButton aria-label={`Edit choices: ${picked.join(", ") || "none"}`}>
+          {chips}
+        </UnstyledButton>
+      </Menu.Target>
+      <Menu.Dropdown>
+        {choices.length === 0 && <Menu.Item disabled>No options configured</Menu.Item>}
+        {choices.map((value) => (
+          <Menu.Item
+            key={value}
+            leftSection={
+              <ColorSwatch size={10} color={`var(--mantine-color-${colorOf(value)}-6)`} />
+            }
+            rightSection={
+              picked.includes(value) ? <IconCheck size={14} aria-label="picked" /> : null
+            }
+            onClick={() =>
+              onChange(
+                picked.includes(value) ? picked.filter((v) => v !== value) : [...picked, value],
+              )
+            }
+          >
+            {value}
           </Menu.Item>
         ))}
       </Menu.Dropdown>

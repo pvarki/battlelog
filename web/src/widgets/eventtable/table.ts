@@ -19,7 +19,8 @@ export const builtinValue = (event: EventResponse, source: BuiltinSource): strin
   }
 };
 
-const present = (cell: BoundState) => cell.state === "ok" && cell.value !== null;
+const present = (cell: BoundState) =>
+  cell.state === "ok" && cell.value !== null && !(Array.isArray(cell.value) && !cell.value.length);
 
 /** Ascending order; empty and missing cells sort last in both directions. */
 export const compareCells = (a: BoundState, b: BoundState, dir: SortDir): number => {
@@ -47,7 +48,11 @@ export const matchesFilter = (
   if (cell.state !== "ok") return false;
   const value = cell.value;
   if (kind === "boolean" && filter.bool) return (value === true) === (filter.bool === "yes");
-  if (kind === "choice" && filter.values?.length) return filter.values.includes(String(value));
+  if ((kind === "choice" || kind === "multi") && filter.values?.length) {
+    // Has any of: one shared pick is enough.
+    const picks = Array.isArray(value) ? value : [String(value)];
+    return picks.some((pick) => filter.values?.includes(pick));
+  }
   if (kind === "count" && (filter.min?.trim() || filter.max?.trim())) {
     const n = Number(value);
     if (value === null || !Number.isFinite(n)) return false;

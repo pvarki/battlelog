@@ -14,7 +14,7 @@ export type StatusOption = z.infer<typeof optionSchema>;
 
 /** How a bound value renders and edits; shared by status rows/properties and table columns. */
 export type ValueSpec = {
-  kind: "choice" | "count" | "text" | "boolean";
+  kind: "choice" | "count" | "text" | "boolean" | "multi";
   options: StatusOption[];
   editable: boolean;
 };
