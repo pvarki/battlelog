@@ -19,6 +19,7 @@ import { useIconsets } from "../map/iconsets.ts";
 import { BuildingSidesField } from "./BuildingSidesField.tsx";
 import { IconsetPicker } from "./IconsetPicker.tsx";
 import { DEFAULT_LAST_STYLE, useLastStyle } from "./last-style.ts";
+import { LocationErrorSelect } from "./LocationErrorSelect.tsx";
 import {
   defaultWaypointNames,
   type NewMarker,
@@ -136,6 +137,7 @@ export const NewItemDialog = ({
   );
   const [symbol, setSymbol] = useState(initialSymbol ?? DEFAULT_SYMBOL);
   const [icon, setIcon] = useState<NewMarker["icon"]>();
+  const [locationError, setLocationError] = useState<NewMarker["locationError"]>();
   const hasIconsets = useIconsets().sets.length > 0;
   const [waypointNames, setWaypointNames] = useState(
     drawn.kind === "route" ? defaultWaypointNames(defaultName, drawn.points.length) : [],
@@ -186,6 +188,7 @@ export const NewItemDialog = ({
         icon,
         symbol:
           markerKind === "symbol" ? { sidc: sidcOf(symbol), type: cotTypeOf(symbol) } : undefined,
+        locationError,
       });
     else if (isRoute) onSaveRoute({ name: name.trim(), remarks, color, waypointNames });
     else onSaveShape(shapeStyle());
@@ -340,6 +343,13 @@ export const NewItemDialog = ({
               onChange={(e) => setSidc(e.currentTarget.value.toUpperCase())}
             />
           </>
+        )}
+        {isMarker && (
+          <LocationErrorSelect
+            value={locationError}
+            onChange={setLocationError}
+            description="How accurate the position is. Matters if the marker could be a target for fires."
+          />
         )}
         <Textarea
           size="xs"
