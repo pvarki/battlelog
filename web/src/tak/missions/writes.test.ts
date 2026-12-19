@@ -50,6 +50,17 @@ test("a new mission may have a default role, a password and be invite-only", () 
   );
 });
 
+test("a new mission names each group that can see it and when it expires", () => {
+  const path = createMissionRequest(
+    "BL",
+    { groups: ["Kotka-1", "HQ"], expiration: 1_800_000_000 },
+    me,
+  ).path;
+  expect(path).toBe(
+    "/Marti/api/missions/BL?creatorUid=BattleLog-Eversti&description=&tool=public&expiration=1800000000&group=Kotka-1&group=HQ",
+  );
+});
+
 test("subscriptions are per client uid, with the password when there is one", () => {
   expect(subscriptionPath("RECON", me)).toBe(
     "/Marti/api/missions/RECON/subscription?uid=BattleLog-Eversti",
