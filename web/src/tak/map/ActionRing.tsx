@@ -21,7 +21,7 @@ import type { Map as MapLibreMap, MapLibreEvent } from "maplibre-gl";
 import { type ComponentType, useEffect, useRef, useState } from "react";
 import type { Position, TakItem } from "../cot.ts";
 import { bearing, distance } from "../geo.ts";
-import { anchorOf, labelOf } from "../items.ts";
+import { labelOf } from "../items.ts";
 import { isPointItem, type RingAction } from "../items/item-actions.ts";
 import { formatBearingIn, formatRange, type Units } from "../units.ts";
 import { nextFilled, panToFit, ringPlace } from "./map-context-menu.ts";
@@ -29,6 +29,8 @@ import { nextFilled, panToFit, ringPlace } from "./map-context-menu.ts";
 type Props = {
   map: MapLibreMap;
   item: TakItem;
+  /** Where the ring sits: the item's point, or where a shape was pressed. */
+  anchor: Position;
   /** The ring's places clockwise from the top, from `ringActions`. */
   slots: (RingAction | undefined)[];
   /** Which toggles are on, for their labels. */
@@ -101,6 +103,7 @@ const REACH = { mouse: 150, touch: 170 };
 export const ActionRing = ({
   map,
   item,
+  anchor,
   slots,
   following,
   houndActive,
@@ -112,7 +115,6 @@ export const ActionRing = ({
   touch,
 }: Props) => {
   const size = touch ? "touch" : "mouse";
-  const anchor = anchorOf(item);
   const [, redraw] = useState(0);
   const close = useRef(onClose);
   close.current = onClose;
