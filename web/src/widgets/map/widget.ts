@@ -112,7 +112,8 @@ const descriptor: WidgetDescriptor<MapConfig> = {
   type: "map",
   Icon: IconMap,
   name: "Map",
-  description: "The TAK picture as a view you set up: what it shows, what viewers can do",
+  description: "Your own view of the TAK map",
+  group: "media",
   help: {
     summary: "Live TAK picture: units, drawings, missions and routes on a map.",
     uses: [
@@ -130,6 +131,7 @@ const descriptor: WidgetDescriptor<MapConfig> = {
   defaultConfig: { display: "normal", missions: [] },
   defaultSize: { w: 16, h: 12 },
   minSize: { w: 6, h: 5 },
+  needsSetup: false,
   View: lazy(() => import("./View.tsx")),
   ConfigForm: lazy(() => import("./Config.tsx")),
 };

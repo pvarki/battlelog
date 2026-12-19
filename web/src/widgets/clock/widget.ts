@@ -28,7 +28,8 @@ const descriptor: WidgetDescriptor<ClockConfig> = {
   type: "clock",
   Icon: IconClock,
   name: "Clock",
-  description: "Digital clock — time and date",
+  description: "Time and date",
+  group: "tools",
   help: {
     summary: "Shows the current time and date.",
     uses: [
@@ -44,6 +45,7 @@ const descriptor: WidgetDescriptor<ClockConfig> = {
   defaultConfig: { format: "24h" },
   defaultSize: { w: 8, h: 6 },
   minSize: { w: 5, h: 4 },
+  needsSetup: false,
   View: lazy(() => import("./View.tsx")),
   ConfigForm: lazy(() => import("./Config.tsx")),
 };

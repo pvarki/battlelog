@@ -33,3 +33,24 @@ export const firstFreeSlot = (
   }
   return null;
 };
+
+/**
+ * A slot for each size in turn, each seeing the ones before it: the first gap
+ * that fits, else below everything. `below` counts those ending under `minRows`,
+ * the canvas as it was.
+ */
+export const placeAll = (
+  taken: Rect[],
+  sizes: { w: number; h: number }[],
+  cols: number,
+  minRows: number,
+): { slots: Rect[]; below: number } => {
+  const all = [...taken];
+  for (const { w, h } of sizes) {
+    const bottom = Math.max(0, ...all.map((slot) => slot.y + slot.h));
+    const found = firstFreeSlot(all, { w, h }, cols, Math.max(minRows, bottom));
+    all.push({ ...(found ?? { x: 0, y: bottom }), w, h });
+  }
+  const slots = all.slice(taken.length);
+  return { slots, below: slots.filter((slot) => slot.y + slot.h > minRows).length };
+};
