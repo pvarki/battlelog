@@ -15,3 +15,13 @@ export const droneFeed = (names: readonly string[]): string | undefined => {
   );
   return twins.length === 1 ? twins[0] : undefined;
 };
+
+/**
+ * The feeds the Drones drawer reads while it is open, even when the map doesn't show them: the drone feed,
+ * found by name among the feeds known, and the feed corridors last went to. None while it is closed.
+ */
+export const droneDrawerFeeds = (
+  open: boolean,
+  names: readonly string[],
+  lastFeed: string,
+): string[] => (open ? [droneFeed(names), lastFeed].filter((name): name is string => !!name) : []);
