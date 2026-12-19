@@ -19,6 +19,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api, dashboardsApi } from "../api.ts";
 import type { WidgetHelp } from "../dashboard/registry.ts";
 import { InfoButton } from "../dashboard/WidgetInfo.tsx";
+import { getPath } from "../event-binding/paths.ts";
 import {
   behaviorChanged,
   blankRule,
@@ -71,16 +72,24 @@ const useActiveCount = (rule: RuleInput, on: boolean) => {
     on && rule.sourceType && rule.field && rule.active
       ? JSON.stringify([rule.sourceType, rule.field, rule.active])
       : "";
-  const [found, setFound] = useState<{ key: string; count: number }>();
+  const [found, setFound] = useState<{ key: string; count: number; limited: boolean }>();
   useEffect(() => {
     if (!key) return;
     let alive = true;
     const [type, field, active] = JSON.parse(key) as [string, string, string];
     const load = async () => {
+      const limit = 500;
       const res = await api.events.$get({
-        query: { types: type, data: JSON.stringify({ [field]: active }), limit: 500 },
+        query: { types: type, data: JSON.stringify({ [field]: active }), limit },
       });
-      if (res.ok && alive) setFound({ key, count: (await res.json()).length });
+      if (!res.ok) return;
+      const rows = await res.json();
+      // Data filters also match list items. Rules only trigger on scalar values.
+      const count = rows.filter(({ data }) => {
+        const value = getPath(data, field);
+        return value != null && typeof value !== "object" && String(value) === active;
+      }).length;
+      if (alive) setFound({ key, count, limited: rows.length === limit });
     };
     // Typed values change per keystroke; a failed count just stays unsaid.
     const timer = setTimeout(() => void load().catch(() => {}), 300);
@@ -89,7 +98,7 @@ const useActiveCount = (rule: RuleInput, on: boolean) => {
       clearTimeout(timer);
     };
   }, [key]);
-  return found?.key === key ? found.count : undefined;
+  return found?.key === key ? found : undefined;
 };
 
 /** The Event rules dialog. `children` renders whatever opens it. */
@@ -155,7 +164,7 @@ export function RuleManager({ children }: { children: (show: () => void) => Reac
   const enabled = !!selected?.enabled;
   const changed = !selected || behaviorChanged(ruleOf(selected), draft);
   const enabling = draft.enabled && !enabled;
-  const count = useActiveCount(draft, open && !enabled);
+  const matches = useActiveCount(draft, open && !enabled);
 
   const run = async (task: (stale: () => boolean) => Promise<void>) => {
     const started = current.current;
@@ -233,8 +242,11 @@ export function RuleManager({ children }: { children: (show: () => void) => Reac
   let note = "";
   if (selected && enabled) {
     note = `Enabled. ${plural(selected.held.reservations, "active reservation")} held by ${plural(selected.held.events, "task")}. Turning the rule off releases ${selected.held.reservations === 1 ? "it" : "them"}.`;
-  } else if (count !== undefined) {
-    note = `${count === 500 ? "500 or more active tasks match" : `${plural(count, "active task")} ${count === 1 ? "matches" : "match"}`} now.`;
+  } else if (matches && (!matches.limited || matches.count > 0)) {
+    const { count, limited } = matches;
+    note = limited
+      ? `${count} or more active tasks match now.`
+      : `${plural(count, "active task")} ${count === 1 ? "matches" : "match"} now.`;
   }
 
   return (
