@@ -37,11 +37,10 @@ const mgrsZone = (at: Position): number => {
 };
 
 /**
- * Grid convergence in the MGRS zone `at` is in: the true bearing of grid north,
- * as ATAK's `computeGridConvergence` takes it from a point offset up the grid.
+ * Grid convergence in the MGRS zone `at` is in, or in UTM `zone`: the true bearing
+ * of grid north, as ATAK's `computeGridConvergence` takes it from a point offset up the grid.
  */
-export const gridConvergence = (at: Position): number => {
-  const zone = mgrsZone(at);
+export const gridConvergence = (at: Position, zone = mgrsZone(at)): number => {
   const projection = utm(zone, at[1] < 0);
   const [easting, northing] = projection.forward(at);
   const up = projection.inverse([easting, northing + GRID_PROBE_M]);

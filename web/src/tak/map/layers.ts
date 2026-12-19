@@ -23,7 +23,7 @@ import {
   tacticalFeatures,
   tacticalReady,
 } from "./tactical.ts";
-import { gridConvergence, inTm35fin } from "./tm35fin.ts";
+import { inTm35fin, tm35finConvergence } from "./tm35fin.ts";
 
 // ATAK hides marker names beyond 10 m per pixel, about zoom 12 at Finnish latitudes.
 const MARKER_LABEL_MIN_ZOOM = 12;
@@ -174,7 +174,7 @@ const featuresOf = (
   const { points, shapes, markerLabels, lineLabels, decorations, tactical } = out;
   // Drafts get a dashed outline so they can't pass for what TAK has.
   const draft = item.draft === true;
-  const gridNorth = (at: Position) => (tm35fin ? gridConvergence(at) : 0);
+  const gridNorth = (at: Position) => (tm35fin ? tm35finConvergence(at) : 0);
   const icon = (uid: string, at: Position, image: MapImage, order: number) =>
     points.push(point(at, { uid, icon: image.id, offset: image.offset, order, draft }));
 
