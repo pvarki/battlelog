@@ -1,7 +1,17 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
+import {
+  corridorAttr,
+  corridorDetail,
+  corridorUid,
+  hold,
+  nowS,
+  stopClock,
+} from "../corridors/test-corridor.ts";
 import { type CotEvent, type TakItem, toChange } from "../cot.ts";
 import { editGeometryEvent, editTarget } from "./edit-geometry.ts";
+
+stopClock();
 
 const base: Omit<CotEvent, "type" | "detail"> = {
   uid: "x",
@@ -132,4 +142,25 @@ test("saving a long line with one moved point stays fast and keeps every other l
   const saved = editGeometryEvent(line, { kind: "line", points }, 5_000);
   expect(performance.now() - started).toBeLessThan(1_000);
   expect(saved.detail.match(/<link /g)).toHaveLength(5_000);
+});
+
+test("reshaping a corridor raises mod above the held copy and keeps its validity", () => {
+  const corridor = item("u-d-f", corridorDetail(), { uid: corridorUid(1), time: Date.now() });
+  hold({ ...corridor.event, detail: corridorDetail(nowS() + 1000) });
+  const out = editGeometryEvent(
+    corridor,
+    {
+      kind: "polygon",
+      points: [
+        [22, 60],
+        [24, 60],
+        [24, 62],
+      ],
+    },
+    Date.now() + 5_000,
+  );
+  expect(Number(corridorAttr(out, "mod"))).toBe(nowS() + 1001);
+  for (const name of ["on", "t0", "t1", "typ"]) {
+    expect(corridorAttr(out, name)).toBe(corridorAttr(corridor.event, name));
+  }
 });

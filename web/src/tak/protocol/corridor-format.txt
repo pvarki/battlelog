@@ -1,0 +1,37 @@
+# Corridor examples shared by BattleLog and UAVOps. Fields are split by "|"; change both copies together.
+# element|accept or reject|event time|attributes;...
+element|accept|1797509100|v=1;k=cor;on=k-j1;t0=1797509100;t1=1797552300;by=HQ-1;mod=1797509100
+element|accept|1797509100|v=2;k=cor;on=k-j1;t0=1797509100;t1=1797768300;by=HQ-1;mod=1797509100;typ=air;day=0600-1000,2200-0200;tz=Europe/Helsinki
+element|accept|1797509100|v=2;k=cor;on=k;t0=1797509100;t1=1797768300;by=HQ-1;mod=1797509100;typ=under
+element|reject|1797509100|v=2;k=cor;on=k;t0=1797509100;t1=1797768300;by=HQ-1;mod=1797509100
+element|reject|1797509100|v=2;k=cor;on=k;t0=1797509100;t1=1797768300;by=HQ-1;mod=1797509100;typ=rail
+element|reject|1797509100|v=3;k=cor;on=k;t0=1797509100;t1=1797768300;by=HQ-1;mod=1797509100;typ=air
+element|reject|1797509100|v=2;k=cor;on=k;t0=1797509100;t1=1797768300;by=HQ-1;mod=1797509100;typ=air;day=0600-1000
+element|reject|1797509100|v=2;k=cor;on=k;t0=1797509100;t1=1797768300;by=HQ-1;mod=1797509100;typ=air;tz=Europe/Helsinki
+element|reject|1797509100|v=2;k=cor;on=k;t0=1797509100;t1=1797768300;by=HQ-1;mod=1797509100;typ=air;day=0600-1000;tz=Mars/Base
+element|reject|1797509100|v=2;k=cor;on=k;t0=1797509100;t1=1797768300;by=HQ-1;mod=1797509100;typ=air;day=0600-0600;tz=Europe/Helsinki
+element|reject|1797509100|v=2;k=cor;on=k;t0=1797509100;t1=1797768300;by=HQ-1;mod=1797509100;typ=air;day=0600-1000,1000-1200;tz=Europe/Helsinki
+element|reject|1797509100|v=2;k=cor;on=k;t0=1797509100;t1=1797768300;by=HQ-1;mod=1797509100;typ=air;day=0100-0300,2200-0200;tz=Europe/Helsinki
+element|reject|1797509100|v=2;k=cor;on=k;t0=1797509100;t1=1797768300;by=HQ-1;mod=1797509100;typ=air;day=1800-2200,0600-1000;tz=Europe/Helsinki
+element|reject|1797509100|v=2;k=cor;on=k;t0=1797509100;t1=1797768300;by=HQ-1;mod=1797509100;typ=air;day=0600-2400;tz=Europe/Helsinki
+element|reject|1797509100|v=1;k=cor;on=k;t0=1797509100;t1=1797509100;by=HQ-1;mod=1797509100
+element|reject|1797509100|v=1;k=cor;on=k;t0=1797509100;t1=1798113901;by=HQ-1;mod=1797509100
+element|reject|1797509100|v=1;k=cor;on=k j1;t0=1797509100;t1=1797552300;by=HQ-1;mod=1797509100
+element|reject|1797509100|v=1;k=cor;on=k;t0=1800200000;t1=1800203600;by=HQ-1;mod=1797509100
+# state|open, closed, upcoming or ended|at|t0|t1|day|tz
+state|upcoming|1797509099|1797509100|1797768300||
+state|open|1797509100|1797509100|1797768300||
+state|open|1797768300|1797509100|1797768300||
+state|ended|1797768301|1797509100|1797768300||
+state|closed|1797566340|1797509100|1797768300|0600-1000,2200-0200|Europe/Helsinki
+state|open|1797566400|1797509100|1797768300|0600-1000,2200-0200|Europe/Helsinki
+state|open|1797580740|1797509100|1797768300|0600-1000,2200-0200|Europe/Helsinki
+state|closed|1797580800|1797509100|1797768300|0600-1000,2200-0200|Europe/Helsinki
+state|open|1797629400|1797509100|1797768300|0600-1000,2200-0200|Europe/Helsinki
+state|open|1797636600|1797509100|1797768300|0600-1000,2200-0200|Europe/Helsinki
+state|closed|1797638400|1797509100|1797768300|0600-1000,2200-0200|Europe/Helsinki
+# Clocks go forward on 28 March 2027: 0600 local is an hour earlier in UTC.
+state|closed|1806202740|1806141600|1806310800|0600-1000|Europe/Helsinki
+state|open|1806202800|1806141600|1806310800|0600-1000|Europe/Helsinki
+state|open|1806217140|1806141600|1806310800|0600-1000|Europe/Helsinki
+state|closed|1806217200|1806141600|1806310800|0600-1000|Europe/Helsinki

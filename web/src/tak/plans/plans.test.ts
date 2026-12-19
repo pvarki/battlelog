@@ -1,6 +1,14 @@
 // @vitest-environment happy-dom
 import { unzipSync, zipSync } from "fflate";
 import { expect, test } from "vitest";
+import {
+  corridorAttr,
+  corridorDetail,
+  corridorUid,
+  hold,
+  nowS,
+  stopClock,
+} from "../corridors/test-corridor.ts";
 import type { CotEvent } from "../cot.ts";
 import { parseCotXml, serializeCot } from "../protocol/cot-xml.ts";
 import {
@@ -11,7 +19,10 @@ import {
   exportPlan,
   importPlan,
   missionChanges,
+  reissuePlan,
 } from "./plans.ts";
+
+stopClock();
 
 const sender = { uid: "BattleLog-Eversti", callsign: "Eversti" };
 
@@ -127,4 +138,21 @@ test("a group edit adds, replaces and removes drafts at once, keeping each item'
   expect(draftOf(plan, "a")).toEqual({ event: at("a", 2), basedOn: 100 });
   expect(draftOf(plan, "b")).toBeUndefined();
   expect(draftOf(plan, "c")?.event.time).toBe(2);
+});
+
+test("re-issuing a plan outdates the held copy and keeps a draft corridor from going stale early", () => {
+  const t1 = nowS() + 6 * 86_400;
+  const draft: CotEvent = {
+    ...event,
+    uid: corridorUid(1),
+    time: Date.now(),
+    start: Date.now(),
+    stale: Date.now() + 86_400_000,
+    detail: corridorDetail(undefined, t1),
+  };
+  hold({ ...draft, detail: corridorDetail(nowS() + 1000, t1) });
+  const plan = { ...createPlan("K"), entries: [{ event: draft }] };
+  const [entry] = reissuePlan(plan, Date.now() + 5_000).entries;
+  expect(Number(corridorAttr(entry?.event as CotEvent, "mod"))).toBe(nowS() + 1001);
+  expect(entry?.event.stale).toBeGreaterThanOrEqual(t1 * 1000);
 });

@@ -19,6 +19,7 @@ import type { Cursor } from "./cursor.ts";
 import { addEventLayers, eventsAt, useEventFeatures } from "./event-layers.ts";
 import { addItemLayers } from "./item-layers.ts";
 import { followLaser } from "./laser.ts";
+import { withoutEndedCorridors } from "./layers.ts";
 import { addMgrsGridLayers, useMgrsGrid } from "./mgrs-grid-layer.ts";
 import { usePictureLayer } from "./picture-layer.ts";
 import { type Preview, PreviewLayer } from "./PreviewLayer.tsx";
@@ -274,7 +275,7 @@ export const MapCanvas = ({
   }, [map, laser]);
 
   useMgrsGrid(map, showMgrsGrid);
-  usePictureLayer(map, items, hidden, now, bearing);
+  usePictureLayer(map, withoutEndedCorridors(items, now, selectedUids), hidden, now, bearing);
 
   useEffect(() => {
     if (!map) return;

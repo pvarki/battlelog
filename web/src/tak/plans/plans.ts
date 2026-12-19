@@ -2,6 +2,7 @@ import { notifications } from "@mantine/notifications";
 import { strFromU8, strToU8, zipSync } from "fflate";
 import { useSyncExternalStore } from "react";
 import { publish } from "../commands.ts";
+import { reissueHeld } from "../corridor-stamp.ts";
 import { type CotEvent, type TakChange, toChange } from "../cot.ts";
 import type { Sender } from "../identity.ts";
 import type { Mission } from "../missions/missions.ts";
@@ -222,12 +223,15 @@ export const reissuePlan = (plan: Plan, now = Date.now()): Plan => ({
   ...plan,
   entries: plan.entries.map((entry) => ({
     ...entry,
-    event: {
-      ...entry.event,
-      time: now,
-      start: now,
-      stale: now + (entry.event.stale - entry.event.time),
-    },
+    event: reissueHeld(
+      {
+        ...entry.event,
+        time: now,
+        start: now,
+        stale: now + (entry.event.stale - entry.event.time),
+      },
+      now,
+    ),
   })),
 });
 
@@ -251,12 +255,18 @@ const dropFromPlan = (plan: Plan, done: ReadonlySet<PlanEntry>) => {
 
 /**
  * Sends every draft to TAK, re-issued now. Drafts TAK confirms leave the plan;
- * the rest stay so nothing is lost. Returns how many went out.
+ * the rest stay so nothing is lost. Returns how many went out, and those events.
  */
-export const publishPlan = async (plan: Plan): Promise<{ sent: number; kept: number }> => {
+export const publishPlan = async (
+  plan: Plan,
+): Promise<{ sent: number; kept: number; published: CotEvent[] }> => {
   const published = await sendDrafts(plan);
   dropFromPlan(plan, new Set(published));
-  return { sent: published.length, kept: plan.entries.length - published.length };
+  return {
+    sent: published.length,
+    kept: plan.entries.length - published.length,
+    published: published.map((entry) => entry.event),
+  };
 };
 
 const targetUid = (change: TakChange) => (change.kind === "upsert" ? change.item.uid : change.uid);
@@ -282,7 +292,7 @@ export const publishPlanToMission = async (
   plan: Plan,
   mission: Pick<Mission, "name" | "itemUids">,
   clientUid: string,
-): Promise<{ sent: number; kept: number; notInMission: string[] }> => {
+): Promise<{ sent: number; kept: number; notInMission: string[]; published: CotEvent[] }> => {
   // Before sending anything: TAK silently ignores mission changes from non-subscribers.
   await ensureSubscribed(mission.name, clientUid);
   const published = await sendDrafts(plan);
@@ -300,6 +310,7 @@ export const publishPlanToMission = async (
     sent: published.length,
     kept: plan.entries.length - done.length,
     notInMission: [...missed],
+    published: published.map((entry) => entry.event),
   };
 };
 

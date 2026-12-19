@@ -4,6 +4,7 @@ import { notifications } from "@mantine/notifications";
 import { IconPencil } from "@tabler/icons-react";
 import { type Map as MapLibreMap, Marker } from "maplibre-gl";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { useOpendefencePlugins } from "../opendefence-plugins.ts";
 import { useStoredSetting } from "../stored-setting.ts";
 import { ACCENT } from "../theme.ts";
 import { useIsMobile } from "../viewport.ts";
@@ -17,6 +18,17 @@ import { CommandBar, openCommandBar } from "./commands/CommandBar.tsx";
 import { useTakSession } from "./connect.ts";
 import { ContactsDrawer } from "./contacts/ContactsDrawer.tsx";
 import { recipientGroups } from "./contacts/SendTo.tsx";
+import { checkAreaSave } from "./corridors/area-edit.ts";
+import { AreaConflict } from "./corridors/AreaConflict.tsx";
+import {
+  endCorridor,
+  readdCorridors,
+  readdPublished,
+  sendCorridorChange,
+} from "./corridors/CorridorActions.tsx";
+import { type CorridorContext, CorridorForm, LAST_FEED_KEY } from "./corridors/CorridorForm.tsx";
+import { droneDrawerFeeds } from "./corridors/drone-feed.ts";
+import { useUnits } from "./corridors/units.ts";
 import { type Position, type TakItem, toChange } from "./cot.ts";
 import { sendTestMarker } from "./dev-test-write.ts";
 import { DrawToolbar, UndoButton } from "./drawing/DrawToolbar.tsx";
@@ -28,6 +40,7 @@ import { SelectionPanel } from "./drawing/SelectionPanel.tsx";
 import { type Drawn, type Tool, useDrawing } from "./drawing/useDrawing.ts";
 import { useDrawingWorkflow } from "./drawing/useDrawingWorkflow.tsx";
 import { useMeasure } from "./drawing/useMeasure.ts";
+import { DronesDrawer } from "./DronesDrawer.tsx";
 import { EmergencyBanner } from "./emergency/EmergencyBanner.tsx";
 import { EventDetails } from "./event-layers/EventDetails.tsx";
 import { EventLayerFeeds } from "./event-layers/EventLayerFeeds.tsx";
@@ -38,6 +51,7 @@ import { useGeofenceAlerts } from "./geofence/useGeofenceAlerts.ts";
 import { takSender, useCallsign } from "./identity.ts";
 import { useInbox } from "./inbox/store.ts";
 import { labelOf } from "./items.ts";
+import { deletable } from "./items/item-actions.ts";
 import { ItemDetails } from "./items/ItemDetails.tsx";
 import { ItemsDrawer } from "./items/ItemsDrawer.tsx";
 import { useKeymap } from "./keys/useKeymap.ts";
@@ -52,9 +66,10 @@ import { MissionsDrawer } from "./missions/MissionsDrawer.tsx";
 import { feedItemUids, useMissions, useMissionsSync } from "./missions/store.ts";
 import { useMissionSubscriptions } from "./missions/writes.ts";
 import { DETAILS_WIDTH, DRAWER_WIDTH, Panel, ResizeHandle } from "./panel.tsx";
-import { draftItems, workspacePicture } from "./picture.ts";
+import { draftItems, mapItems, workspacePicture } from "./picture.ts";
 import { usePlans } from "./plans/plans.ts";
 import { PlansDrawer } from "./plans/PlansDrawer.tsx";
+import { pluginFeatures } from "./plugin-features.ts";
 import { OwnPositionPanel } from "./position/OwnPositionPanel.tsx";
 import { useOwnPosition } from "./position/useOwnPosition.ts";
 import { ReplayBanner, ReplayBar } from "./replay/ReplayBar.tsx";
@@ -64,6 +79,7 @@ import {
   loadTrack,
   sendCot,
   setTakPresence,
+  takStore,
   useTakItems,
   useTakStatus,
   useTakTracks,
@@ -80,13 +96,7 @@ import { type Selection, useCentreWhenReady, useSelection } from "./use-selectio
 import { useTakWrites } from "./use-tak-writes.ts";
 import { useWorkspaceKeys } from "./use-workspace-keys.ts";
 import { workspaceCommands } from "./workspace-commands.tsx";
-import {
-  DRAWER_IDS,
-  type DrawerId,
-  DRAWERS,
-  focusRailButton,
-  WorkspaceRail,
-} from "./WorkspaceRail.tsx";
+import { type DrawerId, DRAWERS, focusRailButton, WorkspaceRail } from "./WorkspaceRail.tsx";
 
 type Props = {
   /** Where the map opens, e.g. from an "Open in Map" link; absent = where this browser left it. */
@@ -111,6 +121,12 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const liveItems = picture.filter((i) => i.uid !== takSender(callsign).uid);
   const settings = useMapSettings();
   const clientUid = callsign ? takSender(callsign).uid : undefined;
+  // What works with the OpenDefence ATAK plugins: the Drones drawer and its tools, only where the
+  // deployment uses them, and the corridor tool and list only while the setup doesn't switch them off.
+  const plugins = useOpendefencePlugins() === true;
+  const units = useUnits(plugins);
+  const features = pluginFeatures(plugins, units.areasOn);
+  const { corridors: corridorTool, drawerIds, hiddenActions } = features;
   const mapSources = useMapSources(settings.customSources, clientUid);
   const sourceById = (id: string | null) => mapSources.find((s) => s.id === id);
   const basemap = sourceById(settings.basemap) ?? (sourceById(DEFAULT_BASEMAP) as MapSource);
@@ -139,9 +155,20 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const [openPlan, setOpenPlan] = useState<string>();
   const [settingsPage, setSettingsPage] = useState<SettingsPage>();
   const browsedMission = drawer === "missions" ? openMission : undefined;
-  useMissionsSync([...shownMissions, ...(browsedMission ? [browsedMission] : [])], clientUid);
-  useMissionSubscriptions([...shownMissions], clientUid);
+  const [corridorFeed] = useStoredSetting({ key: LAST_FEED_KEY, defaultValue: "" });
   const missions = useMissions();
+  // The Drones drawer lists the UAV feed, found by name, and the feed corridors last went to, even when
+  // the map doesn't show them.
+  const listedFeeds = droneDrawerFeeds(
+    drawer === "drones",
+    (missions.missions ?? []).map((m) => m.name),
+    corridorFeed,
+  );
+  useMissionsSync(
+    [...shownMissions, ...(browsedMission ? [browsedMission] : []), ...listedFeeds],
+    clientUid,
+  );
+  useMissionSubscriptions([...shownMissions], clientUid);
   const plans = usePlans();
   const activePlan = plans.plans.find((p) => p.id === plans.activeId);
   const replay = useReplay();
@@ -165,7 +192,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     selectedEvent,
     truncatedLayers,
   } = useShownEventLayers({ shownLayerIds, replayAt: replayFrame?.at, selectedEventId });
-  const { items, missionItem, currentItem } = workspacePicture({
+  const { items, missionItem, currentItem, onTak } = workspacePicture({
     replaying,
     replayItems: replayFrame?.items,
     selfUid: takSender(callsign).uid,
@@ -174,7 +201,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     shownMissions,
     activePlan,
   });
-  const { submitAll, submit, readOnlyReason, canChange, latestStep, undoReason, undo } =
+  const { submitAll, submit, forget, readOnlyReason, canChange, latestStep, undoReason, undo } =
     useTakWrites({
       activePlan,
       plans: plans.plans,
@@ -182,6 +209,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       blockedReason,
       callsign,
       connection: status.connection,
+      // Feed-only followers get a corridor's change only when it is added to the feed again.
+      afterUndo: (events, confirmed) => void readdCorridors(events, confirmed, corridorWrites),
     });
   const submitLabel = activePlan ? `Add to ${activePlan.name}` : "Save to TAK";
   const mapRef = useRef<MapLibreMap>(undefined);
@@ -190,6 +219,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const [cursor] = useState(createCursor);
   const measure = useMeasure(map, cursor);
   const selected = selectedUid ? currentItem(selectedUid) : undefined;
+  const drawnItems = mapItems(items, selected);
   const { keymap, shortcutOf } = useKeymap();
   const [showShortcuts, setShowShortcuts] = useState(false);
   const contacts = recipientGroups(
@@ -239,12 +269,45 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     .sort((a, b) => a.callsign.localeCompare(b.callsign));
   const nameFor = (label: string) =>
     `${label} ${liveItems.filter((i) => i.callsign?.startsWith(`${label} `)).length + 1}`;
+  const [corridorForm, setCorridorForm] = useState<{ item: TakItem; reopen: boolean }>();
+  // The corridor as it was when "Edit area" began, and the later copy Save found over it.
+  const [areaStart, setAreaStart] = useState<TakItem>();
+  const [areaMoved, setAreaMoved] = useState<TakItem>();
+  const corridorWrites = {
+    sender,
+    clientUid: writerUid,
+    missions: missions.missions ?? [],
+    planActive: !!activePlan,
+    planName: activePlan?.name,
+    units: units.units,
+    submitAll,
+  };
+  const listedCorridors = listedFeeds.flatMap((feed) => {
+    const contents = missions.contents.get(feed);
+    return contents?.kind === "loaded"
+      ? contents.items.filter((i) => i.corridor && (takStore.deletedAt(i.uid) ?? -1) < i.time)
+      : [];
+  });
+  const corridorItems =
+    listedCorridors.length > 0 && !replaying ? [...items, ...listedCorridors] : items;
+  const corridors: CorridorContext = {
+    sender,
+    clientUid: writerUid,
+    names: items.flatMap((i) => i.callsign ?? []),
+    missions,
+    planName: activePlan?.name,
+    disabledReason: activePlan ? blockedReason : drawReason,
+    currentItem,
+    onTak,
+    submitAll,
+    forget,
+  };
   const {
     previewOf: drawingPreview,
     dialog: drawingDialog,
     setTacticalLook,
     setRingsLook,
-  } = useDrawingWorkflow({ drawing, sender, nameFor, submit, submitLabel });
+  } = useDrawingWorkflow({ drawing, sender, nameFor, submit, submitLabel, corridors });
   const tools = useMapTools({
     drawing,
     measure,
@@ -256,10 +319,13 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const { grouped, toggleGrouped, addToGroup, clearGroup, setDrawOpen } = tools;
   const groupItems = items.filter((i) => grouped.has(i.uid));
   const movableItems = groupItems.filter((i) => canChange(i) && editTarget(i));
-  const deletableItems = groupItems.filter(canChange);
+  // An area is never deleted: ending it is the only way to finish one.
+  const deletableItems = groupItems.filter((i) => canChange(i) && deletable(i));
+  const areas = groupItems.filter((i) => i.corridor).length;
   const moveGroupTo = (target: Position) => {
     const by = offsetBetween(centreOfItems(movableItems), target);
-    submitAll(movableItems.map((item) => movedEvent(item, by)));
+    const events = movableItems.map((item) => movedEvent(item, by));
+    void submitAll(events).then((confirmed) => readdCorridors(events, confirmed, corridorWrites));
     tools.stopMode();
   };
   const movedPreview = (target: Position) => {
@@ -330,10 +396,40 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     setChatWith(directRoom(item.uid, item.callsign ?? item.uid));
     setDrawer("chat");
   };
-  const editShape = (item: TakItem) => {
+  const editShape = (picked: TakItem) => {
     if (tools.laser) tools.stopMode();
+    // A corridor is reshaped from its latest copy, whichever list the pick came from.
+    const item = currentItem(picked.uid) ?? picked;
+    if (!drawing.edit(item)) return;
+    setAreaStart(item.corridor ? item : undefined);
+    setAreaMoved(undefined);
     // The details sheet would cover the map being edited.
-    if (drawing.edit(item) && isMobile) setSelectedUid(undefined);
+    if (isMobile) setSelectedUid(undefined);
+  };
+  /**
+   * Saves the reshaped outline. A corridor's latest copy is the base, so what others changed besides the
+   * outline stays; when they changed the outline too, the user chooses first, as in the corridor's form.
+   */
+  const saveEdit = (overrule = false) => {
+    const uid = drawing.editing?.uid;
+    const edited = drawing.edited();
+    // From the item as it is now: what others changed while this was reshaped stays.
+    const current = uid ? currentItem(uid) : undefined;
+    const check = checkAreaSave({ start: areaStart, current, edited, overrule });
+    // Phones refuse some outlines: the edit stays open to fix it. Another's change to it is the user's to choose about.
+    if (check.kind === "problem")
+      return notifications.show({ color: "warning", message: check.message });
+    if (check.kind === "moved") return setAreaMoved(check.held);
+    drawing.clear();
+    if (!uid || !edited) return;
+    if (current?.corridor)
+      void sendCorridorChange(editGeometryEvent(current, edited), labelOf(current), corridorWrites);
+    else if (current) submit(editGeometryEvent(current, edited));
+    else
+      notifications.show({
+        color: "warning",
+        message: "The item was deleted while you reshaped it; nothing was sent.",
+      });
   };
 
   /** Closes the drawer, handing focus back to its rail button rather than losing it to the page. */
@@ -369,6 +465,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     "draw.marker": () => startTool("marker"),
     "draw.route": () => startTool("route"),
     "draw.polygon": () => startTool("polygon"),
+    "draw.corridor": () => startTool("corridor"),
     measure: () => {
       setDrawOpen(true);
       tools.toggleMeasure();
@@ -382,11 +479,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     dim: () => settings.setDim(!settings.dim),
     replay: toggleReplay,
     locate: ownPosition.toggleLocate,
-    ...Object.fromEntries(DRAWER_IDS.map((id) => [`drawer.${id}`, () => toggleDrawer(id)])),
+    ...features.drawerKeys(toggleDrawer),
   };
 
   useWorkspaceKeys({
-    keymap,
+    keymap: features.shownKeys(keymap),
     actions: keyActions,
     onEscape: () => {
       if (chooser) setChooser(undefined);
@@ -404,8 +501,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   });
 
   const commandBar = workspaceCommands({
-    drawers: DRAWER_IDS.map((id) => ({ id, ...DRAWERS[id] })),
+    drawers: features.drawers,
     shortcutOf,
+    tools: features.tools,
     openDrawer: (id) => {
       setChatWith(undefined);
       setDrawer(id as DrawerId);
@@ -508,9 +606,13 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         contacts={contacts}
         missions={missions.missions ?? []}
         clientUid={writerUid}
+        // Published, the plan's corridor changes reach the feeds that hold them, as every other write does.
+        onPublished={(events, except) => void readdPublished(events, corridorWrites, except)}
         open={openPlan}
         onOpen={setOpenPlan}
       />
+    ) : id === "drones" ? (
+      <DronesDrawer items={corridorItems} selectedUid={selectedUid} onPick={pick} />
     ) : id === "checklists" ? (
       <ChecklistsDrawer
         writer={writerUid ? sender : undefined}
@@ -556,6 +658,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         clientUid={writerUid}
         page={settingsPage}
         onPage={setSettingsPage}
+        hiddenActions={hiddenActions}
       >
         {import.meta.env.DEV && callsign && (
           <Button
@@ -620,6 +723,14 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       onOpenEvent={selectEvent}
       items={items}
       onSelectItem={setSelectedUid}
+      areaTool={corridorTool}
+      corridorEdits={
+        selected.corridor && {
+          onEdit: () => setCorridorForm({ item: selected, reopen: false }),
+          onReopen: () => setCorridorForm({ item: selected, reopen: true }),
+          onEnd: () => void endCorridor(selected, corridorWrites),
+        }
+      }
       onCenter={() => centreOn(selected)}
       onClose={() => setSelectedUid(undefined)}
     />
@@ -628,6 +739,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   return (
     <div className="tak-workspace" data-mobile={isMobile || undefined}>
       <WorkspaceRail
+        ids={drawerIds}
         open={drawer}
         onToggle={toggleDrawer}
         badges={badges}
@@ -656,7 +768,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         <MapCanvas
           cursor={cursor}
           preview={{ sketch: drawing.sketch, build: previewOf }}
-          items={items.filter((i) => i.uid !== drawing.editing?.uid)}
+          items={drawnItems.filter((i) => i.uid !== drawing.editing?.uid)}
           tracks={trackFeatures(
             settings.showAllTracks ? items : items.filter((i) => trackedUids.has(i.uid)),
             replayFrame?.tracks ?? tracks,
@@ -710,6 +822,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         />
         <ShortcutsDialog
           opened={showShortcuts}
+          hiddenActions={hiddenActions}
           onClose={() => setShowShortcuts(false)}
           onEdit={() => {
             setShowShortcuts(false);
@@ -765,6 +878,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           {tools.toolbarShown && (
             <DrawToolbar
               tool={drawing.tool}
+              droneTools={corridorTool}
               onChoose={tools.chooseTool}
               graphic={drawing.graphic}
               symbol={drawing.symbol}
@@ -789,20 +903,14 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                   name: labelOf(drawing.editing),
                   saveLabel: submitLabel,
                   onCancel: drawing.clear,
-                  onSave: () => {
-                    const uid = drawing.editing?.uid;
-                    const edited = drawing.edited();
-                    drawing.clear();
-                    if (!uid || !edited) return;
-                    // From the item as it is now: what others changed while this was reshaped stays.
-                    const current = items.find((i) => i.uid === uid);
-                    if (current) submit(editGeometryEvent(current, edited));
-                    else
-                      notifications.show({
-                        color: "warning",
-                        message: "The item was deleted while you reshaped it; nothing was sent.",
-                      });
-                  },
+                  onSave: () => saveEdit(),
+                  notice: areaMoved && (
+                    <AreaConflict
+                      by={areaMoved.corridor?.by ?? "someone else"}
+                      onLoad={() => editShape(areaMoved)}
+                      onKeep={() => saveEdit(true)}
+                    />
+                  ),
                 }
               }
               selection={
@@ -811,11 +919,12 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                     count={groupItems.length}
                     movable={movableItems.length}
                     deletable={deletableItems.length}
+                    areas={areas}
                     moving={tools.movingGroup}
                     onMove={tools.startMove}
                     onCancelMove={tools.stopMode}
                     onDelete={() => {
-                      submitAll(deletableItems.map((item) => deleteEvent(item)));
+                      void submitAll(deletableItems.map((item) => deleteEvent(item)));
                       clearGroup();
                     }}
                     onClear={clearGroup}
@@ -913,6 +1022,13 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       )}
 
       {drawingDialog}
+      {corridorForm && (
+        <CorridorForm
+          {...corridors}
+          subject={corridorForm}
+          onClose={() => setCorridorForm(undefined)}
+        />
+      )}
       <StatusBar
         cursor={cursor}
         status={status}

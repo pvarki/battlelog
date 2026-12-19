@@ -1,7 +1,17 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
+import {
+  corridorAttr,
+  corridorDetail,
+  corridorUid,
+  hold,
+  nowS,
+  stopClock,
+} from "../corridors/test-corridor.ts";
 import { type CotEvent, type TakItem, toChange } from "../cot.ts";
 import { centreOfItems, movedEvent, offsetBetween } from "./move-items.ts";
+
+stopClock();
 
 const base: Omit<CotEvent, "type" | "detail"> = {
   uid: "x",
@@ -64,4 +74,14 @@ test("a group moves so that the middle of its anchors lands on the target", () =
   const items = [item("a-h-G", ""), item("a-h-G", "", { lon: 24, lat: 62 })];
   expect(centreOfItems(items)).toEqual([23, 61]);
   expect(offsetBetween(centreOfItems(items), [25, 60])).toEqual([2, -1]);
+});
+
+test("moving a corridor raises mod above the held copy and keeps its validity", () => {
+  const corridor = item("u-d-f", corridorDetail(), { uid: corridorUid(1), time: Date.now() });
+  hold({ ...corridor.event, detail: corridorDetail(nowS() + 1000) });
+  const out = movedEvent(corridor, [0.5, 0.5], Date.now() + 5_000);
+  expect(Number(corridorAttr(out, "mod"))).toBe(nowS() + 1001);
+  for (const name of ["on", "t0", "t1", "typ"]) {
+    expect(corridorAttr(out, name)).toBe(corridorAttr(corridor.event, name));
+  }
 });

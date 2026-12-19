@@ -4,6 +4,7 @@ import { destination, type Position, type Sensor, type TakItem } from "../cot.ts
 import { distance, EARTH_RADIUS_M, formatDistance } from "../geo.ts";
 import { hasPosition, labelOf, statusOf } from "../items.ts";
 import { groupOf, isHidden } from "../overlays.ts";
+import { stateAt } from "../protocol/corridor-card.ts";
 import { iconsetsVersion } from "./iconsets.ts";
 import { BETWEEN_SPOKES, bullseyeMarks, bullseyeRadii, circleLine } from "./rings.ts";
 import { geoJsonSource, SOURCE_NAMES, type SourceName } from "./sources.ts";
@@ -65,6 +66,23 @@ const DRAW_ORDER = [
 ];
 
 const RAD = Math.PI / 180;
+// A corridor that can't be flown in now, closed or not yet started, is drawn this much fainter.
+const CORRIDOR_FADE = 0.35;
+
+const corridorState = (item: TakItem, now: number) =>
+  item.corridor ? stateAt(item.corridor, Math.floor(now / 1000)) : undefined;
+
+/** Ended corridors are left off the map, except one selected (say, from the Drones drawer). */
+export const withoutEndedCorridors = (
+  items: TakItem[],
+  now: number,
+  selectedUids: readonly string[],
+): TakItem[] => {
+  const hide = (item: TakItem) =>
+    corridorState(item, now) === "ended" && !selectedUids.includes(item.uid);
+  // The same array when nothing is hidden, so the map sees nothing new.
+  return items.some(hide) ? items.filter((item) => !hide(item)) : items;
+};
 
 /**
  * Rotation for text along a segment on a map turned to `bearing`, flipped so
@@ -336,6 +354,8 @@ const featuresOf = (
   const line = g.type === "LineString" ? g.coordinates : undefined;
   const overlay =
     item.tacticalOverlay && ring?.length === 5 ? tacticalOverlayColors(ring) : undefined;
+  const state = corridorState(item, now);
+  const fade = state === "closed" || state === "upcoming" ? CORRIDOR_FADE : 1;
   shapes.push({
     type: "Feature",
     geometry: ring
@@ -347,12 +367,12 @@ const featuresOf = (
       fence: !!(ring && item.geofence),
       stroke,
       // With ATAK's tactical overlay the sides are drawn below, one colour each.
-      strokeOpacity: overlay ? 0 : (item.stroke?.opacity ?? 1),
+      strokeOpacity: overlay ? 0 : (item.stroke?.opacity ?? 1) * fade,
       strokeWidth: item.strokeWidth ?? 3,
       strokeStyle: item.rangeBearing ? "outlined" : (item.strokeStyle ?? "solid"),
       // ATAK fills closed shapes only.
       fill: item.fill?.color ?? DEFAULT_STROKE,
-      fillOpacity: ring ? (item.fill?.opacity ?? 0) : 0,
+      fillOpacity: ring ? (item.fill?.opacity ?? 0) * fade : 0,
     },
   });
 
@@ -442,6 +462,8 @@ const contextOf = (item: TakItem, { now, bearing, byUid }: DrawContext) => {
     bearing,
     iconsetsVersion(),
     sensor ? `${statusOf(sensor, now)}${JSON.stringify(sensor.geometry.coordinates)}` : "",
+    // Time alone opens and closes a corridor, which fades it.
+    corridorState(item, now) ?? "",
   ].join("|");
 };
 

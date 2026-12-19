@@ -1,6 +1,9 @@
 import { notifications } from "@mantine/notifications";
 import { useSyncExternalStore } from "react";
+import { clockProblem } from "../server-clock.ts";
+import { reissueHeld } from "./corridor-stamp.ts";
 import { type CotEvent, type Geofence, type TakItem, toChange } from "./cot.ts";
+import { CORRIDOR_SHAPE, CORRIDOR_UID } from "./protocol/corridor-card.ts";
 import { childNamed } from "./protocol/cot-event.ts";
 import { escapeXml } from "./protocol/cot-xml.ts";
 import { fetchLatestCot, publicContentUrl, uploadFile } from "./rest.ts";
@@ -72,17 +75,21 @@ export const editEvent = (
 ): CotEvent => {
   const doc = parseDetail(item.event.detail);
   edit(doc.documentElement);
-  return {
-    ...item.event,
-    time: now,
-    start: now,
-    stale: now + lifetimeOf(item.type),
-    detail: serializeChildren(doc.documentElement),
-  };
+  return reissueHeld(
+    {
+      ...item.event,
+      time: now,
+      start: now,
+      stale: now + lifetimeOf(item.type),
+      detail: serializeChildren(doc.documentElement),
+    },
+    now,
+  );
 };
 
 const UNKNOWN = 9_999_999;
 const DELETE_LIFETIME_MS = 60_000;
+const DELETE_TYPE = "t-x-d-d";
 
 /**
  * Removes the item from every TAK client. ATAK sends its delete under the
@@ -92,7 +99,7 @@ const DELETE_LIFETIME_MS = 60_000;
  */
 export const deleteEvent = (item: TakItem, now = Date.now()): CotEvent => ({
   ...item.event,
-  type: "t-x-d-d",
+  type: DELETE_TYPE,
   how: "h-g-i-g-o",
   time: now,
   start: now,
@@ -137,8 +144,40 @@ export const setSymbol = (detail: Element, sidc: string) => {
   ensureChild(detail, "__milsym").setAttribute("id", sidc);
 };
 
+/**
+ * Why none of `events` may go to phones with this computer's clock as it is, or undefined when they may.
+ * An area is stamped with this computer's clock, which phones order changes by: not with one that is off
+ * or that nothing has checked. Anything else cares nothing for the clock.
+ */
+export const areaClockProblem = (events: CotEvent[]): string | undefined =>
+  events.some((e) => e.type === CORRIDOR_SHAPE && CORRIDOR_UID.test(e.uid))
+    ? clockProblem()
+    : undefined;
+
 /** Sends the item and confirms with TAK that it stored it; true once confirmed. */
 export const publish = async (event: CotEvent): Promise<boolean> => {
+  // An area is never deleted, whatever asks (a plan staged before this, say): phones that hold one plan
+  // flights in it, and ending it is the only way to finish one.
+  if (event.type === DELETE_TYPE && CORRIDOR_UID.test(event.uid)) {
+    notifications.show({
+      color: "warning",
+      id: "tak-area-delete",
+      title: "Not sent to TAK",
+      message: "A corridor can't be deleted. End it instead.",
+    });
+    return false;
+  }
+  const clock = areaClockProblem([event]);
+  if (clock) {
+    setWrite(event.uid, "failed");
+    notifications.show({
+      color: "danger",
+      id: "tak-clock",
+      title: "Not sent to TAK",
+      message: clock,
+    });
+    return false;
+  }
   setWrite(event.uid, "sending");
   if (!sendCot(event)) {
     setWrite(event.uid, "failed");

@@ -4,6 +4,7 @@ import {
   IconChevronDown,
   IconCircle,
   IconCircles,
+  IconDrone,
   IconLasso,
   IconLine,
   IconMapPin,
@@ -18,6 +19,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import type { ReactNode } from "react";
+import { useKeymap } from "../keys/useKeymap.ts";
 import type { SymbolChoice } from "./symbol-catalogue.ts";
 import { SymbolPickerButton } from "./SymbolPicker.tsx";
 import { hintFor, type TacticalGraphic } from "./tactical-graphics.ts";
@@ -30,6 +32,7 @@ const ICONS = {
   polygon: IconPolygon,
   rectangle: IconRectangle,
   circle: IconCircle,
+  corridor: IconDrone,
   route: IconRoute,
   rings: IconCircles,
   bullseye: IconTarget,
@@ -42,10 +45,15 @@ const isMenuTool = (tool: Tool | undefined) => MENU_TOOLS.some((id) => id === to
 const SHAPE_TOOLS = ["line", "polygon", "rectangle", "circle"] as const satisfies Tool[];
 const isShapeTool = (tool: Tool | undefined) => SHAPE_TOOLS.some((id) => id === tool);
 
+/** Their own menu, so later drone tools are added to this one list. */
+export const DRONE_TOOLS = ["corridor"] as const satisfies Tool[];
+const isDroneTool = (tool: Tool | undefined) => DRONE_TOOLS.some((id) => id === tool);
+
 const HINT: Record<Tool, string> = {
   marker: "Click where the marker goes.",
   line: "Click to add points; click the last point again to finish, or the first to close the line.",
   polygon: "Click to add corners; click the first corner to close.",
+  corridor: "Click to add corners; click the first corner to close, then fill in the form.",
   rectangle: "Click one corner, then the opposite corner.",
   circle: "Click the centre, then click again at the edge.",
   route:
@@ -74,6 +82,8 @@ type Props = {
   onChooseSymbol: (symbol: SymbolChoice) => void;
   /** Why drawing is unavailable, or undefined when it is. */
   disabledReason: string | undefined;
+  /** Whether the Drone tools menu is offered: only where the OpenDefence plugins are used. */
+  droneTools: boolean;
   /** The plan new items go into; undefined = Live, straight to TAK. */
   planName: string | undefined;
   measuring: boolean;
@@ -87,7 +97,14 @@ type Props = {
   /** The measurement readout, shown while measuring. */
   children?: ReactNode;
   /** While an existing item's shape is being edited: its name and how to end the edit. */
-  editing?: { name: string; saveLabel: string; onSave: () => void; onCancel: () => void };
+  editing?: {
+    name: string;
+    saveLabel: string;
+    onSave: () => void;
+    onCancel: () => void;
+    /** What stands in the way of saving, with its choices. */
+    notice?: ReactNode;
+  };
   /** Several items picked together: shown in place of the drawing tools. */
   selection?: ReactNode;
   undo?: ReactNode;
@@ -114,7 +131,7 @@ export const UndoButton = ({
     label={
       disabledReason ??
       (subject
-        ? `Undo the latest change, to ${subject} (Ctrl+Z): sends the earlier version to ${destination} again, or deletes what was new.`
+        ? `Undo the latest change, to ${subject} (Ctrl+Z): sends the earlier version to ${destination} again, or deletes what was new (a new corridor is ended instead).`
         : "Nothing changed in this session yet")
     }
     multiline
@@ -143,6 +160,7 @@ export const DrawToolbar = ({
   symbol,
   onChooseSymbol,
   disabledReason,
+  droneTools,
   planName,
   measuring,
   onToggleMeasure,
@@ -174,6 +192,7 @@ export const DrawToolbar = ({
         <Text fz="xs" c="dimmed" px={6} pt={2}>
           {EDIT_HINT}
         </Text>
+        {editing.notice}
       </>
     ) : (
       (selection ?? (
@@ -185,6 +204,7 @@ export const DrawToolbar = ({
           onChooseSymbol={onChooseSymbol}
           onChoose={onChoose}
           disabledReason={disabledReason}
+          droneTools={droneTools}
           planName={planName}
           measuring={measuring}
           onToggleMeasure={onToggleMeasure}
@@ -201,6 +221,49 @@ export const DrawToolbar = ({
   </Paper>
 );
 
+// The button keeps its own title while a tool is active: the hint under the toolbar names the tool.
+const DroneToolsMenu = ({
+  tool,
+  onChoose,
+  disabledReason,
+}: Pick<Props, "onChoose" | "disabledReason"> & { tool: Tool | undefined }) => {
+  const { shortcutOf } = useKeymap();
+  const active = isDroneTool(tool);
+  return (
+    <Menu position="bottom-start" withinPortal>
+      <Menu.Target>
+        <Button
+          size="compact-xs"
+          variant={active ? "filled" : "subtle"}
+          color={active ? "primary" : "gray"}
+          leftSection={<IconDrone size={14} />}
+          rightSection={<IconChevronDown size={14} />}
+          disabled={!!disabledReason}
+          title={disabledReason ?? "Drone tools"}
+        >
+          <span className="tak-tool-label">Drone tools</span>
+        </Button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        {DRONE_TOOLS.map((id) => {
+          const Icon = ICONS[id];
+          const key = shortcutOf(`draw.${id}`);
+          return (
+            <Menu.Item
+              key={id}
+              leftSection={<Icon size={14} />}
+              rightSection={key && <Kbd size="xs">{key}</Kbd>}
+              onClick={() => onChoose(tool === id ? undefined : id)}
+            >
+              {TOOLS[id].label}
+            </Menu.Item>
+          );
+        })}
+      </Menu.Dropdown>
+    </Menu>
+  );
+};
+
 const ToolButtons = ({
   tool,
   graphic,
@@ -209,6 +272,7 @@ const ToolButtons = ({
   onChooseSymbol,
   onChoose,
   disabledReason,
+  droneTools,
   planName,
   measuring,
   onToggleMeasure,
@@ -296,6 +360,13 @@ const ToolButtons = ({
         onChange={onChooseGraphic}
         disabledReason={disabledReason}
       />
+      {droneTools && (
+        <DroneToolsMenu
+          tool={tool && !graphic && !symbol ? tool : undefined}
+          onChoose={onChoose}
+          disabledReason={disabledReason}
+        />
+      )}
       <Divider orientation="vertical" />
       <Menu position="bottom-end" withinPortal>
         <Menu.Target>

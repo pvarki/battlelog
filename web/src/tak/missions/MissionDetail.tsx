@@ -22,6 +22,7 @@ import { formatAge, formatDate } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
 import { download } from "../download.ts";
 import { labelOf } from "../items.ts";
+import { deletable } from "../items/item-actions.ts";
 import { ItemRow } from "../items/ItemRow.tsx";
 import { CopyMission } from "./CopyMission.tsx";
 import { MissionFamily } from "./MissionFamily.tsx";
@@ -317,13 +318,13 @@ export const MissionDetail = ({
                       onPick={() => props.onPick(item)}
                     />
                   </div>
-                  {writable && (
+                  {writable && deletable(item) && (
                     <RemoveButton
                       label={`Remove ${labelOf(item)} from the feed`}
                       disabled={!canWrite}
                       onClick={() =>
                         void run("Item not removed", () =>
-                          removeItem(mission.name, item.uid, clientUid),
+                          removeItem(mission.name, item, clientUid),
                         )
                       }
                     />

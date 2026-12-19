@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { type CotEvent, toChange } from "./cot.ts";
 
 const base: CotEvent = {
@@ -333,4 +333,86 @@ test("a bullseye in other distance units, and range rings in any order", () => {
 test("a bullseye without a radius is just a point", () => {
   const change = toChange({ ...base, type: "u-r-b-bullseye", detail: "<bullseye/>" });
   expect(change?.kind === "upsert" && change.item.bullseye).toBeUndefined();
+});
+
+describe("corridors", () => {
+  const nowS = Math.floor(Date.now() / 1000);
+  const element = (extra = "") =>
+    `<__uavops v="1" k="cor" on="k-j1" t0="${nowS}" t1="${nowS + 3600}" by="HQ-1" mod="${nowS}"${extra}/>`;
+  const corner = (i: number) => `<link point="${60 + (i % 2) * 0.01},${25 + i * 0.0001}"/>`;
+  const ring = (corners: number) => {
+    const points = Array.from({ length: corners }, (_, i) => corner(i));
+    return [...points, points[0]].join("");
+  };
+  const named = (name: string, corners = 4) =>
+    `<contact callsign="${name}"/>${element()}${ring(corners)}`;
+  const corridor = (detail: string, event: Partial<CotEvent> = {}) =>
+    upsert({
+      type: "u-d-f",
+      uid: "uavops.cor.0123456789abcdef0123456789abcdef",
+      time: Date.now(),
+      detail,
+      ...event,
+    });
+
+  test("a u-d-f with a valid element is a corridor", () => {
+    const item = corridor(named("K1"));
+    expect(item.corridor).toMatchObject({ unit: "k-j1", by: "HQ-1", type: "air" });
+    expect(item.geometry.type).toBe("Polygon");
+  });
+
+  test("anything else stays an ordinary item", () => {
+    const cases: [string, Partial<CotEvent>][] = [
+      [`${element(' typ="rail"').replace('v="1"', 'v="2"')}${ring(4)}`, {}],
+      [`${element()}${ring(4)}`, { uid: "uavops.cor.XYZ" }],
+      [`${element()}${ring(4)}`, { type: "b-m-p-s-m" }],
+      [`${element()}${ring(2)}`, {}],
+      [`${element()}${ring(201)}`, {}],
+      [`${element()}${ring(3).replace(/<link[^>]*>$/, '<link point="1,1"/>')}`, {}],
+    ];
+    for (const [detail, event] of cases) {
+      const item = corridor(detail, event);
+      expect(item.corridor, detail.slice(0, 60)).toBeUndefined();
+    }
+  });
+
+  test("a corridor needs a name phones take: text of at most 32 characters", () => {
+    expect(corridor(named("K".repeat(32))).corridor).toBeDefined();
+    for (const detail of [
+      `${element()}${ring(4)}`,
+      named(""),
+      named("   "),
+      named("K".repeat(33)),
+      named("K|1"),
+    ]) {
+      expect(corridor(detail).corridor, detail.slice(0, 50)).toBeUndefined();
+    }
+  });
+
+  test("200 corners are still a corridor", () => {
+    expect(corridor(named("K1", 200)).corridor).toBeDefined();
+    expect(corridor(named("K1", 3)).corridor).toBeDefined();
+  });
+
+  test("one corner that doesn't parse refuses the corridor, as it does on phones", () => {
+    const outline = (bad: string) => {
+      const points = [corner(0), bad, corner(2), corner(3)];
+      return `<contact callsign="K1"/>${element()}${[...points, points[0]].join("")}`;
+    };
+    expect(corridor(outline(corner(1))).corridor).toBeDefined();
+    for (const bad of [
+      '<link point="95,25"/>',
+      '<link point="60,181"/>',
+      '<link point="north,25"/>',
+      '<link point=""/>',
+    ]) {
+      expect(corridor(outline(bad)).corridor, bad).toBeUndefined();
+    }
+  });
+
+  test("a link without a point, like the creator's, is no corner", () => {
+    const creator =
+      '<link uid="ANDROID-1" relation="p-p" type="a-f-G-U-C" parent_callsign="HQ-1"/>';
+    expect(corridor(`${named("K1")}${creator}`).corridor).toBeDefined();
+  });
 });

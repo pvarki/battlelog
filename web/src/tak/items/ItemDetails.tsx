@@ -18,7 +18,7 @@ import {
 import type { Mission } from "../missions/missions.ts";
 import { EditItem } from "./EditItem.tsx";
 import { isPointItem, itemActions } from "./item-actions.ts";
-import { ItemActionBar } from "./ItemActionBar.tsx";
+import { type CorridorEdits, ItemActionBar } from "./ItemActionBar.tsx";
 import { ItemFields } from "./ItemFields.tsx";
 
 type Props = {
@@ -57,6 +57,10 @@ type Props = {
   /** The picture, for naming and selecting a drone's operator and its sensor point. */
   items: TakItem[];
   onSelectItem: (uid: string) => void;
+  /** For a corridor: its form and ending it. */
+  corridorEdits?: CorridorEdits;
+  /** Whether the area tool is on: without it a corridor has no edits of its own here. */
+  areaTool: boolean;
   onCenter: () => void;
   onClose: () => void;
 };
@@ -90,6 +94,8 @@ export const ItemDetails = ({
   onOpenEvent,
   items,
   onSelectItem,
+  corridorEdits,
+  areaTool,
   onCenter,
   onClose,
 }: Props) => {
@@ -104,6 +110,7 @@ export const ItemDetails = ({
     planActive,
     clientUid,
     missionCount: allMissions.length,
+    areaTool,
   });
 
   return (
@@ -166,6 +173,7 @@ export const ItemDetails = ({
         onMarkDestroyed={() => setEditing({ status: "destroyed" })}
         onEditShape={onEditShape}
         editShapeLoading={editShapeLoading}
+        corridor={corridorEdits && { ...corridorEdits, readOnlyReason }}
       />
       {readOnlyReason && !editing && (
         <Text fz="xs" c="dimmed" role="note">
