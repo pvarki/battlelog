@@ -33,7 +33,7 @@ import { editGeometryEvent, editTarget } from "./drawing/edit-geometry.ts";
 import { MarkButton } from "./drawing/MarkPalette.tsx";
 import { MeasurePanel } from "./drawing/MeasurePanel.tsx";
 import { centreOfItems, movedEvent, offsetBetween } from "./drawing/move-items.ts";
-import { positionsOf } from "./drawing/rab.ts";
+import { endAt, positionsOf } from "./drawing/rab.ts";
 import { RabCard } from "./drawing/RabCard.tsx";
 import { canHaveRings } from "./drawing/rings-look.ts";
 import { SelectionPanel } from "./drawing/SelectionPanel.tsx";
@@ -57,10 +57,17 @@ import { GeofenceBanner } from "./geofence/GeofenceBanner.tsx";
 import { useGeofenceAlerts } from "./geofence/useGeofenceAlerts.ts";
 import { takSender, useCallsign } from "./identity.ts";
 import { withAges } from "./item-ages.ts";
-import { hasPosition, labelOf } from "./items.ts";
+import { anchorOf, hasPosition, labelOf } from "./items.ts";
 import { useItemListSettings } from "./items/FilterControls.tsx";
 import { tagKey } from "./items/hashtags.ts";
-import { isPointItem } from "./items/item-actions.ts";
+import {
+  type ActionExtra,
+  isPointItem,
+  itemActions,
+  type MoreAction,
+  type RingAction,
+  ringActions,
+} from "./items/item-actions.ts";
 import { ItemDetails } from "./items/ItemDetails.tsx";
 import { ItemsDrawer } from "./items/ItemsDrawer.tsx";
 import { tagEvents } from "./items/tagging.ts";
@@ -69,6 +76,8 @@ import { OWN_TRACK, useTrackView } from "./items/use-track-view.ts";
 import { useKeymap } from "./keys/useKeymap.ts";
 import { AreaSelection } from "./layers/AreaSelection.tsx";
 import { LayersDrawer } from "./layers/LayersDrawer.tsx";
+import { nextViewName, viewOf } from "./layers/saved-views.ts";
+import { ActionRing } from "./map/ActionRing.tsx";
 import { DEFAULT_BASEMAP, type MapSource, useMapSources } from "./map/basemaps.ts";
 import { centreOnItem, flyToPosition } from "./map/camera.ts";
 import { CentreDesignator } from "./map/CentreDesignator.tsx";
@@ -78,6 +87,7 @@ import { GoToCard } from "./map/GoToCard.tsx";
 import { LockChip } from "./map/LockChip.tsx";
 import { drawnOverlays } from "./map/map-overlays.ts";
 import { MapCanvas } from "./map/MapCanvas.tsx";
+import { MapMenu } from "./map/MapMenu.tsx";
 import { OffscreenIndicators } from "./map/OffscreenIndicators.tsx";
 import { PickChooser } from "./map/PickChooser.tsx";
 import { redXLabel } from "./map/redx.ts";
@@ -184,7 +194,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     if (eventId) setCollapsed(false);
     selectEventId(eventId);
   };
-  const [chooser, setChooser] = useState<{ uids: string[]; at: { x: number; y: number } }>();
+  const [chooser, setChooser] = useState<{
+    uids: string[];
+    at: { x: number; y: number };
+    position: Position;
+  }>();
   const [openMission, setOpenMission] = useState<string>();
   const [openPlan, setOpenPlan] = useState<string>();
   const [settingsPage, setSettingsPage] = useState<SettingsPage>();
@@ -522,6 +536,74 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     if (drawing.edit(item) && isMobile) setSelectedUid(undefined);
   };
 
+  // ATAK's radial menu: a tap, right-click or long press on an item opens it.
+  // A shape's ring opens where it was pressed, as ATAK's does; a point's on the point.
+  const [ring, setRing] = useState<{ uid: string; at?: Position }>();
+  const ringUid = ring?.uid;
+  const ringItem = ringUid ? currentItem(ringUid) : undefined;
+  const ringAnchor = ringItem && (ring?.at ?? anchorOf(ringItem));
+  const [mapMenu, setMapMenu] = useState<{ at: { x: number; y: number }; position: Position }>();
+  /** A ring choice the details panel carries out with its own dialogs. */
+  const [detailsRequest, setDetailsRequest] = useState<MoreAction>();
+  const writeReason = activePlan ? blockedReason : drawReason;
+  const actionExtra = (item: TakItem): ActionExtra => ({
+    canMove: !!editTarget(item),
+    bloodhound: !!houndOf(item),
+    rangeBearing: true,
+    rings: !drawReason && canHaveRings(item),
+    track: !settings.showAllTracks,
+  });
+  const openRing = (item: TakItem, pressedAt?: Position) => {
+    setChooser(undefined);
+    setMapMenu(undefined);
+    setRing({ uid: item.uid, at: isPointItem(item) ? undefined : pressedAt });
+  };
+  const runRing = (item: TakItem, anchor: Position, action: RingAction) => {
+    setRing(undefined);
+    switch (action) {
+      case "details":
+        return setSelectedUid(item.uid);
+      case "chat":
+        return openChatWith(item);
+      case "track":
+        return trackView.toggleListed(item.uid);
+      case "follow":
+        return lock?.uid === item.uid ? unlock(false) : lockOnItem(item);
+      case "bloodhound":
+        return houndOf(item)?.onToggle();
+      case "move":
+        setSelectedUid(item.uid);
+        return editShape(item);
+      case "rangeBearing":
+        return tools.rabFrom(endAt(anchor, item));
+      case "rings":
+        return startRingsOn("rings", item, items);
+      default:
+        setSelectedUid(item.uid);
+        return setDetailsRequest(action);
+    }
+  };
+  /** Right-click or long press: the ring on an item, the map's own menu elsewhere. */
+  const openMenu = (uids: string[], at: { x: number; y: number }, position: Position) => {
+    if (tools.busy || tools.mode || raiseEmergency.picking || placingSelf) return;
+    // A marker over an area is what was meant, as ATAK hit-tests points first.
+    const under = uids.flatMap((uid) => currentItem(uid) ?? []);
+    const item = under.find(isPointItem) ?? under[0];
+    if (item) return openRing(item, position);
+    setChooser(undefined);
+    setRing(undefined);
+    setMapMenu({ at, position });
+  };
+  /** The menu key: the ring on the selection, or the map's menu at its centre. */
+  const openMenuByKey = () => {
+    const item = selectedUid ? currentItem(selectedUid) : undefined;
+    if (item && hasPosition(item)) return openRing(item);
+    const m = mapRef.current;
+    if (!m) return;
+    const { lng, lat } = m.getCenter();
+    openMenu([], m.project([lng, lat]), [lng, lat]);
+  };
+
   /** A drawer asked for is shown: details covering it close. */
   const openDrawer = (id: DrawerId) => {
     setCollapsed(false);
@@ -558,6 +640,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     setTacticalLook({ name: nameFor(graphic.name), affiliation: "friendly", remarks: "" });
   };
   const keyActions: Record<string, () => void> = {
+    itemMenu: openMenuByKey,
     commandBar: openCommandBar,
     panel: () => setCollapsed((folded) => !folded),
     shortcuts: () => setShowShortcuts((open) => !open),
@@ -593,6 +676,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       else if (raiseEmergency.picking) raiseEmergency.stopPicking();
       else if (placingSelf) setPlacingSelf(false);
       else if (chooser) setChooser(undefined);
+      else if (ring) setRing(undefined);
+      else if (mapMenu) setMapMenu(undefined);
       else if (goToPin.current) clearGoToPin();
       else if (replaying) replay.stop();
       else if (tools.laser) tools.stopMode();
@@ -904,6 +989,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       onChat={() => openChatWith(selected)}
       from={ownPosition.fix?.position}
       onClose={() => setSelectedUid(undefined)}
+      onRangeBearing={
+        hasPosition(selected) ? () => tools.rabFrom(endAt(anchorOf(selected), selected)) : undefined
+      }
+      request={detailsRequest}
+      onRequestHandled={() => setDetailsRequest(undefined)}
     />
   );
 
@@ -979,7 +1069,10 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           overlays={drawnOverlays(settings.overlays, mapSources, basemap)}
           brightness={settings.brightness}
           mgrsGrid={settings.mgrsGrid}
-          selectedUids={[...(selectedUid ? [selectedUid] : []), ...grouped]}
+          selectedUids={[
+            ...new Set([selectedUid, ringUid].filter((u) => u !== undefined)),
+            ...grouped,
+          ]}
           onPick={({ uids, eventIds, at, position, shift }) => {
             if (raiseEmergency.picking) return;
             if (placingSelf) {
@@ -1002,11 +1095,15 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
               return;
             }
             clearGroup();
-            setChooser(uids.length > 1 ? { uids, at } : undefined);
-            if (!uids.length && eventIds[0]) return selectEvent(eventIds[0]);
-            setSelectedUid(uids.length > 1 ? selectedUid : uids[0]);
-            if (!uids.length) selectEvent(undefined);
+            setChooser(uids.length > 1 ? { uids, at, position } : undefined);
+            const item = uids.length === 1 && uids[0] ? currentItem(uids[0]) : undefined;
+            if (item) return openRing(item, position);
+            if (uids.length) return;
+            if (eventIds[0]) return selectEvent(eventIds[0]);
+            setSelectedUid(undefined);
+            selectEvent(undefined);
           }}
+          onMenu={({ uids, at, position }) => openMenu(uids, at, position)}
           onBoxSelect={!tools.busy && !tools.movingGroup ? addToGroup : undefined}
           onLasso={tools.lassoing && !tools.busy ? addToGroup : undefined}
           laser={tools.laser}
@@ -1034,7 +1131,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
             label={redXLabel(redX, ownPosition.fix?.position, settings.coordFormat, settings.units)}
             coordinates={formatCoord(redX, settings.coordFormat)}
             onMark={() => markAt(redX)}
-            onRangeBearing={() => tools.rabFrom(redX)}
+            onRangeBearing={() => tools.rabFrom({ at: redX })}
             onBloodhound={() => houndTo(redX)}
             onAdjust={() => setGoToCard({ initial: redX })}
             onRemove={() => setRedX(undefined)}
@@ -1366,11 +1463,55 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           <PickChooser
             items={chooser.uids.flatMap((uid) => items.find((i) => i.uid === uid) ?? [])}
             at={chooser.at}
-            onPick={(item) => {
-              setChooser(undefined);
-              setSelectedUid(item.uid);
-            }}
+            onPick={(item) => openRing(item, chooser.position)}
             onClose={() => setChooser(undefined)}
+          />
+        )}
+        {map && ringItem && ringAnchor && hasPosition(ringItem) && (
+          <ActionRing
+            key={ringItem.uid}
+            map={map}
+            item={ringItem}
+            anchor={ringAnchor}
+            slots={ringActions(
+              ringItem,
+              itemActions(ringItem, {
+                readOnlyReason: readOnlyReason(ringItem),
+                callsign,
+                planActive: !!activePlan,
+                clientUid: writerUid,
+                missionCount: missions.missions?.length ?? 0,
+              }),
+              actionExtra(ringItem),
+            )}
+            following={lock?.uid === ringItem.uid}
+            houndActive={!!houndOf(ringItem)?.active}
+            tracking={trackView.tracking(ringItem.uid)}
+            onRun={(action) => runRing(ringItem, ringAnchor, action)}
+            onClose={() => setRing(undefined)}
+            from={ownPosition.fix?.position}
+            units={settings.units}
+            touch={isMobile}
+          />
+        )}
+        {map && mapMenu && (
+          <MapMenu
+            {...mapMenu}
+            coordFormat={settings.coordFormat}
+            onMark={() => markAt(mapMenu.position)}
+            markReason={writeReason}
+            onMeasure={() => tools.measureFrom(mapMenu.position)}
+            onBloodhound={() => {
+              if (needsPosition()) return;
+              tools.stopMode();
+              hound.houndPoint(mapMenu.position);
+            }}
+            onSaveView={() => {
+              const name = nextViewName(settings.savedViews);
+              settings.setSavedViews([...settings.savedViews, viewOf(map, name, basemap.id)]);
+              notifications.show({ color: "success", message: `Saved as ${name}` });
+            }}
+            onClose={() => setMapMenu(undefined)}
           />
         )}
       </div>

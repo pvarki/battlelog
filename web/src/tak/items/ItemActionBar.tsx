@@ -11,13 +11,14 @@ import {
   IconPencil,
   IconPhoto,
   IconRoute,
+  IconRuler2,
   IconSend,
   IconShape,
   IconTarget,
   IconTrash,
   IconX,
 } from "@tabler/icons-react";
-import { Fragment, type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import type { WriteState } from "../commands.ts";
 import { type RecipientGroup, SendTo } from "../contacts/SendTo.tsx";
 import type { CotEvent, TakItem } from "../cot.ts";
@@ -73,6 +74,11 @@ type Props = {
   /** Starts moving or reshaping the item on the map; undefined when its geometry can't be edited. */
   onEditShape: (() => void) | undefined;
   editShapeLoading: boolean;
+  /** Measures an R&B line from the item; undefined where it can't. */
+  onRangeBearing?: () => void;
+  /** An action chosen elsewhere (the map's ring) that this bar's dialogs carry out once. */
+  request?: MoreAction;
+  onRequestHandled?: () => void;
   /** While the item is edited: the buttons go, but open dialogs and their choices stay. */
   hidden?: boolean;
 };
@@ -106,6 +112,9 @@ export const ItemActionBar = ({
   onMarkDestroyed,
   onEditShape,
   editShapeLoading,
+  onRangeBearing,
+  request,
+  onRequestHandled,
   hidden,
 }: Props) => {
   const [dialog, setDialog] = useState<"delete" | "send">();
@@ -119,6 +128,7 @@ export const ItemActionBar = ({
   const more = moreActions(item, actions, {
     canMove: !!onEditShape,
     bloodhound: !!bloodhound,
+    rangeBearing: !!onRangeBearing,
     rings: !!onRings,
   });
   const positioned = hasPosition(item);
@@ -202,6 +212,22 @@ export const ItemActionBar = ({
     }
   };
 
+  const startLog = () => onLog(replayAt ?? Date.now());
+  useEffect(() => {
+    if (!request) return;
+    onRequestHandled?.();
+    const dialogs: Partial<Record<MoreAction, () => void>> = {
+      send: () => setDialog("send"),
+      delete: () => setDialog("delete"),
+      log: startLog,
+      attachPhoto: onAttachPhoto,
+      markDestroyed: onMarkDestroyed,
+    };
+    dialogs[request]?.();
+    // Once per request; the handlers are the current render's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request]);
+
   const MORE: Record<MoreAction, () => ReactNode> = {
     follow: () => (
       <Menu.Item key="follow" leftSection={<IconLock size={14} />} onClick={onFollow}>
@@ -216,6 +242,11 @@ export const ItemActionBar = ({
         onClick={onEditShape}
       >
         {isPointItem(item) ? "Move" : "Edit shape"}
+      </Menu.Item>
+    ),
+    rangeBearing: () => (
+      <Menu.Item key="rangeBearing" leftSection={<IconRuler2 size={14} />} onClick={onRangeBearing}>
+        R&B line from here
       </Menu.Item>
     ),
     bloodhound: () =>
@@ -262,11 +293,7 @@ export const ItemActionBar = ({
       </Menu.Item>
     ),
     log: () => (
-      <Menu.Item
-        key="log"
-        leftSection={<IconNotes size={14} />}
-        onClick={() => onLog(replayAt ?? Date.now())}
-      >
+      <Menu.Item key="log" leftSection={<IconNotes size={14} />} onClick={startLog}>
         Log this…
       </Menu.Item>
     ),
@@ -331,7 +358,7 @@ export const ItemActionBar = ({
           </Menu>
         </Group>
       )}
-      {more.includes("send") && sendTo(false, dialog === "send")}
+      {(more.includes("send") || dialog === "send") && sendTo(false, dialog === "send")}
       <DeleteItem
         item={item}
         onSubmit={onSubmit}
