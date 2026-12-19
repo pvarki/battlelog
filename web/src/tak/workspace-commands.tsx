@@ -27,6 +27,7 @@ import { type Tool, TOOLS } from "./drawing/useDrawing.ts";
 import type { EventLayer } from "./event-layers/layers.ts";
 import { bearing, distance } from "./geo.ts";
 import { anchorOf, describeType, hasPosition, labelOf } from "./items.ts";
+import { startAreaSelection } from "./layers/save-area.ts";
 import { goToView } from "./layers/saved-views.ts";
 import type { MapSource } from "./map/basemaps.ts";
 import { mapImageBlob, printImage } from "./map/map-image.ts";
@@ -334,6 +335,14 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       keywords: ["grid"],
       icon: mapIcon,
       run: () => settings.setMgrsGrid(!settings.mgrsGrid),
+    },
+    {
+      id: "map:download-area",
+      group: "Map",
+      label: "Download a map area",
+      keywords: ["offline", "save", "tiles", "cache"],
+      icon: mapIcon,
+      run: () => startAreaSelection(),
     },
     {
       id: "map:tracks",

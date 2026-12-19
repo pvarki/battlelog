@@ -5,7 +5,6 @@ import {
   ColorSwatch,
   Group,
   Menu,
-  Progress,
   ScrollArea,
   Slider,
   Stack,
@@ -32,7 +31,6 @@ import {
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
-import { Placeholder } from "../../components/Placeholder.tsx";
 import { SectionHeading } from "../../components/SectionHeading.tsx";
 import { BrightnessControl } from "../DisplayControls.tsx";
 import { LayerDialog } from "../event-layers/LayerDialog.tsx";
@@ -48,7 +46,8 @@ import { PanelActions, PanelFooter, PanelMenu, ToggleRow } from "../panel.tsx";
 import type { MapSettings } from "../settings.ts";
 import { AddMapDialog } from "./AddMapDialog.tsx";
 import { importPackage, ImportPackageDialog, type PackageSummary } from "./ImportPackageDialog.tsx";
-import { useSaveArea } from "./save-area.ts";
+import { OfflineTab } from "./OfflineTab.tsx";
+import { startAreaSelection } from "./save-area.ts";
 import { SavedViews } from "./SavedViews.tsx";
 
 type Props = {
@@ -86,7 +85,6 @@ export const LayersDrawer = ({
   const [editing, setEditing] = useState<{ layer?: EventLayer }>();
   const [addingMap, setAddingMap] = useState(false);
   const [removing, setRemoving] = useState<MapSource>();
-  const saving = useSaveArea(map);
   const [imported, setImported] = useState<PackageSummary>();
   const packageDialog = useFileDialog({
     accept: ".zip,application/zip",
@@ -117,23 +115,6 @@ export const LayersDrawer = ({
   const setOverlays = (change: (list: MapOverlay[]) => MapOverlay[]) =>
     settings.setOverlays((list) => change(validOverlays(list)));
 
-  const savingProgress = saving.progress && (
-    <Stack gap={4} px={6} pt={4}>
-      <Text fz="xs" c="dimmed">
-        Saving this area of {saving.progress.source.label}…
-      </Text>
-      <Group gap="xs" wrap="nowrap">
-        <Progress
-          value={(saving.progress.done / saving.progress.total) * 100}
-          style={{ flex: 1 }}
-        />
-        <Button size="compact-xs" variant="subtle" color="gray" onClick={saving.cancel}>
-          Cancel
-        </Button>
-      </Group>
-    </Stack>
-  );
-
   const mapsTab = (
     <Stack gap="md">
       <Stack gap={2}>
@@ -146,10 +127,10 @@ export const LayersDrawer = ({
               isBasemap={source.id === basemap.id}
               onTop={settings.overlays.some((o) => o.id === source.id)}
               fitsBasemap={overlayFits(basemap, source)}
-              canSave={!!map && canSaveArea(source) && source.origin !== "offline"}
+              canSave={!!map && canSaveArea(source)}
               onChoose={() => settings.setBasemap(source.id)}
               onShowOnTop={() => setOverlays((list) => addOverlay(list, source.id))}
-              onSave={() => void saving.start(source)}
+              onSave={() => startAreaSelection(source.id)}
               onRemove={() => setRemoving(source)}
             />
           ))}
@@ -157,7 +138,6 @@ export const LayersDrawer = ({
         {refused.map((map) => (
           <RefusedRow key={map.id} map={map} />
         ))}
-        {savingProgress}
       </Stack>
 
       <Stack gap={2}>
@@ -271,45 +251,6 @@ export const LayersDrawer = ({
     </Stack>
   );
 
-  const offlineTab = (
-    <Stack gap={2}>
-      <SectionHeading>Maps in this browser</SectionHeading>
-      {offline.length === 0 && !saving.progress && (
-        <Placeholder
-          title="No offline maps"
-          detail="Add a map file (.pmtiles) with Add map, or keep what's on screen with ⋯ → Save this area offline on a background map. Maps you view are also kept for a while."
-        />
-      )}
-      {offline.map((source) => (
-        <Group key={source.id} className="tak-row" gap={6} wrap="nowrap">
-          <Text fz="sm" truncate style={{ flex: 1, minWidth: 0 }}>
-            {source.label}
-          </Text>
-          <ActionIcon
-            variant="subtle"
-            color="gray"
-            size="sm"
-            aria-label={`Remove ${source.label}`}
-            onClick={() => setRemoving(source)}
-          >
-            <IconTrash size={16} />
-          </ActionIcon>
-        </Group>
-      ))}
-      {savingProgress}
-      <PanelFooter>
-        <Button
-          size="xs"
-          variant="default"
-          leftSection={<IconPlus size={14} />}
-          onClick={() => setAddingMap(true)}
-        >
-          Add map…
-        </Button>
-      </PanelFooter>
-    </Stack>
-  );
-
   return (
     <Stack gap="xs" h="100%">
       <PanelActions>
@@ -334,7 +275,14 @@ export const LayersDrawer = ({
       </Tabs>
       <ScrollArea style={{ flex: 1 }} offsetScrollbars="present">
         {tab === "maps" && mapsTab}
-        {tab === "offline" && offlineTab}
+        {tab === "offline" && (
+          <OfflineTab
+            files={offline}
+            map={map}
+            onAddMap={() => setAddingMap(true)}
+            onRemoveFile={setRemoving}
+          />
+        )}
         {tab === "favourites" && (
           <SavedViews settings={settings} sources={sources} map={map} basemap={basemap} />
         )}
@@ -481,10 +429,10 @@ const MapRow = ({
           {canSave && (
             <Menu.Item
               leftSection={<IconDownload size={14} />}
-              title="Maps you view stay in this browser; this keeps what's on screen, a few zoom levels deeper, for use offline"
+              title="Choose an area of this map and how much detail to keep for use offline"
               onClick={onSave}
             >
-              Save this area offline
+              Download an area…
             </Menu.Item>
           )}
           {removable && (
