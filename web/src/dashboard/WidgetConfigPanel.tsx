@@ -22,7 +22,7 @@ export const WidgetConfigPanel = ({
       };
   return (
     <Stack>
-      {descriptor.showOnMobile !== false && (
+      {descriptor.showOnMobile !== false && !descriptor.ownsShowOnMobile && (
         <Switch
           label="Show on mobile"
           description="Include this widget in the phone layout of the view"
