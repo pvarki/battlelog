@@ -27,11 +27,11 @@
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  width: 56px;
+  min-width: 62px;
   padding: 4px 0;
   border-radius: 6px;
   color: var(--mantine-color-dark-2);
-  font-size: 11px;
+  font-size: max(12px, 0.75rem);
 }
 
 /* Settings sits apart from the drawers about the picture. */
@@ -360,22 +360,16 @@
 
 .tak-workspace[data-mobile] .tak-rail {
   flex-direction: row;
-  justify-content: space-around;
+  min-width: 0;
+  overflow-x: auto;
   border-right: 0;
   border-top: 1px solid var(--mantine-color-dark-4);
 }
 
-/* Six fixed-width buttons are wider than a phone: they share the bar instead. */
 .tak-workspace[data-mobile] .tak-rail-button {
-  flex: 1;
-  width: auto;
-  min-width: 0;
-}
-
-.tak-workspace[data-mobile] .tak-rail-button > span {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: 1 0 auto;
+  padding-inline: 5px;
+  font-size: 0.8125rem;
   white-space: nowrap;
 }
 
@@ -994,6 +988,12 @@ body:has(.tak-workspace[data-mobile]) .mantine-Notifications-root[data-position=
   .tak-notice-row:not(:hover, :focus-within, [data-selected]) .tak-notice-handle {
     visibility: hidden;
   }
+}
+
+.tak-notice-headings .section-heading,
+.tak-notice-kinds th,
+.tak-notice-toast .mantine-Notification-title {
+  font-size: max(12px, var(--mantine-font-size-md));
 }
 
 .tak-notice-keys kbd {
