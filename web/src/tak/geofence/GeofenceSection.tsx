@@ -1,6 +1,7 @@
 import { Button, Group, SegmentedControl, Select, Stack, Switch, Text } from "@mantine/core";
 import { useState } from "react";
 import { SectionHeading } from "../../components/SectionHeading.tsx";
+import { t } from "../../i18n/index.ts";
 import { editEvent, setGeofence } from "../commands.ts";
 import {
   type CotEvent,
@@ -39,15 +40,15 @@ export const GeofenceSection = ({
   const monitors = GEOFENCE_MONITORS.filter((m) => m !== "Custom" || item.geofence?.monitor === m);
   return (
     <Stack gap="xs">
-      <SectionHeading>Geofence</SectionHeading>
+      <SectionHeading>{t("tak.geofence.geofence")}</SectionHeading>
       {readOnly && item.geofence ? (
         <Text fz="sm">{summary(item.geofence)}</Text>
       ) : (
         <>
           <Switch
             size="xs"
-            label="Geofence"
-            description="Make this shape an ATAK geofence"
+            label={t("tak.geofence.geofence")}
+            description={t("tak.geofence.makeThisShapeAnAtak")}
             checked={!!fence}
             onChange={(e) =>
               setFence(e.currentTarget.checked ? (item.geofence ?? NEW_FENCE) : undefined)
@@ -57,14 +58,14 @@ export const GeofenceSection = ({
             <>
               <SegmentedControl
                 size="xs"
-                aria-label="Alert on"
+                aria-label={t("tak.geofence.alertOn")}
                 data={[...GEOFENCE_TRIGGERS]}
                 value={fence.trigger}
                 onChange={(trigger) => set({ trigger: trigger as Geofence["trigger"] })}
               />
               <Select
                 size="xs"
-                label="Watch"
+                label={t("tak.geofence.watch")}
                 data={monitors.map((m) => ({ value: m, label: MONITOR_LABEL[m] }))}
                 value={fence.monitor}
                 onChange={(monitor) => monitor && set({ monitor: monitor as Geofence["monitor"] })}
@@ -73,8 +74,8 @@ export const GeofenceSection = ({
               />
               <Switch
                 size="xs"
-                label="Monitor"
-                description="TAK clients watching fences alert on crossings, this map included"
+                label={t("tak.geofence.monitor")}
+                description={t("tak.geofence.takClientsWatchingFencesAlert")}
                 checked={fence.tracking}
                 onChange={(e) => set({ tracking: e.currentTarget.checked })}
               />
@@ -83,7 +84,7 @@ export const GeofenceSection = ({
           {changed && (
             <Group gap="xs" justify="flex-end">
               <Button size="xs" variant="default" onClick={() => setEdited(undefined)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 size="xs"

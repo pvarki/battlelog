@@ -1,5 +1,6 @@
 import type { EventResponse } from "../api.ts";
 import { eventImage } from "../events/image-events.ts";
+import { t } from "../i18n/index.ts";
 import { imageUrl, readImages } from "../media/images.ts";
 import { ImageStrip, useImageViewer } from "../media/ImageViewer.tsx";
 
@@ -36,7 +37,7 @@ export function EventImage({
   if (preview === "inline") return thumbnail;
   return (
     <>
-      <a {...link(0)} aria-label={`Open full-size image — ${event.header}`}>
+      <a {...link(0)} aria-label={t("components.eventImage.openFull", { header: event.header })}>
         {thumbnail}
       </a>
       {viewer}

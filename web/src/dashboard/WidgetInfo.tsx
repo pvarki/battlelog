@@ -2,6 +2,7 @@ import { ActionIcon, List, Popover, Stack, Text, Tooltip } from "@mantine/core";
 import { useWindowEvent } from "@mantine/hooks";
 import { IconInfoCircle } from "@tabler/icons-react";
 import { useState } from "react";
+import { t } from "../i18n/index.ts";
 import type { WidgetDescriptor } from "./registry.ts";
 
 const Section = ({ title, items }: { title: string; items: string[] }) => (
@@ -65,8 +66,8 @@ export const WidgetInfo = ({ descriptor }: { descriptor: WidgetDescriptor }) => 
               {help.summary}
             </Text>
           </div>
-          <Section title="What you can do" items={help.uses} />
-          <Section title="How it works" items={help.technical} />
+          <Section title={t("dashboard.widgetInfo.whatYouCanDo")} items={help.uses} />
+          <Section title={t("dashboard.widgetInfo.howItWorks")} items={help.technical} />
         </Stack>
       </Popover.Dropdown>
     </Popover>

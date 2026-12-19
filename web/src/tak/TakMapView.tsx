@@ -9,6 +9,7 @@ import {
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { t } from "../i18n/index.ts";
 import { answerPick, cancelPick, usePickRequest } from "../map-pick.ts";
 import { useNow } from "../use-now.ts";
 import { useTakSession } from "./connect.ts";
@@ -298,8 +299,8 @@ export const TakMapView = ({
               <ActionIcon
                 variant="default"
                 size="md"
-                aria-label="Locate me"
-                title="Locate me (shown only to you)"
+                aria-label={t("tak.takMapView.locateMe")}
+                title={t("tak.takMapView.locateMeShownOnlyTo")}
                 aria-pressed={ownPosition.locating}
                 onClick={() => {
                   if (follow) setFollowPaused(true);
@@ -328,8 +329,8 @@ export const TakMapView = ({
                 component="a"
                 href={openInMapHref({ tak: selectedUid, event: selectedEventId })}
                 target="_blank"
-                aria-label="Open in Map"
-                title="Open this view on the Map page"
+                aria-label={t("tak.takMapView.openInMap")}
+                title={t("tak.takMapView.openThisViewOnThe")}
               >
                 <IconExternalLink size={18} />
               </ActionIcon>
@@ -354,9 +355,9 @@ export const TakMapView = ({
           {pickRequest && (
             <Alert variant="filled" icon={<IconCrosshair size={18} />}>
               <Group justify="space-between" wrap="nowrap">
-                <Text fz="sm">Click the map to set: {pickRequest.label}</Text>
+                <Text fz="sm">{t("tak.mapView.clickToSet", { label: pickRequest.label })}</Text>
                 <Button size="compact-xs" variant="white" onClick={cancelPick}>
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
               </Group>
             </Alert>
@@ -385,7 +386,7 @@ export const TakMapView = ({
             onClick={() => setFollowPaused(false)}
             className="tak-view-resume"
           >
-            Resume following
+            {t("tak.takMapView.resumeFollowing")}
           </Button>
         )}
         {card}

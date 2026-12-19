@@ -26,7 +26,7 @@ const NoteView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProps
           onChange={(e) => update({ text: e.currentTarget.value })}
           onBlur={flush}
           placeholder={t("note.placeholder")}
-          aria-label={config.title || "Note"}
+          aria-label={config.title || t("widgets.note.name")}
           variant="unstyled"
           disabled={status === "loading" || status === "unavailable"}
           styles={{

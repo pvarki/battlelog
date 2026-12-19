@@ -1,5 +1,6 @@
 import { Group, Select, Text } from "@mantine/core";
 import { useEffect, useState } from "react";
+import { t } from "../../i18n/index.ts";
 import { type IconsetIcon, iconsetPath, useIconsets } from "../map/iconsets.ts";
 
 const Thumb = ({ icon }: { icon: IconsetIcon }) => {
@@ -37,8 +38,8 @@ export const IconsetPicker = ({ value, onChange }: Props) => {
   return (
     <Select
       size="xs"
-      label="Icon"
-      placeholder="Search icons"
+      label={t("tak.drawing.icon")}
+      placeholder={t("tak.drawing.searchIcons")}
       searchable
       data={[...groups].map(([group, items]) => ({ group, items }))}
       value={value ?? null}

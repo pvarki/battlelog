@@ -1,6 +1,7 @@
 import { ActionIcon, Box, Button, CopyButton, Group, Stack, Text, Tooltip } from "@mantine/core";
 import { IconCheck, IconCopy, IconPlayerPlay, IconPlayerStop } from "@tabler/icons-react";
 import { useState } from "react";
+import { t } from "../../i18n/index.ts";
 import { Player } from "../../media/Player.tsx";
 import { detectSourceType, isBrowserPlayable } from "../../media/source.ts";
 import type { TakItem } from "../cot.ts";
@@ -30,11 +31,11 @@ export const VideoFeed = ({ video }: { video: NonNullable<TakItem["video"]> }) =
           leftSection={watching ? <IconPlayerStop size={14} /> : <IconPlayerPlay size={14} />}
           onClick={() => setWatching(!watching)}
         >
-          {watching ? "Stop video" : "Watch video"}
+          {watching ? t("tak.items.stopVideo") : t("tak.items.watchVideo")}
         </Button>
       ) : (
         <Text fz="xs" c="dimmed">
-          This stream can't play in a browser. Open it in a video player such as VLC.
+          {t("tak.items.thisStreamCanTPlay")}
         </Text>
       )}
       <Group gap={4} wrap="nowrap" align="flex-start">
@@ -43,13 +44,13 @@ export const VideoFeed = ({ video }: { video: NonNullable<TakItem["video"]> }) =
         </Text>
         <CopyButton value={video.url}>
           {({ copied, copy }) => (
-            <Tooltip label={copied ? "Copied" : "Copy video URL"} withArrow>
+            <Tooltip label={copied ? t("chat.copied") : t("tak.items.copyVideoUrl")} withArrow>
               <ActionIcon
                 variant="subtle"
                 color="gray"
                 size="sm"
                 onClick={copy}
-                aria-label="Copy video URL"
+                aria-label={t("tak.items.copyVideoUrl")}
               >
                 {copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
               </ActionIcon>

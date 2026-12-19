@@ -1,6 +1,7 @@
 import { Kbd, Select } from "@mantine/core";
 import { IconSearch } from "@tabler/icons-react";
 import { useState } from "react";
+import { t } from "../i18n/index.ts";
 import { type CoordFormat, formatCoord, parseCoord } from "./coords.ts";
 import type { Position, TakItem } from "./cot.ts";
 import { describeType, labelOf } from "./items.ts";
@@ -37,9 +38,9 @@ export const SearchBox = ({ items, coordFormat, onPickItem, onGoTo, ref }: Props
       className="tak-search"
       size="sm"
       searchable
-      placeholder="Search callsign, UID or coordinate"
-      title="Search the map (/)"
-      aria-label="Search the map"
+      placeholder={t("tak.searchBox.searchCallsignUidOrCoordinate")}
+      title={t("tak.searchBox.searchTheMap")}
+      aria-label={t("tak.searchBox.searchTheMap2")}
       leftSection={<IconSearch size={16} />}
       rightSection={
         <Kbd size="xs" className="tak-kbd-hint">
@@ -59,7 +60,7 @@ export const SearchBox = ({ items, coordFormat, onPickItem, onGoTo, ref }: Props
         if (item) onPickItem(item);
         setSearch("");
       }}
-      nothingFoundMessage={query ? "No item or coordinate matches" : undefined}
+      nothingFoundMessage={query ? t("tak.searchBox.noItemOrCoordinateMatches") : undefined}
       comboboxProps={{ withinPortal: true }}
     />
   );

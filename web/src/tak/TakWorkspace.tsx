@@ -4,6 +4,7 @@ import { notifications } from "@mantine/notifications";
 import { IconPencil } from "@tabler/icons-react";
 import { type Map as MapLibreMap, Marker } from "maplibre-gl";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { t } from "../i18n/index.ts";
 import { useStoredSetting } from "../stored-setting.ts";
 import { ACCENT } from "../theme.ts";
 import { useIsMobile } from "../viewport.ts";
@@ -491,9 +492,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       >
         <OwnPositionPanel
           settings={settings}
-          shareReason={
-            callsign ? undefined : "No callsign: open BattleLog from the deploy app to share"
-          }
+          shareReason={callsign ? undefined : t("tak.takWorkspace.noCallsignOpenBattlelogFrom")}
           error={ownPosition.error}
         />
       </ContactsDrawer>
@@ -566,7 +565,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
               if (center) void sendTestMarker([center.lng, center.lat], callsign);
             }}
           >
-            Dev: send test marker at map centre
+            {t("tak.takWorkspace.devSendTestMarkerAt")}
           </Button>
         )}
       </SettingsDrawer>
@@ -647,7 +646,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
             width={drawerWidth}
             onWidth={setDrawerWidth}
             defaultWidth={DRAWER_WIDTH}
-            label="Drawer width"
+            label={t("tak.takWorkspace.drawerWidth")}
           />
         </aside>
       )}
@@ -726,12 +725,12 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
             <UnstyledButton
               className="tak-draw-toggle"
               aria-pressed={tools.toolbarShown}
-              aria-label="Drawing tools"
+              aria-label={t("tak.takWorkspace.drawingTools")}
               onClick={tools.toggleDrawing}
-              title="Drawing tools (D)"
+              title={t("tak.takWorkspace.drawingToolsD")}
             >
               <IconPencil size={18} stroke={1.5} />
-              {!isMobile && <span>Draw</span>}
+              {!isMobile && <span>{t("tak.takWorkspace.draw")}</span>}
             </UnstyledButton>
           </div>
           <div className="tak-banners">
@@ -752,8 +751,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                 const sent = sendCot(breachEvent(alert, sender), { local: false });
                 notifications.show(
                   sent
-                    ? { color: "success", message: "Breach alert sent to TAK" }
-                    : { color: "danger", message: "Not connected to TAK" },
+                    ? { color: "success", message: t("tak.takWorkspace.breachAlertSentToTak") }
+                    : { color: "danger", message: t("tak.takWorkspace.notConnectedToTak") },
                 );
                 if (sent) fenceAlerts.dismiss(alert.id);
               }}
@@ -800,7 +799,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                     else
                       notifications.show({
                         color: "warning",
-                        message: "The item was deleted while you reshaped it; nothing was sent.",
+                        message: t("tak.takWorkspace.theItemWasDeletedWhile"),
                       });
                   },
                 }
@@ -866,7 +865,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       {!isMobile && (details || eventDetails) && (
         <aside
           className="tak-details"
-          aria-label="Item details"
+          aria-label={t("tak.takWorkspace.itemDetails")}
           style={{ "--tak-panel-width": `${detailsWidth}px` } as CSSProperties}
         >
           <div className="tak-details-body">{details || eventDetails}</div>
@@ -874,7 +873,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
             width={detailsWidth}
             onWidth={setDetailsWidth}
             defaultWidth={DETAILS_WIDTH}
-            label="Details width"
+            label={t("tak.takWorkspace.detailsWidth")}
             edge="left"
           />
         </aside>

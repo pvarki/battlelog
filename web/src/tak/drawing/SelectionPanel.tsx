@@ -2,6 +2,7 @@ import { Button, Group, Text } from "@mantine/core";
 import { IconArrowsMove, IconTrash, IconX } from "@tabler/icons-react";
 import { type ReactNode, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
+import { t } from "../../i18n/index.ts";
 
 type Props = {
   count: number;
@@ -34,12 +35,12 @@ export const SelectionPanel = (props: Props) => {
     <>
       <Group gap={4} wrap="nowrap" justify="space-between">
         <Text fz="xs" fw={600} px={6}>
-          {count} selected
+          {t("tak.drawing.selected", { count })}
         </Text>
         <Group gap={4} wrap="nowrap">
           {moving ? (
             <Button size="compact-xs" variant="subtle" color="gray" onClick={onCancelMove}>
-              Cancel move (Esc)
+              {t("tak.drawing.cancelMoveEsc")}
             </Button>
           ) : (
             <>
@@ -50,7 +51,7 @@ export const SelectionPanel = (props: Props) => {
                 disabled={movable === 0}
                 onClick={onMove}
               >
-                Move {movable}
+                {t("tak.drawing.moveCount", { count: movable })}
               </Button>
               <Button
                 size="compact-xs"
@@ -60,7 +61,7 @@ export const SelectionPanel = (props: Props) => {
                 disabled={deletable === 0}
                 onClick={() => setConfirming(true)}
               >
-                Delete {deletable}
+                {t("tak.drawing.deleteCount", { count: deletable })}
               </Button>
               <Button
                 size="compact-xs"
@@ -69,7 +70,7 @@ export const SelectionPanel = (props: Props) => {
                 leftSection={<IconX size={14} />}
                 onClick={onClear}
               >
-                Clear (Esc)
+                {t("tak.drawing.clearEsc")}
               </Button>
             </>
           )}
@@ -82,14 +83,14 @@ export const SelectionPanel = (props: Props) => {
       <ConfirmDialog
         opened={confirming}
         onClose={() => setConfirming(false)}
-        title={`Delete ${deletable} items?`}
-        confirmLabel="Delete"
+        title={t("tak.drawing.deleteItemsTitle", { count: deletable })}
+        confirmLabel={t("common.delete")}
         onConfirm={onDelete}
       >
         {planName
-          ? `They are removed from the map of every TAK user when plan ${planName} is published.`
-          : "They are removed from the map of every TAK user."}{" "}
-        Undo sends them back.
+          ? t("tak.drawing.removedOnPublish", { name: planName })
+          : t("tak.drawing.removedNow")}{" "}
+        {t("tak.drawing.undoSendsBack")}
       </ConfirmDialog>
     </>
   );

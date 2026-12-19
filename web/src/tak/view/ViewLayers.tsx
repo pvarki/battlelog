@@ -1,5 +1,6 @@
 import { ActionIcon, Checkbox, Popover, Radio, Stack, Text } from "@mantine/core";
 import { IconStack2 } from "@tabler/icons-react";
+import { t } from "../../i18n/index.ts";
 import type { EventLayer } from "../event-layers/layers.ts";
 import type { MapSource } from "../map/basemaps.ts";
 import { GROUP_LABEL, hiddenExcept, isHidden } from "../overlays.ts";
@@ -52,16 +53,26 @@ export const ViewLayers = ({
 }: Props) => (
   <Popover position="left-start" shadow="md" withinPortal>
     <Popover.Target>
-      <ActionIcon variant="default" size="md" aria-label="Layers" title="Layers">
+      <ActionIcon
+        variant="default"
+        size="md"
+        aria-label={t("tak.view.layers")}
+        title={t("tak.view.layers")}
+      >
         <IconStack2 size={18} />
       </ActionIcon>
     </Popover.Target>
     <Popover.Dropdown maw={260} mah={420} style={{ overflowY: "auto" }}>
       <Stack gap="sm">
         <Text fz="xs" c="dimmed">
-          Your changes here last until you leave the page.
+          {t("tak.view.yourChangesHereLastUntil")}
         </Text>
-        <Radio.Group label="Background map" value={basemap.id} onChange={onBasemap} size="xs">
+        <Radio.Group
+          label={t("tak.view.backgroundMap")}
+          value={basemap.id}
+          onChange={onBasemap}
+          size="xs"
+        >
           <Stack gap={4} mt={4}>
             {sources.map((s) => (
               <Radio key={s.id} value={s.id} label={s.label} size="xs" />

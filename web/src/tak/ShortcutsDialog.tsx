@@ -1,5 +1,6 @@
 import { Button, Group, Kbd, Modal, Stack, Table } from "@mantine/core";
 import { SectionHeading } from "../components/SectionHeading.tsx";
+import { t } from "../i18n/index.ts";
 import { ACTION_GROUPS, ACTIONS, formatBinding } from "./keys/bindings.ts";
 import { useKeymap } from "./keys/useKeymap.ts";
 
@@ -37,7 +38,12 @@ const Row = ({ keys, what }: { keys: string[]; what: string }) => (
 export const ShortcutsDialog = ({ opened, onClose, onEdit }: Props) => {
   const { keymap } = useKeymap();
   return (
-    <Modal opened={opened} onClose={onClose} title="Keyboard and mouse" size="md">
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={t("tak.shortcutsDialog.keyboardAndMouse")}
+      size="md"
+    >
       <Stack gap="md">
         {ACTION_GROUPS.map((group) => (
           <Stack key={group} gap={4}>
@@ -48,7 +54,11 @@ export const ShortcutsDialog = ({ opened, onClose, onEdit }: Props) => {
                   <Row
                     key={a.id}
                     keys={(keymap.get(a.id) ?? []).map((k) => formatBinding(k))}
-                    what={group === "Drawers" ? `Open or close ${a.label}` : a.label}
+                    what={
+                      group === t("tak.shortcutsDialog.drawers")
+                        ? `Open or close ${a.label}`
+                        : a.label
+                    }
                   />
                 ))}
               </Table.Tbody>
@@ -56,7 +66,7 @@ export const ShortcutsDialog = ({ opened, onClose, onEdit }: Props) => {
           </Stack>
         ))}
         <Stack gap={4}>
-          <SectionHeading>Always</SectionHeading>
+          <SectionHeading>{t("tak.shortcutsDialog.always")}</SectionHeading>
           <Table verticalSpacing={4} fz="sm">
             <Table.Tbody>
               {FIXED.map(([keys, what]) => (
@@ -67,7 +77,7 @@ export const ShortcutsDialog = ({ opened, onClose, onEdit }: Props) => {
         </Stack>
         <Group>
           <Button size="xs" variant="default" onClick={onEdit}>
-            Change shortcuts
+            {t("tak.shortcutsDialog.changeShortcuts")}
           </Button>
         </Group>
       </Stack>

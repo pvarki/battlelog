@@ -1,4 +1,5 @@
 import { Button, Group, Switch, Table, Text, Tooltip } from "@mantine/core";
+import { t } from "../../i18n/index.ts";
 import type { Position } from "../cot.ts";
 import { area, formatDistance } from "../geo.ts";
 import { type Cursor, useCursor } from "../map/cursor.ts";
@@ -37,7 +38,7 @@ export const MeasurePanel = ({
   const areaSwitch = (
     <Switch
       size="xs"
-      label="Area"
+      label={t("tak.drawing.area")}
       checked={closed}
       onChange={(e) => onClosedChange(e.currentTarget.checked)}
     />
@@ -47,9 +48,7 @@ export const MeasurePanel = ({
     return (
       <Group gap={4} justify="space-between" wrap="nowrap" px={6} pt={2}>
         <Text fz="xs" c="dimmed">
-          {closed
-            ? "Click the corners of an area to measure it."
-            : "Click points on the map to measure distance and bearing."}
+          {closed ? t("tak.drawing.clickTheCornersOfAn") : t("tak.drawing.clickPointsOnTheMap")}
         </Text>
         {areaSwitch}
       </Group>
@@ -83,11 +82,11 @@ export const MeasurePanel = ({
           {closed && points.length >= 3 && (
             <>
               <Table.Tr fw={600}>
-                <Table.Td>Area</Table.Td>
+                <Table.Td>{t("tak.drawing.area")}</Table.Td>
                 <Table.Td colSpan={2}>{formatArea(area(points))}</Table.Td>
               </Table.Tr>
               <Table.Tr fw={600}>
-                <Table.Td>Perimeter</Table.Td>
+                <Table.Td>{t("tak.drawing.perimeter")}</Table.Td>
                 <Table.Td colSpan={2}>{formatDistance(perimeter(points))}</Table.Td>
               </Table.Tr>
             </>
@@ -97,11 +96,11 @@ export const MeasurePanel = ({
       <Group gap={4} justify="flex-end" pt={4}>
         {areaSwitch}
         <Button size="compact-xs" variant="subtle" color="gray" onClick={onClear}>
-          Clear
+          {t("common.clear")}
         </Button>
         <Tooltip label={saveReason} disabled={!saveReason} withArrow>
           <Button size="compact-xs" variant="light" disabled={!!saveReason} onClick={onSave}>
-            Save as R&amp;B line
+            {t("tak.drawing.saveAsRAmpB")}
           </Button>
         </Tooltip>
       </Group>

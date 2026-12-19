@@ -14,8 +14,8 @@ import { Placeholder } from "../../components/Placeholder.tsx";
 import { StaleNotice } from "../../components/StaleNotice.tsx";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { dataValue, matchesEventFilter, queryFor } from "../../event-binding/filter.ts";
-import { t } from "../../i18n/index.ts";
 import { useLiveEvents } from "../../events/live-events.ts";
+import { t } from "../../i18n/index.ts";
 import { linkedTo } from "../../tak/links.ts";
 import { formatAge, formatDateTime, formatShortDateTime } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
@@ -56,9 +56,9 @@ const cell = (col: FeedColumn, e: EventResponse): ReactNode =>
 const LoggedAgo = ({ event, now }: { event: EventResponse; now: number }) => (
   <span
     style={{ whiteSpace: "nowrap" }}
-    title={`Logged ${formatDateTime(event.createdAt)}${event.eventTime ? `, happened ${formatDateTime(event.eventTime)}` : ""}`}
+    title={`${t("widgets.feed.loggedAt", { time: formatDateTime(event.createdAt) })}${event.eventTime ? t("widgets.feed.happenedAt", { time: formatDateTime(event.eventTime) }) : ""}`}
   >
-    {formatAge(now - Date.parse(event.createdAt))} ago
+    {t("time.ago", { age: formatAge(now - Date.parse(event.createdAt)) })}
   </span>
 );
 
@@ -114,8 +114,8 @@ export const FeedTable = ({
 
   return events.length === 0 ? (
     <Placeholder
-      title="No matching events"
-      detail="Nothing in the log matches this feed's filters."
+      title={t("explorer.noMatches")}
+      detail={t("widgets.feed.nothingInTheLogMatches")}
     />
   ) : (
     <Table
@@ -222,8 +222,8 @@ const FeedView = ({ config, updateConfig }: WidgetViewProps<FeedConfig>) => {
   if (failed && events.length === 0) {
     return (
       <Placeholder
-        title="Couldn't load events"
-        detail="New ones will still arrive on the live stream."
+        title={t("widgets.feed.couldnTLoadEvents")}
+        detail={t("widgets.feed.newOnesWillStillArrive")}
       />
     );
   }

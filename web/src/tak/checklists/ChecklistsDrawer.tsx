@@ -17,6 +17,7 @@ import {
 import { IconPlus } from "@tabler/icons-react";
 import { useContext, useEffect, useState } from "react";
 import { Placeholder } from "../../components/Placeholder.tsx";
+import { t } from "../../i18n/index.ts";
 import { formatAge } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
 import type { Sender } from "../identity.ts";
@@ -95,12 +96,23 @@ const NewChecklist = ({
   };
   return (
     <>
-      <NewButton label="New checklist" writer={writer} onClick={() => setOpened(true)} />
-      <Modal opened={opened} onClose={() => setOpened(false)} title="New checklist" centered>
+      <NewButton
+        label={t("tak.checklists.newChecklist")}
+        writer={writer}
+        onClick={() => setOpened(true)}
+      />
+      <Modal
+        opened={opened}
+        onClose={() => setOpened(false)}
+        title={t("tak.checklists.newChecklist")}
+        centered
+      >
         <Stack gap="sm">
           <Select
-            label="Template"
-            placeholder={templates === undefined ? "Loading…" : "Pick a template"}
+            label={t("dashboard.template")}
+            placeholder={
+              templates === undefined ? t("common.loading") : t("tak.checklists.pickATemplate")
+            }
             data={(templates ?? []).map((t) => ({ value: t.uid, label: templateName(t) }))}
             value={templateUid}
             onChange={(value) => {
@@ -110,18 +122,22 @@ const NewChecklist = ({
             }}
             error={
               templates === null
-                ? "Couldn't load templates from TAK"
+                ? t("tak.checklists.couldnTLoadTemplatesFrom")
                 : templates?.length === 0
-                  ? "TAK has no templates yet: create one with New template"
+                  ? t("tak.checklists.takHasNoTemplatesYet")
                   : undefined
             }
             comboboxProps={{ withinPortal: true }}
             data-autofocus
           />
-          <TextInput label="Name" value={name} onChange={(e) => setName(e.currentTarget.value)} />
+          <TextInput
+            label={t("common.name")}
+            value={name}
+            onChange={(e) => setName(e.currentTarget.value)}
+          />
           <Group justify="flex-end" gap="xs">
             <Button size="xs" variant="default" onClick={() => setOpened(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               size="xs"
@@ -129,7 +145,7 @@ const NewChecklist = ({
               disabled={!templateUid || !trimmed}
               onClick={() => void start()}
             >
-              Start
+              {t("tak.checklists.start")}
             </Button>
           </Group>
         </Stack>
@@ -167,24 +183,24 @@ const NewTemplate = ({
     }
   };
   return (
-    <Modal opened={opened} onClose={onClose} title="New template" centered>
+    <Modal opened={opened} onClose={onClose} title={t("tak.checklists.newTemplate")} centered>
       <Stack gap="sm">
         <TextInput
-          label="Name"
+          label={t("common.name")}
           value={name}
           onChange={(e) => setName(e.currentTarget.value)}
           data-autofocus
         />
         <Textarea
-          label="Description"
+          label={t("common.description")}
           autosize
           minRows={2}
           value={description}
           onChange={(e) => setDescription(e.currentTarget.value)}
         />
         <Textarea
-          label="Tasks"
-          description="One per line"
+          label={t("tak.checklists.tasks")}
+          description={t("tak.checklists.onePerLine")}
           autosize
           minRows={5}
           value={taskText}
@@ -192,7 +208,7 @@ const NewTemplate = ({
         />
         <Group justify="flex-end" gap="xs">
           <Button size="xs" variant="default" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             size="xs"
@@ -200,7 +216,7 @@ const NewTemplate = ({
             disabled={!trimmed || tasks.length === 0}
             onClick={() => void create()}
           >
-            Create
+            {t("common.create")}
           </Button>
         </Group>
       </Stack>
@@ -222,13 +238,13 @@ const ChecklistList = ({
       <Box py="md">
         {checklists === null ? (
           <Placeholder
-            title="Couldn't load checklists from TAK"
-            detail="The list is fetched again automatically."
+            title={t("tak.checklists.couldnTLoadChecklistsFrom")}
+            detail={t("tak.checklists.theListIsFetchedAgain")}
           />
         ) : (
           <Placeholder
-            title="No active checklists"
-            detail="New checklist starts one from a template, for every TAK user to work through."
+            title={t("tak.checklists.noActiveChecklists")}
+            detail={t("tak.checklists.newChecklistStartsOneFrom")}
           />
         )}
       </Box>
@@ -250,9 +266,11 @@ const ChecklistList = ({
               {checklist.name}
             </Text>
             <Text fz="xs" c="dimmed" truncate>
-              {done}/{total} complete
+              {t("tak.checklists.complete", { done, total })}
               {checklist.templateName ? ` · ${checklist.templateName}` : ""}
-              {Number.isNaN(started) ? "" : ` · started ${formatAge(now - started)} ago`}
+              {Number.isNaN(started)
+                ? ""
+                : t("tak.checklists.startedAgo", { age: formatAge(now - started) })}
             </Text>
           </UnstyledButton>
         );
@@ -310,7 +328,7 @@ const Checklists = ({ writer }: { writer: Sender | undefined }) => {
             title={writer ? undefined : readOnlyReason}
             onClick={() => setTemplateOpen(true)}
           >
-            New template…
+            {t("tak.checklists.newTemplate2")}
           </Menu.Item>
         </PanelMenu>
       </PanelActions>

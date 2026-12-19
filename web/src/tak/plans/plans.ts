@@ -1,6 +1,7 @@
 import { notifications } from "@mantine/notifications";
 import { strFromU8, strToU8, zipSync } from "fflate";
 import { useSyncExternalStore } from "react";
+import { t } from "../../i18n/index.ts";
 import { publish } from "../commands.ts";
 import { type CotEvent, type TakChange, toChange } from "../cot.ts";
 import type { Sender } from "../identity.ts";
@@ -114,7 +115,7 @@ const persist = (plan: Stored) =>
       notifications.show({
         id: "plan-not-saved",
         color: "danger",
-        title: "Plan not saved in this browser",
+        title: t("tak.plans.planNotSavedInThis"),
         message: `It will be lost on reload; export it to keep it. (${err instanceof Error ? err.message : String(err)})`,
       }),
     );

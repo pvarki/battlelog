@@ -1,4 +1,5 @@
 import { Anchor, Group, Select, Stack, Text } from "@mantine/core";
+import { t, tx } from "../../i18n/index.ts";
 import { descendantsOf, useMissionParents } from "./hierarchy.ts";
 import type { Mission } from "./missions.ts";
 import { useWrite } from "./shared.tsx";
@@ -43,9 +44,11 @@ export const MissionFamily = ({ mission, missions, onOpen, clientUid, owner }: P
       {owner && clientUid ? (
         <Select
           size="xs"
-          label="Parent feed"
-          description="Groups feeds on TAK Server; ATAK doesn't show it"
-          placeholder={allKnown ? "None: a top-level feed" : "Reading feeds from TAK…"}
+          label={t("tak.missions.parentFeed")}
+          description={t("tak.missions.groupsFeedsOnTakServer")}
+          placeholder={
+            allKnown ? t("tak.missions.noneATopLevelFeed") : t("tak.missions.readingFeedsFromTak")
+          }
           data={options}
           value={parent ?? null}
           onChange={(next) =>
@@ -61,19 +64,19 @@ export const MissionFamily = ({ mission, missions, onOpen, clientUid, owner }: P
       ) : (
         parent && (
           <Text fz="xs" c="dimmed">
-            Under {link(parent)}
+            {tx("tak.missions.under", { parent: link(parent) })}
           </Text>
         )
       )}
       {owner && parent && (
         <Text fz="xs" c="dimmed">
-          Open {link(parent)}
+          {tx("tak.missions.openParent", { parent: link(parent) })}
         </Text>
       )}
       {children.length > 0 && (
         <Group gap={6} wrap="wrap">
           <Text fz="xs" c="dimmed">
-            Child feeds:
+            {t("tak.missions.childFeeds")}
           </Text>
           {children.map(link)}
         </Group>

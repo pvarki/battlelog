@@ -3,6 +3,7 @@ import { notifications } from "@mantine/notifications";
 import { IconChevronDown, IconChevronRight, IconTrash, IconX } from "@tabler/icons-react";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
+import { t } from "../../i18n/index.ts";
 import { formatClockTime, formatDateTime } from "../../time.ts";
 import { useCallsign } from "../identity.ts";
 import { notifyFailure } from "../notify.ts";
@@ -51,7 +52,11 @@ const PackageRow = ({ pkg, detail, unavailable, onDismiss, onDelete, onOpenPlan 
       });
       if (planId) onOpenPlan(planId);
     } catch (err) {
-      notifications.show({ color: "danger", title: "Couldn't import", message: String(err) });
+      notifications.show({
+        color: "danger",
+        title: t("tak.inbox.couldnTImport"),
+        message: String(err),
+      });
     } finally {
       setBusy(false);
     }
@@ -72,7 +77,7 @@ const PackageRow = ({ pkg, detail, unavailable, onDismiss, onDelete, onOpenPlan 
             title={unavailable}
             onClick={() => void runImport()}
           >
-            Import
+            {t("common.import")}
           </Button>
         )}
         {onDismiss && (
@@ -91,8 +96,8 @@ const PackageRow = ({ pkg, detail, unavailable, onDismiss, onDelete, onOpenPlan 
             variant="subtle"
             color="gray"
             size="sm"
-            aria-label={`Delete ${pkg.name} from TAK`}
-            title="Delete from TAK"
+            aria-label={t("tak.inbox.deleteNamedFromTak", { name: pkg.name })}
+            title={t("tak.inbox.deleteFromTak")}
             onClick={onDelete}
           >
             <IconTrash size={16} />
@@ -104,12 +109,12 @@ const PackageRow = ({ pkg, detail, unavailable, onDismiss, onDelete, onOpenPlan 
       </Text>
       {result?.planId && (
         <Anchor component="button" fz="xs" onClick={() => onOpenPlan(result.planId as string)}>
-          Open plan
+          {t("tak.inbox.openPlan")}
         </Anchor>
       )}
       {result?.files.map((file) => (
         <Anchor key={file.url} href={file.url} download={file.name} fz="xs" display="block">
-          Save {file.name}
+          {t("tak.inbox.saveFile", { name: file.name })}
         </Anchor>
       ))}
     </div>
@@ -147,7 +152,7 @@ export const InboxSection = ({
     <Stack gap={4}>
       {shares.length > 0 && (
         <Text fz="xs" fw={600} c="dimmed">
-          Received data packages
+          {t("tak.inbox.receivedDataPackages")}
         </Text>
       )}
       {shares.map((share) => (
@@ -156,9 +161,7 @@ export const InboxSection = ({
           pkg={share}
           detail={`From ${share.senderCallsign || "unknown"} · ${formatSize(share.size)} · ${formatClockTime(share.time)}`}
           unavailable={
-            isOnTak(share.senderUrl, takUrls)
-              ? undefined
-              : "Offered from the sender's device, not through TAK Server"
+            isOnTak(share.senderUrl, takUrls) ? undefined : t("tak.inbox.offeredFromTheSenderS")
           }
           onDismiss={() => dismissShare(share.id)}
           onOpenPlan={onOpenPlan}
@@ -172,25 +175,25 @@ export const InboxSection = ({
         leftSection={onTak ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}
         onClick={toggleOnTak}
       >
-        Data packages on TAK
+        {t("tak.inbox.dataPackagesOnTak")}
       </Button>
       {onTak === "loading" && <Loader size="xs" mx="auto" />}
       {onTak === "failed" && (
         <Text fz="xs" c="danger.4">
-          Couldn't list TAK's data packages.
+          {t("tak.inbox.couldnTListTakS")}
         </Text>
       )}
       {Array.isArray(onTak) &&
         (onTak.length === 0 ? (
           <Text fz="xs" c="dimmed">
-            No data packages on TAK.
+            {t("tak.inbox.noDataPackagesOnTak")}
           </Text>
         ) : (
           onTak.map((pkg) => (
             <PackageRow
               key={pkg.hash}
               pkg={pkg}
-              detail={`${pkg.by || "Unknown"} · ${formatSize(pkg.size)} · ${formatDateTime(pkg.submitted)}`}
+              detail={`${pkg.by || t("tak.drawing.unknown")} · ${formatSize(pkg.size)} · ${formatDateTime(pkg.submitted)}`}
               onDelete={
                 clientUid && isOwnPackage(pkg, callsign) ? () => setDeleting(pkg) : undefined
               }
@@ -202,11 +205,10 @@ export const InboxSection = ({
         opened={!!deleting}
         onClose={() => setDeleting(undefined)}
         title={`Delete ${deleting?.name}?`}
-        confirmLabel="Delete"
+        confirmLabel={t("common.delete")}
         onConfirm={() => deleting && void deletePackage(deleting)}
       >
-        The package is removed from TAK Server for every user. Copies already imported or saved
-        stay.
+        {t("tak.inbox.thePackageIsRemovedFrom")}
       </ConfirmDialog>
     </Stack>
   );

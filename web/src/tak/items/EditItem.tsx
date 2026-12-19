@@ -1,5 +1,6 @@
 import { Button, Group, Select, Stack, Textarea, TextInput } from "@mantine/core";
 import { useState } from "react";
+import { t } from "../../i18n/index.ts";
 import { editEvent, setCallsign, setRemarks, setSymbol } from "../commands.ts";
 import type { CotEvent, TakItem } from "../cot.ts";
 import { sidcOf, UNIT_STATUSES, type UnitStatus, unitStatusOf, withUnitStatus } from "../items.ts";
@@ -52,7 +53,7 @@ export const EditItem = ({ item, status: preset, onSubmit, submitLabel, onDone }
     >
       <TextInput
         size="xs"
-        label="Name"
+        label={t("common.name")}
         value={name}
         onChange={(e) => setName(e.currentTarget.value)}
         data-autofocus
@@ -60,7 +61,7 @@ export const EditItem = ({ item, status: preset, onSubmit, submitLabel, onDone }
       {sidc && (
         <Select
           size="xs"
-          label="Status"
+          label={t("tak.items.status")}
           data={Object.entries(UNIT_STATUSES).map(([value, s]) => ({ value, label: s.label }))}
           value={status ?? null}
           onChange={(value) => value && setStatus(value as UnitStatus)}
@@ -70,7 +71,7 @@ export const EditItem = ({ item, status: preset, onSubmit, submitLabel, onDone }
       )}
       <Textarea
         size="xs"
-        label="Remarks"
+        label={t("tak.items.remarks")}
         autosize
         minRows={2}
         maxRows={8}
@@ -79,7 +80,7 @@ export const EditItem = ({ item, status: preset, onSubmit, submitLabel, onDone }
       />
       <Group gap="xs" justify="flex-end">
         <Button size="xs" variant="default" onClick={onDone}>
-          Cancel
+          {t("common.cancel")}
         </Button>
         <Button size="xs" type="submit" disabled={!name.trim()}>
           {submitLabel}

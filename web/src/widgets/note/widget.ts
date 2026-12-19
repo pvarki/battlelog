@@ -41,16 +41,16 @@ export const descriptor: WidgetDescriptor<NoteConfig, NoteDoc> = {
   name: t("widgets.note.name"),
   description: t("widgets.note.description"),
   help: {
-    summary: "Free text, shared with everyone who sees this view.",
+    summary: t("widgets.note.freeTextSharedWithEveryone"),
     uses: [
-      "Write notes, orders or a handover text",
-      "Read the same note live on several screens",
-      "Print the note",
+      t("widgets.note.writeNotesOrdersOrA"),
+      t("widgets.note.readTheSameNoteLive"),
+      t("widgets.note.printTheNote"),
     ],
     technical: [
-      "The text is stored as a note event; every save adds a new version",
-      "Saves on its own a moment after you stop typing",
-      "A save never overwrites a newer version someone else saved",
+      t("widgets.note.theTextIsStoredAs"),
+      t("widgets.note.savesOnItsOwnA"),
+      t("widgets.note.aSaveNeverOverwritesA"),
     ],
   },
   configSchema,

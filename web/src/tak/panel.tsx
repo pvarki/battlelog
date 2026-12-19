@@ -2,6 +2,7 @@ import { ActionIcon, CloseButton, Group, Menu, Stack, Switch, Text } from "@mant
 import { IconCheck, IconDots } from "@tabler/icons-react";
 import { createContext, type ReactNode, useContext, useId, useState } from "react";
 import { createPortal } from "react-dom";
+import { t } from "../i18n/index.ts";
 
 const ActionsSlot = createContext<HTMLElement | null>(null);
 const FooterSlot = createContext<HTMLElement | null>(null);
@@ -58,7 +59,12 @@ export const PanelFooter = ({ children }: { children: ReactNode }) => {
 export const PanelMenu = ({ children }: { children: ReactNode }) => (
   <Menu position="bottom-end" withinPortal>
     <Menu.Target>
-      <ActionIcon variant="subtle" color="gray" aria-label="More options" title="More options">
+      <ActionIcon
+        variant="subtle"
+        color="gray"
+        aria-label={t("tak.panel.moreOptions")}
+        title={t("tak.panel.moreOptions")}
+      >
         <IconDots size={16} />
       </ActionIcon>
     </Menu.Target>
@@ -205,7 +211,7 @@ export const ResizeHandle = ({
       aria-valuemin={PANEL_MIN}
       aria-valuemax={PANEL_MAX}
       tabIndex={0}
-      title="Drag to resize · double-click to reset"
+      title={t("tak.panel.dragToResizeDoubleClick")}
       onPointerDown={onPointerDown}
       onDoubleClick={() => onWidth(defaultWidth)}
       onKeyDown={(e) => {

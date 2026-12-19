@@ -1,6 +1,7 @@
 import { Button, Checkbox, Group, Image, Modal, Radio, Stack } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useEffect, useState } from "react";
+import { t } from "../../i18n/index.ts";
 import { attachPhotoLink } from "../commands.ts";
 import { type RecipientGroup, RecipientPicker } from "../contacts/SendTo.tsx";
 import type { TakItem } from "../cot.ts";
@@ -62,22 +63,33 @@ export const AttachPhoto = ({ item, callsign, contacts, photo, onClose }: Props)
   };
 
   return (
-    <Modal opened={!!photo} onClose={onClose} title={`Attach photo to ${labelOf(item)}`} centered>
+    <Modal
+      opened={!!photo}
+      onClose={onClose}
+      title={t("tak.items.attachPhotoTo", { name: labelOf(item) })}
+      centered
+    >
       <Stack gap="sm">
         {preview && (
-          <Image src={preview} alt="Photo to attach" radius="sm" mah={280} fit="contain" />
+          <Image
+            src={preview}
+            alt={t("tak.items.photoToAttach")}
+            radius="sm"
+            mah={280}
+            fit="contain"
+          />
         )}
         <Checkbox
           size="xs"
-          label="Link it in the remarks"
-          description="Every TAK client shows the link; BattleLog shows the photo."
+          label={t("tak.items.linkItInTheRemarks")}
+          description={t("tak.items.everyTakClientShowsThe")}
           checked={link}
           onChange={(e) => setLink(e.currentTarget.checked)}
         />
         <Checkbox
           size="xs"
-          label="Send it to ATAK users"
-          description="Arrives in the marker's attachments, as when sent from ATAK."
+          label={t("tak.items.sendItToAtakUsers")}
+          description={t("tak.items.arrivesInTheMarkerS")}
           checked={toAtak}
           onChange={(e) => setToAtak(e.currentTarget.checked)}
         />
@@ -85,8 +97,8 @@ export const AttachPhoto = ({ item, callsign, contacts, photo, onClose }: Props)
           <Stack gap="xs" pl="lg">
             <Radio.Group value={audience} onChange={(v) => setAudience(v as typeof audience)}>
               <Group gap="md">
-                <Radio size="xs" value="everyone" label="Everyone" />
-                <Radio size="xs" value="chosen" label="Chosen users" />
+                <Radio size="xs" value="everyone" label={t("tak.items.everyone")} />
+                <Radio size="xs" value="chosen" label={t("tak.items.chosenUsers")} />
               </Group>
             </Radio.Group>
             {audience === "chosen" && (
@@ -96,10 +108,10 @@ export const AttachPhoto = ({ item, callsign, contacts, photo, onClose }: Props)
         )}
         <Group justify="flex-end" gap="xs">
           <Button size="xs" variant="default" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button size="xs" onClick={() => void attach()} disabled={nothingToDo} data-autofocus>
-            Attach
+            {t("tak.items.attach")}
           </Button>
         </Group>
       </Stack>

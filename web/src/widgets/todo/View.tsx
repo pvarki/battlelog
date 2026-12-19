@@ -62,7 +62,10 @@ const TodoView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProps
       <Stack h="100%" gap="xs" p="xs" className="screen-only">
         <Stack gap={4} style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
           {items.length === 0 && status !== "loading" ? (
-            <Placeholder title="No items" detail="Type a task below and press Enter to add it." />
+            <Placeholder
+              title={t("widgets.todo.noItems")}
+              detail={t("widgets.todo.typeATaskBelowAnd")}
+            />
           ) : (
             items.map((item) => (
               <Group key={item.id} gap="xs" wrap="nowrap" justify="space-between">

@@ -1,4 +1,5 @@
 import { Group, Text } from "@mantine/core";
+import { t } from "../i18n/index.ts";
 import { formatAge } from "../time.ts";
 import { useNow } from "../use-now.ts";
 import { type CoordFormat, formatCoord } from "./coords.ts";
@@ -50,11 +51,11 @@ export const StatusBar = ({
       )}
       {status.historyFailed && (
         <Text fz="xs" c="warning.4" data-keep>
-          History incomplete · retried on reconnect
+          {t("tak.statusBar.historyIncompleteRetriedOnReconnect")}
         </Text>
       )}
       <Text fz="xs" c="dimmed">
-        {itemCount} items
+        {t("tak.statusBar.items", { count: itemCount })}
       </Text>
       {/* Where a change goes, visible with the drawing tools closed too. */}
       <Text
@@ -63,16 +64,21 @@ export const StatusBar = ({
         fw={planName ? 600 : undefined}
         data-keep={planName ? true : undefined}
       >
-        {planName ? `Changes go to plan ${planName}` : "Changes go to TAK"}
+        {planName ? `Changes go to plan ${planName}` : t("tak.statusBar.changesGoToTak")}
       </Text>
       {/* The header names the signed-in callsign; only its absence needs saying here. */}
       {callsign === "" && (
         <Text fz="xs" c="warning.4" data-keep>
-          No callsign: changes to TAK are disabled
+          {t("tak.statusBar.noCallsignChangesToTak")}
         </Text>
       )}
       {cursor && (
-        <Text fz="xs" className="tak-mono tak-cursor-readout" ml="auto" title="Under the pointer">
+        <Text
+          fz="xs"
+          className="tak-mono tak-cursor-readout"
+          ml="auto"
+          title={t("tak.statusBar.underThePointer")}
+        >
           {formatCoord(cursor, coordFormat)}
         </Text>
       )}

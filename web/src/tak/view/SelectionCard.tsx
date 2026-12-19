@@ -3,6 +3,7 @@ import { IconCurrentLocation, IconExternalLink, IconNotes } from "@tabler/icons-
 import type { ReactNode } from "react";
 import type { EventResponse } from "../../api.ts";
 import { EventImage } from "../../components/EventImage.tsx";
+import { t } from "../../i18n/index.ts";
 import { formatAge, formatDateTime } from "../../time.ts";
 import { type CoordFormat, formatCoord } from "../coords.ts";
 import type { TakItem } from "../cot.ts";
@@ -46,7 +47,7 @@ const Card = ({
             {title}
           </Text>
         </div>
-        <CloseButton size="sm" onClick={onClose} aria-label="Close" />
+        <CloseButton size="sm" onClick={onClose} aria-label={t("common.close")} />
       </Group>
       {(badge || lines.length > 0) && (
         <Group gap="xs" wrap="wrap">
@@ -84,7 +85,7 @@ export const SelectionCard = ({
           leftSection={<IconCurrentLocation size={14} />}
           onClick={onCentre}
         >
-          Centre
+          {t("tak.view.centre")}
         </Button>
       )}
       {actions.has("log") && onLog && (
@@ -94,7 +95,7 @@ export const SelectionCard = ({
           leftSection={<IconNotes size={14} />}
           onClick={onLog}
         >
-          Log this…
+          {t("tak.view.logThis")}
         </Button>
       )}
       {actions.has("openInMap") && (
@@ -106,7 +107,7 @@ export const SelectionCard = ({
           href={openInMapHref}
           target="_blank"
         >
-          Open in Map
+          {t("tak.view.openInMap")}
         </Button>
       )}
     </>
@@ -116,7 +117,11 @@ export const SelectionCard = ({
     const point = event.locationPoint;
     return (
       <Card
-        kicker={`Log entry${event.type ? ` · ${event.type}` : ""}`}
+        kicker={
+          event.type
+            ? t("tak.eventLayers.logEntryType", { type: event.type })
+            : t("tak.eventLayers.logEntry")
+        }
         title={event.header}
         badge={<EventImage event={event} preview="link" />}
         lines={[
@@ -131,7 +136,7 @@ export const SelectionCard = ({
           href={`/events?${new URLSearchParams({ eventId: event.eventId, includeHistory: "true" })}`}
           target="_blank"
         >
-          History
+          {t("tak.view.history")}
         </Anchor>
       </Card>
     );

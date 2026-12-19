@@ -18,6 +18,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import type { ReactNode } from "react";
+import { t } from "../../i18n/index.ts";
 import type { SymbolChoice } from "./symbol-catalogue.ts";
 import { SymbolPickerButton } from "./SymbolPicker.tsx";
 import { hintFor, type TacticalGraphic } from "./tactical-graphics.ts";
@@ -115,7 +116,7 @@ export const UndoButton = ({
       disabledReason ??
       (subject
         ? `Undo the latest change, to ${subject} (Ctrl+Z): sends the earlier version to ${destination} again, or deletes what was new.`
-        : "Nothing changed in this session yet")
+        : t("tak.drawing.nothingChangedInThisSession"))
     }
     multiline
     w={280}
@@ -129,7 +130,7 @@ export const UndoButton = ({
       disabled={!!disabledReason || !subject}
       onClick={onUndo}
     >
-      <span className="tak-tool-label">Undo</span>
+      <span className="tak-tool-label">{t("dashboard.undo")}</span>
     </Button>
   </Tooltip>
 );
@@ -160,11 +161,11 @@ export const DrawToolbar = ({
       <>
         <Group gap={4} wrap="nowrap" justify="space-between">
           <Text fz="xs" fw={600} px={6} truncate>
-            Editing {editing.name}
+            {t("tak.drawing.editing", { name: editing.name })}
           </Text>
           <Group gap={4} wrap="nowrap">
             <Button size="compact-xs" variant="subtle" color="gray" onClick={editing.onCancel}>
-              Cancel (Esc)
+              {t("tak.drawing.cancelEsc")}
             </Button>
             <Button size="compact-xs" onClick={editing.onSave}>
               {editing.saveLabel}
@@ -223,12 +224,12 @@ const ToolButtons = ({
     <Group className="tak-draw-tools" gap={4}>
       {/* A plan catching edits must be unmissable; live is the quiet default. */}
       {planName ? (
-        <Badge size="sm" variant="filled" title="Drawings and edits go into this plan">
-          Plan: {planName}
+        <Badge size="sm" variant="filled" title={t("tak.drawing.drawingsAndEditsGoInto")}>
+          {t("tak.drawing.planBadge", { name: planName })}
         </Badge>
       ) : (
-        <Text fz="xs" c="dimmed" px={6} title="Drawings and edits go straight to TAK">
-          Live
+        <Text fz="xs" c="dimmed" px={6} title={t("tak.drawing.drawingsAndEditsGoStraight")}>
+          {t("connection.live")}
         </Text>
       )}
       <Divider orientation="vertical" />
@@ -246,9 +247,11 @@ const ToolButtons = ({
                   leftSection={<Icon size={14} />}
                   rightSection={<IconChevronDown size={14} />}
                   disabled={!!disabledReason}
-                  title={disabledReason ?? (active ? TOOLS[active].label : "Shape")}
+                  title={disabledReason ?? (active ? TOOLS[active].label : t("tak.drawing.shape"))}
                 >
-                  <span className="tak-tool-label">{active ? TOOLS[active].label : "Shape"}</span>
+                  <span className="tak-tool-label">
+                    {active ? TOOLS[active].label : t("tak.drawing.shape")}
+                  </span>
                 </Button>
               </Menu.Target>
               <Menu.Dropdown>
@@ -307,23 +310,23 @@ const ToolButtons = ({
             rightSection={<IconChevronDown size={14} />}
             title={TOOLS_HINT}
           >
-            <span className="tak-tool-label">Tools</span>
+            <span className="tak-tool-label">{t("tak.drawing.tools")}</span>
           </Button>
         </Menu.Target>
         <Menu.Dropdown>
           <Menu.Item leftSection={<IconRuler2 size={14} />} onClick={onToggleMeasure}>
-            {measuring ? "Stop measuring" : "Measure"}
+            {measuring ? t("tak.drawing.stopMeasuring") : t("tak.keys.measure")}
           </Menu.Item>
           <Menu.Item leftSection={<IconLasso size={14} />} onClick={onToggleLasso}>
-            {lassoing ? "Stop lasso" : "Lasso select"}
+            {lassoing ? t("tak.drawing.stopLasso") : t("tak.keys.lassoSelect")}
           </Menu.Item>
           <Menu.Item
             leftSection={<IconPointer size={14} />}
             rightSection={<Kbd size="xs">L</Kbd>}
-            title="Point things out on this screen; hold the button to draw strokes that fade"
+            title={t("tak.drawing.pointThingsOutOnThis")}
             onClick={onToggleLaser}
           >
-            {laser ? "Stop laser pointer" : "Laser pointer"}
+            {laser ? t("tak.drawing.stopLaserPointer") : t("tak.keys.laserPointer")}
           </Menu.Item>
           {MENU_TOOLS.map((id) => {
             const Icon = ICONS[id];
@@ -358,7 +361,7 @@ const ToolButtons = ({
                   : onChoose(undefined)
           }
         >
-          <span className="tak-tool-label">Stop (Esc)</span>
+          <span className="tak-tool-label">{t("tak.drawing.stopEsc")}</span>
         </Button>
       )}
     </Group>

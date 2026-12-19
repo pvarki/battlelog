@@ -1,6 +1,7 @@
 import { Alert, Button, CloseButton, Group, Stack, Text } from "@mantine/core";
 import { IconFence } from "@tabler/icons-react";
 import type { ReactNode } from "react";
+import { t } from "../../i18n/index.ts";
 import { formatAge } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
 import type { TakItem } from "../cot.ts";
@@ -29,15 +30,15 @@ const Row = ({
     <Text fz="sm" style={{ flex: 1, minWidth: 160 }}>
       {text}{" "}
       <Text span fz="xs" c="dimmed" className="tak-mono">
-        {formatAge(now - time)} ago
+        {t("time.ago", { age: formatAge(now - time) })}
       </Text>
     </Text>
     <Group gap={4} wrap="nowrap">
       <Button size="compact-xs" variant="default" onClick={onShow}>
-        Show
+        {t("tak.geofence.show")}
       </Button>
       {children}
-      <CloseButton size="sm" onClick={onDismiss} aria-label="Dismiss" />
+      <CloseButton size="sm" onClick={onDismiss} aria-label={t("common.dismiss")} />
     </Group>
   </Group>
 );
@@ -71,7 +72,12 @@ export const GeofenceBanner = ({
   const received = activeBreachAlerts(items, now).filter((i) => !isDismissed(i));
   if (alerts.length === 0 && received.length === 0 && unwatched === 0) return null;
   return (
-    <Alert color="warning" variant="outline" icon={<IconFence size={18} />} title="Geofence">
+    <Alert
+      color="warning"
+      variant="outline"
+      icon={<IconFence size={18} />}
+      title={t("tak.geofence.geofence")}
+    >
       <Stack gap={4}>
         {alerts.map((alert) => (
           <Row
@@ -86,10 +92,10 @@ export const GeofenceBanner = ({
               size="compact-xs"
               variant="default"
               disabled={!!sendReason}
-              title={sendReason ?? "Send a geofence breach alert to everyone on TAK"}
+              title={sendReason ?? t("tak.geofence.sendAGeofenceBreachAlert")}
               onClick={() => onSend(alert)}
             >
-              Alert TAK
+              {t("tak.geofence.alertTak")}
             </Button>
           </Row>
         ))}
@@ -105,8 +111,7 @@ export const GeofenceBanner = ({
         ))}
         {unwatched > 0 && (
           <Text fz="xs" c="dimmed">
-            {unwatched} {unwatched === 1 ? "fence" : "fences"} not fully watched: over{" "}
-            {MAX_WATCHED_FENCES} fences or too many items to check
+            {t("tak.geofence.notWatched", { count: unwatched, max: MAX_WATCHED_FENCES })}
           </Text>
         )}
       </Stack>

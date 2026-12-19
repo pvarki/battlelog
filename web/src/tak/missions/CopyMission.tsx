@@ -1,6 +1,7 @@
 import { Button, Group, Modal, PasswordInput, Stack, Text, TextInput } from "@mantine/core";
 import { IconCopy } from "@tabler/icons-react";
 import { useState } from "react";
+import { t } from "../../i18n/index.ts";
 import type { Mission } from "./missions.ts";
 import { useWrite } from "./shared.tsx";
 import { copyMission } from "./writes.ts";
@@ -43,34 +44,39 @@ export const CopyMission = ({
         disabled={disabled}
         onClick={open}
       >
-        Copy feed
+        {t("tak.missions.copyFeed")}
       </Button>
-      <Modal opened={opened} onClose={() => setOpened(false)} title="Copy feed" centered>
+      <Modal
+        opened={opened}
+        onClose={() => setOpened(false)}
+        title={t("tak.missions.copyFeed")}
+        centered
+      >
         <Stack gap="sm">
           <TextInput
-            label="Name"
+            label={t("common.name")}
             value={name}
             onChange={(e) => setName(e.currentTarget.value)}
-            error={trimmed.includes("/") ? "A name can't contain /" : undefined}
+            error={trimmed.includes("/") ? t("tak.missions.aNameCanTContain") : undefined}
             data-autofocus
           />
           <PasswordInput
-            label="Password"
+            label={t("tak.missions.password")}
             description={
               mission.passwordProtected
-                ? "The original's password isn't copied: set one to keep the copy closed"
-                : "Optional: subscribers must enter it to join"
+                ? t("tak.missions.theOriginalSPasswordIsn")
+                : t("tak.missions.optionalSubscribersMustEnterIt")
             }
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPasswordText(e.currentTarget.value)}
           />
           <Text fz="xs" c="dimmed">
-            The copy starts with this feed's items and files; you're its owner.
+            {t("tak.missions.theCopyStartsWithThis")}
           </Text>
           <Group justify="flex-end" gap="xs">
             <Button size="xs" variant="default" onClick={() => setOpened(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               size="xs"
@@ -78,7 +84,7 @@ export const CopyMission = ({
               disabled={!trimmed || trimmed.includes("/")}
               onClick={() => void copy()}
             >
-              Copy
+              {t("chat.copy")}
             </Button>
           </Group>
         </Stack>

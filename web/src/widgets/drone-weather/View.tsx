@@ -12,9 +12,9 @@ import {
 import { StaleNotice } from "../../components/StaleNotice.tsx";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { useLiveEvents } from "../../events/live-events.ts";
+import { t } from "../../i18n/index.ts";
 import { ForecastTable } from "./ForecastTable.tsx";
 import type { DroneWeatherConfig } from "./widget.ts";
-import { t } from "../../i18n/index.ts";
 
 const displayTime = (time: string) =>
   `${time.slice(8, 10)}.${time.slice(5, 7)}.${time.slice(0, 4)} ${time.slice(11, 19)} UTC`;

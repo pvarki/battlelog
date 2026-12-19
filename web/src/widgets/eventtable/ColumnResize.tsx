@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { t } from "../../i18n/index.ts";
 const clamp = (n: number) => Math.max(48, Math.min(1200, Math.round(n)));
 export function ColumnResize({
   label,
@@ -14,7 +15,7 @@ export function ColumnResize({
     <button
       type="button"
       aria-label={`Resize ${label}`}
-      title="Drag to resize, or use the arrow keys"
+      title={t("widgets.eventtable.dragToResizeOrUse")}
       style={{
         position: "absolute",
         right: 0,

@@ -83,16 +83,16 @@ export const descriptor: WidgetDescriptor<StatusConfig, StatusValues> = {
   name: t("widgets.status.name"),
   description: t("widgets.status.description"),
   help: {
-    summary: "Status chips and counters for units or tasks.",
+    summary: t("widgets.status.statusChipsAndCountersFor"),
     uses: [
-      "Click a chip to change a status; use −/+ on counters",
-      "Bind a row to a field of another event to show and edit it there",
-      "List every event that matches a query as rows",
+      t("widgets.status.clickAChipToChange"),
+      t("widgets.status.bindARowToA"),
+      t("widgets.status.listEveryEventThatMatches"),
     ],
     technical: [
-      "The board's own values are stored as a status event; every change adds a version",
-      "Bound rows read and write the source event's data",
-      "Updates live for everyone",
+      t("widgets.status.theBoardSOwnValues"),
+      t("widgets.status.boundRowsReadAndWrite"),
+      t("widgets.status.updatesLiveForEveryone"),
     ],
   },
   configSchema,

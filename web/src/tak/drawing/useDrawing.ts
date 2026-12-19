@@ -2,6 +2,7 @@ import { notifications } from "@mantine/notifications";
 import type { Map as MapLibreMap, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import type { TerraDraw, TerraDrawSelectMode } from "terra-draw";
+import { t } from "../../i18n/index.ts";
 import { ACCENT } from "../../theme.ts";
 import type { Position, TakItem } from "../cot.ts";
 import { distance } from "../geo.ts";
@@ -11,14 +12,14 @@ import type { SymbolChoice } from "./symbol-catalogue.ts";
 import type { TacticalGraphic } from "./tactical-graphics.ts";
 
 export const TOOLS = {
-  marker: { label: "Marker", mode: "point" },
-  line: { label: "Line", mode: "linestring" },
-  polygon: { label: "Area", mode: "polygon" },
-  rectangle: { label: "Rectangle", mode: "rectangle" },
-  circle: { label: "Circle", mode: "circle" },
-  route: { label: "Route", mode: "linestring" },
-  rings: { label: "Range rings", mode: "point" },
-  bullseye: { label: "Bullseye", mode: "point" },
+  marker: { label: t("tak.drawing.marker"), mode: "point" },
+  line: { label: t("tak.drawing.line"), mode: "linestring" },
+  polygon: { label: t("tak.drawing.area"), mode: "polygon" },
+  rectangle: { label: t("tak.drawing.rectangle"), mode: "rectangle" },
+  circle: { label: t("tak.drawing.circle"), mode: "circle" },
+  route: { label: t("tak.drawing.route"), mode: "linestring" },
+  rings: { label: t("tak.drawing.rangeRings"), mode: "point" },
+  bullseye: { label: t("tak.drawing.bullseye"), mode: "point" },
 } as const;
 
 export type Tool = keyof typeof TOOLS;
@@ -220,8 +221,8 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
       notifications.show({
         id: "drawing-load-failed",
         color: "danger",
-        title: "Drawing tools didn't load",
-        message: "Reload the page once the connection is better.",
+        title: t("tak.drawing.drawingToolsDidnTLoad"),
+        message: t("tak.drawing.reloadThePageOnceThe"),
         autoClose: false,
       });
     });

@@ -1,5 +1,6 @@
 import { Button, Group, Modal, Stack, Text } from "@mantine/core";
 import type { ReactNode } from "react";
+import { t } from "../i18n/index.ts";
 
 type Props = {
   opened: boolean;
@@ -27,7 +28,7 @@ export const ConfirmDialog = ({
       <Text fz="sm">{children}</Text>
       <Group justify="flex-end" gap="xs">
         <Button size="xs" variant="default" onClick={onClose} data-autofocus>
-          Cancel
+          {t("common.cancel")}
         </Button>
         <Button
           size="xs"

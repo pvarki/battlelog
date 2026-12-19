@@ -5,6 +5,7 @@ import { type ReactNode, useState } from "react";
 import { Virtuoso } from "react-virtuoso";
 import { Placeholder } from "../../components/Placeholder.tsx";
 import { SectionHeading } from "../../components/SectionHeading.tsx";
+import { t } from "../../i18n/index.ts";
 import { useStoredSetting } from "../../stored-setting.ts";
 import { formatAge } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
@@ -80,8 +81,8 @@ const ContactRow = ({
             <StatusBadge status={status} />
           </Group>
           <Text fz="xs" c="dimmed">
-            {formatAge(now - contact.time)} ago
-            {!at && " · no position"}
+            {t("time.ago", { age: formatAge(now - contact.time) })}
+            {!at && t("tak.contacts.noPosition")}
             {at && from && (
               <span className="tak-mono">
                 {" · "}
@@ -96,11 +97,11 @@ const ContactRow = ({
           )}
         </Stack>
         <Group gap={2} wrap="nowrap" style={{ flexShrink: 0 }}>
-          <Tooltip label="No position reported" disabled={!!at} withArrow>
+          <Tooltip label={t("tak.contacts.noPositionReported")} disabled={!!at} withArrow>
             <ActionIcon
               variant="subtle"
               color="gray"
-              aria-label={`Centre on ${contact.callsign}`}
+              aria-label={t("tak.contacts.centreOn", { name: contact.callsign ?? "" })}
               disabled={!at}
               onClick={onCenter}
             >
@@ -110,7 +111,7 @@ const ContactRow = ({
           <ActionIcon
             variant="subtle"
             color="gray"
-            aria-label={`Chat with ${contact.callsign}`}
+            aria-label={t("tak.contacts.chatWith", { name: contact.callsign ?? "" })}
             onClick={onChat}
           >
             <IconMessage size={16} />
@@ -166,39 +167,39 @@ export const ContactsDrawer = ({
       <PanelActions>
         <PanelMenu>
           <ViewOption checked={showDisconnected} onChange={setShowDisconnected}>
-            Show disconnected
+            {t("tak.contacts.showDisconnected")}
           </ViewOption>
         </PanelMenu>
       </PanelActions>
       {children}
       <TextInput
         size="xs"
-        placeholder="Filter by callsign, team or role"
-        aria-label="Filter contacts"
+        placeholder={t("tak.contacts.filterByCallsignTeamOr")}
+        aria-label={t("tak.contacts.filterContacts")}
         leftSection={<IconSearch size={14} />}
         value={query}
         onChange={(e) => setQuery(e.currentTarget.value)}
       />
       <Text fz="xs" c="dimmed">
-        Distances from {ownPosition ? "your position" : "the map centre"}
+        {ownPosition ? t("tak.contacts.distancesFromYou") : t("tak.contacts.distancesFromCentre")}
       </Text>
       <ScrollArea style={{ flex: 1 }} offsetScrollbars="present" viewportRef={setViewport}>
         {teams.length === 0 && (
           <Box py="md">
             {contacts.length === 0 ? (
               <Placeholder
-                title="No TAK users yet"
-                detail="Users appear here as their devices connect to TAK."
+                title={t("tak.contacts.noTakUsersYet")}
+                detail={t("tak.contacts.usersAppearHereAsTheir")}
               />
             ) : query.trim() ? (
               <Placeholder
-                title="No contacts match the filter"
-                detail="Change or clear the filter."
+                title={t("tak.contacts.noContactsMatchTheFilter")}
+                detail={t("tak.contacts.changeOrClearTheFilter")}
               />
             ) : (
               <Placeholder
-                title="Nobody is connected"
-                detail="Disconnected users are hidden: turn on Show disconnected under ⋯."
+                title={t("tak.contacts.nobodyIsConnected")}
+                detail={t("tak.contacts.disconnectedUsersAreHiddenTurn")}
               />
             )}
           </Box>

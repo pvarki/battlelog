@@ -30,8 +30,8 @@ import {
 import { type BoundState, getPath } from "../../event-binding/paths.ts";
 import { type EventQuery, queryFilter } from "../../event-binding/query.ts";
 import { HEADER_FIELD, useBoundEvents } from "../../event-binding/useBoundEvents.ts";
-import { t } from "../../i18n/index.ts";
 import { useLiveEvents } from "../../events/live-events.ts";
+import { t } from "../../i18n/index.ts";
 import { readImages } from "../../media/images.ts";
 import { linkedTo } from "../../tak/links.ts";
 import { formatShortDateTime } from "../../time.ts";
@@ -250,8 +250,8 @@ const EventTable = ({
           mx="xs"
           mt={4}
           size="xs"
-          aria-label="Search all table cells"
-          placeholder="Search all cells…"
+          aria-label={t("widgets.eventtable.searchAllTableCells")}
+          placeholder={t("widgets.eventtable.searchAllCells")}
           maxLength={200}
           value={query}
           onChange={(e) => setQuery(e.currentTarget.value)}

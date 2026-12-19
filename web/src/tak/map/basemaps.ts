@@ -1,4 +1,5 @@
 import type { RasterSourceSpecification } from "maplibre-gl";
+import { t } from "../../i18n/index.ts";
 import { type CustomSource, isCustomSource, toMapSource } from "./custom-sources.ts";
 import { useOfflineMaps } from "./offline-maps.ts";
 import { useTakMapSources } from "./tak-sources.ts";
@@ -44,7 +45,7 @@ const BASEMAPS = {
   // ponytail: ortokuva's WMTS format (jpg) is unverified without a key; check on first keyed run.
   orthophoto: mml("MML orthophoto", "ortokuva", "jpg", "ortokuva"),
   osm: {
-    label: "OpenStreetMap",
+    label: t("tak.map.openstreetmap"),
     tiles: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
     attribution: "© OpenStreetMap contributors",
     maxzoom: 19,

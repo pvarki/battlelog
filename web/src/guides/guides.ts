@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 /**
  * Bodies stay within two lines of the dialog (about 170 characters) so the
  * dialog keeps its height from step to step.
@@ -27,118 +28,118 @@ const MOD = typeof navigator !== "undefined" && navigator.platform.includes("Mac
 export const GUIDES: Record<GuideId, Guide> = {
   basics: {
     id: "basics",
-    title: "Getting started",
+    title: t("guides.guides.gettingStarted"),
     steps: [
       {
-        title: "Welcome to BattleLog",
-        body: "BattleLog is the shared event log behind your situational picture. This short tour goes through the screen one numbered part at a time.",
+        title: t("guides.guides.welcomeToBattlelog"),
+        body: t("guides.guides.battlelogIsTheSharedEvent"),
         image: "basics-0.jpg",
       },
       {
-        title: "1 · Views",
-        body: "Your views. Click one to open it; star it to pin it under Favorites. The menu button at the top left hides and shows this panel.",
+        title: t("guides.guides.1Views"),
+        body: t("guides.guides.yourViewsClickOneTo"),
         image: "basics-1.jpg",
       },
       {
-        title: "2 · New view",
-        body: "+ creates a view: an empty one, one from a template, or one imported from a file someone shared.",
+        title: t("guides.guides.2NewView"),
+        body: t("guides.guides.createsAViewAnEmpty"),
         image: "basics-2.jpg",
       },
       {
-        title: "2 · From template",
-        body: "Click + and choose From template… to start from a ready-made view instead of an empty one.",
+        title: t("guides.guides.2FromTemplate"),
+        body: t("guides.guides.clickAndChooseFromTemplate"),
         image: "basics-3.jpg",
       },
       {
-        title: "2 · Templates",
-        body: "The list shows the ready-made views: some came with BattleLog, others someone in your unit saved. You get your own copy; the template stays as it was.",
+        title: t("guides.guides.2Templates"),
+        body: t("guides.guides.theListShowsTheReady"),
         image: "basics-4.jpg",
       },
       {
-        title: "3 · Edit",
-        body: `Turns on edit mode, where you add, move and resize widgets (${MOD}+E). The first time, a short guide shows how.`,
+        title: t("guides.guides.3Edit"),
+        body: t("guides.guides.editModeBody", { mod: MOD }),
         image: "basics-5.jpg",
       },
       {
-        title: "4 · Widget info",
-        body: "Every widget has an (i). Hover it for a one-line summary; click it for what you can do with the widget and how it works.",
+        title: t("guides.guides.4WidgetInfo"),
+        body: t("guides.guides.everyWidgetHasAnI"),
         image: "basics-6.jpg",
       },
       {
-        title: "5 · Live connection",
-        body: "The dot in the top-right corner shows whether you are connected to the server and seeing up-to-date information. Green: new events appear as they happen.",
+        title: t("guides.guides.5LiveConnection"),
+        body: t("guides.guides.theDotInTheTop"),
         image: "basics-7.jpg",
       },
       {
-        title: "6 · Help",
-        body: "Opens the guide for the page you are on: this tour on a view, the edit guide in edit mode, and how events work in Event Explorer.",
+        title: t("guides.guides.6Help"),
+        body: t("guides.guides.opensTheGuideForThe"),
         image: "basics-8.jpg",
       },
     ],
   },
   edit: {
     id: "edit",
-    title: "Edit mode",
+    title: t("guides.guides.editMode"),
     steps: [
       {
-        title: "Edit mode is on",
-        body: "Widgets get a dashed outline while the view is editable. Changes save on their own, and everyone with the view open sees them.",
+        title: t("guides.guides.editModeIsOn"),
+        body: t("guides.guides.widgetsGetADashedOutline"),
         image: "edit-0.jpg",
       },
       {
-        title: "1 · Add widget and Done",
-        body: `Add widget places a new widget in the first free spot; Done ends editing. ${MOD}+Z and ${MOD}+Shift+Z undo and redo layout and settings changes.`,
+        title: t("guides.guides.1AddWidgetAndDone"),
+        body: t("guides.guides.addWidgetBody", { mod: MOD }),
         image: "edit-1.jpg",
       },
       {
-        title: "2 · Move and resize",
-        body: "Drag a widget by its header to move it. Drag its bottom-right corner to resize it.",
+        title: t("guides.guides.2MoveAndResize"),
+        body: t("guides.guides.dragAWidgetByIts"),
         image: "edit-2.jpg",
       },
       {
-        title: "3 · Widget menu",
-        body: "… opens the widget's menu: Settings (title, data source, columns and so on), Duplicate, Reset size and Delete.",
+        title: t("guides.guides.3WidgetMenu"),
+        body: t("guides.guides.opensTheWidgetSMenu"),
         image: "edit-3.jpg",
       },
       {
-        title: "4 · Help",
-        body: "In edit mode the button in the corner opens this guide. Outside edit mode it opens the tour of the screen.",
+        title: t("guides.guides.4Help"),
+        body: t("guides.guides.inEditModeTheButton"),
         image: "edit-4.jpg",
       },
     ],
   },
   events: {
     id: "events",
-    title: "How events work",
+    title: t("guides.guides.howEventsWork"),
     steps: [
       {
-        title: "Everything is an event",
-        body: "Forms, notes, lists and tables save entries in the log as events. Choose Upload images to publish each picture as its own event.",
+        title: t("guides.guides.everythingIsAnEvent"),
+        body: t("guides.guides.formsNotesListsAndTables"),
         image: "events-0.jpg",
       },
       {
-        title: "1 · Search",
-        body: "Matches event headers and applies as you type.",
+        title: t("guides.guides.1Search"),
+        body: t("guides.guides.matchesEventHeadersAndApplies"),
         image: "events-1.jpg",
       },
       {
-        title: "2 · Filters",
-        body: "Narrows by type, tags, time, area, source rating or author. Changes apply when you press Apply; the × on a filter chip removes it.",
+        title: t("guides.guides.2Filters"),
+        body: t("guides.guides.narrowsByTypeTagsTime"),
         image: "events-2.jpg",
       },
       {
-        title: "3 · The log",
-        body: "Newest first. New events appear here live, without reloading. Click a row to open the full event.",
+        title: t("guides.guides.3TheLog"),
+        body: t("guides.guides.newestFirstNewEventsAppear"),
         image: "events-3.jpg",
       },
       {
-        title: "4 · Versions",
-        body: "Editing an event adds a new version and keeps the earlier ones; “Show all versions of this event” lists them. If two people edit at once, the first save wins.",
+        title: t("guides.guides.4Versions"),
+        body: t("guides.guides.editingAnEventAddsA"),
         image: "events-4.jpg",
       },
       {
-        title: "5 · Help",
-        body: "On this page the button in the corner opens this guide about events.",
+        title: t("guides.guides.5Help"),
+        body: t("guides.guides.onThisPageTheButton"),
         image: "events-5.jpg",
       },
     ],

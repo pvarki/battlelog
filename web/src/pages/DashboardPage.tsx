@@ -41,9 +41,9 @@ import { splitPath } from "../dashboard/tree.ts";
 import { DOC_STATUS_LABEL, type DocStatus } from "../dashboard/useEventDocument.ts";
 import { WidgetConfigPanel } from "../dashboard/WidgetConfigPanel.tsx";
 import { WidgetWrapper } from "../dashboard/WidgetWrapper.tsx";
-import { t } from "../i18n/index.ts";
 import { HelpButton } from "../guides/GuideHost.tsx";
 import { useAutoGuide } from "../guides/store.ts";
+import { t } from "../i18n/index.ts";
 import { useWakeLock } from "../use-wake-lock.ts";
 import { useIsMobile } from "../viewport.ts";
 
@@ -361,7 +361,7 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
   }, [enteringId]);
   const place = (size: { w: number; h: number }) => {
     if (widgets.length >= 50) {
-      notifications.show({ color: "orange", message: "A view can contain up to 50 widgets." });
+      notifications.show({ color: "orange", message: t("pages.dashboardPage.aViewCanContainUp") });
       return null;
     }
     return (

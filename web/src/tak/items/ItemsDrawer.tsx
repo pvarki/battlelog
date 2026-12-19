@@ -21,6 +21,7 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import { Placeholder } from "../../components/Placeholder.tsx";
+import { t } from "../../i18n/index.ts";
 import { useStoredSetting } from "../../stored-setting.ts";
 import { useNow } from "../../use-now.ts";
 import type { Position, TakItem } from "../cot.ts";
@@ -198,9 +199,9 @@ export const ItemsDrawer = ({
           variant="subtle"
           color="gray"
           size="sm"
-          aria-label={`Show ${group.label} on the map`}
+          aria-label={t("tak.items.showGroupOnMap", { name: group.label })}
           aria-pressed={!ownHidden}
-          title={ownHidden ? "Not on the map" : "Shown on the map"}
+          title={ownHidden ? t("tak.items.notOnTheMap") : t("tak.items.shownOnTheMap")}
           onClick={() => onToggleGroup(group.key)}
         >
           {ownHidden ? <IconEyeOff size={16} /> : <IconEye size={16} />}
@@ -216,7 +217,7 @@ export const ItemsDrawer = ({
       <PanelActions>
         <PanelMenu>
           <ViewOption checked={compact} onChange={setCompact}>
-            Compact rows
+            {t("tak.items.compactRows")}
           </ViewOption>
           <Menu.Divider />
           <Menu.Item
@@ -224,21 +225,21 @@ export const ItemsDrawer = ({
             disabled={!treeShown}
             onClick={() => setAllOpen(true)}
           >
-            Expand all groups
+            {t("tak.items.expandAllGroups")}
           </Menu.Item>
           <Menu.Item
             leftSection={<IconChevronRight size={14} />}
             disabled={!treeShown}
             onClick={() => setAllOpen(false)}
           >
-            Collapse all groups
+            {t("tak.items.collapseAllGroups")}
           </Menu.Item>
         </PanelMenu>
       </PanelActions>
       <TextInput
         size="xs"
-        placeholder="Filter by name, team or type"
-        aria-label="Filter items"
+        placeholder={t("tak.items.filterByNameTeamOr")}
+        aria-label={t("tak.items.filterItems")}
         leftSection={<IconSearch size={14} />}
         rightSectionWidth={56}
         rightSectionPointerEvents="all"
@@ -272,7 +273,7 @@ export const ItemsDrawer = ({
         data-items-list
         tabIndex={0}
         role="listbox"
-        aria-label="Items"
+        aria-label={t("tak.items.items")}
         aria-activedescendant={active < 0 ? undefined : `tak-item-row-${active}`}
         onKeyDown={onListKey}
         onBlur={(e) => e.target === e.currentTarget && setActiveKey(undefined)}
@@ -283,16 +284,16 @@ export const ItemsDrawer = ({
             <Box py="md">
               {items.length === 0 ? (
                 <Placeholder
-                  title="Nothing on the TAK picture yet"
-                  detail="Items appear here as TAK users report in and markers are placed."
+                  title={t("tak.items.nothingOnTheTakPicture")}
+                  detail={t("tak.items.itemsAppearHereAsTak")}
                 />
               ) : (
                 <Placeholder
-                  title="No items match"
+                  title={t("tak.items.noItemsMatch")}
                   detail={
                     filters.inView
-                      ? "Nothing listed is inside the map view: move the map or turn off In view."
-                      : "Change or clear the search and filters."
+                      ? t("tak.items.nothingListedIsInsideThe")
+                      : t("tak.items.changeOrClearTheSearch")
                   }
                 />
               )}
@@ -330,10 +331,10 @@ export const ItemsDrawer = ({
           variant="default"
           leftSection={<IconDownload size={14} />}
           disabled={shown.length === 0}
-          title="The items listed, without hidden groups"
+          title={t("tak.items.theItemsListedWithoutHidden")}
           onClick={() => download(kmlBlob("TAK overlays", shown), "tak-overlays.kml")}
         >
-          Export {shown.length} as KML
+          {t("tak.items.exportKml", { count: shown.length })}
         </Button>
       </PanelFooter>
     </Stack>

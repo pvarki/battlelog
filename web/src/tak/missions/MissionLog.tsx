@@ -1,6 +1,7 @@
 import { Box, Button, Group, Loader, Text, Textarea } from "@mantine/core";
 import { useEffect, useState } from "react";
 import { Placeholder } from "../../components/Placeholder.tsx";
+import { t } from "../../i18n/index.ts";
 import { formatDateTime } from "../../time.ts";
 import { fetchMissionLog, type MissionLogEntry } from "./missions.ts";
 import type { MissionsDrawerProps } from "./MissionsDrawer.tsx";
@@ -25,13 +26,16 @@ export const MissionLog = ({
   if (entries === "failed")
     return (
       <Box py="md">
-        <Placeholder title="Couldn't load the log" detail="Open the feed again to retry." />
+        <Placeholder title={t("home.logFailed")} detail={t("tak.missions.openTheFeedAgainTo")} />
       </Box>
     );
   if (entries.length === 0)
     return (
       <Box py="md">
-        <Placeholder title="No log entries" detail="Nobody has written to this feed's log yet." />
+        <Placeholder
+          title={t("tak.missions.noLogEntries")}
+          detail={t("tak.missions.nobodyHasWrittenToThis")}
+        />
       </Box>
     );
   return entries.map((entry) => (
@@ -63,8 +67,8 @@ export const NewLogEntry = ({
       <Textarea
         size="xs"
         style={{ flex: 1 }}
-        placeholder="New log entry"
-        aria-label="New log entry"
+        placeholder={t("tak.missions.newLogEntry")}
+        aria-label={t("tak.missions.newLogEntry")}
         autosize
         minRows={1}
         value={text}
@@ -76,7 +80,7 @@ export const NewLogEntry = ({
         disabled={disabled || !text.trim()}
         onClick={() => void add()}
       >
-        Add
+        {t("common.add")}
       </Button>
     </Group>
   );

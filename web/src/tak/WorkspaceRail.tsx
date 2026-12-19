@@ -9,16 +9,17 @@ import {
   IconSettings,
   IconStack2,
 } from "@tabler/icons-react";
+import { t } from "../i18n/index.ts";
 
 export const DRAWERS = {
-  items: { label: "Items", Icon: IconList },
-  missions: { label: "Data Sync", Icon: IconFolders },
-  plans: { label: "Plans", Icon: IconClipboardList },
-  layers: { label: "Layers", Icon: IconStack2 },
-  chat: { label: "Chat", Icon: IconMessage },
-  contacts: { label: "Contacts", Icon: IconAddressBook },
-  checklists: { label: "Checklists", Icon: IconChecklist },
-  settings: { label: "Settings", Icon: IconSettings },
+  items: { label: t("tak.workspaceRail.items"), Icon: IconList },
+  missions: { label: t("tak.workspaceRail.dataSync"), Icon: IconFolders },
+  plans: { label: t("tak.workspaceRail.plans"), Icon: IconClipboardList },
+  layers: { label: t("tak.workspaceRail.layers"), Icon: IconStack2 },
+  chat: { label: t("widgets.chat.name"), Icon: IconMessage },
+  contacts: { label: t("tak.workspaceRail.contacts"), Icon: IconAddressBook },
+  checklists: { label: t("tak.workspaceRail.checklists"), Icon: IconChecklist },
+  settings: { label: t("common.settings"), Icon: IconSettings },
 } as const;
 
 export type DrawerId = keyof typeof DRAWERS;
@@ -41,7 +42,7 @@ export const WorkspaceRail = ({
   badges: Partial<Record<DrawerId, number>>;
   shortcutOf: (action: string) => string | undefined;
 }) => (
-  <nav className="tak-rail" aria-label="Map tools">
+  <nav className="tak-rail" aria-label={t("tak.workspaceRail.mapTools")}>
     {DRAWER_IDS.map((id) => {
       const { label, Icon } = DRAWERS[id];
       const key = shortcutOf(`drawer.${id}`);

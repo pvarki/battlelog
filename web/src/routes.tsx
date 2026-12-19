@@ -37,13 +37,13 @@ import { validateEventSearch } from "./events/event-filters.ts";
 import { CONNECTION_LABEL, useConnectionState } from "./events/live-events.ts";
 import { GuideHost } from "./guides/GuideHost.tsx";
 import { useAutoGuide } from "./guides/store.ts";
+import { t } from "./i18n/index.ts";
+import { LanguageMenu } from "./i18n/LanguageMenu.tsx";
 import { DashboardsPage } from "./pages/DashboardsPage.tsx";
 import { RssFeedsPage } from "./pages/RssFeedsPage.tsx";
 import { useStoredSetting } from "./stored-setting.ts";
 import { TakIndicator } from "./tak/TakIndicator.tsx";
 import { useIsMobile } from "./viewport.ts";
-import { LanguageMenu } from "./i18n/LanguageMenu.tsx";
-import { t } from "./i18n/index.ts";
 
 // The current page renders full-strength; elsewhere links stay dimmed.
 const NavLink = ({ to, children }: { to: string; children: string }) => (
@@ -92,19 +92,26 @@ const ConnectionIndicator = () => {
         autoClose: 8000,
       });
     } else if (state === "live" && previous.current === "down") {
-      notifications.show({ color: "success", message: "Event stream reconnected" });
+      notifications.show({ color: "success", message: t("connection.reconnected") });
     }
     previous.current = state;
   }, [state]);
 
   return (
-    <Group gap={4} ml="auto" c={c} title={`Event stream: ${label}`} role="status" wrap="nowrap">
+    <Group
+      gap={4}
+      ml="auto"
+      c={c}
+      title={t("routes.eventStream", { state: label })}
+      role="status"
+      wrap="nowrap"
+    >
       <Icon size={16} stroke={1.5} />
       {/* Icon-only on phones: a label wraps the 48px header onto the page. */}
       <Text fz="xs" c={state === "live" ? "dark.0" : undefined} visibleFrom="sm">
-        {state === "live" ? "Log" : `Log ${label.toLowerCase()}`}
+        {state === "live" ? t("tak.items.log") : `Log ${label.toLowerCase()}`}
       </Text>
-      <VisuallyHidden hiddenFrom="sm">Event stream: {label}</VisuallyHidden>
+      <VisuallyHidden hiddenFrom="sm">{t("routes.eventStream", { state: label })}</VisuallyHidden>
     </Group>
   );
 };
@@ -148,15 +155,20 @@ const Shell = ({
             />
           )}
           <Text fw={700} style={{ letterSpacing: "0.04em" }}>
-            BATTLELOG
+            {t("routes.routes.battlelog")}
           </Text>
-          <NavLink to="/">Home</NavLink>
-          <NavLink to="/events">{isMobile ? "Events" : "Event Explorer"}</NavLink>
-          <NavLink to="/map">Map</NavLink>
+          <NavLink to="/">{t("nav.home")}</NavLink>
+          <NavLink to="/events">{isMobile ? t("routes.routes.events") : t("nav.events")}</NavLink>
+          <NavLink to="/map">{t("routes.routes.map")}</NavLink>
           <Group gap="md" ml="auto" wrap="nowrap">
             <Menu position="bottom-end">
               <Menu.Target>
-                <ActionIcon aria-label="Settings" title="Settings" variant="subtle" color="gray">
+                <ActionIcon
+                  aria-label={t("common.settings")}
+                  title={t("common.settings")}
+                  variant="subtle"
+                  color="gray"
+                >
                   <IconSettings size={19} />
                 </ActionIcon>
               </Menu.Target>
@@ -165,7 +177,7 @@ const Shell = ({
                   leftSection={<IconRss size={16} />}
                   renderRoot={(props) => <Link to="/settings/rss-feeds" {...props} />}
                 >
-                  RSS Feeds
+                  {t("routes.routes.rssFeeds")}
                 </Menu.Item>
               </Menu.Dropdown>
             </Menu>
@@ -177,7 +189,7 @@ const Shell = ({
       </AppShell.Header>
       {hasNav && (
         // inert: collapsing only slides the panel away, its controls would stay tabbable.
-        <AppShell.Navbar aria-label="Views" inert={!navOpen}>
+        <AppShell.Navbar aria-label={t("routes.routes.views")} inert={!navOpen}>
           <DashboardNav dashboards={dashboards} onCollapse={() => setNavOpen(false)} />
         </AppShell.Navbar>
       )}

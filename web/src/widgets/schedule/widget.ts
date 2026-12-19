@@ -95,16 +95,16 @@ export const descriptor: WidgetDescriptor<ScheduleConfig, ScheduleDoc> = {
   name: t("widgets.schedule.name"),
   description: t("widgets.schedule.description"),
   help: {
-    summary: "Countdowns to set times.",
+    summary: t("widgets.schedule.countdownsToSetTimes"),
     uses: [
-      "Add timers by clock time or by duration",
-      "Make a timer repeat every day",
-      "Share one timer list between widgets",
+      t("widgets.schedule.addTimersByClockTime"),
+      t("widgets.schedule.makeATimerRepeatEvery"),
+      t("widgets.schedule.shareOneTimerListBetween"),
     ],
     technical: [
-      "Timers are stored as a schedule event; every change adds a version",
-      "Countdowns run on this device's clock",
-      "Widgets bound to the same event show the same list",
+      t("widgets.schedule.timersAreStoredAsA"),
+      t("widgets.schedule.countdownsRunOnThisDevice"),
+      t("widgets.schedule.widgetsBoundToTheSame"),
     ],
   },
   configSchema,

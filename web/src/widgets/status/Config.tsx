@@ -11,8 +11,8 @@ import {
   QueryEditor,
   useFieldSuggestions,
 } from "../../event-binding/editors.tsx";
-import { t } from "../../i18n/index.ts";
 import { optionalText } from "../../form-utils.ts";
+import { t } from "../../i18n/index.ts";
 import type { StatusConfig, StatusGroup, StatusProperty, StatusRow } from "./widget.ts";
 
 const EMPTY_GROUP: StatusGroup = {
@@ -117,7 +117,7 @@ const GroupEditor = ({
       {group.layout === "list" ? (
         <FieldInput
           label={t("common.field")}
-          description="Shown for every matching event; the label above is the group header"
+          description={t("status.fieldHint")}
           value={group.field}
           suggestions={suggestions}
           onChange={(field) => onChange({ ...group, field })}
@@ -192,10 +192,10 @@ const StatusConfigForm = ({ config, onChange }: WidgetConfigProps<StatusConfig>)
 
   return (
     <Stack>
-      <SectionHeading>General</SectionHeading>
+      <SectionHeading>{t("common.general")}</SectionHeading>
       <TitleInput value={config.title} onChange={(title) => onChange({ ...config, title })} />
 
-      <SectionHeading>Statuses</SectionHeading>
+      <SectionHeading>{t("status.statuses")}</SectionHeading>
       {config.statuses.map((row, index) => (
         <ItemCard
           key={row.id}
@@ -211,7 +211,7 @@ const StatusConfigForm = ({ config, onChange }: WidgetConfigProps<StatusConfig>)
             <Group wrap="nowrap" align="flex-end">
               <TextInput
                 label={t("common.label")}
-                description="Use / to group, e.g. 1st Platoon/Alpha (3 levels max)"
+                description={t("widgets.status.useToGroupEG")}
                 size="xs"
                 style={{ flex: 1 }}
                 value={row.label}

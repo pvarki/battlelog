@@ -2,6 +2,7 @@ import { ActionIcon, Anchor, CopyButton, Group, Image, Text, Tooltip } from "@ma
 import { IconCheck, IconCopy } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { SectionHeading } from "../../components/SectionHeading.tsx";
+import { t } from "../../i18n/index.ts";
 import { formatAge, formatDateTime } from "../../time.ts";
 import { type CoordFormat, formatCoord } from "../coords.ts";
 import type { TakItem } from "../cot.ts";
@@ -87,18 +88,27 @@ export const ItemFields = ({
   return (
     <>
       {hasPosition(item) ? (
-        <Field label={item.geometry.type === "Point" ? "Position" : "First point"}>
+        <Field
+          label={
+            item.geometry.type === t("tak.items.point")
+              ? t("tak.items.position")
+              : t("tak.items.firstPoint")
+          }
+        >
           <Group gap={4} wrap="nowrap">
             <span className="tak-mono">{coordinate}</span>
             <CopyButton value={coordinate}>
               {({ copied, copy }) => (
-                <Tooltip label={copied ? "Copied" : "Copy coordinate"} withArrow>
+                <Tooltip
+                  label={copied ? t("chat.copied") : t("tak.items.copyCoordinate")}
+                  withArrow
+                >
                   <ActionIcon
                     variant="subtle"
                     color="gray"
                     size="sm"
                     onClick={copy}
-                    aria-label="Copy coordinate"
+                    aria-label={t("tak.items.copyCoordinate")}
                   >
                     {copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
                   </ActionIcon>
@@ -111,37 +121,39 @@ export const ItemFields = ({
           </Text>
         </Field>
       ) : (
-        <Field label="Position">No position fix</Field>
+        <Field label={t("tak.items.position")}>{t("tak.items.noPositionFix")}</Field>
       )}
       {status2525 && status2525 !== "present" && (
-        <Field label="Status">{UNIT_STATUSES[status2525].label}</Field>
+        <Field label={t("tak.items.status")}>{UNIT_STATUSES[status2525].label}</Field>
       )}
-      {item.hae !== undefined && <Field label="Altitude (HAE)">{Math.round(item.hae)} m</Field>}
+      {item.hae !== undefined && (
+        <Field label={t("tak.items.altitudeHae")}>{Math.round(item.hae)} m</Field>
+      )}
       {item.speed !== undefined && item.speed > 0 && (
-        <Field label="Speed and course">
+        <Field label={t("tak.items.speedAndCourse")}>
           {(item.speed * 3.6).toFixed(0)} km/h
           {item.course !== undefined ? ` · ${Math.round(item.course)}°` : ""}
         </Field>
       )}
       {item.ellipse && (
-        <Field label="Size">
+        <Field label={t("tak.items.size")}>
           {item.ellipse.major === item.ellipse.minor
             ? `${Math.round(item.ellipse.major)} m radius`
             : `${Math.round(item.ellipse.major)} × ${Math.round(item.ellipse.minor)} m, ${Math.round(item.ellipse.angle)}°`}
         </Field>
       )}
       {item.video && (
-        <Field label={item.video.alias ? `Video · ${item.video.alias}` : "Video"}>
+        <Field label={item.video.alias ? `Video · ${item.video.alias}` : t("tak.items.video")}>
           <VideoFeed video={item.video} />
         </Field>
       )}
       {item.vehicle && (
         <>
-          <SectionHeading>Aircraft</SectionHeading>
-          <Field label="State">
+          <SectionHeading>{t("tak.items.aircraft")}</SectionHeading>
+          <Field label={t("tak.items.state")}>
             {[
               item.vehicle.make,
-              item.vehicle.flying ? "Flying" : "On the ground",
+              item.vehicle.flying ? t("tak.items.flying") : t("tak.items.onTheGround"),
               item.vehicle.battery !== undefined && `${item.vehicle.battery} % battery`,
               item.vehicle.flightTime !== undefined &&
                 `${formatAge(item.vehicle.flightTime * 1000)} flown`,
@@ -152,39 +164,44 @@ export const ItemFields = ({
         </>
       )}
       {item.sensor && (
-        <Field label={item.vehicle ? "Camera" : "Sensor"}>
+        <Field label={item.vehicle ? t("tak.items.camera") : t("tak.items.sensor")}>
           {item.sensor.model ? `${item.sensor.model} · ` : ""}
-          {Math.round(item.sensor.azimuth)}° · {Math.round(item.sensor.fov)}° wide ·{" "}
-          {formatDistance(item.sensor.range)}
+          {t("tak.items.sensorWide", {
+            azimuth: Math.round(item.sensor.azimuth),
+            fov: Math.round(item.sensor.fov),
+            range: formatDistance(item.sensor.range),
+          })}
         </Field>
       )}
       {item.vehicle?.operatorUid && (
-        <Field label="Operator">
+        <Field label={t("tak.items.operator")}>
           <ItemLink uid={item.vehicle.operatorUid} items={items} onSelect={onSelectItem} />
         </Field>
       )}
       {spi && (
-        <Field label="Looking at">
+        <Field label={t("tak.items.lookingAt")}>
           <ItemLink uid={spi.uid} items={items} onSelect={onSelectItem} />
         </Field>
       )}
-      <Field label="Last update">
-        <span title={absoluteTime(item.time)}>{formatAge(now - item.time)} ago</span>
+      <Field label={t("tak.items.lastUpdate")}>
+        <span title={absoluteTime(item.time)}>
+          {t("time.ago", { age: formatAge(now - item.time) })}
+        </span>
       </Field>
-      {item.creator && <Field label="Placed by">{item.creator}</Field>}
+      {item.creator && <Field label={t("tak.items.placedBy")}>{item.creator}</Field>}
       {item.remarks && (
-        <Field label="Remarks">
+        <Field label={t("tak.items.remarks")}>
           <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{item.remarks}</span>
         </Field>
       )}
       {photos.length > 0 && (
-        <Field label="Photos">
+        <Field label={t("tak.items.photos")}>
           <Group gap={6}>
             {photos.map((url) => (
               <Anchor key={url} href={url} target="_blank" rel="noreferrer">
                 <Image
                   src={url}
-                  alt={`Photo of ${labelOf(item)}`}
+                  alt={t("tak.items.photoOf", { name: labelOf(item) })}
                   w={72}
                   h={72}
                   radius="sm"
@@ -196,7 +213,7 @@ export const ItemFields = ({
         </Field>
       )}
       {files.length > 0 && (
-        <Field label="Files">
+        <Field label={t("tak.items.files")}>
           {files.map((file) => (
             <Anchor key={file.url} href={file.url} download={file.name} display="block">
               {file.name}
@@ -204,17 +221,19 @@ export const ItemFields = ({
           ))}
         </Field>
       )}
-      {item.battery !== undefined && <Field label="Battery">{item.battery} %</Field>}
-      {item.device && <Field label="Device">{shortDevice(item.device)}</Field>}
+      {item.battery !== undefined && <Field label={t("tak.items.battery")}>{item.battery} %</Field>}
+      {item.device && <Field label={t("tak.items.device")}>{shortDevice(item.device)}</Field>}
       {item.sidc && (
-        <Field label="Symbol code">
+        <Field label={t("tak.items.symbolCode")}>
           <span className="tak-mono">{item.sidc}</span>
         </Field>
       )}
       {geofence}
       <ItemLogEntries uid={item.uid} onOpenEvent={onOpenEvent} />
-      {missions.length > 0 && <Field label="Data Sync feeds">{missions.join(", ")}</Field>}
-      <Field label="UID">
+      {missions.length > 0 && (
+        <Field label={t("tak.items.dataSyncFeeds")}>{missions.join(", ")}</Field>
+      )}
+      <Field label={t("tak.items.uid")}>
         <span className="tak-mono" style={{ overflowWrap: "anywhere" }}>
           {item.uid}
         </span>

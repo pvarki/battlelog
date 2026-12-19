@@ -13,6 +13,7 @@ import {
 } from "../../event-binding/filter.ts";
 import { getPath } from "../../event-binding/paths.ts";
 import { useLiveEvents } from "../../events/live-events.ts";
+import { t } from "../../i18n/index.ts";
 import { readImages } from "../../media/images.ts";
 import { ImageEditor } from "../../media/Images.tsx";
 import { ImageStrip } from "../../media/ImageViewer.tsx";
@@ -31,7 +32,7 @@ function Curated(props: WidgetViewProps<GalleryConfig>) {
       ) : value.images.length ? (
         <ImageStrip items={value.images} layout={props.config.layout} />
       ) : (
-        <Text size="sm">Add images in dashboard edit mode.</Text>
+        <Text size="sm">{t("widgets.gallery.addImagesInDashboardEdit")}</Text>
       )}
       <Text role="status" size="xs">
         {DOC_STATUS_LABEL[status]}
@@ -67,7 +68,7 @@ function EventPhotos({
           <ImageEventUpload initialTags={filter.tags} />
           {filter.search && (
             <Text size="xs" c="dimmed">
-              Only event names containing “{filter.search}” appear here.
+              {t("widgets.gallery.onlyNamesContaining", { search: filter.search })}
             </Text>
           )}
         </Box>
@@ -78,7 +79,7 @@ function EventPhotos({
       ) : photos.length ? (
         <ImageStrip layout={layout} items={photos} />
       ) : (
-        <Text size="sm">No matching images</Text>
+        <Text size="sm">{t("widgets.gallery.noMatchingImages")}</Text>
       )}
     </>
   );
@@ -94,9 +95,9 @@ export default function Gallery(props: WidgetViewProps<GalleryConfig>) {
         <EventPhotos filter={filter} field={config.field.trim()} layout={config.layout} />
       ) : (
         <Placeholder
-          title="Choose an event type and image field"
-          detail="Select which photos this gallery shows."
-          action={{ label: "Configure", onClick: props.onConfigure }}
+          title={t("widgets.gallery.chooseAnEventTypeAnd")}
+          detail={t("widgets.gallery.selectWhichPhotosThisGallery")}
+          action={{ label: t("common.configure"), onClick: props.onConfigure }}
         />
       )}
     </Stack>

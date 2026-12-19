@@ -1,5 +1,6 @@
 import { Badge, CloseButton, Group, ScrollArea, Stack, Switch, Text, Title } from "@mantine/core";
 import { useState } from "react";
+import { t } from "../../i18n/index.ts";
 import { useNow } from "../../use-now.ts";
 import { useWrites, type WriteState } from "../commands.ts";
 import type { RecipientGroup } from "../contacts/SendTo.tsx";
@@ -62,10 +63,10 @@ type Props = {
 };
 
 const WRITE_BADGE: Record<WriteState, { label: string; color: string }> = {
-  sending: { label: "Sending…", color: "gray" },
-  confirmed: { label: "Saved to TAK", color: "success" },
-  unconfirmed: { label: "Not confirmed by TAK", color: "warning" },
-  failed: { label: "Not sent to TAK", color: "danger" },
+  sending: { label: t("tak.items.sending"), color: "gray" },
+  confirmed: { label: t("tak.items.savedToTak"), color: "success" },
+  unconfirmed: { label: t("tak.items.notConfirmedByTak"), color: "warning" },
+  failed: { label: t("tak.items.notSentToTak"), color: "danger" },
 };
 
 /** Everything known about the selected item, and what can be done to it. */
@@ -117,7 +118,7 @@ export const ItemDetails = ({
             {labelOf(item)}
           </Title>
         </div>
-        <CloseButton size="sm" onClick={onClose} aria-label="Close details" />
+        <CloseButton size="sm" onClick={onClose} aria-label={t("tak.items.closeDetails")} />
       </Group>
 
       <Group gap="xs">
@@ -169,7 +170,7 @@ export const ItemDetails = ({
       />
       {readOnlyReason && !editing && (
         <Text fz="xs" c="dimmed" role="note">
-          Read only: {readOnlyReason}
+          {t("tak.items.readOnlyReason", { reason: readOnlyReason })}
         </Text>
       )}
 
@@ -178,8 +179,8 @@ export const ItemDetails = ({
           {isPointItem(item) && !editing && (
             <Switch
               size="xs"
-              label="Show track"
-              description={onToggleTrack ? undefined : "All tracks are shown (Layers)"}
+              label={t("tak.items.showTrack")}
+              description={onToggleTrack ? undefined : t("tak.items.allTracksAreShownLayers")}
               checked={tracking}
               disabled={!onToggleTrack}
               onChange={onToggleTrack}

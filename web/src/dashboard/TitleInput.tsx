@@ -1,6 +1,6 @@
 import { TextInput } from "@mantine/core";
-import { t } from "../i18n/index.ts";
 import { optionalText } from "../form-utils.ts";
+import { t } from "../i18n/index.ts";
 
 /**
  * The optional widget title rendered by WidgetWrapper. maxLength matches the

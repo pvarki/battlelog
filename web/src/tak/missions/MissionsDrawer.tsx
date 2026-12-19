@@ -13,11 +13,11 @@ import {
 import { IconEye, IconEyeOff, IconLock } from "@tabler/icons-react";
 import { useEffect } from "react";
 import { Placeholder } from "../../components/Placeholder.tsx";
+import { t } from "../../i18n/index.ts";
 import { useStoredSetting } from "../../stored-setting.ts";
 import { formatAge } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
 import type { TakItem } from "../cot.ts";
-import { count } from "../items.ts";
 import { PanelActions, PanelFooter, PanelMenu, ViewOption } from "../panel.tsx";
 import { missionTree, useMissionParents } from "./hierarchy.ts";
 import { MissionDetail } from "./MissionDetail.tsx";
@@ -50,13 +50,16 @@ const ShowToggle = ({
   shown: boolean;
   onToggle: () => void;
 }) => (
-  <Tooltip label={shown ? "Shown on the map" : "Not on the map"} withArrow>
+  <Tooltip
+    label={shown ? t("tak.missions.shownOnTheMap") : t("tak.missions.notOnTheMap")}
+    withArrow
+  >
     <ActionIcon
       variant="subtle"
       color="gray"
       size="sm"
       aria-pressed={shown}
-      aria-label={`Show ${mission.name} on the map`}
+      aria-label={t("tak.missions.showOnMap", { name: mission.name })}
       onClick={onToggle}
     >
       {shown ? <IconEye size={16} /> : <IconEyeOff size={16} />}
@@ -97,8 +100,8 @@ const MissionList = ({
     return listFailed ? (
       <Box py="md">
         <Placeholder
-          title="Couldn't load Data Sync feeds from TAK"
-          detail="The list is fetched again automatically."
+          title={t("tak.missions.couldnTLoadDataSync")}
+          detail={t("tak.missions.theListIsFetchedAgain")}
         />
       </Box>
     ) : (
@@ -108,8 +111,8 @@ const MissionList = ({
     return (
       <Box py="md">
         <Placeholder
-          title="No Data Sync feeds yet"
-          detail="This TAK server has none; New feed creates one."
+          title={t("tak.missions.noDataSyncFeedsYet")}
+          detail={t("tak.missions.thisTakServerHasNone")}
         />
       </Box>
     );
@@ -139,7 +142,11 @@ const MissionList = ({
               {(mission.passwordProtected || mission.inviteOnly) && (
                 <IconLock
                   size={12}
-                  aria-label={mission.inviteOnly ? "Invite-only" : "Password-protected"}
+                  aria-label={
+                    mission.inviteOnly
+                      ? t("tak.missions.inviteOnly")
+                      : t("tak.missions.passwordProtected")
+                  }
                 />
               )}
               <Text fz="sm" fw={500} truncate>
@@ -147,8 +154,9 @@ const MissionList = ({
               </Text>
             </Group>
             <Text fz="xs" c="dimmed" truncate>
-              {count(mission.itemUids.length, "item")} · {count(mission.files.length, "file")} ·
-              changed {formatAge(now - mission.changedAt)} ago
+              {t("tak.common.items", { count: mission.itemUids.length })} ·{" "}
+              {t("tak.common.files", { count: mission.files.length })} ·{" "}
+              {t("tak.missions.changedAgo", { age: formatAge(now - mission.changedAt) })}
             </Text>
           </UnstyledButton>
           <ShowToggle
@@ -188,7 +196,7 @@ const MyInvitations = ({
     await refreshMissions([name]);
   };
   return (
-    <Section title="Invitations for me">
+    <Section title={t("tak.missions.invitationsForMe")}>
       {pending.map((name) => (
         <Group key={name} gap="xs" wrap="nowrap" className="tak-row">
           <Text fz="sm" fw={500} truncate style={{ flex: 1, minWidth: 0 }}>
@@ -202,7 +210,7 @@ const MyInvitations = ({
               void run(`Couldn't join ${name}`, () => join(name)).then((ok) => ok && onOpen(name))
             }
           >
-            Join
+            {t("tak.missions.join")}
           </Button>
         </Group>
       ))}
@@ -230,10 +238,10 @@ export const MissionsDrawer = (props: MissionsDrawerProps) => {
             checked={view === "tree"}
             onChange={(tree) => setView(tree ? "tree" : "list")}
           >
-            Show as a tree
+            {t("tak.missions.showAsATree")}
           </ViewOption>
           <ViewOption checked={hideEmpty} onChange={setHideEmpty}>
-            Hide empty feeds
+            {t("tak.missions.hideEmptyFeeds")}
           </ViewOption>
         </PanelMenu>
       </PanelActions>

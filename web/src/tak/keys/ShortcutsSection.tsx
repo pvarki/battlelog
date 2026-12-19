@@ -3,6 +3,7 @@ import { notifications } from "@mantine/notifications";
 import { IconArrowBackUp } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { SectionHeading } from "../../components/SectionHeading.tsx";
+import { t } from "../../i18n/index.ts";
 import {
   ACTION_GROUPS,
   ACTIONS,
@@ -72,8 +73,8 @@ export const ShortcutsSection = () => {
                     variant="subtle"
                     color="gray"
                     size="sm"
-                    aria-label={`Back to the default for ${action.label}`}
-                    title="Back to the default"
+                    aria-label={t("tak.keys.backToDefaultFor", { name: action.label })}
+                    title={t("tak.keys.backToTheDefault")}
                     onClick={() => setOverrides(resetAction(overrides, keymap, action.id))}
                   >
                     <IconArrowBackUp size={16} />
@@ -85,14 +86,14 @@ export const ShortcutsSection = () => {
                   aria-label={
                     isRecording
                       ? `Press the new keys for ${action.label}`
-                      : `${action.label}: ${keys.map((k) => formatBinding(k)).join(", ") || "no shortcut"}. Change`
+                      : `${action.label}: ${keys.map((k) => formatBinding(k)).join(", ") || t("tak.keys.noShortcut")}. Change`
                   }
-                  title="Click, then press the new keys · Backspace leaves it without one · Esc cancels"
+                  title={t("tak.keys.clickThenPressTheNew")}
                   onClick={() => setRecording(isRecording ? undefined : action.id)}
                 >
                   {isRecording ? (
                     <Text fz="xs" c="accent.4">
-                      Press keys…
+                      {t("tak.keys.pressKeys")}
                     </Text>
                   ) : keys.length ? (
                     <Group gap={4} wrap="nowrap">
@@ -104,7 +105,7 @@ export const ShortcutsSection = () => {
                     </Group>
                   ) : (
                     <Text fz="xs" c="dimmed">
-                      None
+                      {t("tak.keys.none")}
                     </Text>
                   )}
                 </UnstyledButton>
@@ -115,7 +116,7 @@ export const ShortcutsSection = () => {
       ))}
       <Group>
         <Button size="xs" variant="default" disabled={!changed} onClick={() => setOverrides({})}>
-          Reset all shortcuts
+          {t("tak.keys.resetAllShortcuts")}
         </Button>
       </Group>
     </Stack>

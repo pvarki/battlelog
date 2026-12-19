@@ -8,6 +8,7 @@ import {
   Textarea,
   TextInput,
 } from "@mantine/core";
+import { t } from "../../i18n/index.ts";
 import {
   type GraphicSide,
   hasAffiliation,
@@ -55,8 +56,8 @@ export const TacticalGraphicDialog = ({
       >
         <TextInput
           size="xs"
-          label="Name"
-          description="Shown on the graphic, e.g. ALFA on a phase line"
+          label={t("common.name")}
+          description={t("tak.drawing.shownOnTheGraphicE")}
           value={value.name}
           onChange={(e) => onChange({ ...value, name: e.currentTarget.value })}
           data-autofocus
@@ -65,8 +66,8 @@ export const TacticalGraphicDialog = ({
           <SegmentedControl
             size="xs"
             data={[
-              { value: "friendly", label: "Friendly" },
-              { value: "hostile", label: "Hostile" },
+              { value: "friendly", label: t("tak.drawing.friendly") },
+              { value: "hostile", label: t("tak.drawing.hostile") },
             ]}
             value={value.affiliation}
             onChange={(v) => onChange({ ...value, affiliation: v as GraphicSide })}
@@ -74,7 +75,7 @@ export const TacticalGraphicDialog = ({
         )}
         <Textarea
           size="xs"
-          label="Remarks"
+          label={t("tak.drawing.remarks")}
           autosize
           minRows={2}
           maxRows={6}
@@ -83,12 +84,12 @@ export const TacticalGraphicDialog = ({
         />
         {problem && (
           <Text fz="xs" c="danger.4">
-            {problem}: discard and draw it again.
+            {t("tak.drawing.discardAndRedraw", { problem })}
           </Text>
         )}
         <Group justify="flex-end" gap="xs">
           <Button size="xs" variant="default" onClick={onCancel}>
-            Discard
+            {t("tak.drawing.discard")}
           </Button>
           <Button size="xs" type="submit" disabled={!value.name.trim() || !!problem}>
             {saveLabel}

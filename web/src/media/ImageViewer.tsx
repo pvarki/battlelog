@@ -14,6 +14,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { t } from "../i18n/index.ts";
 import { type ImageItem, imageUrl } from "./images.ts";
 
 type Photo = ImageItem & { key?: string; action?: ReactNode };
@@ -69,7 +70,7 @@ function Slide({
           <img
             key={item.imageId}
             src={imageUrl(item.imageId, "original")}
-            alt={item.caption || "Full-size image"}
+            alt={item.caption || t("media.imageViewer.fullSizeImage")}
             style={{
               display: "block",
               width: zoom * 100 + "%",
@@ -96,7 +97,7 @@ function Slide({
             <ActionIcon
               size="lg"
               variant="default"
-              aria-label="Previous image"
+              aria-label={t("media.imageViewer.previousImage")}
               onClick={() => move(-1)}
             >
               <IconChevronLeft size={18} />
@@ -104,7 +105,12 @@ function Slide({
             <Text size="sm" aria-live="polite">
               {index + 1} / {items.length}
             </Text>
-            <ActionIcon size="lg" variant="default" aria-label="Next image" onClick={() => move(1)}>
+            <ActionIcon
+              size="lg"
+              variant="default"
+              aria-label={t("media.imageViewer.nextImage")}
+              onClick={() => move(1)}
+            >
               <IconChevronRight size={18} />
             </ActionIcon>
           </Group>
@@ -114,19 +120,24 @@ function Slide({
             <ActionIcon
               size="lg"
               variant="default"
-              aria-label="Zoom out"
+              aria-label={t("media.imageViewer.zoomOut")}
               disabled={zoom === 1}
               onClick={() => setZoom(zoom - 0.5)}
             >
               <IconZoomOut size={18} />
             </ActionIcon>
-            <Button px="xs" variant="subtle" aria-label="Fit image" onClick={() => setZoom(1)}>
+            <Button
+              px="xs"
+              variant="subtle"
+              aria-label={t("media.imageViewer.fitImage")}
+              onClick={() => setZoom(1)}
+            >
               {zoom * 100}%
             </Button>
             <ActionIcon
               size="lg"
               variant="default"
-              aria-label="Zoom in"
+              aria-label={t("media.imageViewer.zoomIn")}
               disabled={zoom === 4}
               onClick={() => setZoom(zoom + 0.5)}
             >
@@ -139,7 +150,7 @@ function Slide({
               rel="noopener noreferrer"
               size="lg"
               variant="default"
-              aria-label="Open original in new tab"
+              aria-label={t("media.imageViewer.openOriginalInNewTab")}
             >
               <IconExternalLink size={16} />
             </ActionIcon>
@@ -153,7 +164,7 @@ function Slide({
     <Modal
       opened
       fullScreen
-      title="Image viewer"
+      title={t("media.imageViewer.imageViewer")}
       onClose={onClose}
       styles={{
         content: { display: "flex", flexDirection: "column" },
@@ -226,7 +237,7 @@ export function ImageStrip({
         key={item.imageId}
         src={imageUrl(item.imageId, "thumbnail")}
         loading="lazy"
-        alt={item.caption || "Attached image"}
+        alt={item.caption || t("media.imageViewer.attachedImage")}
         style={
           layout
             ? {

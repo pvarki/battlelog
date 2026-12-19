@@ -1,5 +1,6 @@
 import { notifications } from "@mantine/notifications";
 import { useEffect, useRef, useState } from "react";
+import { t } from "../../i18n/index.ts";
 import type { TakItem } from "../cot.ts";
 import { takSender } from "../identity.ts";
 import { checkFences, type Crossing, describeCrossing, type FenceState } from "./geofence.ts";
@@ -29,7 +30,7 @@ export const useGeofenceAlerts = (items: TakItem[], callsign: string | null | un
     for (const crossing of checked.crossings)
       notifications.show({
         color: "warning",
-        title: "Geofence",
+        title: t("tak.geofence.geofence"),
         message: describeCrossing(crossing),
       });
     const raised = checked.crossings.map((c) => ({ ...c, id: crypto.randomUUID() }));

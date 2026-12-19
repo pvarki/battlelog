@@ -14,6 +14,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import { useState } from "react";
+import { t } from "../../i18n/index.ts";
 import type { WriteState } from "../commands.ts";
 import { type RecipientGroup, SendTo } from "../contacts/SendTo.tsx";
 import type { CotEvent, TakItem } from "../cot.ts";
@@ -92,9 +93,9 @@ export const ItemActionBar = ({
             leftSection={<IconCurrentLocation size={14} />}
             onClick={onCenter}
             disabled={!hasPosition(item)}
-            title="Centre on the map (C)"
+            title={t("tak.items.centreOnTheMapC")}
           >
-            Centre
+            {t("tak.items.centre")}
           </Button>
           {actions.edit && (
             <Button
@@ -103,7 +104,7 @@ export const ItemActionBar = ({
               leftSection={<IconPencil size={14} />}
               onClick={onEdit}
             >
-              Edit
+              {t("common.edit")}
             </Button>
           )}
           {onEditShape && actions.edit && (
@@ -114,14 +115,14 @@ export const ItemActionBar = ({
               loading={editShapeLoading}
               onClick={onEditShape}
             >
-              {isPointItem(item) ? "Move" : "Shape"}
+              {isPointItem(item) ? t("dashboard.dashboardNav.move") : t("tak.items.shape")}
             </Button>
           )}
           {actions.send && (
             <SendTo
               what={labelOf(item)}
               contacts={contacts}
-              note={planActive ? "Sent now, not staged in the active plan." : undefined}
+              note={planActive ? t("tak.items.sentNowNotStagedIn") : undefined}
               disabledReason={sendReason}
               onSend={(callsigns) => sendItem(item, callsigns)}
             />
@@ -130,7 +131,7 @@ export const ItemActionBar = ({
             <Menu position="bottom-end" withinPortal>
               <Menu.Target>
                 <Button variant="default" size="xs" rightSection={<IconChevronDown size={14} />}>
-                  More
+                  {t("mobile.more")}
                 </Button>
               </Menu.Target>
               <Menu.Dropdown>
@@ -139,7 +140,7 @@ export const ItemActionBar = ({
                     leftSection={<IconFolderPlus size={14} />}
                     onClick={() => setDialog("feed")}
                   >
-                    Add to feed…
+                    {t("tak.items.addToFeed")}
                   </Menu.Item>
                 )}
                 {actions.attachPhoto && (
@@ -148,7 +149,7 @@ export const ItemActionBar = ({
                     disabled={write === "sending"}
                     onClick={photoDialog.open}
                   >
-                    Attach photo…
+                    {t("tak.items.attachPhoto")}
                   </Menu.Item>
                 )}
                 {actions.log && (
@@ -156,7 +157,7 @@ export const ItemActionBar = ({
                     leftSection={<IconNotes size={14} />}
                     onClick={() => setLoggingAt(replayAt ?? Date.now())}
                   >
-                    Log this…
+                    {t("tak.items.logThis")}
                   </Menu.Item>
                 )}
                 {actions.exportTrack &&
@@ -170,7 +171,7 @@ export const ItemActionBar = ({
                         )
                       }
                     >
-                      Track {format.toUpperCase()}
+                      {t("tak.items.trackFormat", { format: format.toUpperCase() })}
                     </Menu.Item>
                   ))}
                 {actions.markDestroyed && (
@@ -179,7 +180,7 @@ export const ItemActionBar = ({
                     leftSection={<IconX size={14} />}
                     onClick={onMarkDestroyed}
                   >
-                    Mark destroyed
+                    {t("tak.items.markDestroyed")}
                   </Menu.Item>
                 )}
                 {actions.delete && (
@@ -190,7 +191,7 @@ export const ItemActionBar = ({
                       leftSection={<IconTrash size={14} />}
                       onClick={() => setDialog("delete")}
                     >
-                      Delete…
+                      {t("tak.items.delete")}
                     </Menu.Item>
                   </>
                 )}

@@ -1,6 +1,7 @@
 import { Alert, Button, Group, Stack, Text } from "@mantine/core";
 import { IconUrgent } from "@tabler/icons-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
+import { t } from "../../i18n/index.ts";
 import { formatAge } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
 import type { TakItem } from "../cot.ts";
@@ -29,7 +30,9 @@ export const EmergencyBanner = ({
       color="danger"
       variant="filled"
       icon={<IconUrgent size={20} />}
-      title={emergencies.length > 1 ? `${emergencies.length} emergencies` : "Emergency"}
+      title={
+        emergencies.length > 1 ? `${emergencies.length} emergencies` : t("tak.emergency.emergency")
+      }
       role="alert"
     >
       <Stack gap={4}>
@@ -38,7 +41,7 @@ export const EmergencyBanner = ({
             <Text fz="sm" fw={600} truncate>
               {item.emergency?.from} · {item.emergency?.kind}{" "}
               <Text span fz="xs" fw={400} className="tak-mono">
-                {formatAge(now - item.time)} ago
+                {t("time.ago", { age: formatAge(now - item.time) })}
               </Text>
             </Text>
             {onCenter && (
@@ -48,7 +51,7 @@ export const EmergencyBanner = ({
                 color="danger"
                 onClick={() => onCenter(item)}
               >
-                Center
+                {t("tak.emergency.center")}
               </Button>
             )}
           </Group>

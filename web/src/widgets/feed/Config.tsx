@@ -14,9 +14,9 @@ import { IconX } from "@tabler/icons-react";
 import { ItemCard, moveItem } from "../../dashboard/ItemCard.tsx";
 import type { WidgetConfigProps } from "../../dashboard/registry.ts";
 import { TitleInput } from "../../dashboard/TitleInput.tsx";
-import { t } from "../../i18n/index.ts";
 import type { DataFilter } from "../../event-binding/filter.ts";
 import { optionalText } from "../../form-utils.ts";
+import { t } from "../../i18n/index.ts";
 import {
   columnWidth,
   type FeedColumn,
@@ -47,9 +47,9 @@ const FeedConfigForm = ({ config, onChange }: WidgetConfigProps<FeedConfig>) => 
     <Stack>
       <TitleInput value={config.title} onChange={(title) => onChange({ ...config, title })} />
       <TagsInput
-        label="Types"
+        label={t("field.types")}
         data={["image"]}
-        description="Only these event types; empty = all"
+        description={t("feed.typesHint")}
         value={config.types ?? []}
         onChange={(v) => onChange({ ...config, types: v.length ? v : undefined })}
       />
@@ -131,8 +131,8 @@ const FeedConfigForm = ({ config, onChange }: WidgetConfigProps<FeedConfig>) => 
         }
       />
       <Switch
-        label="Follow the map selection"
-        description="While a TAK item is selected, only events linked to it"
+        label={t("widgets.feed.followTheMapSelection")}
+        description={t("widgets.feed.whileATakItemIs")}
         checked={config.followTakSelection ?? false}
         onChange={(e) =>
           onChange({ ...config, followTakSelection: e.currentTarget.checked || undefined })

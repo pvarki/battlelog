@@ -1,6 +1,7 @@
 import { Stack, Text, VisuallyHidden } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useEffect, useState } from "react";
+import { t } from "../../i18n/index.ts";
 import { fetchGroups, setActiveGroups, type TakGroup, withActive } from "../groups.ts";
 import { ToggleRow } from "../panel.tsx";
 import { TakRequestError } from "../rest.ts";
@@ -44,7 +45,7 @@ export const GroupsSection = ({ clientUid }: { clientUid: string | undefined }) 
     } catch (err) {
       notifications.show({
         color: "danger",
-        title: "Couldn't change TAK groups",
+        title: t("tak.map.couldnTChangeTakGroups"),
         message: describe(err),
       });
     } finally {
@@ -56,15 +57,15 @@ export const GroupsSection = ({ clientUid }: { clientUid: string | undefined }) 
     <Stack gap={2}>
       {loadError ? (
         <Text fz="xs" c="danger.4">
-          Couldn't load your TAK groups: {loadError}
+          {t("tak.map.groupsLoadError", { error: loadError })}
         </Text>
       ) : !groups ? (
         <Text fz="xs" c="dimmed">
-          Loading…
+          {t("common.loading")}
         </Text>
       ) : groups.length === 0 ? (
         <Text fz="xs" c="dimmed">
-          Your certificate isn't in any TAK group.
+          {t("tak.map.yourCertificateIsnTIn")}
         </Text>
       ) : (
         groups.map((group) => (
@@ -89,7 +90,7 @@ export const GroupsSection = ({ clientUid }: { clientUid: string | undefined }) 
       )}
       {!clientUid && (
         <Text fz="xs" c="dimmed">
-          No callsign: open BattleLog from the deploy app to change groups.
+          {t("tak.map.noCallsignOpenBattlelogFrom")}
         </Text>
       )}
     </Stack>

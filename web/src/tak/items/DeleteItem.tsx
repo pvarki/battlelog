@@ -1,4 +1,5 @@
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
+import { t } from "../../i18n/index.ts";
 import { deleteEvent } from "../commands.ts";
 import type { CotEvent, TakItem } from "../cot.ts";
 import { labelOf } from "../items.ts";
@@ -17,10 +18,9 @@ export const DeleteItem = ({ item, onSubmit, opened, onClose }: Props) => (
     opened={opened}
     onClose={onClose}
     title={`Delete ${labelOf(item)}?`}
-    confirmLabel="Delete"
+    confirmLabel={t("common.delete")}
     onConfirm={() => onSubmit(deleteEvent(item))}
   >
-    It is removed from the map of every TAK user. With a plan active, that happens when the plan is
-    published.
+    {t("tak.items.itIsRemovedFromThe")}
   </ConfirmDialog>
 );

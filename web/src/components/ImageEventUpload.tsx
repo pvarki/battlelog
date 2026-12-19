@@ -3,6 +3,7 @@ import { notifications } from "@mantine/notifications";
 import { IconPhotoPlus } from "@tabler/icons-react";
 import { useState } from "react";
 import { publishImage } from "../events/image-events.ts";
+import { t } from "../i18n/index.ts";
 import type { ImageDraft } from "../media/images.ts";
 import { ImageEditor } from "../media/Images.tsx";
 import { useIsMobile } from "../viewport.ts";
@@ -69,21 +70,19 @@ export function ImageEventUpload({
           setOpened(true);
         }}
       >
-        Upload images
+        {t("components.imageEventUpload.uploadImages")}
       </Button>
       <Modal
         opened={opened}
         onClose={() => !saving && setOpened(false)}
-        title="Upload images"
+        title={t("components.imageEventUpload.uploadImages")}
         size="lg"
       >
         <Stack gap="sm">
-          <Text size="sm">
-            Each picture creates a separate event with its caption as the header.
-          </Text>
+          <Text size="sm">{t("components.imageEventUpload.eachPictureCreatesASeparate")}</Text>
           <TagsInput
-            label="Tags for all pictures"
-            placeholder="Add shared tags"
+            label={t("components.imageEventUpload.tagsForAllPictures")}
+            placeholder={t("components.imageEventUpload.addSharedTags")}
             value={tags}
             onChange={setTags}
             disabled={saving}
@@ -91,15 +90,15 @@ export function ImageEventUpload({
           <ImageEditor
             mode="events"
             items={images}
-            label="JPEG, PNG or WebP · up to 12 MiB and 25 megapixels each"
+            label={t("components.imageEventUpload.jpegPngOrWebpUp")}
             onChange={setImages}
             onBusy={setUploading}
             disabled={saving}
           />
           <Group grow align="start">
             <NumberInput
-              label="Latitude"
-              placeholder="Optional"
+              label={t("field.latitude")}
+              placeholder={t("components.imageEventUpload.optional")}
               min={-90}
               max={90}
               hideControls
@@ -108,8 +107,8 @@ export function ImageEventUpload({
               disabled={saving}
             />
             <NumberInput
-              label="Longitude"
-              placeholder="Optional"
+              label={t("field.longitude")}
+              placeholder={t("components.imageEventUpload.optional")}
               min={-180}
               max={180}
               hideControls
@@ -120,7 +119,7 @@ export function ImageEventUpload({
           </Group>
           {incomplete && (
             <Text size="xs" c="dimmed">
-              Enter both coordinates to place the pictures on the map.
+              {t("components.imageEventUpload.enterBothCoordinatesToPlace")}
             </Text>
           )}
           {error && (
@@ -130,7 +129,7 @@ export function ImageEventUpload({
           )}
           <Group justify="end" gap="xs">
             <Button px="xs" variant="default" disabled={saving} onClick={() => setOpened(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               px="xs"
@@ -138,7 +137,9 @@ export function ImageEventUpload({
               disabled={uploading || !images.length || incomplete}
               onClick={() => void publish()}
             >
-              {images.length > 1 ? `Publish ${images.length} events` : "Publish image event"}
+              {images.length > 1
+                ? `Publish ${images.length} events`
+                : t("components.imageEventUpload.publishImageEvent")}
             </Button>
           </Group>
         </Stack>

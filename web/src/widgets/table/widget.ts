@@ -117,16 +117,16 @@ export const descriptor: WidgetDescriptor<TableConfig, TableDoc> = {
   name: t("widgets.table.name"),
   description: t("widgets.table.description"),
   help: {
-    summary: "Spreadsheet-style table, shared through the event log.",
+    summary: t("widgets.table.spreadsheetStyleTableSharedThrough"),
     uses: [
-      "Type into cells like a spreadsheet",
-      "Use number and formula columns for totals",
-      "Print the table",
+      t("widgets.table.typeIntoCellsLikeA"),
+      t("widgets.table.useNumberAndFormulaColumns"),
+      t("widgets.table.printTheTable"),
     ],
     technical: [
-      "Rows are stored as a table event; every save adds a version",
-      "Formula cells are calculated in the browser and never stored",
-      "Saves about six seconds after the last edit",
+      t("widgets.table.rowsAreStoredAsA"),
+      t("widgets.table.formulaCellsAreCalculatedIn"),
+      t("widgets.table.savesAboutSixSecondsAfter"),
     ],
   },
   configSchema,

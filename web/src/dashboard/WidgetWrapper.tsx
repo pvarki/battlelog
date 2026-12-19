@@ -3,8 +3,8 @@ import { IconDots } from "@tabler/icons-react";
 import { Component, type ReactNode, Suspense, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Widget } from "../api.ts";
-import { t } from "../i18n/index.ts";
 import { Placeholder } from "../components/Placeholder.tsx";
+import { t } from "../i18n/index.ts";
 import { formatDateTime } from "../time.ts";
 import { getWidget, validateWidgetConfig } from "./registry.ts";
 import { configTitle } from "./widget-base.ts";
@@ -136,7 +136,7 @@ export const WidgetWrapper = ({
     >
       <div className="print-only print-doc-header">
         <div className="print-doc-kicker">
-          <span>BattleLog</span>
+          <span>{t("dashboard.widgetWrapper.battlelog")}</span>
           <span>{printHeader.kicker}</span>
         </div>
         <div className="print-doc-title">{printHeader.title}</div>

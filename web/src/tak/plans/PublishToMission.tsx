@@ -11,6 +11,7 @@ import {
 import { notifications } from "@mantine/notifications";
 import { IconFolderPlus } from "@tabler/icons-react";
 import { useState } from "react";
+import { t } from "../../i18n/index.ts";
 import type { TakItem } from "../cot.ts";
 import { labelOf } from "../items.ts";
 import type { Mission } from "../missions/missions.ts";
@@ -92,20 +93,20 @@ export const PublishToMission = ({ plan, drafts, missions, clientUid, disabledRe
         disabled={drafts.length === 0 || !!disabledReason}
         title={disabledReason}
       >
-        Publish into a feed…
+        {t("tak.plans.publishIntoAFeed")}
       </Button>
       <Modal
         opened={opened}
         onClose={() => setOpened(false)}
-        title={`Publish ${plan.name} into a Data Sync feed`}
+        title={t("tak.plans.publishInto", { name: plan.name })}
         centered
       >
         <Stack gap="sm">
           <SegmentedControl
             size="xs"
             data={[
-              { value: "existing", label: "Existing feed" },
-              { value: "new", label: "New feed" },
+              { value: "existing", label: t("tak.plans.existingFeed") },
+              { value: "new", label: t("tak.plans.newFeed") },
             ]}
             value={target}
             onChange={(value) => setTarget(value as Target)}
@@ -113,8 +114,8 @@ export const PublishToMission = ({ plan, drafts, missions, clientUid, disabledRe
           {target === "existing" ? (
             <Select
               size="xs"
-              label="Feed"
-              placeholder={writable.length ? "Choose a feed" : "No feeds"}
+              label={t("tak.plans.feed")}
+              placeholder={writable.length ? t("tak.plans.chooseAFeed") : t("tak.plans.noFeeds")}
               data={writable.map((m) => m.name)}
               value={chosen}
               onChange={setChosen}
@@ -124,20 +125,19 @@ export const PublishToMission = ({ plan, drafts, missions, clientUid, disabledRe
           ) : (
             <TextInput
               size="xs"
-              label="Name"
+              label={t("common.name")}
               value={newName}
               onChange={(e) => setNewName(e.currentTarget.value)}
-              error={invalidNewName ? "A name can't contain /" : undefined}
+              error={invalidNewName ? t("tak.plans.aNameCanTContain") : undefined}
               data-autofocus
             />
           )}
           <Text fz="xs" c="dimmed">
-            The items go to TAK as when publishing, then join the feed; staged deletes leave it.
-            You're subscribed to the feed if you aren't yet.
+            {t("tak.plans.theItemsGoToTak")}
           </Text>
           <Group justify="flex-end" gap="xs">
             <Button size="xs" variant="default" onClick={() => setOpened(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               size="xs"
@@ -145,7 +145,7 @@ export const PublishToMission = ({ plan, drafts, missions, clientUid, disabledRe
               disabled={!name || invalidNewName}
               onClick={() => void publishInto()}
             >
-              Publish {drafts.length}
+              {t("tak.plans.publishCount", { count: drafts.length })}
             </Button>
           </Group>
         </Stack>

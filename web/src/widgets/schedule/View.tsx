@@ -148,8 +148,8 @@ const ScheduleView = ({
       <Stack gap={6} style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
         {timers.length === 0 && status !== "loading" ? (
           <Placeholder
-            title="No timers"
-            detail="Add a timer to count down to a deadline or a daily time."
+            title={t("widgets.schedule.noTimers")}
+            detail={t("widgets.schedule.addATimerToCount")}
           />
         ) : (
           timers.map((t) => (
@@ -226,11 +226,12 @@ const ScheduleView = ({
                 />
               ) : (
                 <DateTimePicker
-                  label="Target time"
-                  description="Interpreted in this device's local time."
-                  placeholder="Select date and time"
+                  label={t("schedule.targetTime")}
+                  description={t("schedule.localTime")}
+                  placeholder={t("common.selectDateTime")}
                   value={at ? at.replace("T", " ") : null}
                   valueFormat="DD.MM.YYYY HH:mm"
+                  locale={language}
                   timePickerProps={{ minutesStep: 5 }}
                   onChange={(next) => setAt(next?.replace(" ", "T") ?? "")}
                 />

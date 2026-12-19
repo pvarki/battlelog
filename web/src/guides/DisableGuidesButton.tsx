@@ -1,5 +1,6 @@
 import { Button } from "@mantine/core";
 import { IconEyeOff } from "@tabler/icons-react";
+import { t } from "../i18n/index.ts";
 import { turnOffAutoOpen, useGuidesAutoOpen } from "./store.ts";
 
 /**
@@ -28,7 +29,7 @@ export const DisableGuidesButton = () => {
       onClick={turnOffAutoOpen}
       style={{ alignSelf: "flex-start" }}
     >
-      Don't open guides automatically
+      {t("guides.disableGuidesButton.donTOpenGuidesAutomatically")}
     </Button>
   );
 };

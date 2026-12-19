@@ -30,6 +30,7 @@ import { serveMapImages } from "./symbols.ts";
 // without it no GeoJSON source loads in a production build.
 setWorkerUrl(workerUrl);
 
+import { t } from "../../i18n/index.ts";
 import { useTracks } from "./tracks.ts";
 
 type Props = {
@@ -290,7 +291,12 @@ export const MapCanvas = ({
 
   return (
     <>
-      <div ref={container} className="tak-map" aria-label="TAK map" role="application" />
+      <div
+        ref={container}
+        className="tak-map"
+        aria-label={t("tak.map.takMap")}
+        role="application"
+      />
       {map && preview && <PreviewLayer map={map} bearing={bearing} cursor={cursor} {...preview} />}
     </>
   );

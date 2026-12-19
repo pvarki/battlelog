@@ -136,7 +136,7 @@ const Invites = ({
   if (invites.length === 0) return null;
   return (
     <Stack gap={4}>
-      <SectionHeading>Invites</SectionHeading>
+      <SectionHeading>{t("chat.invites")}</SectionHeading>
       {invites.map((room) => (
         <Invite key={room.roomId} client={client} room={room} onJoined={onJoined} />
       ))}
@@ -196,7 +196,7 @@ const ChatConfigForm = ({ config, onChange }: WidgetConfigProps<ChatConfig>) => 
           checked={config.compact === true}
           onChange={(e) => onChange({ ...config, compact: e.currentTarget.checked })}
         />
-        <Input.Wrapper label="Text size">
+        <Input.Wrapper label={t("chat.textSize")}>
           <SegmentedControl
             size="xs"
             data={[
@@ -243,7 +243,7 @@ const ChatConfigForm = ({ config, onChange }: WidgetConfigProps<ChatConfig>) => 
             }}
           />
           <Stack gap={2} mt="xs">
-            <SectionHeading>Matrix account</SectionHeading>
+            <SectionHeading>{t("chat.account")}</SectionHeading>
             <Text fz="xs" c="dimmed">
               {t("chat.signedInAs", { user: status.client.getUserId() ?? "" })}
             </Text>

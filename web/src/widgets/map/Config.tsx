@@ -13,6 +13,7 @@ import {
 import type { ReactNode } from "react";
 import type { WidgetConfigProps } from "../../dashboard/registry.ts";
 import { TitleInput } from "../../dashboard/TitleInput.tsx";
+import { t } from "../../i18n/index.ts";
 import { useTakSession } from "../../tak/connect.ts";
 import { useEventLayers } from "../../tak/event-layers/store.ts";
 import { BUILTIN_SOURCES } from "../../tak/map/basemaps.ts";
@@ -71,8 +72,8 @@ const Tristate = ({
       onChange={(v) => onChange(v === "inherit" ? undefined : v === "on")}
       data={[
         { value: "inherit", label: inherit },
-        { value: "on", label: "On" },
-        { value: "off", label: "Off" },
+        { value: "on", label: t("widgets.map.on") },
+        { value: "off", label: t("common.off") },
       ]}
     />
   </Input.Wrapper>
@@ -117,8 +118,8 @@ const MapConfigForm = ({ config, onChange }: WidgetConfigProps<MapConfig>) => {
     <Stack>
       <TitleInput value={config.title} onChange={(title) => set({ title })} />
       <Input.Wrapper
-        label="Preset"
-        description="Wall: larger symbols, no clicks, only the connection shown; for a screen read from across the room. Everything below can still be changed."
+        label={t("widgets.map.preset")}
+        description={t("widgets.map.wallLargerSymbolsNoClicks")}
       >
         <SegmentedControl
           display="flex"
@@ -126,27 +127,27 @@ const MapConfigForm = ({ config, onChange }: WidgetConfigProps<MapConfig>) => {
           value={config.display}
           onChange={(display) => set({ display: display as MapConfig["display"] })}
           data={[
-            { value: "normal", label: "Normal" },
-            { value: "wall", label: "Wall" },
+            { value: "normal", label: t("widgets.map.normal") },
+            { value: "wall", label: t("widgets.map.wall") },
           ]}
         />
       </Input.Wrapper>
 
       <Accordion multiple defaultValue={["content"]} variant="separated">
-        <Section value="content" title="What it shows">
+        <Section value="content" title={t("widgets.map.whatItShows")}>
           <Select
-            label="Background map"
-            description="Only built-in maps: maps added in a browser can't be shared"
-            placeholder="Viewer's own choice"
+            label={t("widgets.map.backgroundMap")}
+            description={t("widgets.map.onlyBuiltInMapsMaps")}
+            placeholder={t("widgets.map.viewerSOwnChoice")}
             data={MAP_OPTIONS}
             value={config.basemap ?? null}
             onChange={(basemap) => set({ basemap: basemap ?? undefined })}
             clearable
           />
           <Select
-            label="Overlay map"
-            description="Drawn see-through over the background"
-            placeholder="Viewer's own choice"
+            label={t("widgets.map.overlayMap")}
+            description={t("widgets.map.drawnSeeThroughOverThe")}
+            placeholder={t("widgets.map.viewerSOwnChoice")}
             data={MAP_OPTIONS}
             value={config.overlay?.source ?? null}
             onChange={(source) =>
@@ -166,31 +167,31 @@ const MapConfigForm = ({ config, onChange }: WidgetConfigProps<MapConfig>) => {
                 config.overlay && set({ overlay: { ...config.overlay, opacity } })
               }
               label={(v) => `${Math.round(v * 100)} %`}
-              aria-label="Overlay opacity"
+              aria-label={t("widgets.map.overlayOpacity")}
             />
           )}
           <Tristate
-            label="Dim the background map"
-            inherit="Viewer's"
+            label={t("widgets.map.dimTheBackgroundMap")}
+            inherit={t("widgets.map.viewerS")}
             value={config.dim}
             onChange={(dim) => set({ dim })}
           />
           <Tristate
-            label="MGRS grid"
-            inherit="Viewer's"
+            label={t("widgets.map.mgrsGrid")}
+            inherit={t("widgets.map.viewerS")}
             value={config.mgrsGrid}
             onChange={(mgrsGrid) => set({ mgrsGrid })}
           />
           <Tristate
-            label="Movement tracks"
-            description="Where moving users and units went in the last 2 hours"
-            inherit="Viewer's"
+            label={t("widgets.map.movementTracks")}
+            description={t("widgets.map.whereMovingUsersAndUnits")}
+            inherit={t("widgets.map.viewerS")}
             value={config.tracks}
             onChange={(tracks) => set({ tracks })}
           />
           <MultiSelect
-            label="TAK overlay groups"
-            description="Empty: the viewer's own layer settings"
+            label={t("widgets.map.takOverlayGroups")}
+            description={t("widgets.map.emptyTheViewerSOwn")}
             data={GROUP_OPTIONS}
             value={config.groups ?? []}
             onChange={(groups) => set({ groups: groups.length ? groups : undefined })}
@@ -198,8 +199,8 @@ const MapConfigForm = ({ config, onChange }: WidgetConfigProps<MapConfig>) => {
             clearable
           />
           <MultiSelect
-            label="Data Sync feeds"
-            description="Shown besides the feeds the viewer shows"
+            label={t("widgets.map.dataSyncFeeds")}
+            description={t("widgets.map.shownBesidesTheFeedsThe")}
             data={[...new Set([...missionNames, ...config.missions])]}
             value={config.missions}
             onChange={(missions) => set({ missions })}
@@ -207,13 +208,13 @@ const MapConfigForm = ({ config, onChange }: WidgetConfigProps<MapConfig>) => {
             clearable
           />
           <MultiSelect
-            label="BattleLog layers"
-            description="Empty: the viewer's own choice. Make layers in the Map page's Layers panel."
+            label={t("widgets.map.battlelogLayers")}
+            description={t("widgets.map.emptyTheViewerSOwn2")}
             data={[
               ...layers.map((l) => ({ value: l.eventId, label: l.definition.name || "(unnamed)" })),
               ...(config.eventLayers ?? [])
                 .filter((id) => !layers.some((l) => l.eventId === id))
-                .map((id) => ({ value: id, label: "(deleted layer)" })),
+                .map((id) => ({ value: id, label: t("widgets.map.deletedLayer") })),
             ]}
             value={config.eventLayers ?? []}
             onChange={(ids) => set({ eventLayers: ids.length ? ids : undefined })}
@@ -222,29 +223,28 @@ const MapConfigForm = ({ config, onChange }: WidgetConfigProps<MapConfig>) => {
           />
         </Section>
 
-        <Section value="view" title="Where it looks">
-          <Input.Wrapper label="Starting view">
+        <Section value="view" title={t("widgets.map.whereItLooks")}>
+          <Input.Wrapper label={t("widgets.map.startingView")}>
             {config.view ? (
               <Stack gap={4} align="flex-start">
-                <Text fz="sm">Opens where it was pinned.</Text>
+                <Text fz="sm">{t("widgets.map.opensWhereItWasPinned")}</Text>
                 <Button size="xs" variant="default" onClick={() => set({ view: undefined })}>
-                  Unpin
+                  {t("widgets.map.unpin")}
                 </Button>
               </Stack>
             ) : (
               <Text fz="sm" c="dimmed">
-                Opens where the viewer's browser last left a map. Pin a view with "Open here" on the
-                map while editing the dashboard.
+                {t("widgets.map.opensWhereTheViewerS")}
               </Text>
             )}
           </Input.Wrapper>
           <Input.Wrapper
-            label="Follow"
-            description="Keeps these in view as they move. A viewer moving the map pauses it until they resume."
+            label={t("widgets.map.follow")}
+            description={t("widgets.map.keepsTheseInViewAs")}
           >
             <Stack gap="xs" mt={4}>
               <MultiSelect
-                placeholder="TAK users"
+                placeholder={t("widgets.map.takUsers")}
                 data={callsigns}
                 value={follow.callsigns ?? []}
                 onChange={(callsigns) => setFollow({ callsigns })}
@@ -252,7 +252,7 @@ const MapConfigForm = ({ config, onChange }: WidgetConfigProps<MapConfig>) => {
                 clearable
               />
               <Select
-                placeholder="A Data Sync feed's items"
+                placeholder={t("widgets.map.aDataSyncFeedS")}
                 data={[...new Set([...missionNames, ...(follow.mission ? [follow.mission] : [])])]}
                 value={follow.mission ?? null}
                 onChange={(mission) => setFollow({ mission: mission ?? undefined })}
@@ -260,7 +260,7 @@ const MapConfigForm = ({ config, onChange }: WidgetConfigProps<MapConfig>) => {
                 clearable
               />
               <MultiSelect
-                placeholder="Overlay groups"
+                placeholder={t("widgets.map.overlayGroups")}
                 data={GROUP_OPTIONS}
                 value={follow.groups ?? []}
                 onChange={(groups) => setFollow({ groups })}
@@ -269,7 +269,10 @@ const MapConfigForm = ({ config, onChange }: WidgetConfigProps<MapConfig>) => {
               />
             </Stack>
           </Input.Wrapper>
-          <Input.Wrapper label="Symbol size" description={`${preset}: ×${effective.symbolScale}`}>
+          <Input.Wrapper
+            label={t("widgets.map.symbolSize")}
+            description={`${preset}: ×${effective.symbolScale}`}
+          >
             <Slider
               mt="xs"
               min={0.5}
@@ -278,14 +281,14 @@ const MapConfigForm = ({ config, onChange }: WidgetConfigProps<MapConfig>) => {
               value={effective.symbolScale}
               onChange={(symbolScale) => set({ symbolScale })}
               label={(v) => `×${v}`}
-              aria-label="Symbol size"
+              aria-label={t("widgets.map.symbolSize")}
             />
           </Input.Wrapper>
         </Section>
 
-        <Section value="controls" title="What viewers can do">
+        <Section value="controls" title={t("widgets.map.whatViewersCanDo")}>
           <Checkbox.Group
-            label="Controls on the map"
+            label={t("widgets.map.controlsOnTheMap")}
             value={[...effective.controls]}
             onChange={(controls) => set({ controls: controls as MapControl[] })}
           >
@@ -296,22 +299,22 @@ const MapConfigForm = ({ config, onChange }: WidgetConfigProps<MapConfig>) => {
             </Stack>
           </Checkbox.Group>
           <Tristate
-            label="Move and zoom the map"
-            description="Off: only following and selections move it"
+            label={t("widgets.map.moveAndZoomTheMap")}
+            description={t("widgets.map.offOnlyFollowingAndSelections")}
             inherit={preset}
             value={config.panZoom}
             onChange={(panZoom) => set({ panZoom })}
           />
           <Tristate
-            label="Select items"
-            description="Clicking an item shows its card"
+            label={t("widgets.map.selectItems")}
+            description={t("widgets.map.clickingAnItemShowsIts")}
             inherit={preset}
             value={config.select}
             onChange={(select) => set({ select })}
           />
           {effective.select && (
             <Checkbox.Group
-              label="Card actions"
+              label={t("widgets.map.cardActions")}
               value={[...effective.cardActions]}
               onChange={(actions) => set({ cardActions: actions as CardAction[] })}
             >
@@ -324,22 +327,22 @@ const MapConfigForm = ({ config, onChange }: WidgetConfigProps<MapConfig>) => {
           )}
         </Section>
 
-        <Section value="dashboard" title="With other widgets">
+        <Section value="dashboard" title={t("widgets.map.withOtherWidgets")}>
           <Checkbox
-            label="Share selections, so other widgets follow them"
+            label={t("widgets.map.shareSelectionsSoOtherWidgets")}
             checked={effective.shareSelection}
             onChange={(e) => set({ shareSelection: e.currentTarget.checked ? undefined : false })}
           />
           <Checkbox
-            label="Bring a selection made in another widget into view"
+            label={t("widgets.map.bringASelectionMadeIn")}
             checked={effective.centreOnSelection}
             onChange={(e) =>
               set({ centreOnSelection: e.currentTarget.checked ? undefined : false })
             }
           />
           <Tristate
-            label={'Answer a form\'s "Pick on map"'}
-            description="Off: the form opens its own map instead"
+            label={t("widgets.map.answerAFormSPick")}
+            description={t("widgets.map.offTheFormOpensIts")}
             inherit={preset}
             value={config.answerPicks}
             onChange={(answerPicks) => set({ answerPicks })}

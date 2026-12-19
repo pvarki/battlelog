@@ -13,6 +13,7 @@ import {
 } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
 import { useState } from "react";
+import { t } from "../../i18n/index.ts";
 import type { MissionRole } from "./missions.ts";
 import { roleOptions, useWrite } from "./shared.tsx";
 import { createMission } from "./writes.ts";
@@ -53,7 +54,7 @@ export const NewMission = ({
   return (
     <>
       <Tooltip
-        label="No callsign: open BattleLog from the deploy app to create feeds"
+        label={t("tak.missions.noCallsignOpenBattlelogFrom2")}
         disabled={!!clientUid}
         withArrow
       >
@@ -64,27 +65,32 @@ export const NewMission = ({
           disabled={!clientUid}
           onClick={() => setOpened(true)}
         >
-          New feed
+          {t("tak.missions.newFeed")}
         </Button>
       </Tooltip>
-      <Modal opened={opened} onClose={() => setOpened(false)} title="New feed" centered>
+      <Modal
+        opened={opened}
+        onClose={() => setOpened(false)}
+        title={t("tak.missions.newFeed")}
+        centered
+      >
         <Stack gap="sm">
           <TextInput
-            label="Name"
+            label={t("common.name")}
             value={name}
             onChange={(e) => setName(e.currentTarget.value)}
-            error={trimmed.includes("/") ? "A name can't contain /" : undefined}
+            error={trimmed.includes("/") ? t("tak.missions.aNameCanTContain") : undefined}
             data-autofocus
           />
           <Textarea
-            label="Description"
+            label={t("common.description")}
             autosize
             minRows={2}
             value={description}
             onChange={(e) => setDescription(e.currentTarget.value)}
           />
           <Select
-            label="New subscribers join as"
+            label={t("tak.missions.newSubscribersJoinAs")}
             data={roleOptions}
             value={defaultRole}
             onChange={(value) => value && setDefaultRole(value as MissionRole)}
@@ -92,27 +98,24 @@ export const NewMission = ({
             comboboxProps={{ withinPortal: true }}
           />
           <PasswordInput
-            label="Password"
-            description="Optional: subscribers must enter it to join"
+            label={t("tak.missions.password")}
+            description={t("tak.missions.optionalSubscribersMustEnterIt")}
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPasswordText(e.currentTarget.value)}
           />
           <Switch
-            label="Invite-only"
-            description="Hidden from other users until you invite them"
+            label={t("tak.missions.inviteOnly")}
+            description={t("tak.missions.hiddenFromOtherUsersUntil")}
             checked={inviteOnly}
             onChange={(e) => setInviteOnly(e.currentTarget.checked)}
           />
           <Text fz="xs" c="dimmed">
-            {inviteOnly
-              ? "Only the users you invite can see and join it"
-              : "Everyone on TAK can see it"}
-            ; you're its owner and can delete it later.
+            {inviteOnly ? t("tak.missions.onlyInvitedSee") : t("tak.missions.everyoneSees")}
           </Text>
           <Group justify="flex-end" gap="xs">
             <Button size="xs" variant="default" onClick={() => setOpened(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               size="xs"
@@ -120,7 +123,7 @@ export const NewMission = ({
               disabled={!trimmed || trimmed.includes("/")}
               onClick={() => void create()}
             >
-              Create
+              {t("common.create")}
             </Button>
           </Group>
         </Stack>

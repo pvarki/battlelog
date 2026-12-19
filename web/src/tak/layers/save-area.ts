@@ -1,6 +1,7 @@
 import { notifications } from "@mantine/notifications";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useRef, useState } from "react";
+import { t } from "../../i18n/index.ts";
 import type { MapSource } from "../map/basemaps.ts";
 import { areaPlan, saveArea } from "../map/offline-area.ts";
 
@@ -22,7 +23,7 @@ export const useSaveArea = (map: MapLibreMap | undefined) => {
     if (plan.tiles.length === 0) {
       notifications.show({
         color: "warning",
-        message: "Zoom in further: this area is too large to save.",
+        message: t("tak.layers.zoomInFurtherThisArea"),
       });
       return;
     }

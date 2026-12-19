@@ -8,8 +8,8 @@ import type { ValueSpec } from "../../event-binding/options.ts";
 import { eventLabel } from "../../event-binding/paths.ts";
 import { queryFilter } from "../../event-binding/query.ts";
 import { useBoundEvents } from "../../event-binding/useBoundEvents.ts";
-import { t } from "../../i18n/index.ts";
 import { useLiveEvents } from "../../events/live-events.ts";
+import { t } from "../../i18n/index.ts";
 import { buildStatusTree, flattenTree } from "./tree.ts";
 import { type StatusConfig, type StatusGroup, type StatusRow, widgetDocument } from "./widget.ts";
 
@@ -186,11 +186,11 @@ const GroupRows = ({
   if (events.length === 0) {
     return (
       <Placeholder
-        title={failed ? "Couldn't load events" : "No matching events"}
+        title={failed ? t("widgets.status.couldnTLoadEvents") : t("explorer.noMatches")}
         detail={
           failed
-            ? "New ones will still arrive on the live stream."
-            : "Nothing in the log matches this group's query."
+            ? t("widgets.status.newOnesWillStillArrive")
+            : t("widgets.status.nothingInTheLogMatches")
         }
       />
     );

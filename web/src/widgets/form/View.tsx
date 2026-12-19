@@ -26,9 +26,9 @@ import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { matchesEventFilter, queryFor } from "../../event-binding/filter.ts";
 import { eventLabel } from "../../event-binding/paths.ts";
 import { queryFilter } from "../../event-binding/query.ts";
-import { language, t } from "../../i18n/index.ts";
 import { CREDIBILITY, RELIABILITY } from "../../events/admiralty.ts";
 import { useLiveEvents } from "../../events/live-events.ts";
+import { language, t } from "../../i18n/index.ts";
 import { answerPick, canPick, requestPick } from "../../map-pick.ts";
 import { useTakSession } from "../../tak/connect.ts";
 import type { TakItem } from "../../tak/cot.ts";
@@ -197,7 +197,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
 
   const locateMe = () => {
     if (!navigator.geolocation) {
-      notifications.show({ color: "danger", message: "This browser can't share your location" });
+      notifications.show({ color: "danger", message: t("widgets.form.thisBrowserCanTShare") });
       return;
     }
     const request = withdrawPick.current;
@@ -206,7 +206,8 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
       ({ coords }) => {
         if (withdrawPick.current === request) answerPick([coords.longitude, coords.latitude]);
       },
-      () => notifications.show({ color: "danger", message: "Could not get your location" }),
+      () =>
+        notifications.show({ color: "danger", message: t("widgets.form.couldNotGetYourLocation") }),
     );
   };
 
@@ -334,7 +335,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
       <Modal
         opened={!!picking?.inModal}
         onClose={stopPicking}
-        title="Pick a location"
+        title={t("widgets.form.pickALocation")}
         size="xl"
         fullScreen={isMobile}
       >
@@ -346,7 +347,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
             style={{ alignSelf: "flex-start" }}
             onClick={locateMe}
           >
-            Use my location
+            {t("widgets.form.useMyLocation")}
           </Button>
           <div style={{ height: "60vh" }}>
             <Suspense fallback={<Loader size="sm" />}>
@@ -389,7 +390,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
           </Text>
         )}
         {failedWriteBacks.length > 0 && (
-          <Alert p="xs" color="warning" title="Linked events not updated">
+          <Alert p="xs" color="warning" title={t("form.linkedNotUpdated")}>
             {failedWriteBacks.map(({ pending, submitted }) => (
               <Text key={submitted.eventId} fz="xs">
                 {t("form.savedButNotUpdated", {
@@ -621,9 +622,10 @@ const FieldInput = ({
         <Stack gap={4}>
           <DateTimePicker
             {...common}
-            placeholder="Select date and time"
+            placeholder={t("common.selectDateTime")}
             value={typeof value === "string" && value ? value.replace("T", " ") : null}
             valueFormat="DD.MM.YYYY HH:mm"
+            locale={language}
             timePickerProps={{ minutesStep: 5 }}
             onChange={(next) => onChange(next?.replace(" ", "T") ?? undefined)}
           />
@@ -634,7 +636,7 @@ const FieldInput = ({
               style={{ alignSelf: "flex-start" }}
               onClick={() => onChange(datetimeLocalValue())}
             >
-              Now
+              {t("form.now")}
             </Button>
           )}
         </Stack>
@@ -661,9 +663,9 @@ const FieldInput = ({
         <Input.Wrapper {...common}>
           <Group gap="xs" wrap="nowrap">
             <NumberInput
-              aria-label="Latitude"
+              aria-label={t("field.latitude")}
               style={{ flex: 1 }}
-              placeholder="Lat"
+              placeholder={t("field.lat")}
               size="xs"
               hideControls
               decimalScale={6}
@@ -673,9 +675,9 @@ const FieldInput = ({
               onChange={(v) => onChange({ ...p, lat: v === "" ? undefined : v })}
             />
             <NumberInput
-              aria-label="Longitude"
+              aria-label={t("field.longitude")}
               style={{ flex: 1 }}
-              placeholder="Lng"
+              placeholder={t("field.lng")}
               size="xs"
               hideControls
               decimalScale={6}
@@ -687,9 +689,9 @@ const FieldInput = ({
             <ActionIcon
               size="input-xs"
               variant={picking ? "filled" : "default"}
-              aria-label="Pick on map"
+              aria-label={t("widgets.form.pickOnMap")}
               aria-pressed={picking}
-              title="Pick on map"
+              title={t("widgets.form.pickOnMap")}
               onClick={onPickOnMap}
             >
               <IconMapPin size={16} />
@@ -818,7 +820,7 @@ const TakItemSelect = ({
       clearable
       searchable
       data={options}
-      placeholder={options.length ? undefined : "No TAK items"}
+      placeholder={options.length ? undefined : t("widgets.form.noTakItems")}
       value={value?.uid ?? null}
       onChange={(uid) => {
         const picked = items.find((i) => i.uid === uid);

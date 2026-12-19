@@ -13,15 +13,15 @@ const ClockView = ({ config }: WidgetViewProps<ClockConfig>) => {
   }, []);
 
   const timeZone = config.timeZone || undefined;
-  // A fixed locale, as in time.ts: two screens in one room must read the same.
-  const time = new Intl.DateTimeFormat("en-GB", {
+  // The UI language's locale: day and month names follow the chosen language.
+  const time = new Intl.DateTimeFormat(intlLocale, {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
     hour12: config.format === "12h",
     timeZone,
   }).format(now);
-  const date = new Intl.DateTimeFormat("en-GB", {
+  const date = new Intl.DateTimeFormat(intlLocale, {
     weekday: "long",
     day: "2-digit",
     month: "2-digit",

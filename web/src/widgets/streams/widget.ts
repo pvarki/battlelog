@@ -29,15 +29,12 @@ const descriptor: WidgetDescriptor<StreamsConfig> = {
   name: t("widgets.stream.name"),
   description: t("widgets.stream.description"),
   help: {
-    summary: "Live video from a camera or media server.",
-    uses: [
-      "Watch a drone, camera or MediaMTX stream",
-      "Paste a stream URL in Settings; the player is chosen from the URL",
-    ],
+    summary: t("widgets.streams.liveVideoFromACamera"),
+    uses: [t("widgets.streams.watchADroneCameraOr"), t("widgets.streams.pasteAStreamUrlIn")],
     technical: [
-      "Plays WHEP (WebRTC), HLS, MJPEG and plain video URLs",
-      "Video goes straight from the source to this browser, not through BattleLog",
-      "Nothing is recorded or stored",
+      t("widgets.streams.playsWhepWebrtcHlsMjpeg"),
+      t("widgets.streams.videoGoesStraightFromThe"),
+      t("widgets.streams.nothingIsRecordedOrStored"),
     ],
   },
   configSchema,

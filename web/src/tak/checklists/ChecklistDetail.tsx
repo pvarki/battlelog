@@ -17,6 +17,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { Placeholder } from "../../components/Placeholder.tsx";
 import { SectionHeading } from "../../components/SectionHeading.tsx";
 import { StaleNotice } from "../../components/StaleNotice.tsx";
+import { t } from "../../i18n/index.ts";
 import { formatClockTime, formatShortDateTime } from "../../time.ts";
 import type { Sender } from "../identity.ts";
 import { useWrite } from "../missions/shared.tsx";
@@ -63,7 +64,7 @@ const TaskRow = ({
         <Checkbox
           mt={2}
           size="xs"
-          aria-label={`${title ?? "Task"} done`}
+          aria-label={`${title ?? t("tak.checklists.task")} done`}
           checked={isComplete(task)}
           disabled={!!writeReason || busy}
           onChange={onToggle}
@@ -87,8 +88,9 @@ const TaskRow = ({
         )}
         {isComplete(task) && (task.completeBy || task.completeDTG) && (
           <Text fz="xs" c="dimmed">
-            Done
-            {task.completeBy ? ` by ${task.completeBy}` : ""}
+            {task.completeBy
+              ? t("tak.checklists.doneBy", { who: task.completeBy })
+              : t("tak.checklists.done")}
             {task.completeDTG ? ` ${formatShortDateTime(task.completeDTG)}` : ""}
           </Text>
         )}
@@ -113,16 +115,16 @@ const StopChecklist = ({ checklist, onStop }: { checklist: Checklist; onStop: ()
         leftSection={<IconPlayerStop size={14} />}
         onClick={() => setConfirming(true)}
       >
-        Stop checklist
+        {t("tak.checklists.stopChecklist")}
       </Button>
       <ConfirmDialog
         opened={confirming}
         onClose={() => setConfirming(false)}
         title={`Stop ${checklist.name}?`}
-        confirmLabel="Stop"
+        confirmLabel={t("tak.checklists.stop")}
         onConfirm={onStop}
       >
-        The checklist leaves the active list for every TAK user.
+        {t("tak.checklists.theChecklistLeavesTheActive")}
       </ConfirmDialog>
     </>
   );
@@ -191,11 +193,16 @@ export const ChecklistDetail = ({
   };
   const header = (
     <Group gap="xs" wrap="nowrap">
-      <ActionIcon variant="subtle" color="gray" onClick={onBack} aria-label="Back to checklists">
+      <ActionIcon
+        variant="subtle"
+        color="gray"
+        onClick={onBack}
+        aria-label={t("tak.checklists.backToChecklists")}
+      >
         <IconArrowLeft size={16} />
       </ActionIcon>
       <Text fw={600} truncate>
-        {checklist?.name ?? "Checklist"}
+        {checklist?.name ?? t("tak.checklists.checklist")}
       </Text>
     </Group>
   );
@@ -211,8 +218,8 @@ export const ChecklistDetail = ({
       <Stack gap="xs" h="100%">
         {header}
         <Placeholder
-          title="Couldn't load the checklist from TAK"
-          detail="It may have been stopped; it's fetched again automatically."
+          title={t("tak.checklists.couldnTLoadTheChecklist")}
+          detail={t("tak.checklists.itMayHaveBeenStopped")}
         />
       </Stack>
     );
@@ -222,8 +229,9 @@ export const ChecklistDetail = ({
       {header}
       {refreshFailed && (
         <StaleNotice onRetry={() => void reload()}>
-          Couldn't refresh from TAK — showing it as of{" "}
-          {refreshedAt ? formatClockTime(refreshedAt) : "earlier"}
+          {t("tak.checklists.staleAsOf", {
+            time: refreshedAt ? formatClockTime(refreshedAt) : t("tak.checklists.earlier"),
+          })}
         </StaleNotice>
       )}
       <ScrollArea style={{ flex: 1 }} offsetScrollbars="present">
@@ -234,9 +242,13 @@ export const ChecklistDetail = ({
             </Text>
           )}
           <Text fz="xs" c="dimmed">
-            {done}/{total} complete
-            {checklist.templateName ? ` · from ${checklist.templateName}` : ""}
-            {checklist.startTime ? ` · started ${formatShortDateTime(checklist.startTime)}` : ""}
+            {t("tak.checklists.complete", { done, total })}
+            {checklist.templateName
+              ? t("tak.checklists.fromTemplate", { name: checklist.templateName })
+              : ""}
+            {checklist.startTime
+              ? t("tak.checklists.startedAt", { time: formatShortDateTime(checklist.startTime) })
+              : ""}
             {checklist.creatorCallsign ? ` by ${checklist.creatorCallsign}` : ""}
           </Text>
           <Stack gap={4}>

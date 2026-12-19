@@ -17,8 +17,8 @@ import { ItemCard, moveItem } from "../../dashboard/ItemCard.tsx";
 import type { WidgetConfigProps } from "../../dashboard/registry.ts";
 import { TitleInput } from "../../dashboard/TitleInput.tsx";
 import { FieldInput, QueryEditor, useFieldSuggestions } from "../../event-binding/editors.tsx";
-import { t } from "../../i18n/index.ts";
 import { optionalText } from "../../form-utils.ts";
+import { t } from "../../i18n/index.ts";
 import { ImageEditor } from "../../media/Images.tsx";
 import {
   buildEvent,
@@ -69,10 +69,10 @@ const INPUT_OPTIONS = [
   { value: "textarea", label: "textarea" },
   { value: "number", label: "number" },
   { value: "select", label: "select" },
-  { value: "images", label: "Images" },
+  { value: "images", label: t("widgets.form.images") },
   { value: "checkbox", label: "checkbox" },
-  { value: "event", label: "event (pick from a query)" },
-  { value: "tak", label: "TAK item" },
+  { value: "event", label: t("form.input.event") },
+  { value: "tak", label: t("widgets.form.takItem") },
 ];
 
 const EventSelectEditor = ({
@@ -90,7 +90,7 @@ const EventSelectEditor = ({
     });
   return (
     <Stack gap={4}>
-      <SectionHeading>Options: events matching</SectionHeading>
+      <SectionHeading>{t("form.optionsFrom")}</SectionHeading>
       <QueryEditor query={select} onChange={onChange} />
       <FieldInput
         label={t("form.optionLabel")}
@@ -106,7 +106,7 @@ const EventSelectEditor = ({
         value={select.emptyText}
         onChange={(e) => onChange({ ...select, emptyText: e.currentTarget.value })}
       />
-      <SectionHeading>On submit, update the picked event</SectionHeading>
+      <SectionHeading>{t("form.writeBackTitle")}</SectionHeading>
       {select.writeBack.map((rule) => (
         <Group key={rule.id} gap={6} wrap="nowrap" align="flex-end">
           <FieldInput
@@ -177,7 +177,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
 
   return (
     <Stack>
-      <SectionHeading>General</SectionHeading>
+      <SectionHeading>{t("common.general")}</SectionHeading>
       <TitleInput value={config.title} onChange={(title) => onChange({ ...config, title })} />
       <TextInput
         label={t("form.reportType")}
@@ -203,7 +203,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
         onChange={(e) => onChange({ ...config, allowEdit: e.currentTarget.checked || undefined })}
       />
 
-      <SectionHeading>Fields</SectionHeading>
+      <SectionHeading>{t("form.fields")}</SectionHeading>
       {config.fields.map((field, index) => (
         <ItemCard
           key={field.id}
@@ -262,7 +262,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
             {field.kind === "referenceImages" && (
               <>
                 <TextInput
-                  label="Label"
+                  label={t("common.label")}
                   size="xs"
                   maxLength={60}
                   value={field.label}
@@ -271,7 +271,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                 <DescriptionInput field={field} setField={setField} />
                 <ImageEditor
                   mode="reference"
-                  label="Read-only images shown on the form and omitted from responses"
+                  label={t("widgets.form.readOnlyImagesShownOn")}
                   items={field.images}
                   onChange={(images) => setField(field.id, { images })}
                 />
@@ -337,11 +337,11 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                 {field.input === "tak" && (
                   <Checkbox
                     size="xs"
-                    label="Also set Coordinates from the item"
+                    label={t("widgets.form.alsoSetCoordinatesFromThe")}
                     description={
                       hasCoordinates
-                        ? "Where the item is when picked; it doesn't follow the item later"
-                        : "Add an event field “Coordinates” for this to apply"
+                        ? t("widgets.form.whereTheItemIsWhen")
+                        : t("widgets.form.addAnEventFieldCoordinates")
                     }
                     checked={field.takSetsLocation ?? false}
                     onChange={(e) =>
@@ -400,7 +400,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
       <Menu position="bottom-start">
         <Menu.Target>
           <Button size="xs" variant="default">
-            Add field
+            {t("form.addField")}
           </Button>
         </Menu.Target>
         <Menu.Dropdown>
@@ -427,7 +427,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
               add({
                 id: crypto.randomUUID(),
                 kind: "referenceImages",
-                label: "Reference images",
+                label: t("widgets.form.referenceImages"),
                 images: [],
               })
             }
@@ -439,13 +439,13 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
               add({
                 id: crypto.randomUUID(),
                 kind: "data",
-                label: "TAK item",
+                label: t("widgets.form.takItem"),
                 input: "tak",
                 options: [],
               })
             }
           >
-            TAK item
+            {t("widgets.form.takItem")}
           </Menu.Item>
           <Menu.Item
             onClick={() =>

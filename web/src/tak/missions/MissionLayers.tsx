@@ -1,5 +1,6 @@
 import { Text } from "@mantine/core";
 import { useEffect, useState } from "react";
+import { t } from "../../i18n/index.ts";
 import { fetchMissionLayers, type Mission, type MissionLayer } from "./missions.ts";
 import { Section } from "./shared.tsx";
 
@@ -16,7 +17,7 @@ export const MissionLayers = ({ mission }: { mission: Mission }) => {
   }, [mission.name]);
   if (layers.length === 0 && mission.mapLayers.length === 0) return null;
   return (
-    <Section title="Map layers">
+    <Section title={t("tak.missions.mapLayers")}>
       {layers.map((layer) => (
         <Text key={layer.uid} fz="sm" pl={layer.depth * 12} truncate>
           {layer.name}

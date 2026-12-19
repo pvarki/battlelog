@@ -4,6 +4,7 @@ import { IconTags } from "@tabler/icons-react";
 import { useState } from "react";
 import type { EventResponse } from "../api.ts";
 import { updateImageTags } from "../events/image-events.ts";
+import { t } from "../i18n/index.ts";
 import { EventImage } from "./EventImage.tsx";
 
 export function ImageTagEditor({
@@ -34,7 +35,10 @@ export function ImageTagEditor({
       const updated = await updateImageTags(base, tags);
       setBase(null);
       onSaved?.(updated);
-      notifications.show({ color: "success", message: "Image tags saved" });
+      notifications.show({
+        color: "success",
+        message: t("components.imageTagEditor.imageTagsSaved"),
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save tags");
     } finally {
@@ -55,10 +59,14 @@ export function ImageTagEditor({
           setError("");
         }}
       >
-        Edit tags
+        {t("components.imageTagEditor.editTags")}
       </Button>
       {base && (
-        <Modal opened title="Edit image tags" onClose={() => !saving && setBase(null)}>
+        <Modal
+          opened
+          title={t("components.imageTagEditor.editImageTags")}
+          onClose={() => !saving && setBase(null)}
+        >
           <Stack gap="sm">
             <Group gap="xs" wrap="nowrap">
               <EventImage event={base} preview="link" />
@@ -67,8 +75,8 @@ export function ImageTagEditor({
               </Text>
             </Group>
             <TagsInput
-              label="Tags"
-              placeholder="Add a tag"
+              label={t("field.tags")}
+              placeholder={t("components.imageTagEditor.addATag")}
               value={tags}
               onChange={setTags}
               disabled={saving}
@@ -81,10 +89,10 @@ export function ImageTagEditor({
             )}
             <Group justify="end" gap="xs">
               <Button variant="default" disabled={saving} onClick={() => setBase(null)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button loading={saving} onClick={() => void save()}>
-                Save tags
+                {t("components.imageTagEditor.saveTags")}
               </Button>
             </Group>
           </Stack>

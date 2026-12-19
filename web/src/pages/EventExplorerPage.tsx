@@ -43,15 +43,15 @@ import {
 } from "../events/event-filters.ts";
 import { HelpButton } from "../guides/GuideHost.tsx";
 import { useAutoGuide } from "../guides/store.ts";
+import { t } from "../i18n/index.ts";
 import { formatDateTime } from "../time.ts";
 import { useIsMobile } from "../viewport.ts";
-import { t } from "../i18n/index.ts";
 
 const route = getRouteApi("/events");
 
 const SORT_OPTIONS = [
-  { value: "logged", label: "Newest logged" },
-  { value: "happened", label: "Newest happened" },
+  { value: "logged", label: t("pages.eventExplorerPage.newestLogged") },
+  { value: "happened", label: t("pages.eventExplorerPage.newestHappened") },
 ];
 
 // The URL holds the sort like the filters; the last choice is remembered so a
@@ -317,7 +317,7 @@ export const EventExplorerPage = () => {
     <Select
       size="xs"
       w={150}
-      aria-label="Sort events"
+      aria-label={t("pages.eventExplorerPage.sortEvents")}
       data={SORT_OPTIONS}
       value={sort}
       onChange={(next) => next && setSort(next as Filters["sort"])}
@@ -330,8 +330,8 @@ export const EventExplorerPage = () => {
       size="xs"
       w={isMobile ? undefined : 240}
       style={isMobile ? { flex: 1, minWidth: 0 } : undefined}
-      placeholder={isMobile ? "Search" : "Header contains…"}
-      aria-label="Search event headers"
+      placeholder={isMobile ? t("filter.search") : t("explorer.searchPlaceholder")}
+      aria-label={t("explorer.searchLabel")}
       leftSection={<IconSearch size={14} />}
       value={searchInput}
       onChange={(e) => onSearchChange(e.currentTarget.value)}
@@ -449,18 +449,19 @@ export const EventExplorerPage = () => {
               computeItemKey={(_, event) => event.id}
               fixedHeaderContent={() => (
                 <Table.Tr>
-                  <Table.Th w={170}>{sort === "happened" ? "Happened" : "Logged"}</Table.Th>
-                  <Table.Th>Header</Table.Th>
-                  <Table.Th w="15%">Type</Table.Th>
-                  <Table.Th w="12%">Tags</Table.Th>
-                  <Table.Th
-                    w={90}
-                    title="Admiralty rating: source reliability (A–F) + information credibility (1–6)"
-                  >
-                    Admiralty
+                  <Table.Th w={170}>
+                    {sort === "happened"
+                      ? t("pages.eventExplorerPage.happened")
+                      : t("field.logged")}
                   </Table.Th>
-                  <Table.Th w="13%">Location</Table.Th>
-                  <Table.Th w="10%">By</Table.Th>
+                  <Table.Th>{t("field.header")}</Table.Th>
+                  <Table.Th w="15%">{t("field.type")}</Table.Th>
+                  <Table.Th w="12%">{t("field.tags")}</Table.Th>
+                  <Table.Th w={90} title={t("field.admiraltyHint")}>
+                    {t("field.admiralty")}
+                  </Table.Th>
+                  <Table.Th w="13%">{t("field.location")}</Table.Th>
+                  <Table.Th w="10%">{t("field.by")}</Table.Th>
                 </Table.Tr>
               )}
               itemContent={(_, event) => (
@@ -531,12 +532,16 @@ export const EventExplorerPage = () => {
           <Fieldset legend={t("explorer.content")}>
             <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
               <TagsInput
-                label="Types"
+                label={t("field.types")}
                 data={["image"]}
                 value={draft.types}
                 onChange={(types) => set({ types })}
               />
-              <TagsInput label="Tags" value={draft.tags} onChange={(tags) => set({ tags })} />
+              <TagsInput
+                label={t("field.tags")}
+                value={draft.tags}
+                onChange={(tags) => set({ tags })}
+              />
               <TagsInput
                 label={t("field.types")}
                 value={draft.types}

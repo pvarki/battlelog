@@ -18,6 +18,7 @@ import { IconArrowLeft, IconDownload, IconPlus, IconTrash, IconUpload } from "@t
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { Placeholder } from "../../components/Placeholder.tsx";
+import { t } from "../../i18n/index.ts";
 import { formatAge } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
 import { type RecipientGroup, SendTo } from "../contacts/SendTo.tsx";
@@ -25,7 +26,6 @@ import type { TakItem } from "../cot.ts";
 import { download } from "../download.ts";
 import type { Sender } from "../identity.ts";
 import { InboxSection } from "../inbox/InboxSection.tsx";
-import { count } from "../items.ts";
 import { ItemRow } from "../items/ItemRow.tsx";
 import type { Mission } from "../missions/missions.ts";
 import { PanelActions, PanelFooter, PanelMenu } from "../panel.tsx";
@@ -84,7 +84,7 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
         ? {
             color: "warning",
             title: `${sent} sent, ${kept} not confirmed`,
-            message: "Those stay in the plan; publish again to retry.",
+            message: t("tak.plans.thoseStayInThePlan"),
           }
         : { color: "success", message: `Plan published: ${sent} items sent to TAK` },
     );
@@ -93,13 +93,18 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
   return (
     <Stack gap="xs" h="100%">
       <Group gap="xs" wrap="nowrap">
-        <ActionIcon variant="subtle" color="gray" onClick={onBack} aria-label="Back to plans">
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          onClick={onBack}
+          aria-label={t("tak.plans.backToPlans")}
+        >
           <IconArrowLeft size={16} />
         </ActionIcon>
         <TextInput
           size="xs"
           style={{ flex: 1 }}
-          aria-label="Plan name"
+          aria-label={t("tak.plans.planName")}
           defaultValue={plan.name}
           onBlur={(e) =>
             e.currentTarget.value.trim() && renamePlan(plan, e.currentTarget.value.trim())
@@ -111,23 +116,22 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
         variant={active ? "filled" : "default"}
         onClick={() => setActivePlan(active ? undefined : plan.id)}
       >
-        {active ? "Drawing into this plan — switch to Live" : "Draw and edit into this plan"}
+        {active ? t("tak.plans.drawingIntoThisPlanSwitch") : t("tak.plans.drawAndEditIntoThis")}
       </Button>
       <Text fz="xs" c="dimmed">
-        Stored in this browser only. Nothing reaches TAK until you publish.
+        {t("tak.plans.storedInThisBrowserOnly")}
       </Text>
       {conflicts > 0 && (
         <Text fz="xs" c="warning.4">
-          {conflicts} item{conflicts > 1 ? "s" : ""} changed in TAK after you edited{" "}
-          {conflicts > 1 ? "them" : "it"}; publishing overwrites those changes.
+          {t("tak.plans.conflicts", { count: conflicts })}
         </Text>
       )}
       <ScrollArea style={{ flex: 1 }} offsetScrollbars="present">
         {drafts.length === 0 ? (
           <Box py="md">
             <Placeholder
-              title="Empty plan"
-              detail='Turn on "Draw and edit into this plan", then draw or edit items.'
+              title={t("tak.plans.emptyPlan")}
+              detail={t("tak.plans.turnOnDrawAndEdit")}
             />
           </Box>
         ) : (
@@ -149,19 +153,19 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
               </div>
               {deleted && (
                 <Badge size="xs" color="danger" variant="outline">
-                  Delete
+                  {t("common.delete")}
                 </Badge>
               )}
               {conflict && (
                 <Badge size="xs" color="warning" variant="outline">
-                  Changed
+                  {t("tak.plans.changed")}
                 </Badge>
               )}
               <ActionIcon
                 variant="subtle"
                 color="gray"
                 size="sm"
-                aria-label={`Remove ${item.callsign ?? item.uid} from the plan`}
+                aria-label={t("tak.plans.removeFromPlan", { name: item.callsign ?? item.uid })}
                 onClick={() => setRemoving(item)}
               >
                 <IconTrash size={16} />
@@ -178,10 +182,10 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
           disabled={drafts.length === 0 || !!props.publishReason}
           title={props.publishReason}
         >
-          Publish {drafts.length} to TAK
+          {t("tak.plans.publishToTak", { count: drafts.length })}
         </Button>
         <Text fz="xs" c="dimmed">
-          Everyone on TAK sees the items now, and they leave the plan.
+          {t("tak.plans.everyoneOnTakSeesThe")}
         </Text>
       </Stack>
       {props.clientUid && (
@@ -194,7 +198,7 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
             disabledReason={props.publishReason}
           />
           <Text fz="xs" c="dimmed">
-            Publishes them and files them in a Data Sync feed, for those who follow it.
+            {t("tak.plans.publishesThemAndFilesThem")}
           </Text>
         </Stack>
       )}
@@ -202,12 +206,12 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
         <SendTo
           what={plan.name}
           contacts={props.contacts}
-          note="It arrives as a data package; the plan stays a draft here."
-          disabledReason={drafts.length === 0 ? "The plan is empty" : props.publishReason}
+          note={t("tak.plans.itArrivesAsAData")}
+          disabledReason={drafts.length === 0 ? t("tak.plans.thePlanIsEmpty") : props.publishReason}
           onSend={(callsigns) => sendPlan(plan, props.sender, callsigns)}
         />
         <Text fz="xs" c="dimmed">
-          Only the people you pick get a copy to import; nothing is published.
+          {t("tak.plans.onlyThePeopleYouPick")}
         </Text>
       </Stack>
       <Group gap="xs" grow>
@@ -218,7 +222,7 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
           onClick={() => download(exportPlan(plan), `${plan.name}.zip`)}
           disabled={drafts.length === 0}
         >
-          Export
+          {t("tak.plans.export")}
         </Button>
         <Button
           size="xs"
@@ -235,7 +239,7 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
           }
           disabled={drafts.length === 0}
         >
-          KML
+          {t("tak.plans.kml")}
         </Button>
       </Group>
       <Button
@@ -245,26 +249,28 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
         leftSection={<IconTrash size={14} />}
         onClick={() => setDiscarding(true)}
       >
-        Discard plan
+        {t("tak.plans.discardPlan")}
       </Button>
       <ConfirmDialog
         opened={!!removing}
         onClose={() => setRemoving(undefined)}
-        title={`Remove ${removing?.callsign ?? "this draft"} from the plan?`}
-        confirmLabel="Remove"
+        title={t("tak.plans.removeFromPlanQuestion", {
+          name: removing?.callsign ?? t("tak.plans.thisDraft"),
+        })}
+        confirmLabel={t("common.remove")}
         onConfirm={() => removing && removeFromPlan(plan, removing.uid)}
       >
-        The draft exists only in this browser and can't be recovered.
+        {t("tak.plans.theDraftExistsOnlyIn")}
       </ConfirmDialog>
       <ConfirmDialog
         opened={discarding}
         onClose={() => setDiscarding(false)}
         title={`Discard ${plan.name}?`}
-        confirmLabel="Discard"
+        confirmLabel={t("tak.plans.discard")}
         onConfirm={() => deletePlan(plan)}
       >
         {drafts.length === 0
-          ? "The plan is empty."
+          ? t("tak.plans.thePlanIsEmpty2")
           : `Its ${drafts.length} draft${drafts.length === 1 ? "" : "s"} exist only in this browser and can't be recovered.`}
       </ConfirmDialog>
     </Stack>
@@ -283,7 +289,11 @@ export const PlansDrawer = (props: Props) => {
       importPlan(Array.from(files), props.sender).then(
         (plan) => props.onOpen(plan.id),
         (err) =>
-          notifications.show({ color: "danger", title: "Couldn't import", message: String(err) }),
+          notifications.show({
+            color: "danger",
+            title: t("tak.plans.couldnTImport"),
+            message: String(err),
+          }),
       );
     },
   });
@@ -295,22 +305,19 @@ export const PlansDrawer = (props: Props) => {
         <PanelMenu>
           <Menu.Item
             leftSection={<IconUpload size={14} />}
-            title="A data package, KML, GPX, GeoJSON or shapefile"
+            title={t("tak.plans.aDataPackageKmlGpx")}
             onClick={importDialog.open}
           >
-            Import plan…
+            {t("tak.plans.importPlan")}
           </Menu.Item>
         </PanelMenu>
       </PanelActions>
       {props.state.status === "failed" && props.state.activeId && (
         <Alert color="warning" variant="outline" p="xs">
-          <Text fz="xs">
-            The active plan couldn't be read from this browser, so changes are held back rather than
-            sent to TAK.
-          </Text>
+          <Text fz="xs">{t("tak.plans.theActivePlanCouldnT")}</Text>
           <Group mt={6}>
             <Button size="xs" variant="default" onClick={() => setActivePlan(undefined)}>
-              Switch to Live
+              {t("tak.plans.switchToLive")}
             </Button>
           </Group>
         </Alert>
@@ -319,8 +326,8 @@ export const PlansDrawer = (props: Props) => {
         {props.state.plans.length === 0 ? (
           <Box py="md">
             <Placeholder
-              title="No plans"
-              detail="A plan collects drawings and changes in this browser and publishes them to TAK together; export one as a data package to move it to another computer or ATAK."
+              title={t("tak.plans.noPlans")}
+              detail={t("tak.plans.aPlanCollectsDrawingsAnd")}
             />
           </Box>
         ) : (
@@ -332,12 +339,13 @@ export const PlansDrawer = (props: Props) => {
                 </Text>
                 {props.state.activeId === plan.id && (
                   <Badge size="xs" variant="filled">
-                    Active
+                    {t("tak.plans.active")}
                   </Badge>
                 )}
               </Group>
               <Text fz="xs" c="dimmed">
-                {count(plan.entries.length, "item")} · edited {formatAge(now - plan.updated)} ago
+                {t("tak.common.items", { count: plan.entries.length })} ·{" "}
+                {t("tak.plans.editedAgo", { age: formatAge(now - plan.updated) })}
               </Text>
             </UnstyledButton>
           ))
@@ -351,7 +359,7 @@ export const PlansDrawer = (props: Props) => {
           leftSection={<IconPlus size={14} />}
           onClick={() => props.onOpen(createPlan(`Plan ${props.state.plans.length + 1}`).id)}
         >
-          New plan
+          {t("tak.plans.newPlan")}
         </Button>
       </PanelFooter>
     </Stack>

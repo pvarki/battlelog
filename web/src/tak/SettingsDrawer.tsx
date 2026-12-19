@@ -14,6 +14,7 @@ import {
 import { type ComponentType, type ReactNode, useState } from "react";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { SectionHeading } from "../components/SectionHeading.tsx";
+import { t } from "../i18n/index.ts";
 import { applySettings, readSettingsFile, settingsFile } from "../settings-file.ts";
 import { COORD_FORMATS, type CoordFormat } from "./coords.ts";
 import { download } from "./download.ts";
@@ -44,30 +45,37 @@ const PAGES: Record<
   { title: string; detail: string; Icon: ComponentType<{ size?: number }> }
 > = {
   general: {
-    title: "General",
-    detail: "Coordinates and the saved picture",
+    title: t("common.general"),
+    detail: t("tak.settingsDrawer.coordinatesAndTheSavedPicture"),
     Icon: IconAdjustments,
   },
   groups: {
-    title: "TAK groups",
-    detail: "Who you send to and receive from",
+    title: t("tak.settingsDrawer.takGroups"),
+    detail: t("tak.settingsDrawer.whoYouSendToAnd"),
     Icon: IconUsersGroup,
   },
-  iconsets: { title: "Icon sets", detail: "ATAK icons for markers", Icon: IconIcons },
+  iconsets: {
+    title: t("tak.settingsDrawer.iconSets"),
+    detail: t("tak.settingsDrawer.atakIconsForMarkers"),
+    Icon: IconIcons,
+  },
   shortcuts: {
-    title: "Keyboard shortcuts",
-    detail: "Keys for the map's actions",
+    title: t("tak.settingsDrawer.keyboardShortcuts"),
+    detail: t("tak.settingsDrawer.keysForTheMapS"),
     Icon: IconKeyboard,
   },
 };
 
 const General = ({ settings }: { settings: MapSettings }) => (
   <Stack gap={2}>
-    <SettingRow label="Coordinate format" hint="How positions are shown and typed">
+    <SettingRow
+      label={t("tak.settingsDrawer.coordinateFormat")}
+      hint={t("tak.settingsDrawer.howPositionsAreShownAnd")}
+    >
       <Select
         size="xs"
         w={190}
-        aria-label="Coordinate format"
+        aria-label={t("tak.settingsDrawer.coordinateFormat")}
         data={Object.entries(COORD_FORMATS).map(([value, label]) => ({ value, label }))}
         value={settings.coordFormat}
         onChange={(value) => value && settings.setCoordFormat(value as CoordFormat)}
@@ -76,8 +84,8 @@ const General = ({ settings }: { settings: MapSettings }) => (
       />
     </SettingRow>
     <ToggleRow
-      label="Keep the TAK picture in this browser"
-      hint="The map opens with it and fetches only what's new. Off deletes the saved copy."
+      label={t("tak.settingsDrawer.keepTheTakPictureIn")}
+      hint={t("tak.settingsDrawer.theMapOpensWithIt")}
       checked={settings.savePicture}
       onChange={() => {
         const keep = !settings.savePicture;
@@ -112,7 +120,7 @@ export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: se
         .catch((err) =>
           notifications.show({
             color: "danger",
-            title: "Couldn't import",
+            title: t("tak.settingsDrawer.couldnTImport"),
             message: err instanceof Error ? err.message : String(err),
           }),
         );
@@ -125,7 +133,7 @@ export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: se
         <PanelMenu>
           <Menu.Item
             leftSection={<IconDownload size={14} />}
-            title="Shortcuts, map choices and the rest of this browser's BattleLog settings; not sign-ins"
+            title={t("tak.settingsDrawer.shortcutsMapChoicesAndThe")}
             onClick={() =>
               download(
                 new Blob([settingsFile(localStorage)], { type: "application/json" }),
@@ -133,25 +141,24 @@ export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: se
               )
             }
           >
-            Export settings
+            {t("tak.settingsDrawer.exportSettings")}
           </Menu.Item>
           <Menu.Item leftSection={<IconUpload size={14} />} onClick={importDialog.open}>
-            Import settings…
+            {t("tak.settingsDrawer.importSettings")}
           </Menu.Item>
         </PanelMenu>
       </PanelActions>
       <ConfirmDialog
         opened={!!importing}
         onClose={() => setImporting(undefined)}
-        title="Import settings?"
-        confirmLabel="Import and reload"
+        title={t("tak.settingsDrawer.importSettings2")}
+        confirmLabel={t("tak.settingsDrawer.importAndReload")}
         onConfirm={() => {
           if (importing) applySettings(localStorage, importing);
           location.reload();
         }}
       >
-        The file's {Object.keys(importing ?? {}).length} settings replace this browser's, and the
-        page reloads to use them.
+        {t("tak.settings.importReplace", { count: Object.keys(importing ?? {}).length })}
       </ConfirmDialog>
 
       {page ? (
@@ -161,7 +168,7 @@ export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: se
               variant="subtle"
               color="gray"
               onClick={() => setPage(undefined)}
-              aria-label="Back to settings"
+              aria-label={t("tak.settingsDrawer.backToSettings")}
             >
               <IconArrowLeft size={16} />
             </ActionIcon>
@@ -203,7 +210,7 @@ export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: se
 
       {!page && children && (
         <Stack gap={6}>
-          <SectionHeading>Developer</SectionHeading>
+          <SectionHeading>{t("tak.settingsDrawer.developer")}</SectionHeading>
           {children}
         </Stack>
       )}

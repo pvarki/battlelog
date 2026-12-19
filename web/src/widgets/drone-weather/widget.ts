@@ -26,11 +26,12 @@ const descriptor: WidgetDescriptor<DroneWeatherConfig> = {
   name: t("widgets.weather.name"),
   description: t("widgets.weather.description"),
   help: {
-    summary: "Hourly forecasts for a selected Finnish location.",
-    uses: ["Choose a forecast location in settings", "Compare wind at different heights over time"],
-    technical: [
-      "Forecasts come from the Finnish Meteorological Institute and are recorded as weather events",
+    summary: t("widgets.droneweather.hourlyForecastsForASelected"),
+    uses: [
+      t("widgets.droneweather.chooseAForecastLocationIn"),
+      t("widgets.droneweather.compareWindAtDifferentHeights"),
     ],
+    technical: [t("widgets.droneweather.forecastsComeFromTheFinnish")],
   },
   Icon: IconCloud,
   configSchema,

@@ -17,6 +17,7 @@ import { useState } from "react";
 import { api } from "../../api.ts";
 import { CREDIBILITY, RELIABILITY } from "../../events/admiralty.ts";
 import { useLiveEvents } from "../../events/live-events.ts";
+import { t } from "../../i18n/index.ts";
 import { formatDateTime, formatShortDateTime } from "../../time.ts";
 import type { TakItem } from "../cot.ts";
 import { anchorOf, hasPosition, labelOf } from "../items.ts";
@@ -72,7 +73,7 @@ export const LogItemDialog = ({
       notifications.show({ color: "success", message: `Logged “${header.trim()}”` });
       onClose();
     } catch {
-      setError("Could not reach BattleLog");
+      setError(t("tak.items.couldNotReachBattlelog"));
     } finally {
       setSending(false);
     }
@@ -89,33 +90,34 @@ export const LogItemDialog = ({
         }}
       >
         <Text fz="xs" c="dimmed">
-          As at {formatDateTime(at)}
-          {snapshot.point ? ", with its position then" : ", without a position"}
+          {snapshot.point
+            ? t("tak.items.asAtWithPosition", { time: formatDateTime(at) })
+            : t("tak.items.asAtWithoutPosition", { time: formatDateTime(at) })}
         </Text>
         <TextInput
-          label="Header"
+          label={t("field.header")}
           required
           data-autofocus
           value={header}
           onChange={(e) => setHeader(e.currentTarget.value)}
         />
         <TextInput
-          label="Event type"
-          placeholder="tak-observation"
+          label={t("tak.items.eventType")}
+          placeholder={t("tak.items.takObservation")}
           value={type}
           onChange={(e) => setType(e.currentTarget.value)}
         />
-        <TagsInput label="Tags" value={tags} onChange={setTags} />
+        <TagsInput label={t("field.tags")} value={tags} onChange={setTags} />
         <Group grow>
           <Select
-            label="Reliability (A–F)"
+            label={t("form.reliabilityRange")}
             clearable
             data={[...RELIABILITY]}
             value={reliability}
             onChange={(v) => setReliability(v as typeof reliability)}
           />
           <Select
-            label="Credibility (1–6)"
+            label={t("form.credibilityRange")}
             clearable
             data={[...CREDIBILITY]}
             value={credibility}
@@ -123,7 +125,7 @@ export const LogItemDialog = ({
           />
         </Group>
         <Textarea
-          label="Remarks"
+          label={t("tak.items.remarks")}
           autosize
           minRows={2}
           value={remarks}
@@ -136,10 +138,10 @@ export const LogItemDialog = ({
         )}
         <Group justify="flex-end">
           <Button size="xs" variant="default" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button size="xs" type="submit" loading={sending} disabled={!header.trim()}>
-            Log
+            {t("tak.items.log")}
           </Button>
         </Group>
       </Stack>
@@ -160,11 +162,11 @@ export const ItemLogEntries = ({
   return (
     <div>
       <Text fz="xs" c="dimmed">
-        Log entries
+        {t("tak.items.logEntries")}
       </Text>
       {failed && !events?.length && (
         <Text fz="xs" c="dimmed">
-          Could not load log entries
+          {t("tak.items.couldNotLoadLogEntries")}
         </Text>
       )}
       <Stack gap={2}>

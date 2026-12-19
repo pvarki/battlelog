@@ -25,12 +25,12 @@ import { RECENT_KEY } from "../dashboard/recent.ts";
 import { splitPath } from "../dashboard/tree.ts";
 import { useLiveEvents } from "../events/live-events.ts";
 import { HelpButton } from "../guides/GuideHost.tsx";
+import { t } from "../i18n/index.ts";
+import { LanguagePicker } from "../i18n/LanguageMenu.tsx";
 import { useStoredSetting } from "../stored-setting.ts";
 import { useIsMobile } from "../viewport.ts";
 import { FeedTable } from "../widgets/feed/View.tsx";
 import type { FeedColumn } from "../widgets/feed/widget.ts";
-import { LanguagePicker } from "../i18n/LanguageMenu.tsx";
-import { t } from "../i18n/index.ts";
 
 const route = getRouteApi("__root__");
 
@@ -165,30 +165,36 @@ const MobileDashboards = () => {
           value={filter}
           onChange={(v) => setFilter(v as Filter)}
           data={[
-            { value: "all", label: "All" },
-            { value: "favorites", label: "Favorites" },
+            { value: "all", label: t("nav.all") },
+            { value: "favorites", label: t("nav.favorites") },
           ]}
         />
         <TextInput
-          placeholder="Search"
-          aria-label="Search views"
+          placeholder={t("filter.search")}
+          aria-label={t("nav.searchViews")}
           leftSection={<IconSearch size={16} stroke={1.5} />}
           value={query}
           onChange={(e) => setQuery(e.currentTarget.value)}
           rightSection={
-            query && <CloseButton aria-label="Clear search" onClick={() => setQuery("")} />
+            query && <CloseButton aria-label={t("nav.clearSearch")} onClick={() => setQuery("")} />
           }
         />
       </Stack>
       {dashboards.length === 0 ? (
         <Placeholder
-          title={q ? "No matches" : filter === "favorites" ? "No favorites" : "No views yet"}
+          title={
+            q
+              ? t("pages.dashboardsPage.noMatches")
+              : filter === "favorites"
+                ? t("pages.dashboardsPage.noFavorites")
+                : t("home.noViews")
+          }
           detail={
             q
-              ? "Try a different search."
+              ? t("pages.dashboardsPage.tryADifferentSearch")
               : filter === "favorites"
-                ? "Star a view on a desktop screen to pin it here."
-                : "Views are created and managed on a desktop screen."
+                ? t("pages.dashboardsPage.starAViewOnA")
+                : t("home.noViewsMobile")
           }
         />
       ) : searching ? (

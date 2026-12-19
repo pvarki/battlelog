@@ -3,6 +3,7 @@ import { notifications } from "@mantine/notifications";
 import { IconUpload } from "@tabler/icons-react";
 import { useState } from "react";
 import { SectionHeading } from "../../components/SectionHeading.tsx";
+import { t, tx } from "../../i18n/index.ts";
 import { type CustomSource, parseAtakMapSource, tileUrls } from "../map/custom-sources.ts";
 import { addOfflineMap } from "../map/offline-maps.ts";
 import type { MapSettings } from "../settings.ts";
@@ -68,7 +69,7 @@ export const AddMapDialog = ({
             : {
                 color: "warning",
                 title: `${source.label} is shown until you reload`,
-                message: "This browser can't keep map files, so add it again after a reload.",
+                message: t("tak.layers.thisBrowserCanTKeep"),
                 autoClose: false,
               },
         );
@@ -78,13 +79,13 @@ export const AddMapDialog = ({
   };
 
   return (
-    <Modal opened={opened} onClose={onClose} title="Add a map">
+    <Modal opened={opened} onClose={onClose} title={t("tak.layers.addAMap")}>
       <Stack gap="md">
         <Stack gap={6}>
           <TextInput
             size="xs"
-            label="Tile address"
-            placeholder="https://…/{z}/{x}/{y}.png"
+            label={t("tak.layers.tileAddress")}
+            placeholder={t("tak.layers.httpsZXYPng")}
             data-autofocus
             value={url}
             error={error}
@@ -93,25 +94,25 @@ export const AddMapDialog = ({
           />
           <TextInput
             size="xs"
-            label="Name"
-            placeholder="From the address"
+            label={t("common.name")}
+            placeholder={t("tak.layers.fromTheAddress")}
             value={name}
             onChange={(e) => setName(e.currentTarget.value)}
             onKeyDown={(e) => e.key === "Enter" && addUrl()}
           />
           <Group justify="flex-end">
             <Button size="xs" disabled={!url.trim()} onClick={addUrl}>
-              Add
+              {t("common.add")}
             </Button>
           </Group>
         </Stack>
         <Stack gap={6}>
-          <SectionHeading>Or from a file</SectionHeading>
+          <SectionHeading>{t("tak.layers.orFromAFile")}</SectionHeading>
           <Group gap={6}>
             <FileButton accept=".xml,application/xml,text/xml" onChange={importAtak}>
               {(p) => (
                 <Button {...p} size="xs" variant="default" leftSection={<IconUpload size={14} />}>
-                  ATAK map source
+                  {t("tak.layers.atakMapSource")}
                 </Button>
               )}
             </FileButton>
@@ -124,14 +125,15 @@ export const AddMapDialog = ({
                   loading={storing}
                   leftSection={<IconUpload size={14} />}
                 >
-                  Offline map
+                  {t("tak.layers.offlineMap")}
                 </Button>
               )}
             </FileButton>
           </Group>
           <Text fz="xs" c="dimmed">
-            Offline maps are raster PMTiles files kept in this browser. Convert MBTiles with{" "}
-            <code>pmtiles convert in.mbtiles out.pmtiles</code>.
+            {tx("tak.layers.offlineHelp", {
+              command: <code>pmtiles convert in.mbtiles out.pmtiles</code>,
+            })}
           </Text>
         </Stack>
       </Stack>

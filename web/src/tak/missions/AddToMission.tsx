@@ -1,5 +1,6 @@
 import { Button, Group, Modal, Select, Stack, Text } from "@mantine/core";
 import { useEffect, useState } from "react";
+import { t } from "../../i18n/index.ts";
 import type { TakItem } from "../cot.ts";
 import { labelOf } from "../items.ts";
 import { notifyFailure } from "../notify.ts";
@@ -56,14 +57,16 @@ export const AddToMission = ({ item, missions, clientUid, opened, onClose }: Pro
     <Modal
       opened={opened}
       onClose={onClose}
-      title={`Add ${labelOf(item)} to a Data Sync feed`}
+      title={t("tak.missions.addToFeed", { name: labelOf(item) })}
       centered
     >
       <Stack gap="sm">
         <Select
           size="xs"
-          label="Feed"
-          placeholder={candidates.length ? "Choose a feed" : "No other feeds"}
+          label={t("tak.missions.feed")}
+          placeholder={
+            candidates.length ? t("tak.missions.chooseAFeed") : t("tak.missions.noOtherFeeds")
+          }
           data={options}
           value={chosen}
           onChange={setChosen}
@@ -71,15 +74,14 @@ export const AddToMission = ({ item, missions, clientUid, opened, onClose }: Pro
           comboboxProps={{ withinPortal: true }}
         />
         <Text fz="xs" c="dimmed">
-          Only feeds you're subscribed to take items: TAK ignores changes from users who aren't.
-          Subscribe in Data Sync.
+          {t("tak.missions.onlyFeedsYouReSubscribed")}
         </Text>
         <Group justify="flex-end" gap="xs">
           <Button size="xs" variant="default" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button size="xs" loading={busy} disabled={!chosen} onClick={() => void add()}>
-            Add
+            {t("common.add")}
           </Button>
         </Group>
       </Stack>

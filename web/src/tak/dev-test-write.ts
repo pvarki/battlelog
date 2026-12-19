@@ -1,4 +1,5 @@
 import { notifications } from "@mantine/notifications";
+import { t } from "../i18n/index.ts";
 import type { CotEvent, Position } from "./cot.ts";
 import { escapeXml } from "./protocol/cot-xml.ts";
 import { fetchLatestCot } from "./rest.ts";
@@ -28,7 +29,7 @@ export const sendTestMarker = async ([lon, lat]: Position, callsign: string) => 
     detail: `<contact callsign="${escapeXml(`${callsign} test`)}"/><color argb="-256"/><remarks>BattleLog write test</remarks><archive/>`,
   };
   if (!sendCot(event)) {
-    notifications.show({ color: "danger", message: "Not connected to TAK" });
+    notifications.show({ color: "danger", message: t("tak.devtestwrite.notConnectedToTak") });
     return;
   }
   await new Promise((resolve) => setTimeout(resolve, VERIFY_DELAY_MS));
@@ -36,13 +37,17 @@ export const sendTestMarker = async ([lon, lat]: Position, callsign: string) => 
     const stored = await fetchLatestCot(event.uid);
     notifications.show(
       stored
-        ? { color: "success", title: "TAK stored the test marker", message: event.uid }
-        : { color: "danger", title: "TAK did not store the test marker", message: event.uid },
+        ? {
+            color: "success",
+            title: t("tak.devtestwrite.takStoredTheTestMarker"),
+            message: event.uid,
+          }
+        : { color: "danger", title: t("tak.devtestwrite.takDidNotStoreThe"), message: event.uid },
     );
   } catch (err) {
     notifications.show({
       color: "danger",
-      title: "Couldn't verify the test marker",
+      title: t("tak.devtestwrite.couldnTVerifyTheTest"),
       message: String(err),
     });
   }

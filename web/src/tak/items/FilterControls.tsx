@@ -13,6 +13,7 @@ import {
 } from "@mantine/core";
 import { IconArrowsSort, IconCheck, IconFilter } from "@tabler/icons-react";
 import { SectionHeading } from "../../components/SectionHeading.tsx";
+import { t } from "../../i18n/index.ts";
 import { useStoredSetting } from "../../stored-setting.ts";
 import { type ItemStatus, STATUS_LABEL } from "../items.ts";
 import {
@@ -27,27 +28,27 @@ import {
 type Option<T extends string> = { value: T; label: string };
 
 const SORT_OPTIONS: Option<ItemSort>[] = [
-  { value: "name", label: "Grouped" },
-  { value: "newest", label: "Newest" },
-  { value: "distance", label: "Nearest" },
+  { value: "name", label: t("tak.items.grouped") },
+  { value: "newest", label: t("tak.items.newest") },
+  { value: "distance", label: t("tak.items.nearest") },
 ];
 
 const STATUS_OPTIONS: ItemStatus[] = ["online", "stale", "offline"];
 const AFFILIATION_OPTIONS: Option<Affiliation>[] = [
-  { value: "friendly", label: "Friendly" },
-  { value: "hostile", label: "Hostile" },
-  { value: "neutral", label: "Neutral" },
-  { value: "unknown", label: "Unknown" },
+  { value: "friendly", label: t("tak.items.friendly") },
+  { value: "hostile", label: t("tak.items.hostile") },
+  { value: "neutral", label: t("tak.items.neutral") },
+  { value: "unknown", label: t("tak.items.unknown") },
 ];
 const KIND_OPTIONS: Option<ItemKind>[] = [
-  { value: "people", label: "People" },
-  { value: "markers", label: "Markers" },
-  { value: "shapes", label: "Shapes" },
-  { value: "routes", label: "Routes" },
+  { value: "people", label: t("tak.items.people") },
+  { value: "markers", label: t("tak.items.markers") },
+  { value: "shapes", label: t("tak.items.shapes") },
+  { value: "routes", label: t("tak.items.routes") },
 ];
 const UPDATED_OPTIONS = [
-  { value: "", label: "Any" },
-  { value: "15", label: "15 min" },
+  { value: "", label: t("tak.items.any") },
+  { value: "15", label: t("tak.items.15Min") },
   { value: "60", label: "1 h" },
   { value: "1440", label: "24 h" },
 ];
@@ -81,14 +82,14 @@ export const SortMenu = ({
         variant={sort === "name" ? "subtle" : "light"}
         color={sort === "name" ? "gray" : "accent"}
         size="sm"
-        aria-label="Sort items"
-        title="Sort"
+        aria-label={t("tak.items.sortItems")}
+        title={t("tak.items.sort")}
       >
         <IconArrowsSort size={16} />
       </ActionIcon>
     </Menu.Target>
     <Menu.Dropdown>
-      <Menu.Label>Sort</Menu.Label>
+      <Menu.Label>{t("tak.items.sort")}</Menu.Label>
       {SORT_OPTIONS.map((o) => (
         <Menu.Item
           key={o.value}
@@ -144,8 +145,8 @@ export const FiltersMenu = ({
           variant={count > 0 ? "light" : "subtle"}
           color={count > 0 ? "accent" : "gray"}
           size="sm"
-          aria-label={count > 0 ? `Filters, ${count} on` : "Filters"}
-          title="Filters"
+          aria-label={count > 0 ? `Filters, ${count} on` : t("explorer.filters")}
+          title={t("explorer.filters")}
         >
           <IconFilter size={16} />
         </ActionIcon>
@@ -154,30 +155,30 @@ export const FiltersMenu = ({
         <Stack gap="sm">
           <Switch
             size="xs"
-            label="Only what's in the map view"
+            label={t("tak.items.onlyWhatSInThe")}
             checked={filters.inView}
             onChange={(e) => setFilters({ inView: e.currentTarget.checked })}
           />
           <FilterChips
-            label="Status"
+            label={t("tak.items.status")}
             options={STATUS_OPTIONS.map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
             value={filters.statuses}
             onChange={(statuses) => setFilters({ statuses })}
           />
           <FilterChips
-            label="Affiliation"
+            label={t("tak.items.affiliation")}
             options={AFFILIATION_OPTIONS}
             value={filters.affiliations}
             onChange={(affiliations) => setFilters({ affiliations })}
           />
           <FilterChips
-            label="Kind"
+            label={t("tak.items.kind")}
             options={KIND_OPTIONS}
             value={filters.kinds}
             onChange={(kinds) => setFilters({ kinds })}
           />
           <Stack gap={4}>
-            <SectionHeading>Updated within</SectionHeading>
+            <SectionHeading>{t("tak.items.updatedWithin")}</SectionHeading>
             <SegmentedControl
               size="xs"
               fullWidth
@@ -188,7 +189,7 @@ export const FiltersMenu = ({
           </Stack>
           {sources.length > 0 && (
             <FilterChips
-              label="Source"
+              label={t("field.source")}
               options={sources}
               value={filters.sources}
               onChange={(chosen) => setFilters({ sources: chosen })}
@@ -200,7 +201,7 @@ export const FiltersMenu = ({
             disabled={count === 0}
             onClick={() => setFilters(NO_FILTERS)}
           >
-            Clear filters
+            {t("tak.items.clearFilters")}
           </Button>
         </Stack>
       </Popover.Dropdown>
@@ -234,7 +235,13 @@ export const FilterPills = ({
   const without = <T,>(list: T[], value: T) => list.filter((v) => v !== value);
   const pills: { key: string; label: string; onRemove: () => void }[] = [
     ...(filters.inView
-      ? [{ key: "view", label: "In view", onRemove: () => setFilters({ inView: false }) }]
+      ? [
+          {
+            key: "view",
+            label: t("tak.items.inView"),
+            onRemove: () => setFilters({ inView: false }),
+          },
+        ]
       : []),
     ...filters.statuses.map((v) => ({
       key: `status ${v}`,
@@ -287,7 +294,7 @@ export const FilterPills = ({
         </Pill>
       ))}
       <Text fz="xs" c="dimmed" px={2}>
-        {listedCount} of {totalCount}
+        {t("tak.items.listedOf", { listed: listedCount, total: totalCount })}
       </Text>
       {pills.length > 1 && (
         <Button
@@ -299,7 +306,7 @@ export const FilterPills = ({
             setSort("name");
           }}
         >
-          Clear
+          {t("common.clear")}
         </Button>
       )}
     </Group>

@@ -23,6 +23,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
+import { t } from "../i18n/index.ts";
 import { useIsMobile } from "../viewport.ts";
 import { DisableGuidesButton } from "./DisableGuidesButton.tsx";
 import { type Guide, type GuideId, GUIDES } from "./guides.ts";
@@ -110,14 +111,18 @@ const GuideContent = ({
             {step.title}
           </Title>
           <Text fz="xs" c="dimmed">
-            {guide.title} · Step {currentStep + 1} of {guide.steps.length}
+            {t("guide.stepOf", {
+              guide: guide.title,
+              step: currentStep + 1,
+              total: guide.steps.length,
+            })}
           </Text>
         </Stack>
 
         <UnstyledButton
           className={imageError || imageLoading ? undefined : "guide-image"}
           onClick={() => !imageError && !imageLoading && setImageEnlarged(true)}
-          aria-label={imageError ? undefined : "Click to enlarge"}
+          aria-label={imageError ? undefined : t("guides.guideHost.clickToEnlarge")}
           tabIndex={-1}
           style={{
             position: "relative",
@@ -147,7 +152,7 @@ const GuideContent = ({
             <Stack align="center" justify="center" h="100%" gap="sm" c="dimmed" bg="dark.6">
               <IconPhotoOff size={48} stroke={1.5} />
               <Text fz="sm" fw={500}>
-                Image not available
+                {t("guides.guideHost.imageNotAvailable")}
               </Text>
             </Stack>
           ) : (
@@ -174,7 +179,7 @@ const GuideContent = ({
               />
               {!imageLoading && (
                 <span className="guide-enlarge-hint" aria-hidden>
-                  Click to enlarge
+                  {t("guides.guideHost.clickToEnlarge")}
                 </span>
               )}
             </>
@@ -201,7 +206,7 @@ const GuideContent = ({
           disabled={currentStep === 0}
           onClick={() => goTo(currentStep - 1)}
         >
-          Back
+          {t("guides.guideHost.back")}
         </Button>
         <Button
           variant="light"
@@ -210,7 +215,7 @@ const GuideContent = ({
           onClick={handleComplete}
           data-autofocus
         >
-          {last ? "Finish" : "Next"}
+          {last ? t("guides.guideHost.finish") : t("guides.guideHost.next")}
         </Button>
       </Group>
 
@@ -231,7 +236,7 @@ const GuideContent = ({
               variant="subtle"
               color="gray"
               size="lg"
-              aria-label="Close"
+              aria-label={t("common.close")}
               onClick={() => setImageEnlarged(false)}
               pos="fixed"
               top={16}
@@ -280,7 +285,7 @@ export const GuideHost = () => {
     setPictureOpen(false);
     closeGuide();
     notifications.show({
-      message: "Guide closed. The book button in the corner opens it again.",
+      message: t("guides.guideHost.guideClosedTheBookButton"),
       autoClose: 3000,
     });
   };
@@ -303,7 +308,7 @@ export const GuideHost = () => {
       onEnlargedChange={setPictureOpen}
     />
   );
-  const label = <VisuallyHidden>{guide?.title ?? "Guide"}</VisuallyHidden>;
+  const label = <VisuallyHidden>{guide?.title ?? t("guides.guideHost.guide")}</VisuallyHidden>;
   // The title is for screen readers only, so the header shrinks to the close
   // button floating in the corner, as in the Deploy App's dialog.
   const header = {

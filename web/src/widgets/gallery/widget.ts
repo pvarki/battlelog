@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { WidgetDescriptor, WidgetDocumentDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
 import { eventQueryShape, queryFilter } from "../../event-binding/query.ts";
+import { t } from "../../i18n/index.ts";
 import { type ImageItem, readImages } from "../../media/images.ts";
 
 const configSchema = z
@@ -31,18 +32,18 @@ export const galleryDocument: WidgetDocumentDescriptor<GalleryConfig, GalleryDoc
 };
 const descriptor: WidgetDescriptor<GalleryConfig, GalleryDoc> = {
   type: "gallery",
-  name: "Image gallery",
-  description: "Photos and captions from uploads or events",
+  name: t("widgets.gallery.imageGallery"),
+  description: t("widgets.gallery.photosAndCaptionsFromUploads"),
   help: {
-    summary: "Photos and captions from a collection or matching events.",
+    summary: t("widgets.gallery.photosAndCaptionsFromA"),
     uses: [
-      "Add images and captions in edit mode",
-      "Choose an event type and image field to build a live gallery",
-      "Filter by event name and tags, then browse a grid or carousel",
+      t("widgets.gallery.addImagesAndCaptionsIn"),
+      t("widgets.gallery.chooseAnEventTypeAnd2"),
+      t("widgets.gallery.filterByEventNameAnd"),
     ],
     technical: [
-      "Curated images belong to a versioned gallery event",
-      "An event-based gallery updates as matching events arrive",
+      t("widgets.gallery.curatedImagesBelongToA"),
+      t("widgets.gallery.anEventBasedGalleryUpdates"),
     ],
   },
   Icon: IconPhoto,

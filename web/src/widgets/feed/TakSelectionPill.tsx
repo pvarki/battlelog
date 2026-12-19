@@ -1,6 +1,7 @@
 import { Pill } from "@mantine/core";
 import { getRouteApi } from "@tanstack/react-router";
 import type { EventResponse } from "../../api.ts";
+import { t } from "../../i18n/index.ts";
 import { linkOfEvent } from "../../tak/links.ts";
 
 const dashboardRoute = getRouteApi("/d/$dashboardId");
@@ -18,11 +19,11 @@ export const TakSelectionPill = ({
   return (
     <Pill
       withRemoveButton
-      removeButtonProps={{ "aria-label": "Clear the map selection" }}
+      removeButtonProps={{ "aria-label": t("widgets.feed.clearTheMapSelection") }}
       onRemove={() => navigate({ search: (prev) => ({ ...prev, tak: undefined }), replace: true })}
       mb={4}
     >
-      Linked to {callsign ?? uid}
+      {t("widgets.feed.linkedTo", { name: callsign ?? uid })}
     </Pill>
   );
 };

@@ -12,6 +12,7 @@ import {
   IconPlus,
 } from "@tabler/icons-react";
 import type { ComponentType } from "react";
+import { t } from "../i18n/index.ts";
 import type { Command } from "./commands/commands.ts";
 import { type CoordFormat, formatCoord, parseCoord } from "./coords.ts";
 import type { Position, TakItem } from "./cot.ts";
@@ -95,11 +96,16 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
     const edit = w.editShape(item);
     const isContact = !!item.team && !!item.callsign && item.callsign !== w.selfCallsign;
     return [
-      { id: "details", group: "Items" as const, label: "Show details", run: () => w.pick(item) },
+      {
+        id: "details",
+        group: "Items" as const,
+        label: t("tak.workspacecommands.showDetails"),
+        run: () => w.pick(item),
+      },
       {
         id: "centre",
         group: "Items" as const,
-        label: "Centre the map on it",
+        label: t("tak.workspacecommands.centreTheMapOnIt"),
         shortcut: w.shortcutOf("centre"),
         run: () => w.centreOn(item),
       },
@@ -128,7 +134,7 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
             {
               id: "edit",
               group: "Items" as const,
-              label: "Edit shape",
+              label: t("tak.workspacecommands.editShape"),
               disabledReason: edit.reason,
               run: edit.run,
             },
@@ -139,7 +145,7 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
             {
               id: "copy-coord",
               group: "Items" as const,
-              label: "Copy coordinate",
+              label: t("tak.workspacecommands.copyCoordinate"),
               detail: formatCoord(anchorOf(item), w.coordFormat),
               run: () => void copy(formatCoord(anchorOf(item), w.coordFormat), "Coordinate"),
             },
@@ -148,7 +154,7 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       {
         id: "copy-uid",
         group: "Items" as const,
-        label: "Copy UID",
+        label: t("tak.workspacecommands.copyUid"),
         run: () => void copy(item.uid, "UID"),
       },
     ] satisfies Command[];
@@ -239,7 +245,7 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
     {
       id: "map:mgrs",
       group: "Map",
-      label: "MGRS grid",
+      label: t("tak.workspacecommands.mgrsGrid"),
       shortcut: w.shortcutOf("mgrsGrid"),
       detail: onOff(settings.mgrsGrid),
       keywords: ["grid"],
@@ -249,7 +255,7 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
     {
       id: "map:tracks",
       group: "Map",
-      label: "Tracks",
+      label: t("tak.workspacecommands.tracks"),
       shortcut: w.shortcutOf("tracks"),
       detail: onOff(settings.showAllTracks),
       icon: mapIcon,
@@ -258,7 +264,7 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
     {
       id: "map:dim",
       group: "Map",
-      label: "Dim background map",
+      label: t("tak.workspacecommands.dimBackgroundMap"),
       shortcut: w.shortcutOf("dim"),
       detail: onOff(settings.dim),
       keywords: ["night", "dark"],
@@ -303,7 +309,12 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
         icon: <IconClipboardList size={ICON} />,
         run: () => w.openPlan(plan.id),
         actions: (): Command[] => [
-          { id: "open", group: "Plans", label: "Open", run: () => w.openPlan(plan.id) },
+          {
+            id: "open",
+            group: "Plans",
+            label: t("tak.workspacecommands.open"),
+            run: () => w.openPlan(plan.id),
+          },
           {
             id: "activate",
             group: "Plans",
@@ -316,14 +327,14 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
     {
       id: "action:new-plan",
       group: "Actions",
-      label: "New plan",
+      label: t("tak.workspacecommands.newPlan"),
       icon: <IconPlus size={ICON} />,
       run: () => w.openPlan(createPlan(`Plan ${w.plans.length + 1}`).id),
     },
     {
       id: "action:drawing-tools",
       group: "Actions",
-      label: "Drawing tools",
+      label: t("tak.workspacecommands.drawingTools"),
       shortcut: w.shortcutOf("drawingTools"),
       icon: drawIcon,
       run: w.toggleDrawing,
@@ -331,7 +342,7 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
     {
       id: "action:undo",
       group: "Actions",
-      label: "Undo",
+      label: t("dashboard.undo"),
       shortcut: w.shortcutOf("undo"),
       icon: <IconArrowBackUp size={ICON} />,
       disabledReason: w.undoReason,
@@ -349,7 +360,7 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
     {
       id: "action:locate",
       group: "Actions",
-      label: "Locate me",
+      label: t("tak.workspacecommands.locateMe"),
       shortcut: w.shortcutOf("locate"),
       keywords: ["gps", "position"],
       icon: <IconCrosshair size={ICON} />,
@@ -358,7 +369,7 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
     {
       id: "action:shortcuts",
       group: "Actions",
-      label: "Keyboard shortcuts",
+      label: t("tak.workspacecommands.keyboardShortcuts"),
       shortcut: w.shortcutOf("shortcuts"),
       keywords: ["help", "keys"],
       icon: <IconKeyboard size={ICON} />,

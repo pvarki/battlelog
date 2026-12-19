@@ -27,12 +27,12 @@ import {
 import { Link, useParams, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import type { DashboardResponse } from "../api.ts";
+import { t } from "../i18n/index.ts";
 import { useStoredSetting } from "../stored-setting.ts";
 import { FAVORITES_KEY, type Filter, NAV_FILTER_KEY } from "./nav-prefs.ts";
 import { RuleManager } from "./RuleManager.tsx";
 import { buildTree, splitPath, type TreeNode } from "./tree.ts";
 import { useDashboardManager } from "./useDashboardManager.tsx";
-import { t } from "../i18n/index.ts";
 
 // A section heading, not a file-manager folder: bold name, no icon (the names
 // are user-defined), and the chevron and menu only appear on hover or focus.
@@ -172,7 +172,7 @@ export const DashboardNav = ({
       leftSection={<IconArrowsMove size={16} stroke={1.5} />}
       onClick={() => openMove(source)}
     >
-      Move to group…
+      {t("dashboard.dashboardNav.moveToGroup")}
     </Menu.Item>
   );
   const groupMenu = (path: string, name: string) => (
@@ -183,8 +183,8 @@ export const DashboardNav = ({
           variant="subtle"
           color="gray"
           size="sm"
-          aria-label={`Actions for ${name}`}
-          title="Actions"
+          aria-label={t("manager.actionsFor", { name })}
+          title={t("manager.actions")}
         >
           <IconDots size={16} stroke={1.5} />
         </ActionIcon>
@@ -278,13 +278,13 @@ export const DashboardNav = ({
     <Stack gap="xs" h="100%" p="xs">
       <Group justify="space-between" wrap="nowrap" pl={6}>
         <Text size="xs" fw={600} c="dimmed" tt="uppercase">
-          Views
+          {t("dashboard.dashboardNav.views")}
         </Text>
         <ActionIcon
           variant="subtle"
           color="gray"
           size="sm"
-          aria-label="Hide views panel"
+          aria-label={t("nav.hidePanel")}
           onClick={onCollapse}
         >
           <IconLayoutSidebarLeftCollapse size={16} stroke={1.5} />
@@ -347,19 +347,23 @@ export const DashboardNav = ({
       {drag && (
         <Group>
           <Button size="compact-xs" {...dropProps("")}>
-            Top level
+            {t("dashboard.dashboardNav.topLevel")}
           </Button>
           <Button size="compact-xs" {...dropProps(null)}>
-            New subgroup…
+            {t("dashboard.dashboardNav.newSubgroup")}
           </Button>
         </Group>
       )}
       <RuleManager />
-      <Modal opened={!!moving} onClose={() => setMoving(null)} title="Move to group">
+      <Modal
+        opened={!!moving}
+        onClose={() => setMoving(null)}
+        title={t("dashboard.dashboardNav.moveToGroup2")}
+      >
         <Stack>
           <Autocomplete
-            label="Destination group"
-            description="Choose a group or enter a new nested path. Leave empty for the top level."
+            label={t("dashboard.dashboardNav.destinationGroup")}
+            description={t("dashboard.dashboardNav.chooseAGroupOrEnter")}
             data={groups}
             value={destination}
             onChange={setDestination}
@@ -370,7 +374,7 @@ export const DashboardNav = ({
             </Text>
           )}
           <Button loading={busy} onClick={() => moving && void move(moving, destination)}>
-            Move
+            {t("dashboard.dashboardNav.move")}
           </Button>
         </Stack>
       </Modal>

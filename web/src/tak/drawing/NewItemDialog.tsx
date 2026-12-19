@@ -13,6 +13,7 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { useEffect, useState } from "react";
+import { t } from "../../i18n/index.ts";
 import type { StrokeStyle } from "../cot.ts";
 import { formatDistance } from "../geo.ts";
 import { useIconsets } from "../map/iconsets.ts";
@@ -41,14 +42,14 @@ const COLORS = [
 ];
 
 const MARKER_KINDS: { value: NewMarker["kind"]; label: string }[] = [
-  { value: "spot", label: "Spot" },
-  { value: "h", label: "Hostile" },
-  { value: "f", label: "Friendly" },
-  { value: "n", label: "Neutral" },
-  { value: "u", label: "Unknown" },
-  { value: "symbol", label: "Symbol" },
+  { value: "spot", label: t("tak.drawing.spot") },
+  { value: "h", label: t("tak.drawing.hostile") },
+  { value: "f", label: t("tak.drawing.friendly") },
+  { value: "n", label: t("tak.drawing.neutral") },
+  { value: "u", label: t("tak.drawing.unknown") },
+  { value: "symbol", label: t("tak.drawing.symbol") },
 ];
-const ICON_KIND = { value: "icon" as const, label: "Icon" };
+const ICON_KIND = { value: "icon" as const, label: t("tak.drawing.icon") };
 
 const KIND_LABEL = {
   marker: "Marker",
@@ -66,7 +67,7 @@ export const Palette = ({
   value: string;
   onChange: (color: string) => void;
 }) => (
-  <Group gap={6} role="radiogroup" aria-label="Colour">
+  <Group gap={6} role="radiogroup" aria-label={t("tak.drawing.colour")}>
     {COLORS.map((color) => (
       <UnstyledButton
         key={color}
@@ -185,19 +186,19 @@ export const NewItemDialog = ({
       >
         {drawn.kind === "circle" && (
           <Text fz="xs" c="dimmed">
-            Radius {formatDistance(drawn.radius)}
+            {t("tak.drawing.radius", { value: formatDistance(drawn.radius) })}
           </Text>
         )}
         <TextInput
           size="xs"
-          label="Name"
+          label={t("common.name")}
           value={name}
           onChange={(e) => setName(e.currentTarget.value)}
           data-autofocus
         />
         {isMarker && (
           <Select
-            label="Kind"
+            label={t("tak.drawing.kind")}
             data={hasIconsets ? [...MARKER_KINDS, ICON_KIND] : MARKER_KINDS}
             value={markerKind}
             onChange={(v) => v && setMarkerKind(v as NewMarker["kind"])}
@@ -214,7 +215,7 @@ export const NewItemDialog = ({
         {(!isMarker || markerKind === "spot") && (
           <div>
             <Text fz="xs" fw={500} mb={4}>
-              Colour
+              {t("tak.drawing.colour")}
             </Text>
             <Palette value={color} onChange={setColor} />
           </div>
@@ -222,10 +223,10 @@ export const NewItemDialog = ({
         {isRoute && (
           <Stack gap={4}>
             <Text fz="xs" fw={500}>
-              Checkpoints
+              {t("tak.drawing.checkpoints")}
             </Text>
             <Text fz="xs" c="dimmed">
-              A point without a name is an unnamed turn point.
+              {t("tak.drawing.aPointWithoutAName")}
             </Text>
             {waypointNames.map((waypoint, i) => (
               <TextInput
@@ -248,12 +249,12 @@ export const NewItemDialog = ({
             <Group grow>
               <Select
                 size="xs"
-                label="Line"
+                label={t("tak.drawing.line")}
                 data={[
-                  { value: "solid", label: "Solid" },
-                  { value: "dashed", label: "Dashed" },
-                  { value: "dotted", label: "Dotted" },
-                  { value: "outlined", label: "Outlined" },
+                  { value: "solid", label: t("tak.drawing.solid") },
+                  { value: "dashed", label: t("tak.drawing.dashed") },
+                  { value: "dotted", label: t("tak.drawing.dotted") },
+                  { value: "outlined", label: t("tak.drawing.outlined") },
                 ]}
                 value={strokeStyle}
                 onChange={(v) => v && setStrokeStyle(v as StrokeStyle)}
@@ -262,7 +263,7 @@ export const NewItemDialog = ({
               />
               <div>
                 <Text fz="xs" fw={500} mb={10}>
-                  Width {strokeWeight}
+                  {t("tak.drawing.width", { value: strokeWeight })}
                 </Text>
                 <Slider
                   size="xs"
@@ -272,14 +273,14 @@ export const NewItemDialog = ({
                   value={strokeWeight}
                   onChange={setStrokeWeight}
                   label={null}
-                  aria-label="Line width"
+                  aria-label={t("tak.drawing.lineWidth")}
                 />
               </div>
             </Group>
             {closed && (
               <div>
                 <Text fz="xs" fw={500} mb={10}>
-                  Fill {Math.round(fillOpacity * 100)} %
+                  {t("tak.drawing.fill", { value: Math.round(fillOpacity * 100) })}
                 </Text>
                 <Slider
                   size="xs"
@@ -289,20 +290,20 @@ export const NewItemDialog = ({
                   value={fillOpacity}
                   onChange={setFillOpacity}
                   label={null}
-                  aria-label="Fill opacity"
+                  aria-label={t("tak.drawing.fillOpacity")}
                 />
               </div>
             )}
             <Switch
               size="xs"
-              label="Show name and measurements"
+              label={t("tak.drawing.showNameAndMeasurements")}
               checked={labelsOn}
               onChange={(e) => setLabelsOn(e.currentTarget.checked)}
             />
             <TextInput
               size="xs"
-              label="Tactical graphic code (optional)"
-              description="2525C code as ATAK uses it, e.g. G*G*GLB---****X for a boundary"
+              label={t("tak.drawing.tacticalGraphicCodeOptional")}
+              description={t("tak.drawing.2525cCodeAsAtakUses")}
               value={sidc}
               onChange={(e) => setSidc(e.currentTarget.value.toUpperCase())}
             />
@@ -310,7 +311,7 @@ export const NewItemDialog = ({
         )}
         <Textarea
           size="xs"
-          label="Remarks"
+          label={t("tak.drawing.remarks")}
           autosize
           minRows={2}
           maxRows={6}
@@ -319,7 +320,7 @@ export const NewItemDialog = ({
         />
         <Group justify="flex-end" gap="xs">
           <Button size="xs" variant="default" onClick={onCancel}>
-            Discard
+            {t("tak.drawing.discard")}
           </Button>
           <Button size="xs" type="submit" disabled={!name.trim() || missingIcon}>
             {saveLabel}

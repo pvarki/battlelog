@@ -2,6 +2,7 @@ import { ActionIcon, Alert } from "@mantine/core";
 import { IconCurrentLocation, IconHistory, IconPlugConnectedX } from "@tabler/icons-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { createPortal } from "react-dom";
+import { t } from "../i18n/index.ts";
 import type { CoordFormat } from "./coords.ts";
 import { MapImageButton } from "./map/MapImageButton.tsx";
 import type { TakStatus } from "./session.ts";
@@ -30,8 +31,8 @@ export const MapButtons = ({
         className="tak-locate"
         variant="default"
         size="md"
-        aria-label="Locate me"
-        title="Locate me (shown only to you)"
+        aria-label={t("tak.mapButtons.locateMe")}
+        title={t("tak.mapButtons.locateMeShownOnlyTo")}
         aria-pressed={locating}
         onClick={onLocate}
       >
@@ -41,8 +42,8 @@ export const MapButtons = ({
         className="tak-replay"
         variant="default"
         size="md"
-        aria-label="Replay history"
-        title="Replay history"
+        aria-label={t("tak.mapButtons.replayHistory")}
+        title={t("tak.mapButtons.replayHistory")}
         aria-pressed={replaying}
         onClick={onReplay}
       >
@@ -60,8 +61,8 @@ export const ConnectionBanner = ({ status }: { status: TakStatus }) => {
     // Amber and outlined: filled red is kept for emergencies, which must stand out above this.
     <Alert color="warning" variant="outline" icon={<IconPlugConnectedX size={18} />}>
       {status.everConnected
-        ? "Connection to TAK lost — reconnecting. The map shows the last known picture."
-        : "Can't connect to TAK. Open BattleLog from the deploy app so your device certificate is used. TAK may also be unreachable."}
+        ? t("tak.mapButtons.connectionToTakLostReconnecting")
+        : t("tak.mapButtons.canTConnectToTak")}
     </Alert>
   );
 };

@@ -309,7 +309,7 @@ const VerificationBody = ({ request }: { request: VerificationRequest }) => {
           <Text fz="sm">{t("chat.verificationCancelled")}</Text>
           <Group justify="flex-end">
             <Button variant="default" onClick={close}>
-              Close
+              {t("common.close")}
             </Button>
           </Group>
         </Stack>
@@ -324,7 +324,7 @@ const VerificationBody = ({ request }: { request: VerificationRequest }) => {
         </Alert>
         <Group justify="flex-end">
           <Button variant="default" onClick={retry}>
-            Try again
+            {t("common.tryAgain")}
           </Button>
         </Group>
       </Stack>

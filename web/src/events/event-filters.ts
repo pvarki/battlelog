@@ -1,6 +1,7 @@
 import type { InferRequestType } from "hono/client";
 import { z } from "zod";
 import type { api } from "../api.ts";
+import { t } from "../i18n/index.ts";
 
 export const PAGE = 100;
 
@@ -197,7 +198,7 @@ export const activeChips = (applied: Applied): FilterChip[] => {
   if (applied.includeHistory) {
     chips.push({
       id: "includeHistory",
-      label: "All versions",
+      label: t("filter.allVersions"),
       without: omit(applied, ["includeHistory"]),
     });
   }

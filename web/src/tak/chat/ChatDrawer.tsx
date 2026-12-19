@@ -15,6 +15,7 @@ import {
 import { IconUsersPlus } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import { Placeholder } from "../../components/Placeholder.tsx";
+import { t } from "../../i18n/index.ts";
 import { useStoredSetting } from "../../stored-setting.ts";
 import { formatClockTime } from "../../time.ts";
 import { recipientGroups, RecipientPicker } from "../contacts/SendTo.tsx";
@@ -143,18 +144,18 @@ export const ChatDrawer = ({
         <Select
           size="xs"
           style={{ flex: 1 }}
-          aria-label="Conversation"
+          aria-label={t("tak.chat.conversation")}
           data={sections}
           value={key}
           onChange={(k) => setChosen(rooms.find((r) => roomKey(r) === k) ?? EVERYONE)}
           allowDeselect={false}
           searchable
         />
-        <Tooltip label="New group" withArrow>
+        <Tooltip label={t("tak.chat.newGroup")} withArrow>
           <ActionIcon
             variant="subtle"
             color="gray"
-            aria-label="New group"
+            aria-label={t("tak.chat.newGroup")}
             onClick={() => setCreating(true)}
           >
             <IconUsersPlus size={16} />
@@ -179,12 +180,12 @@ export const ChatDrawer = ({
           if (v) following.current = v.scrollHeight - v.clientHeight - y < 40;
         }}
       >
-        <Stack gap={6} role="log" aria-label={`Messages in ${room.name}`}>
+        <Stack gap={6} role="log" aria-label={t("chat.messagesIn", { room: room.name })}>
           {shown.length === 0 && (
             <Box py="md">
               <Placeholder
-                title="No messages"
-                detail="Nothing in this room in the last eight days."
+                title={t("tak.chat.noMessages")}
+                detail={t("tak.chat.nothingInThisRoomIn")}
               />
             </Box>
           )}
@@ -206,7 +207,7 @@ export const ChatDrawer = ({
       </ScrollArea>
       {failed && (
         <Text fz="xs" c="danger.4">
-          Not sent: not connected to TAK.
+          {t("tak.chat.notSentNotConnectedTo")}
         </Text>
       )}
       <Group gap="xs" align="flex-end" wrap="nowrap">
@@ -216,7 +217,7 @@ export const ChatDrawer = ({
           autosize
           maxRows={4}
           placeholder={roomSendReason ?? `Message ${room.name}`}
-          aria-label="Message"
+          aria-label={t("tak.chat.message")}
           disabled={!!roomSendReason}
           value={draft}
           onChange={(e) => setDraft(e.currentTarget.value)}
@@ -228,7 +229,7 @@ export const ChatDrawer = ({
           }}
         />
         <Button size="xs" onClick={send} disabled={!!roomSendReason || !draft.trim()}>
-          Send
+          {t("chat.send")}
         </Button>
       </Group>
     </Stack>
@@ -265,11 +266,11 @@ const NewGroup = ({
   };
 
   return (
-    <Modal opened={opened} onClose={onClose} title="New group" centered>
+    <Modal opened={opened} onClose={onClose} title={t("tak.chat.newGroup")} centered>
       <Stack gap="sm">
         <TextInput
           size="xs"
-          label="Name"
+          label={t("common.name")}
           value={name}
           onChange={(e) => setName(e.currentTarget.value)}
           data-autofocus
@@ -281,10 +282,10 @@ const NewGroup = ({
         />
         <Group justify="flex-end" gap="xs">
           <Button size="xs" variant="default" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button size="xs" onClick={create} disabled={!name.trim() || callsigns.length === 0}>
-            Create
+            {t("common.create")}
           </Button>
         </Group>
       </Stack>

@@ -3,6 +3,7 @@ import { IconPin } from "@tabler/icons-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useState } from "react";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
+import { t } from "../../i18n/index.ts";
 import { dashboardRoute } from "../../routes.tsx";
 import { viewOf } from "../../tak/map/MapCanvas.tsx";
 import { hiddenExcept } from "../../tak/overlays.ts";
@@ -55,7 +56,7 @@ const MapWidgetView = ({ config, editMode, updateConfig }: WidgetViewProps<MapCo
           leftSection={<IconPin size={14} />}
           onClick={() => updateConfig({ ...config, view: viewOf(map) })}
         >
-          Open here
+          {t("widgets.map.openHere")}
         </Button>
       )}
     </div>

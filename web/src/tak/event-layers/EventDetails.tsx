@@ -13,6 +13,7 @@ import { IconCurrentLocation, IconExternalLink } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import type { EventResponse } from "../../api.ts";
 import { EventImage } from "../../components/EventImage.tsx";
+import { t } from "../../i18n/index.ts";
 import { formatDateTime } from "../../time.ts";
 import { type CoordFormat, formatCoord } from "../coords.ts";
 
@@ -59,18 +60,24 @@ export const EventDetails = ({
       <Group justify="space-between" wrap="nowrap" align="flex-start">
         <div style={{ minWidth: 0 }}>
           <Text fz="xs" c="dimmed" tt="uppercase" fw={600}>
-            Log entry{event.type ? ` · ${event.type}` : ""}
+            {event.type
+              ? t("tak.eventLayers.logEntryType", { type: event.type })
+              : t("tak.eventLayers.logEntry")}
           </Text>
           <Title order={3} fz="lg" style={{ overflowWrap: "anywhere" }}>
             {event.header}
           </Title>
         </div>
-        <CloseButton size="sm" onClick={onClose} aria-label="Close details" />
+        <CloseButton size="sm" onClick={onClose} aria-label={t("tak.eventlayers.closeDetails")} />
       </Group>
 
       <Group gap="xs">
         {admiralty && (
-          <Badge variant="outline" color="gray" title="Admiralty: reliability, credibility">
+          <Badge
+            variant="outline"
+            color="gray"
+            title={t("tak.eventlayers.admiraltyReliabilityCredibility")}
+          >
             {admiralty}
           </Badge>
         )}
@@ -89,7 +96,7 @@ export const EventDetails = ({
             leftSection={<IconCurrentLocation size={14} />}
             onClick={onCenter}
           >
-            Centre
+            {t("tak.eventlayers.centre")}
           </Button>
         )}
         <Button
@@ -100,7 +107,7 @@ export const EventDetails = ({
           href={`/events?${new URLSearchParams({ eventId: event.eventId, includeHistory: "true" })}`}
           target="_blank"
         >
-          History
+          {t("tak.eventlayers.history")}
         </Button>
       </Group>
 
@@ -110,12 +117,12 @@ export const EventDetails = ({
       <Table fz="xs" verticalSpacing={2}>
         <Table.Tbody>
           <Table.Tr>
-            <Table.Td c="dimmed">Time</Table.Td>
+            <Table.Td c="dimmed">{t("field.time")}</Table.Td>
             <Table.Td>{formatDateTime(event.eventTime ?? event.createdAt)}</Table.Td>
           </Table.Tr>
           {event.locationPoint && (
             <Table.Tr>
-              <Table.Td c="dimmed">Position</Table.Td>
+              <Table.Td c="dimmed">{t("tak.eventlayers.position")}</Table.Td>
               <Table.Td>
                 {formatCoord([event.locationPoint.lng, event.locationPoint.lat], coordFormat)}
               </Table.Td>
@@ -123,17 +130,17 @@ export const EventDetails = ({
           )}
           {event.location && (
             <Table.Tr>
-              <Table.Td c="dimmed">Location</Table.Td>
+              <Table.Td c="dimmed">{t("field.location")}</Table.Td>
               <Table.Td>{event.location}</Table.Td>
             </Table.Tr>
           )}
           <Table.Tr>
-            <Table.Td c="dimmed">Logged by</Table.Td>
+            <Table.Td c="dimmed">{t("tak.eventlayers.loggedBy")}</Table.Td>
             <Table.Td>{event.createdBy}</Table.Td>
           </Table.Tr>
           {event.tags?.length ? (
             <Table.Tr>
-              <Table.Td c="dimmed">Tags</Table.Td>
+              <Table.Td c="dimmed">{t("field.tags")}</Table.Td>
               <Table.Td>{event.tags.join(", ")}</Table.Td>
             </Table.Tr>
           ) : null}
@@ -147,7 +154,7 @@ export const EventDetails = ({
       </Table>
       {event.sourceUri && /^https?:\/\//i.test(event.sourceUri) && (
         <Anchor fz="xs" href={event.sourceUri} target="_blank" rel="noreferrer">
-          Source
+          {t("field.source")}
         </Anchor>
       )}
     </Stack>

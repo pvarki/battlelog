@@ -1,5 +1,6 @@
 import { notifications } from "@mantine/notifications";
 import { useSyncExternalStore } from "react";
+import { t } from "../i18n/index.ts";
 import { type CotEvent, type Geofence, type TakItem, toChange } from "./cot.ts";
 import { childNamed } from "./protocol/cot-event.ts";
 import { escapeXml } from "./protocol/cot-xml.ts";
@@ -145,8 +146,8 @@ export const publish = async (event: CotEvent): Promise<boolean> => {
     notifications.show({
       color: "danger",
       id: "tak-not-sent",
-      title: "Not sent to TAK",
-      message: "The connection dropped before it went out. Do it again once TAK is live.",
+      title: t("tak.commands.notSentToTak"),
+      message: t("tak.commands.theConnectionDroppedBeforeIt"),
     });
     return false;
   }

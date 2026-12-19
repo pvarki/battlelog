@@ -1,6 +1,7 @@
 import { ActionIcon, Button, FileButton, Group, Stack, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconTrash, IconUpload } from "@tabler/icons-react";
+import { t } from "../../i18n/index.ts";
 import { importIconset, removeIconset, useIconsets } from "./iconsets.ts";
 
 /** ATAK icon sets imported into this browser, for markers that use their icons. */
@@ -18,7 +19,7 @@ export const IconsetsSection = () => {
       (err) =>
         notifications.show({
           color: "danger",
-          title: "Couldn't import icon set",
+          title: t("tak.map.couldnTImportIconSet"),
           message: err instanceof Error ? err.message : String(err),
         }),
     );
@@ -27,7 +28,7 @@ export const IconsetsSection = () => {
     <Stack gap={6}>
       {sets.length === 0 && (
         <Text fz="xs" c="dimmed">
-          Markers placed with ATAK icon sets show a generic symbol until their set is imported.
+          {t("tak.map.markersPlacedWithAtakIcon")}
         </Text>
       )}
       {sets.map((set) => (
@@ -36,13 +37,13 @@ export const IconsetsSection = () => {
             {set.name}
           </Text>
           <Text fz="xs" c="dimmed">
-            {set.icons.length} icons
+            {t("tak.map.iconCount", { count: set.icons.length })}
           </Text>
           <ActionIcon
             variant="subtle"
             color="gray"
             size="sm"
-            aria-label={`Remove icon set ${set.name}`}
+            aria-label={t("tak.map.removeIconSet", { name: set.name })}
             onClick={() => void removeIconset(set.uid)}
           >
             <IconTrash size={16} />
@@ -53,7 +54,7 @@ export const IconsetsSection = () => {
         <FileButton accept=".zip,application/zip" onChange={importFile}>
           {(p) => (
             <Button {...p} size="xs" variant="default" leftSection={<IconUpload size={14} />}>
-              Import icon set
+              {t("tak.map.importIconSet")}
             </Button>
           )}
         </FileButton>

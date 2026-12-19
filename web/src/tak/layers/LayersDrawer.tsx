@@ -25,6 +25,7 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { SectionHeading } from "../../components/SectionHeading.tsx";
+import { t } from "../../i18n/index.ts";
 import { LayerDialog } from "../event-layers/LayerDialog.tsx";
 import type { EventLayer } from "../event-layers/layers.ts";
 import { DEFAULT_BASEMAP, type MapSource } from "../map/basemaps.ts";
@@ -79,17 +80,17 @@ export const LayersDrawer = ({
       <PanelActions>
         <PanelMenu>
           <ViewOption checked={settings.dim} onChange={settings.setDim}>
-            Dim background map
+            {t("tak.layers.dimBackgroundMap")}
           </ViewOption>
         </PanelMenu>
       </PanelActions>
       <ScrollArea style={{ flex: 1 }} offsetScrollbars="present">
         <Stack gap="md">
           <Stack gap={2}>
-            <SectionHeading>On the map</SectionHeading>
+            <SectionHeading>{t("tak.layers.onTheMap")}</SectionHeading>
             {eventLayers === null && (
               <Text fz="xs" c="dimmed" px={6}>
-                Loading BattleLog layers…
+                {t("tak.layers.loadingBattlelogLayers")}
               </Text>
             )}
             {eventLayers?.map((layer) => (
@@ -104,10 +105,10 @@ export const LayersDrawer = ({
                     <span>{layer.definition.name || "(unnamed)"}</span>
                   </Group>
                 }
-                hint="A BattleLog layer, shared with everyone"
+                hint={t("tak.layers.aBattlelogLayerSharedWith")}
                 warning={
                   truncated.has(layer.eventId) && shown.has(layer.eventId)
-                    ? "Too many events: only the newest are shown"
+                    ? t("tak.layers.tooManyEventsOnlyThe")
                     : undefined
                 }
                 checked={shown.has(layer.eventId)}
@@ -117,7 +118,7 @@ export const LayersDrawer = ({
                   variant="subtle"
                   color="gray"
                   size="sm"
-                  aria-label={`Edit layer ${layer.definition.name}`}
+                  aria-label={t("tak.layers.editLayer", { name: layer.definition.name })}
                   onClick={() => setEditing({ layer })}
                 >
                   <IconPencil size={16} />
@@ -125,21 +126,21 @@ export const LayersDrawer = ({
               </ToggleRow>
             ))}
             <ToggleRow
-              label="MGRS grid"
+              label={t("tak.layers.mgrsGrid")}
               checked={settings.mgrsGrid}
               onChange={() => settings.setMgrsGrid(!settings.mgrsGrid)}
             />
             <ToggleRow
-              label="Tracks"
-              hint="Where moving users and units went in the last 2 hours"
+              label={t("tak.layers.tracks")}
+              hint={t("tak.layers.whereMovingUsersAndUnits")}
               checked={settings.showAllTracks}
               onChange={() => settings.setShowAllTracks(!settings.showAllTracks)}
             />
           </Stack>
 
           <Stack gap={2}>
-            <SectionHeading>Background map</SectionHeading>
-            <div role="radiogroup" aria-label="Background map">
+            <SectionHeading>{t("tak.layers.backgroundMap")}</SectionHeading>
+            <div role="radiogroup" aria-label={t("tak.layers.backgroundMap")}>
               {sources.map((source) => (
                 <MapRow
                   key={source.id}
@@ -155,7 +156,7 @@ export const LayersDrawer = ({
             {saving.progress && (
               <Stack gap={4} px={6} pt={4}>
                 <Text fz="xs" c="dimmed">
-                  Saving this area of {saving.progress.source.label}…
+                  {t("tak.layers.savingArea", { name: saving.progress.source.label })}
                 </Text>
                 <Group gap="xs" wrap="nowrap">
                   <Progress
@@ -163,7 +164,7 @@ export const LayersDrawer = ({
                     style={{ flex: 1 }}
                   />
                   <Button size="compact-xs" variant="subtle" color="gray" onClick={saving.cancel}>
-                    Cancel
+                    {t("common.cancel")}
                   </Button>
                 </Group>
               </Stack>
@@ -176,10 +177,10 @@ export const LayersDrawer = ({
           size="xs"
           variant="default"
           leftSection={<IconPlus size={14} />}
-          title="A layer puts the log's events with a position on the map, e.g. every drone sighting of the last 24 hours"
+          title={t("tak.layers.aLayerPutsTheLog")}
           onClick={() => setEditing({})}
         >
-          New layer
+          {t("tak.layers.newLayer")}
         </Button>
         <Button
           size="xs"
@@ -187,7 +188,7 @@ export const LayersDrawer = ({
           leftSection={<IconPlus size={14} />}
           onClick={() => setAddingMap(true)}
         >
-          Add map
+          {t("tak.layers.addMap")}
         </Button>
       </PanelFooter>
       {editing && (
@@ -205,12 +206,12 @@ export const LayersDrawer = ({
         opened={!!removing}
         onClose={() => setRemoving(undefined)}
         title={`Remove ${removing?.label}?`}
-        confirmLabel="Remove"
+        confirmLabel={t("common.remove")}
         onConfirm={() => removing && remove(removing)}
       >
         {removing?.origin === "offline"
-          ? "Its copy in this browser is deleted; getting it back needs the file again."
-          : "It leaves this browser's list of maps; add it again with its address."}
+          ? t("tak.layers.itsCopyInThisBrowser")
+          : t("tak.layers.itLeavesThisBrowserS")}
       </ConfirmDialog>
     </Stack>
   );
@@ -263,7 +264,7 @@ const MapRow = ({
               variant="subtle"
               color="gray"
               size="sm"
-              aria-label={`More for ${source.label}`}
+              aria-label={t("tak.layers.moreFor", { name: source.label })}
             >
               <IconDots size={16} />
             </ActionIcon>
@@ -273,26 +274,30 @@ const MapRow = ({
               leftSection={<IconStack2 size={14} />}
               disabled={isBasemap}
               title={
-                isBasemap ? "It's the background map" : "Drawn see-through over the background"
+                isBasemap
+                  ? t("tak.layers.itSTheBackgroundMap")
+                  : t("tak.layers.drawnSeeThroughOverThe")
               }
               onClick={() => settings.setOverlay(isOverlay ? null : source.id)}
             >
-              {isOverlay ? "Stop showing over the background" : "Show over the background"}
+              {isOverlay
+                ? t("tak.layers.stopShowingOverTheBackground")
+                : t("tak.layers.showOverTheBackground")}
             </Menu.Item>
             {canSave && (
               <Menu.Item
                 leftSection={<IconDownload size={14} />}
-                title="Maps you view stay in this browser; this keeps what's on screen, a few zoom levels deeper, for use offline"
+                title={t("tak.layers.mapsYouViewStayIn")}
                 onClick={onSave}
               >
-                Save this area offline
+                {t("tak.layers.saveThisAreaOffline")}
               </Menu.Item>
             )}
             {removable && (
               <>
                 <Menu.Divider />
                 <Menu.Item color="danger" leftSection={<IconTrash size={14} />} onClick={onRemove}>
-                  Remove map
+                  {t("tak.layers.removeMap")}
                 </Menu.Item>
               </>
             )}

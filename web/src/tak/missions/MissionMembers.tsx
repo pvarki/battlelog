@@ -1,6 +1,7 @@
 import { Box, Button, Group, Loader, PasswordInput, Select, Text, TextInput } from "@mantine/core";
 import { useEffect, useState } from "react";
 import { Placeholder } from "../../components/Placeholder.tsx";
+import { t } from "../../i18n/index.ts";
 import {
   fetchInvitations,
   fetchMembers,
@@ -41,7 +42,7 @@ const InviteForm = ({
       <Select
         size="xs"
         w={110}
-        aria-label="Invite by"
+        aria-label={t("tak.missions.inviteBy")}
         data={INVITEE_TYPES.map((t) => ({ value: t, label: INVITEE_LABELS[t] }))}
         value={type}
         onChange={(value) => value && setType(value as InviteeType)}
@@ -52,14 +53,14 @@ const InviteForm = ({
         size="xs"
         style={{ flex: 1, minWidth: 120 }}
         placeholder={INVITEE_LABELS[type]}
-        aria-label="Invitee"
+        aria-label={t("tak.missions.invitee")}
         value={invitee}
         onChange={(e) => setInvitee(e.currentTarget.value)}
       />
       <Select
         size="xs"
         w={110}
-        aria-label="Role for the invitee"
+        aria-label={t("tak.missions.roleForTheInvitee")}
         data={roleOptions}
         value={role}
         onChange={(value) => value && chooseRole(value as MissionRole)}
@@ -72,7 +73,7 @@ const InviteForm = ({
         disabled={disabled || !trimmed}
         onClick={() => void send()}
       >
-        Invite
+        {t("tak.missions.invite")}
       </Button>
     </Group>
   );
@@ -96,8 +97,10 @@ const PasswordControls = ({
       <PasswordInput
         size="xs"
         style={{ flex: 1, minWidth: 120 }}
-        placeholder={mission.passwordProtected ? "New password" : "Password"}
-        aria-label="Feed password"
+        placeholder={
+          mission.passwordProtected ? t("tak.missions.newPassword") : t("tak.missions.password")
+        }
+        aria-label={t("tak.missions.feedPassword")}
         autoComplete="new-password"
         value={password}
         onChange={(e) => setPasswordText(e.currentTarget.value)}
@@ -108,7 +111,9 @@ const PasswordControls = ({
         disabled={disabled || !password}
         onClick={() => void save()}
       >
-        {mission.passwordProtected ? "Change password" : "Set password"}
+        {mission.passwordProtected
+          ? t("tak.missions.changePassword")
+          : t("tak.missions.setPassword")}
       </Button>
       {mission.passwordProtected && (
         <Button
@@ -117,7 +122,7 @@ const PasswordControls = ({
           disabled={disabled}
           onClick={() => void onSet(undefined)}
         >
-          Remove password
+          {t("tak.missions.removePassword")}
         </Button>
       )}
     </Group>
@@ -157,16 +162,19 @@ export const MissionMembers = ({
       return ok;
     });
   return (
-    <Section title="Members">
+    <Section title={t("tak.missions.members")}>
       {mission.defaultRole && (
         <Text fz="xs" c="dimmed" px="xs">
-          New subscribers join as {ROLE_LABELS[mission.defaultRole]}.
+          {t("tak.missions.newSubscribersJoinAsRole", { role: ROLE_LABELS[mission.defaultRole] })}
         </Text>
       )}
       {members === undefined && <Loader size="xs" m="xs" />}
       {members === "failed" && (
         <Box py="md">
-          <Placeholder title="Couldn't load the members" detail="Open the feed again to retry." />
+          <Placeholder
+            title={t("tak.missions.couldnTLoadTheMembers")}
+            detail={t("tak.missions.openTheFeedAgainTo")}
+          />
         </Box>
       )}
       {Array.isArray(members) &&
@@ -182,7 +190,7 @@ export const MissionMembers = ({
                 <Select
                   size="xs"
                   w={120}
-                  aria-label={`Role of ${name}`}
+                  aria-label={t("tak.missions.roleOf", { name })}
                   data={roleOptions}
                   value={member.role ?? null}
                   allowDeselect={false}
@@ -213,13 +221,16 @@ export const MissionMembers = ({
               className="tak-row"
             >
               <Text fz="sm" truncate style={{ flex: 1, minWidth: 0 }}>
-                Invited: {INVITEE_LABELS[invitation.type].toLowerCase()} {invitation.invitee}
+                {t("tak.missions.invited", {
+                  kind: INVITEE_LABELS[invitation.type].toLowerCase(),
+                  who: invitation.invitee,
+                })}
               </Text>
               <Text fz="xs" c="dimmed">
                 {invitation.role ? ROLE_LABELS[invitation.role] : ""}
               </Text>
               <RemoveButton
-                label={`Withdraw the invitation of ${invitation.invitee}`}
+                label={t("tak.missions.withdrawInvitation", { name: invitation.invitee })}
                 disabled={busy}
                 onClick={() =>
                   void change("Invitation not withdrawn", () =>

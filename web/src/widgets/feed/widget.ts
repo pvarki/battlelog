@@ -3,8 +3,8 @@ import { lazy } from "react";
 import { z } from "zod";
 import type { WidgetDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
-import { t } from "../../i18n/index.ts";
 import { eventFilterShape } from "../../event-binding/filter.ts";
+import { t } from "../../i18n/index.ts";
 
 /** Built-in event fields a column can show, in canonical order. */
 export const FIELDS = [
@@ -94,18 +94,18 @@ const descriptor: WidgetDescriptor<FeedConfig> = {
   name: t("widgets.feed.name"),
   description: t("widgets.feed.description"),
   help: {
-    summary: "Live list of events that match a filter.",
+    summary: t("widgets.feed.liveListOfEventsThat"),
     uses: [
-      "Follow new reports as they come in",
-      "Filter by type, tags, header text, author or data values",
-      "Pick and resize columns, including fields from event data",
-      "Add the Image column to preview image events",
-      "Click a row to open the event and its earlier versions",
+      t("widgets.feed.followNewReportsAsThey"),
+      t("widgets.feed.filterByTypeTagsHeader"),
+      t("widgets.feed.pickAndResizeColumnsIncluding"),
+      t("widgets.feed.addTheImageColumnTo"),
+      t("widgets.feed.clickARowToOpen"),
     ],
     technical: [
-      "Queries the event log with the filter, newest first",
-      "Stays live over the server's event stream (SSE); new rows flash briefly",
-      "Read-only: the feed never changes events",
+      t("widgets.feed.queriesTheEventLogWith"),
+      t("widgets.feed.staysLiveOverTheServer"),
+      t("widgets.feed.readOnlyTheFeedNever"),
     ],
   },
   configSchema,

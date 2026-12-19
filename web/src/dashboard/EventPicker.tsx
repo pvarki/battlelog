@@ -147,8 +147,8 @@ const PickerDialog = ({
             {failed && (
               <Box role="status">
                 <Placeholder
-                  title="Couldn't load events"
-                  detail="The search request failed. Paste an event id below, or close and try again."
+                  title={t("dashboard.eventPicker.couldnTLoadEvents")}
+                  detail={t("dashboard.eventPicker.theSearchRequestFailedPaste")}
                 />
               </Box>
             )}
@@ -167,8 +167,8 @@ const PickerDialog = ({
             ))}
             {rows?.length === 0 && (
               <Placeholder
-                title="No matching events"
-                detail="No event header matches this search."
+                title={t("explorer.noMatches")}
+                detail={t("dashboard.eventPicker.noEventHeaderMatchesThis")}
               />
             )}
           </Stack>

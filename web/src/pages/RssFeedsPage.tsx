@@ -17,6 +17,7 @@ import { IconDots, IconPlus, IconRefresh } from "@tabler/icons-react";
 import { getRouteApi, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { type FeedResponse, rssApi } from "../api.ts";
+import { t } from "../i18n/index.ts";
 import { formatDateTime } from "../time.ts";
 
 const route = getRouteApi("/settings/rss-feeds");
@@ -86,23 +87,23 @@ export const RssFeedsPage = () => {
       <Stack gap="md">
         <Group justify="space-between">
           <Title order={1} size="h2">
-            RSS Feeds
+            {t("pages.rssFeedsPage.rssFeeds")}
           </Title>
           <Button
             size="sm"
             leftSection={<IconPlus size={16} />}
             onClick={() => open({ kind: "add" })}
           >
-            Add feed
+            {t("pages.rssFeedsPage.addFeed")}
           </Button>
         </Group>
         <Text c="dimmed" size="sm">
-          Enabled feeds are checked every five minutes. Headlines appear in the shared event log.
+          {t("pages.rssFeedsPage.enabledFeedsAreCheckedEvery")}
         </Text>
         {!editor && alert}
         {!feeds.length && (
           <Paper withBorder p="lg">
-            <Text c="dimmed">No feeds subscribed.</Text>
+            <Text c="dimmed">{t("pages.rssFeedsPage.noFeedsSubscribed")}</Text>
           </Paper>
         )}
         {feeds.map((feed) => {
@@ -118,7 +119,7 @@ export const RssFeedsPage = () => {
                     </Text>
                     {!feed.enabled && (
                       <Badge variant="light" color="gray">
-                        Paused
+                        {t("pages.rssFeedsPage.paused")}
                       </Badge>
                     )}
                   </Group>
@@ -128,8 +129,8 @@ export const RssFeedsPage = () => {
                   <Text size="xs" c="dimmed" role="status">
                     {feed.lastSuccessAt
                       ? `Last successful pull ${formatDateTime(feed.lastSuccessAt)}`
-                      : "No successful pulls yet"}
-                    {feed.pending && " · Pull pending"}
+                      : t("pages.rssFeedsPage.noSuccessfulPullsYet")}
+                    {feed.pending && t("pages.rssFeedsPage.pullPending")}
                   </Text>
                   {feed.lastError && (
                     <Text size="sm" c="red.4">
@@ -146,12 +147,12 @@ export const RssFeedsPage = () => {
                     disabled={busy || feed.pending || !feed.enabled}
                     onClick={() => void run(() => rssApi[":id"].pull.$post(target))}
                   >
-                    Pull now
+                    {t("pages.rssFeedsPage.pullNow")}
                   </Button>
                   <Menu position="bottom-end">
                     <Menu.Target>
                       <ActionIcon
-                        aria-label={`Actions for ${label}`}
+                        aria-label={t("manager.actionsFor", { name: label })}
                         variant="subtle"
                         color="gray"
                         disabled={busy}
@@ -169,10 +170,10 @@ export const RssFeedsPage = () => {
                           />
                         )}
                       >
-                        View events
+                        {t("pages.rssFeedsPage.viewEvents")}
                       </Menu.Item>
                       <Menu.Item onClick={() => open({ kind: "rename", feed })}>
-                        Edit name
+                        {t("pages.rssFeedsPage.editName")}
                       </Menu.Item>
                       <Menu.Item
                         onClick={() =>
@@ -181,10 +182,10 @@ export const RssFeedsPage = () => {
                           )
                         }
                       >
-                        {feed.enabled ? "Pause" : "Resume"}
+                        {feed.enabled ? t("tak.replay.pause") : t("pages.rssFeedsPage.resume")}
                       </Menu.Item>
                       <Menu.Item color="red" onClick={() => open({ kind: "remove", feed })}>
-                        Remove feed
+                        {t("pages.rssFeedsPage.removeFeed")}
                       </Menu.Item>
                     </Menu.Dropdown>
                   </Menu>
@@ -204,10 +205,10 @@ export const RssFeedsPage = () => {
         }}
         title={
           editor?.kind === "remove"
-            ? "Remove feed"
+            ? t("pages.rssFeedsPage.removeFeed")
             : editor?.kind === "rename"
-              ? "Edit feed name"
-              : "Add RSS feed"
+              ? t("pages.rssFeedsPage.editFeedName")
+              : t("pages.rssFeedsPage.addRssFeed")
         }
         centered
       >
@@ -221,13 +222,13 @@ export const RssFeedsPage = () => {
             <Stack>
               {editor.kind === "remove" ? (
                 <Text>
-                  Stop monitoring {displayName(editor.feed)}? Its events will stay in Battlelog.
+                  {t("pages.rssFeeds.stopMonitoring", { name: displayName(editor.feed) })}
                 </Text>
               ) : (
                 <>
                   {editor.kind === "add" && (
                     <TextInput
-                      label="Feed URL"
+                      label={t("pages.rssFeedsPage.feedUrl")}
                       type="url"
                       required
                       maxLength={2048}
@@ -237,7 +238,7 @@ export const RssFeedsPage = () => {
                     />
                   )}
                   <TextInput
-                    label="Display name (optional)"
+                    label={t("pages.rssFeedsPage.displayNameOptional")}
                     maxLength={100}
                     value={name}
                     onChange={(e) => setName(e.currentTarget.value)}
@@ -254,7 +255,7 @@ export const RssFeedsPage = () => {
                     setError("");
                   }}
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
                 <Button
                   type="submit"
@@ -262,10 +263,10 @@ export const RssFeedsPage = () => {
                   color={editor.kind === "remove" ? "red" : undefined}
                 >
                   {editor.kind === "remove"
-                    ? "Remove"
+                    ? t("common.remove")
                     : editor.kind === "add"
-                      ? "Subscribe"
-                      : "Save"}
+                      ? t("pages.rssFeedsPage.subscribe")
+                      : t("common.save")}
                 </Button>
               </Group>
             </Stack>

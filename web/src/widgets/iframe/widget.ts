@@ -52,11 +52,14 @@ const descriptor: WidgetDescriptor<IframeConfig> = {
   name: t("widgets.iframe.name"),
   description: t("widgets.iframe.description"),
   help: {
-    summary: "An external web page embedded in the dashboard.",
-    uses: ["Enter the address of the page to display", "Set an optional refresh interval"],
+    summary: t("widgets.iframe.anExternalWebPageEmbedded"),
+    uses: [
+      t("widgets.iframe.enterTheAddressOfThe"),
+      t("widgets.iframe.setAnOptionalRefreshInterval"),
+    ],
     technical: [
-      "The page opens in a sandboxed frame",
-      "The external site controls whether it allows embedding",
+      t("widgets.iframe.thePageOpensInA"),
+      t("widgets.iframe.theExternalSiteControlsWhether"),
     ],
   },
   configSchema,

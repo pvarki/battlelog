@@ -2,6 +2,7 @@ import { Button, Group, Modal, MultiSelect, Stack, Text, Tooltip } from "@mantin
 import { notifications } from "@mantine/notifications";
 import { IconSend } from "@tabler/icons-react";
 import { useState } from "react";
+import { t } from "../../i18n/index.ts";
 import type { TakItem } from "../cot.ts";
 
 export type RecipientGroup = { group: string; items: string[] };
@@ -32,8 +33,8 @@ export const RecipientPicker = ({
 }) => (
   <MultiSelect
     size="xs"
-    placeholder="Callsigns"
-    aria-label="Send to"
+    placeholder={t("tak.contacts.callsigns")}
+    aria-label={t("tak.contacts.sendTo")}
     data={contacts}
     value={value}
     onChange={onChange}
@@ -83,18 +84,24 @@ export const SendTo = ({ what, contacts, note, disabledReason, onSend }: Props) 
           onClick={() => setOpened(true)}
           disabled={!!disabledReason}
         >
-          Send to…
+          {t("tak.contacts.sendTo2")}
         </Button>
       </Tooltip>
-      <Modal opened={opened} onClose={() => setOpened(false)} title={`Send ${what}`} centered>
+      <Modal
+        opened={opened}
+        onClose={() => setOpened(false)}
+        title={t("tak.contacts.sendWhat", { what })}
+        centered
+      >
         <Stack gap="sm">
           <RecipientPicker contacts={contacts} value={chosen} onChange={setChosen} />
           <Text fz="xs" c="dimmed">
-            Only the chosen TAK users receive it.{note ? ` ${note}` : ""}
+            {t("tak.contacts.onlyChosen")}
+            {note ? ` ${note}` : ""}
           </Text>
           <Group justify="flex-end" gap="xs">
             <Button size="xs" variant="default" onClick={() => setOpened(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               size="xs"
@@ -102,7 +109,7 @@ export const SendTo = ({ what, contacts, note, disabledReason, onSend }: Props) 
               loading={sending}
               disabled={chosen.length === 0}
             >
-              Send
+              {t("chat.send")}
             </Button>
           </Group>
         </Stack>

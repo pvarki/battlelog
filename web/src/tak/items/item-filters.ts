@@ -1,3 +1,4 @@
+import { t } from "../../i18n/index.ts";
 import type { Position, TakItem } from "../cot.ts";
 import { type Bounds, distance } from "../geo.ts";
 import { anchorOf, extentOf, hasPosition, type ItemStatus, labelOf, statusOf } from "../items.ts";
@@ -122,6 +123,6 @@ export const filterSources = (
   items: TakItem[],
   feeds: FilterContext["feeds"],
 ): { value: string; label: string }[] => [
-  ...(items.some((i) => i.draft) ? [{ value: PLAN_SOURCE, label: "Plan drafts" }] : []),
+  ...(items.some((i) => i.draft) ? [{ value: PLAN_SOURCE, label: t("tak.items.planDrafts") }] : []),
   ...[...feeds.keys()].sort().map((name) => ({ value: feedSource(name), label: name })),
 ];

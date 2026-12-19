@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { destination, GEOFENCE_BREACH_TYPE, type Position, type TakItem } from "./cot.ts";
 
 export type ItemStatus = "online" | "stale" | "offline";
@@ -193,12 +194,12 @@ export const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : 
  * character of a 2525C code, the 7th digit of a 2525D one.
  */
 export const UNIT_STATUSES = {
-  present: { label: "Present", c: "P", d: "0" },
-  anticipated: { label: "Anticipated / planned", c: "A", d: "1" },
-  capable: { label: "Fully capable", c: "C", d: "2" },
-  damaged: { label: "Damaged", c: "D", d: "3" },
-  destroyed: { label: "Destroyed", c: "X", d: "4" },
-  full: { label: "Full to capacity", c: "F", d: "5" },
+  present: { label: t("tak.items.present"), c: "P", d: "0" },
+  anticipated: { label: t("tak.items.anticipatedPlanned"), c: "A", d: "1" },
+  capable: { label: t("tak.items.fullyCapable"), c: "C", d: "2" },
+  damaged: { label: t("tak.items.damaged"), c: "D", d: "3" },
+  destroyed: { label: t("tak.items.destroyed"), c: "X", d: "4" },
+  full: { label: t("tak.items.fullToCapacity"), c: "F", d: "5" },
 } as const;
 
 export type UnitStatus = keyof typeof UNIT_STATUSES;

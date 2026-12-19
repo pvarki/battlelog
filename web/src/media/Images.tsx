@@ -11,6 +11,7 @@ import {
 } from "@mantine/core";
 import { IconCamera } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
+import { t } from "../i18n/index.ts";
 import { useIsMobile } from "../viewport.ts";
 import { ImageLibrary } from "./ImageLibrary.tsx";
 import { type ImageDraft, type ImageItem, imageUrl } from "./images.ts";
@@ -129,7 +130,7 @@ export const ImageEditor = ({
             <TextInput
               size={mode === "events" ? "sm" : "xs"}
               aria-label={`Caption ${i + 1}`}
-              placeholder="Caption"
+              placeholder={t("media.images.caption")}
               maxLength={1000}
               value={item.caption}
               disabled={disabled || busy}
@@ -138,8 +139,10 @@ export const ImageEditor = ({
             {perPicture && (
               <TagsInput
                 size="xs"
-                aria-label={`Tags for picture ${i + 1}`}
-                placeholder={item.tags?.length ? "Add tag" : "Picture tags"}
+                aria-label={t("media.tagsForPicture", { n: i + 1 })}
+                placeholder={
+                  item.tags?.length ? t("media.images.addTag") : t("media.images.pictureTags")
+                }
                 value={item.tags ?? []}
                 onChange={(tags) => change(i, { tags })}
                 disabled={disabled || busy}
@@ -152,7 +155,7 @@ export const ImageEditor = ({
                 size="compact-xs"
                 disabled={disabled || busy || i === 0}
                 onClick={() => reorder(i, i - 1)}
-                aria-label="Move image earlier"
+                aria-label={t("media.images.moveImageEarlier")}
               >
                 ↑
               </Button>
@@ -160,7 +163,7 @@ export const ImageEditor = ({
                 size="compact-xs"
                 disabled={disabled || busy || i === items.length - 1}
                 onClick={() => reorder(i, i + 1)}
-                aria-label="Move image later"
+                aria-label={t("media.images.moveImageLater")}
               >
                 ↓
               </Button>
@@ -173,21 +176,21 @@ export const ImageEditor = ({
             >
               {(props) => (
                 <Button {...props} size="compact-xs" disabled={disabled || busy}>
-                  Replace
+                  {t("media.images.replace")}
                 </Button>
               )}
             </FileButton>
           )}
           {mode === "events" && (
             <CloseButton
-              aria-label={`Remove picture ${i + 1}`}
+              aria-label={t("media.removePicture", { n: i + 1 })}
               disabled={disabled || busy}
               onClick={() => remove(i)}
             />
           )}
           {ordered && (
             <Button size="compact-xs" disabled={disabled || busy} onClick={() => remove(i)}>
-              Remove
+              {t("common.remove")}
             </Button>
           )}
         </Group>
@@ -209,7 +212,7 @@ export const ImageEditor = ({
               variant="light"
               disabled={disabled || busy}
             >
-              Take photo
+              {t("media.images.takePhoto")}
             </Button>
           )}
         </FileButton>
@@ -231,7 +234,7 @@ export const ImageEditor = ({
               variant="light"
               disabled={disabled || busy}
             >
-              {busy ? "Uploading…" : "Add images"}
+              {busy ? t("media.images.uploading") : t("media.images.addImages")}
             </Button>
           )}
         </FileButton>
@@ -240,7 +243,7 @@ export const ImageEditor = ({
         disabled={disabled || busy}
         onPick={(item) => {
           if (mode === "events" && items.some((image) => image.imageId === item.imageId)) {
-            setError("This picture is already in the batch.");
+            setError(t("media.images.thisPictureIsAlreadyIn"));
             return;
           }
           setError("");

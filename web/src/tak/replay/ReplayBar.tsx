@@ -11,6 +11,7 @@ import {
   Text,
 } from "@mantine/core";
 import { IconHistory, IconPlayerPause, IconPlayerPlay, IconX } from "@tabler/icons-react";
+import { t } from "../../i18n/index.ts";
 import { formatClockTime, formatShortDateTime } from "../../time.ts";
 import { DAY_MS } from "../store.ts";
 import type { ReplayControls } from "./useReplay.ts";
@@ -18,13 +19,13 @@ import type { ReplayControls } from "./useReplay.ts";
 const HOUR_MS = 60 * 60 * 1000;
 
 const WINDOWS = [
-  { value: String(HOUR_MS), label: "Last 1 h" },
-  { value: String(2 * HOUR_MS), label: "Last 2 h" },
-  { value: String(6 * HOUR_MS), label: "Last 6 h" },
-  { value: String(12 * HOUR_MS), label: "Last 12 h" },
-  { value: String(DAY_MS), label: "Last 24 h" },
-  { value: String(3 * DAY_MS), label: "Last 3 days" },
-  { value: String(7 * DAY_MS), label: "Last 7 days" },
+  { value: String(HOUR_MS), label: t("tak.replay.last1H") },
+  { value: String(2 * HOUR_MS), label: t("tak.replay.last2H") },
+  { value: String(6 * HOUR_MS), label: t("tak.replay.last6H") },
+  { value: String(12 * HOUR_MS), label: t("tak.replay.last12H") },
+  { value: String(DAY_MS), label: t("tak.replay.last24H") },
+  { value: String(3 * DAY_MS), label: t("tak.replay.last3Days") },
+  { value: String(7 * DAY_MS), label: t("tak.replay.last7Days") },
 ];
 
 const SPEEDS = ["1", "10", "60", "300"];
@@ -36,12 +37,12 @@ const formatMoment = (ms: number, withDate: boolean) =>
 export const ReplayBanner = ({ replay }: { replay: ReplayControls }) => (
   <Alert color="warning" variant="filled" icon={<IconHistory size={18} />}>
     <Text fw={700} span>
-      REPLAY{" "}
+      {t("tak.replay.banner")}{" "}
       {replay.frame
         ? formatMoment(replay.frame.at, (replay.windowMs ?? 0) > DAY_MS)
-        : "loading history…"}
+        : t("tak.replay.loadingHistory")}
     </Text>{" "}
-    · not the live picture; changes to TAK are off
+    {t("tak.replay.notLive")}
   </Alert>
 );
 
@@ -57,7 +58,7 @@ export const ReplayBar = ({ replay }: { replay: ReplayControls }) => {
           variant="filled"
           onClick={replay.togglePlay}
           disabled={!frame}
-          aria-label={replay.playing ? "Pause" : "Play"}
+          aria-label={replay.playing ? t("tak.replay.pause") : t("tak.replay.play")}
         >
           {replay.playing ? <IconPlayerPause size={16} /> : <IconPlayerPlay size={16} />}
         </ActionIcon>
@@ -68,26 +69,26 @@ export const ReplayBar = ({ replay }: { replay: ReplayControls }) => {
           value={String(windowMs)}
           onChange={(value) => value && replay.setWindowMs(Number(value))}
           allowDeselect={false}
-          aria-label="Replay window"
+          aria-label={t("tak.replay.replayWindow")}
         />
         <SegmentedControl
           size="xs"
           data={SPEEDS.map((s) => ({ value: s, label: `${s}×` }))}
           value={String(replay.speed)}
           onChange={(value) => replay.setSpeed(Number(value))}
-          aria-label="Replay speed"
+          aria-label={t("tak.replay.replaySpeed")}
         />
         <Button size="compact-xs" ml="auto" leftSection={<IconX size={14} />} onClick={replay.stop}>
-          Back to live
+          {t("tak.replay.backToLive")}
         </Button>
       </Group>
       {replay.error ? (
         <Group gap="xs" mt="xs">
           <Text fz="xs" c="warning.4">
-            TAK's history couldn't be loaded.
+            {t("tak.replay.takSHistoryCouldnT")}
           </Text>
           <Button size="compact-xs" variant="default" onClick={replay.retry}>
-            Retry
+            {t("common.retry")}
           </Button>
         </Group>
       ) : span && frame ? (
@@ -102,7 +103,7 @@ export const ReplayBar = ({ replay }: { replay: ReplayControls }) => {
             value={frame.at}
             onChange={replay.seek}
             label={(at) => formatMoment(at, withDate)}
-            aria-label="Replay time"
+            aria-label={t("tak.replay.replayTime")}
           />
           <Group justify="space-between" mt={4}>
             <Text fz="xs" c="dimmed">
@@ -110,7 +111,7 @@ export const ReplayBar = ({ replay }: { replay: ReplayControls }) => {
             </Text>
             {cut && (
               <Text fz="xs" c="warning.4">
-                Too much history: replay starts later than asked
+                {t("tak.replay.tooMuchHistoryReplayStarts")}
               </Text>
             )}
             <Text fz="xs" c="dimmed">

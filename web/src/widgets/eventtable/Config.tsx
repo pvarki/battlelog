@@ -21,7 +21,6 @@ import {
   QueryEditor,
   useFieldSuggestions,
 } from "../../event-binding/editors.tsx";
-import { KIND_LABEL } from "../../event-binding/options.ts";
 import { t } from "../../i18n/index.ts";
 import { FilterInput } from "./FilterInput.tsx";
 import { isFilterActive } from "./table.ts";
@@ -44,9 +43,9 @@ function WidthSetting({
   return (
     <TextInput
       size="xs"
-      label="Column width (px)"
+      label={t("widgets.eventtable.columnWidthPx")}
       inputMode="numeric"
-      placeholder="Auto"
+      placeholder={t("widgets.eventtable.auto")}
       value={draft ?? String(width ?? "")}
       onChange={(e) => setDraft(e.currentTarget.value)}
       onBlur={() => {
@@ -65,11 +64,11 @@ function WidthSetting({
 }
 
 const KIND_OPTIONS = [
-  { label: "Text", value: "text" },
-  { label: "Count", value: "count" },
-  { label: "Choice", value: "choice" },
-  { label: "Boolean", value: "boolean" },
-  { label: "Images", value: "images" },
+  { label: t("kind.text"), value: "text" },
+  { label: t("kind.count"), value: "count" },
+  { label: t("kind.choice"), value: "choice" },
+  { label: t("kind.boolean"), value: "boolean" },
+  { label: t("widgets.eventtable.images"), value: "images" },
 ];
 
 const RESERVED_SORT_KEYS = ["header", "created"];
@@ -164,8 +163,8 @@ const EventTableConfigForm = ({ config, onChange }: WidgetConfigProps<EventTable
         />
         <Switch
           size="xs"
-          label="Follow the map selection"
-          description="While a TAK item is selected, only events linked to it"
+          label={t("widgets.eventtable.followTheMapSelection")}
+          description={t("widgets.eventtable.whileATakItemIs")}
           checked={config.followTakSelection ?? false}
           onChange={(e) =>
             onChange({ ...config, followTakSelection: e.currentTarget.checked || undefined })
@@ -173,7 +172,7 @@ const EventTableConfigForm = ({ config, onChange }: WidgetConfigProps<EventTable
         />
       </Group>
 
-      <SectionHeading>Columns</SectionHeading>
+      <SectionHeading>{t("eventTable.columns")}</SectionHeading>
       {config.columns.map((col, index) => (
         <ItemCard
           key={col.id}
@@ -271,7 +270,7 @@ const EventTableConfigForm = ({ config, onChange }: WidgetConfigProps<EventTable
           disabled={config.columns.length >= 30}
           onClick={() => addColumn("images")}
         >
-          Add image column
+          {t("widgets.eventtable.addImageColumn")}
         </Button>
       </Group>
     </Stack>

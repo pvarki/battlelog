@@ -1,5 +1,6 @@
 import { api } from "../../api.ts";
 import { useLiveEvents } from "../../events/live-events.ts";
+import { t } from "../../i18n/index.ts";
 import {
   type EventLayer,
   LAYER_EVENT_TYPE,
@@ -43,7 +44,7 @@ export const saveLayer = async (
     if (!res.ok) return { error: failure(res) };
     return { eventId: (await res.json()).eventId };
   } catch {
-    return { error: "Saving failed: no connection" };
+    return { error: t("tak.eventlayers.savingFailedNoConnection") };
   }
 };
 

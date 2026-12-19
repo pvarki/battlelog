@@ -53,12 +53,16 @@ export const descriptor: WidgetDescriptor<TodoConfig, TodoDoc> = {
   name: t("widgets.todo.name"),
   description: t("widgets.todo.description"),
   help: {
-    summary: "Shared checklist: tap an item to mark it done.",
-    uses: ["Add items and tick them off", "Share one list between widgets", "Print the list"],
+    summary: t("widgets.todo.sharedChecklistTapAnItem"),
+    uses: [
+      t("widgets.todo.addItemsAndTickThem"),
+      t("widgets.todo.shareOneListBetweenWidgets"),
+      t("widgets.todo.printTheList"),
+    ],
     technical: [
-      "Items are stored as a todo event; every change adds a version",
-      "The event's header shows progress, like Todo 3/5",
-      "Updates live for everyone",
+      t("widgets.todo.itemsAreStoredAsA"),
+      t("widgets.todo.theEventSHeaderShows"),
+      t("widgets.todo.updatesLiveForEveryone"),
     ],
   },
   configSchema,

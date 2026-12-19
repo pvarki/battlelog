@@ -2,6 +2,7 @@ import { Button, Modal, Stack, Text } from "@mantine/core";
 import { useState } from "react";
 import { api, type EventResponse } from "../../api.ts";
 import { getPath, setPath } from "../../event-binding/paths.ts";
+import { t } from "../../i18n/index.ts";
 import { type ImageItem, readImages } from "../../media/images.ts";
 import { ImageEditor } from "../../media/Images.tsx";
 import { ImageStrip } from "../../media/ImageViewer.tsx";
@@ -51,10 +52,14 @@ export function ImageCell({
             setError("");
           }}
         >
-          Edit images
+          {t("widgets.eventtable.editImages")}
         </Button>
       )}
-      <Modal opened={!!base} onClose={() => setBase(null)} title="Event images">
+      <Modal
+        opened={!!base}
+        onClose={() => setBase(null)}
+        title={t("widgets.eventtable.eventImages")}
+      >
         <Stack>
           <ImageEditor
             mode={base?.type === "image" && field === "images" ? "single" : "attachments"}
@@ -69,7 +74,7 @@ export function ImageCell({
             </Text>
           )}
           <Button loading={saving} disabled={busy} onClick={() => void save()}>
-            Save images
+            {t("widgets.eventtable.saveImages")}
           </Button>
         </Stack>
       </Modal>

@@ -1,5 +1,6 @@
 import { Center, Text } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
+import { t } from "../i18n/index.ts";
 import type { SourceType } from "./source.ts";
 
 const RETRY_MS = 5000;
@@ -100,14 +101,20 @@ export const Player = ({ url, type }: { url: string; type: Exclude<SourceType, "
     return (
       <Center h="100%">
         <Text c="dimmed" fz="sm">
-          Stream unavailable — retrying…
+          {t("stream.unavailable")}
         </Text>
       </Center>
     );
   }
   if (type === "mjpeg") {
     return (
-      <img key={attempt} src={url} alt="Stream" style={media} onError={() => setFailed(true)} />
+      <img
+        key={attempt}
+        src={url}
+        alt={t("widgets.stream.name")}
+        style={media}
+        onError={() => setFailed(true)}
+      />
     );
   }
   return <video ref={videoRef} style={media} muted autoPlay playsInline controls />;

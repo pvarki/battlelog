@@ -1,5 +1,6 @@
 import { Alert, Group, Select, Stack, Switch, Text } from "@mantine/core";
 import { IconAlertTriangle } from "@tabler/icons-react";
+import { t } from "../../i18n/index.ts";
 import { TEAMS } from "../items.ts";
 import type { MapSettings } from "../settings.ts";
 import { ROLES } from "./self-sa.ts";
@@ -16,11 +17,8 @@ export const OwnPositionPanel = ({ settings, shareReason, error }: Props) => (
   <Stack gap={6}>
     <Switch
       size="sm"
-      label="Share my position"
-      description={
-        shareReason ??
-        "While on, everyone on TAK sees where you are, as with an ATAK device. Only this browser shares."
-      }
+      label={t("tak.position.shareMyPosition")}
+      description={shareReason ?? t("tak.position.whileOnEveryoneOnTak")}
       checked={settings.sharePosition && !shareReason}
       disabled={!!shareReason}
       onChange={(e) => settings.setSharePosition(e.currentTarget.checked)}
@@ -29,7 +27,7 @@ export const OwnPositionPanel = ({ settings, shareReason, error }: Props) => (
       <Group gap="xs" grow>
         <Select
           size="xs"
-          label="Team"
+          label={t("tak.position.team")}
           data={TEAMS}
           value={settings.team}
           onChange={(team) => team && settings.setTeam(team)}
@@ -37,7 +35,7 @@ export const OwnPositionPanel = ({ settings, shareReason, error }: Props) => (
         />
         <Select
           size="xs"
-          label="Role"
+          label={t("tak.position.role")}
           data={ROLES}
           value={settings.role}
           onChange={(role) => role && settings.setRole(role)}
@@ -47,7 +45,7 @@ export const OwnPositionPanel = ({ settings, shareReason, error }: Props) => (
     )}
     {error && (
       <Alert color="warning" variant="light" p={6} icon={<IconAlertTriangle size={16} />}>
-        <Text fz="xs">Location unavailable: {error}</Text>
+        <Text fz="xs">{t("tak.position.unavailable", { error })}</Text>
       </Alert>
     )}
   </Stack>

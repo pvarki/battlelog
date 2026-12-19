@@ -1,6 +1,7 @@
 import { notifications } from "@mantine/notifications";
 import { type Map as MapLibreMap, Marker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
+import { t } from "../../i18n/index.ts";
 import type { Position } from "../cot.ts";
 import { sendCot } from "../session.ts";
 import {
@@ -118,7 +119,7 @@ export const useOwnPosition = (map: MapLibreMap | undefined, self: SelfIdentity 
     notifications.show({
       id: "locate-error",
       color: "warning",
-      title: "Can't locate you",
+      title: t("tak.position.canTLocateYou"),
       message: error,
     });
     setLocating(false);

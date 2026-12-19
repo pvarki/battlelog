@@ -83,16 +83,16 @@ const descriptor: WidgetDescriptor<ChatConfig> = {
   name: t("widgets.chat.name"),
   description: t("widgets.chat.description"),
   help: {
-    summary: "Matrix chat room, as your own Matrix account.",
+    summary: t("widgets.chat.matrixChatRoomAsYour"),
     uses: [
-      "Read and send messages, replies and reactions",
-      "Use it read-only as a wall display",
-      "Get a sound or notification on mentions",
+      t("widgets.chat.readAndSendMessagesReplies"),
+      t("widgets.chat.useItReadOnlyAs"),
+      t("widgets.chat.getASoundOrNotification"),
     ],
     technical: [
-      "Talks to the Matrix server straight from this browser, signed in as you",
-      "Messages stay in Matrix; BattleLog does not store them",
-      "Works in end-to-end encrypted rooms once encryption is set up",
+      t("widgets.chat.talksToTheMatrixServer"),
+      t("widgets.chat.messagesStayInMatrixBattlelog"),
+      t("widgets.chat.worksInEndToEnd"),
     ],
   },
   showOnMobile: false,

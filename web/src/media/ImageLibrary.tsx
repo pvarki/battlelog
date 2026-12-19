@@ -1,6 +1,7 @@
 import { Button, Group, Modal, Stack, Text, TextInput } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { useEffect, useState } from "react";
+import { t } from "../i18n/index.ts";
 import { type ImageItem, imageUrl } from "./images.ts";
 type Entry = Omit<ImageItem, "kind"> & { header: string; versionId: string; tags: string[] };
 const empty = { q: "", tag: "" };
@@ -64,19 +65,23 @@ export function ImageLibrary({
           setOpen(true);
         }}
       >
-        Choose an existing image
+        {t("media.imageLibrary.chooseAnExistingImage")}
       </Button>
-      <Modal opened={open} onClose={() => setOpen(false)} title="Event photos">
+      <Modal
+        opened={open}
+        onClose={() => setOpen(false)}
+        title={t("media.imageLibrary.eventPhotos")}
+      >
         <Stack>
           <Group grow gap="xs">
             <TextInput
-              label="Search by event name"
+              label={t("media.imageLibrary.searchByEventName")}
               maxLength={200}
               value={search.q}
               onChange={(e) => filter({ ...search, q: e.currentTarget.value })}
             />
             <TextInput
-              label="Search by tag"
+              label={t("media.imageLibrary.searchByTag")}
               maxLength={200}
               value={search.tag}
               onChange={(e) => filter({ ...search, tag: e.currentTarget.value })}
@@ -120,12 +125,16 @@ export function ImageLibrary({
               </Group>
             </Button>
           ))}
-          {(busy || search !== query) && <Text role="status">Loading photos…</Text>}
+          {(busy || search !== query) && (
+            <Text role="status">{t("media.imageLibrary.loadingPhotos")}</Text>
+          )}
           {error && <Text role="alert">{error}</Text>}
-          {!busy && search === query && !error && !items.length && <Text>No matching photos</Text>}
+          {!busy && search === query && !error && !items.length && (
+            <Text>{t("media.imageLibrary.noMatchingPhotos")}</Text>
+          )}
           {next && (
             <Button disabled={busy} onClick={() => setCursor(next)}>
-              More photos
+              {t("media.imageLibrary.morePhotos")}
             </Button>
           )}
         </Stack>

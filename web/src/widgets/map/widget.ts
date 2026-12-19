@@ -3,11 +3,12 @@ import { lazy } from "react";
 import { z } from "zod";
 import type { WidgetDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
+import { t } from "../../i18n/index.ts";
 import { GROUP_LABEL } from "../../tak/overlays.ts";
 import { CARD_ACTIONS, MAP_CONTROLS, type MapControl } from "../../tak/view-options.ts";
 
 const overlayGroups = z.array(
-  z.string().refine((key) => Object.hasOwn(GROUP_LABEL, key), "Unknown overlay group"),
+  z.string().refine((key) => Object.hasOwn(GROUP_LABEL, key), t("widgets.map.unknownOverlayGroup")),
 );
 
 const DEFAULT_CONTROLS: MapControl[] = ["search", "layers", "zoom", "status", "openInMap"];
@@ -111,19 +112,19 @@ export const effectiveMap = (config: MapConfig) => {
 const descriptor: WidgetDescriptor<MapConfig> = {
   type: "map",
   Icon: IconMap,
-  name: "Map",
-  description: "The TAK picture as a view you set up: what it shows, what viewers can do",
+  name: t("widgets.map.map"),
+  description: t("widgets.map.theTakPictureAsA"),
   help: {
-    summary: "Live TAK picture: units, drawings, missions and routes on a map.",
+    summary: t("widgets.map.liveTakPictureUnitsDrawings"),
     uses: [
-      "Watch the shared situational picture without opening the Map page",
-      "Show a mission, overlay group or chosen callsigns, and follow one",
-      "Wall display: no chrome, larger symbols, for a screen on the wall",
+      t("widgets.map.watchTheSharedSituationalPicture"),
+      t("widgets.map.showAMissionOverlayGroup"),
+      t("widgets.map.wallDisplayNoChromeLarger"),
     ],
     technical: [
-      "Connects to TAK with the user's own certificate through the TAK connector",
-      "Read-only here; changing TAK is the Map page's job",
-      "Its selection is shared through the dashboard's `?tak=` search parameter",
+      t("widgets.map.connectsToTakWithThe"),
+      t("widgets.map.readOnlyHereChangingTak"),
+      t("widgets.map.itsSelectionIsSharedThrough"),
     ],
   },
   configSchema,

@@ -1,3 +1,4 @@
+import { t } from "../../i18n/index.ts";
 import { type UnitStatus, withUnitStatus } from "../items.ts";
 
 /**
@@ -15,21 +16,21 @@ export type Affiliation = "f" | "h" | "n" | "u";
 
 /** The 4th digit of a 2525D code. */
 export const AFFILIATIONS: Record<Affiliation, { label: string; d: string }> = {
-  f: { label: "Friend", d: "3" },
-  h: { label: "Hostile", d: "6" },
-  n: { label: "Neutral", d: "4" },
-  u: { label: "Unknown", d: "1" },
+  f: { label: t("tak.drawing.friend"), d: "3" },
+  h: { label: t("tak.drawing.hostile"), d: "6" },
+  n: { label: t("tak.drawing.neutral"), d: "4" },
+  u: { label: t("tak.drawing.unknown"), d: "1" },
 };
 
 /** Land unit echelons, the 9th–10th digits of a 2525D code. */
 export const ECHELONS = {
-  none: { label: "None", d: "00" },
-  team: { label: "Team/crew", d: "11" },
-  squad: { label: "Squad", d: "12" },
-  section: { label: "Section", d: "13" },
-  platoon: { label: "Platoon", d: "14" },
-  company: { label: "Company", d: "15" },
-  battalion: { label: "Battalion", d: "16" },
+  none: { label: t("tak.drawing.none"), d: "00" },
+  team: { label: t("tak.drawing.teamCrew"), d: "11" },
+  squad: { label: t("tak.drawing.squad"), d: "12" },
+  section: { label: t("tak.drawing.section"), d: "13" },
+  platoon: { label: t("tak.drawing.platoon"), d: "14" },
+  company: { label: t("tak.drawing.company"), d: "15" },
+  battalion: { label: t("tak.drawing.battalion"), d: "16" },
 } as const;
 
 export type Echelon = keyof typeof ECHELONS;

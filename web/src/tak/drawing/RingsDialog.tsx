@@ -10,6 +10,7 @@ import {
   Textarea,
   TextInput,
 } from "@mantine/core";
+import { t } from "../../i18n/index.ts";
 import { Palette } from "./NewItemDialog.tsx";
 
 /** What the range rings or bullseye dialog sets; the bullseye-only fields are ignored for rings. */
@@ -66,7 +67,7 @@ export const RingsDialog = ({ kind, value, onChange, onCancel, onSave, saveLabel
     <Modal
       opened
       onClose={onCancel}
-      title={isBullseye ? "New bullseye" : "New range rings"}
+      title={isBullseye ? t("tak.drawing.newBullseye") : t("tak.drawing.newRangeRings")}
       centered
       overlayProps={{ backgroundOpacity: 0.15 }}
     >
@@ -80,14 +81,14 @@ export const RingsDialog = ({ kind, value, onChange, onCancel, onSave, saveLabel
       >
         <TextInput
           size="xs"
-          label="Name"
+          label={t("common.name")}
           value={value.name}
           onChange={(e) => set({ name: e.currentTarget.value })}
           data-autofocus
         />
         <div>
           <Text fz="xs" fw={500} mb={4}>
-            Colour
+            {t("tak.drawing.colour")}
           </Text>
           <Palette value={value.color} onChange={(color) => set({ color })} />
         </div>
@@ -95,30 +96,30 @@ export const RingsDialog = ({ kind, value, onChange, onCancel, onSave, saveLabel
           <>
             <NumberInput
               size="xs"
-              label="Radius (m)"
+              label={t("explorer.radius")}
               min={1}
               value={value.radius}
               onChange={(v) => set({ radius: numberOf(v) })}
             />
             <SegmentedControl
               size="xs"
-              aria-label="Bearings in"
+              aria-label={t("tak.drawing.bearingsIn")}
               data={[
-                { value: "degrees", label: "Degrees" },
-                { value: "mils", label: "Mils" },
+                { value: "degrees", label: t("tak.drawing.degrees") },
+                { value: "mils", label: t("tak.drawing.mils") },
               ]}
               value={value.mils ? "mils" : "degrees"}
               onChange={(v) => set({ mils: v === "mils" })}
             />
             <Switch
               size="xs"
-              label="Bearings from the edge to the centre"
+              label={t("tak.drawing.bearingsFromTheEdgeTo")}
               checked={value.edgeToCenter}
               onChange={(e) => set({ edgeToCenter: e.currentTarget.checked })}
             />
             <Switch
               size="xs"
-              label="Range rings"
+              label={t("tak.drawing.rangeRings")}
               checked={value.showRings}
               onChange={(e) => set({ showRings: e.currentTarget.checked })}
             />
@@ -128,7 +129,7 @@ export const RingsDialog = ({ kind, value, onChange, onCancel, onSave, saveLabel
           <Group grow>
             <NumberInput
               size="xs"
-              label="Rings"
+              label={t("tak.drawing.rings")}
               min={1}
               max={MAX_RINGS}
               allowDecimal={false}
@@ -137,7 +138,7 @@ export const RingsDialog = ({ kind, value, onChange, onCancel, onSave, saveLabel
             />
             <NumberInput
               size="xs"
-              label="Spacing (m)"
+              label={t("tak.drawing.spacingM")}
               min={1}
               value={value.spacing}
               onChange={(v) => set({ spacing: numberOf(v) })}
@@ -146,7 +147,7 @@ export const RingsDialog = ({ kind, value, onChange, onCancel, onSave, saveLabel
         )}
         <Textarea
           size="xs"
-          label="Remarks"
+          label={t("tak.drawing.remarks")}
           autosize
           minRows={2}
           maxRows={6}
@@ -155,7 +156,7 @@ export const RingsDialog = ({ kind, value, onChange, onCancel, onSave, saveLabel
         />
         <Group justify="flex-end" gap="xs">
           <Button size="xs" variant="default" onClick={onCancel}>
-            Discard
+            {t("tak.drawing.discard")}
           </Button>
           <Button size="xs" type="submit" disabled={!valid}>
             {saveLabel}

@@ -18,6 +18,7 @@ import { IconArrowLeft, IconDownload, IconTrash, IconUpload } from "@tabler/icon
 import { useEffect, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { Placeholder } from "../../components/Placeholder.tsx";
+import { t } from "../../i18n/index.ts";
 import { formatAge, formatDate } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
 import { download } from "../download.ts";
@@ -79,17 +80,16 @@ const DeleteMission = ({
         disabled={disabled}
         onClick={() => setConfirming(true)}
       >
-        Delete feed
+        {t("tak.missions.deleteFeed")}
       </Button>
       <ConfirmDialog
         opened={confirming}
         onClose={() => setConfirming(false)}
         title={`Delete ${mission.name}?`}
-        confirmLabel="Delete"
+        confirmLabel={t("common.delete")}
         onConfirm={onDelete}
       >
-        The feed is removed from TAK for every user, with its list of items, files and log. The map
-        items themselves stay.
+        {t("tak.missions.theFeedIsRemovedFrom")}
       </ConfirmDialog>
     </>
   );
@@ -129,7 +129,7 @@ export const MissionDetail = ({
           variant="subtle"
           color="gray"
           onClick={() => props.onOpen(undefined)}
-          aria-label="Back to feeds"
+          aria-label={t("tak.missions.backToFeeds")}
         >
           <IconArrowLeft size={16} />
         </ActionIcon>
@@ -145,16 +145,16 @@ export const MissionDetail = ({
             </Text>
           )}
           <Text fz="xs" c="dimmed">
-            Created {formatDate(mission.createTime)}
-            {creator ? ` by ${creator}` : ""}
-            {mission.inviteOnly ? " · invite-only" : ""}
-            {mission.passwordProtected ? " · password-protected" : ""}
+            {t("tak.missions.created", { date: formatDate(mission.createTime) })}
+            {creator ? t("tak.missions.createdBy", { name: creator }) : ""}
+            {mission.inviteOnly ? t("tak.missions.inviteOnlySuffix") : ""}
+            {mission.passwordProtected ? t("tak.missions.passwordProtected2") : ""}
           </Text>
           {writable ? (
             <TagsInput
               size="xs"
-              aria-label="Keywords"
-              placeholder="Add keyword"
+              aria-label={t("tak.missions.keywords")}
+              placeholder={t("tak.missions.addKeyword")}
               value={keywordDraft ?? mission.keywords}
               disabled={busy}
               onChange={(keywords) => {
@@ -184,7 +184,7 @@ export const MissionDetail = ({
           />
           <Switch
             size="xs"
-            label="Show on the map"
+            label={t("tak.missions.showOnTheMap")}
             checked={props.shown.has(mission.name)}
             onChange={() => props.onToggleShown(mission.name)}
           />
@@ -194,8 +194,8 @@ export const MissionDetail = ({
                 <PasswordInput
                   size="xs"
                   style={{ flex: 1, minWidth: 120 }}
-                  placeholder="Feed password"
-                  aria-label="Feed password"
+                  placeholder={t("tak.missions.feedPassword")}
+                  aria-label={t("tak.missions.feedPassword")}
                   autoComplete="off"
                   value={password}
                   onChange={(e) => setPasswordText(e.currentTarget.value)}
@@ -213,11 +213,11 @@ export const MissionDetail = ({
                       ).then((ok) => ok && setPasswordText("")))
                 }
               >
-                {subscribed ? "Unsubscribe" : "Subscribe"}
+                {subscribed ? t("tak.missions.unsubscribe") : t("tak.missions.subscribe")}
               </Button>
               {role && (
                 <Text fz="xs" c="dimmed">
-                  Your role: {ROLE_LABELS[role]}
+                  {t("tak.missions.yourRole", { role: ROLE_LABELS[role] })}
                 </Text>
               )}
               {canDelete(mission, clientUid, role) && (
@@ -234,7 +234,7 @@ export const MissionDetail = ({
             </Group>
           ) : (
             <Text fz="xs" c="dimmed">
-              No callsign: open BattleLog from the deploy app to change feeds.
+              {t("tak.missions.noCallsignOpenBattlelogFrom")}
             </Text>
           )}
           <Group gap="xs">
@@ -245,7 +245,7 @@ export const MissionDetail = ({
               disabled={busy}
               onClick={() => exportAs("kml", `${mission.name}.kml`)}
             >
-              Download KML
+              {t("tak.missions.downloadKml")}
             </Button>
             <Button
               size="xs"
@@ -254,7 +254,7 @@ export const MissionDetail = ({
               disabled={busy}
               onClick={() => exportAs("archive", `${mission.name}.zip`)}
             >
-              Download archive
+              {t("tak.missions.downloadArchive")}
             </Button>
             {clientUid && (
               <CopyMission
@@ -267,13 +267,12 @@ export const MissionDetail = ({
           </Group>
           {clientUid && !subscribed && (
             <Text fz="xs" c="dimmed">
-              Subscribe to add items, files and log entries: TAK ignores changes from users who
-              aren't subscribed.
+              {t("tak.missions.subscribeToAddItemsFiles")}
             </Text>
           )}
           {subscribed && !writable && (
             <Text fz="xs" c="dimmed">
-              You're a read-only subscriber: an owner can let you change the feed.
+              {t("tak.missions.youReAReadOnly")}
             </Text>
           )}
           <Section
@@ -282,11 +281,11 @@ export const MissionDetail = ({
             {contents?.kind === "no-access" && (
               <Box py="md">
                 <Placeholder
-                  title="TAK didn't let you read this feed"
+                  title={t("tak.missions.takDidnTLetYou")}
                   detail={
                     mission.passwordProtected || mission.inviteOnly
-                      ? "Password or invitation needed."
-                      : "Your TAK user has no access to it."
+                      ? t("tak.missions.passwordOrInvitationNeeded")
+                      : t("tak.missions.yourTakUserHasNo")
                   }
                 />
               </Box>
@@ -294,16 +293,17 @@ export const MissionDetail = ({
             {contents?.kind === "failed" && (
               <Box py="md">
                 <Placeholder
-                  title="Couldn't load the items"
-                  detail="They are fetched again automatically."
+                  title={t("tak.missions.couldnTLoadTheItems")}
+                  detail={t("tak.missions.theyAreFetchedAgainAutomatically")}
                 />
               </Box>
             )}
             {(contents === undefined || contents.kind === "loading") && <Loader size="xs" m="xs" />}
             {contents?.kind === "loaded" && contents.items.length < mission.itemUids.length && (
               <Text fz="xs" c="dimmed" px="xs">
-                {mission.itemUids.length - contents.items.length} more entries aren't map items
-                (e.g. chat messages).
+                {t("tak.missions.notMapItems", {
+                  count: mission.itemUids.length - contents.items.length,
+                })}
               </Text>
             )}
             {contents?.kind === "loaded" &&
@@ -319,7 +319,7 @@ export const MissionDetail = ({
                   </div>
                   {writable && (
                     <RemoveButton
-                      label={`Remove ${labelOf(item)} from the feed`}
+                      label={t("tak.missions.removeItemFromFeed", { name: labelOf(item) })}
                       disabled={!canWrite}
                       onClick={() =>
                         void run("Item not removed", () =>
@@ -332,7 +332,7 @@ export const MissionDetail = ({
               ))}
             {contents?.kind === "loaded" && contents.items.length === 0 && writable && (
               <Text fz="xs" c="dimmed" p="xs">
-                Add items from their details on the map.
+                {t("tak.missions.addItemsFromTheirDetails")}
               </Text>
             )}
           </Section>
@@ -349,13 +349,13 @@ export const MissionDetail = ({
                     {file.name}
                   </Anchor>
                   <Text fz="xs" c="dimmed">
-                    {formatSize(file.size)} · {formatAge(now - file.time)} ago
+                    {formatSize(file.size)} · {t("time.ago", { age: formatAge(now - file.time) })}
                     {file.submitter ? ` · ${file.submitter}` : ""}
                   </Text>
                 </div>
                 {writable && (
                   <RemoveButton
-                    label={`Remove ${file.name} from the feed`}
+                    label={t("tak.missions.removeItemFromFeed", { name: file.name })}
                     disabled={!canWrite}
                     onClick={() =>
                       void run("File not removed", () =>
@@ -380,14 +380,14 @@ export const MissionDetail = ({
                     leftSection={<IconUpload size={14} />}
                     disabled={!canWrite}
                   >
-                    Upload file
+                    {t("tak.missions.uploadFile")}
                   </Button>
                 )}
               </FileButton>
             )}
           </Section>
           <MissionLayers mission={mission} />
-          <Section title="Log">
+          <Section title={t("tak.missions.log")}>
             {writable && (
               <NewLogEntry
                 disabled={!canWrite}

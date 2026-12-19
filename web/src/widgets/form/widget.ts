@@ -6,8 +6,8 @@ import type { WidgetDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
 import { setPath } from "../../event-binding/paths.ts";
 import { eventQueryShape } from "../../event-binding/query.ts";
-import { t } from "../../i18n/index.ts";
 import type { CREDIBILITY, RELIABILITY } from "../../events/admiralty.ts";
+import { t } from "../../i18n/index.ts";
 import { imageItem } from "../../media/images.ts";
 import type { TakLink } from "../../tak/links.ts";
 
@@ -411,18 +411,18 @@ const descriptor: WidgetDescriptor<FormConfig> = {
   name: t("widgets.form.name"),
   description: t("widgets.form.description"),
   help: {
-    summary: "Fill in fields and post a report as an event.",
+    summary: t("widgets.form.fillInFieldsAndPost"),
     uses: [
-      "Submit a standard report with the fields set up in Settings",
-      "View reference images and attach photos to your report",
-      "Pick a related event from a list, and update it on submit",
-      "Edit a report you posted earlier, from the event feed",
-      "Print the form",
+      t("widgets.form.submitAStandardReportWith"),
+      t("widgets.form.viewReferenceImagesAndAttach"),
+      t("widgets.form.pickARelatedEventFrom"),
+      t("widgets.form.editAReportYouPosted"),
+      t("widgets.form.printTheForm"),
     ],
     technical: [
-      "Each submit creates one event of type form-<report type>",
-      "Fields map to the event's header, time, tags, source rating, location or data",
-      "Write-back fields update the picked event by adding a new version",
+      t("widgets.form.eachSubmitCreatesOneEvent"),
+      t("widgets.form.fieldsMapToTheEvent"),
+      t("widgets.form.writeBackFieldsUpdateThe"),
     ],
   },
   configSchema,

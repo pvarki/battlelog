@@ -11,8 +11,8 @@ import {
   RoomEvent,
 } from "matrix-js-sdk";
 import { useEffect, useReducer, useRef, useState } from "react";
-import { t } from "../../i18n/index.ts";
 import { Placeholder } from "../../components/Placeholder.tsx";
+import { t } from "../../i18n/index.ts";
 import { Composer, type ComposerTarget } from "./Composer.tsx";
 import { relatesToOf, threadRootId } from "./mentions.ts";
 import { Message } from "./Message.tsx";
@@ -135,7 +135,7 @@ export const ThreadView = ({
           variant="subtle"
           color="gray"
           size="sm"
-          aria-label="Back to room"
+          aria-label={t("chat.backToRoom")}
           onClick={onClose}
         >
           <IconArrowLeft size={16} />
@@ -156,8 +156,8 @@ export const ThreadView = ({
           )}
           {loaded === null && (
             <Placeholder
-              title="Couldn't load this thread"
-              detail="Its messages could not be fetched from the server."
+              title={t("widgets.chat.couldnTLoadThisThread")}
+              detail={t("widgets.chat.itsMessagesCouldNotBe")}
             />
           )}
           {loaded &&

@@ -20,11 +20,11 @@ import { Placeholder } from "../../components/Placeholder.tsx";
 import { StaleNotice } from "../../components/StaleNotice.tsx";
 import { type FilterExtras, matchesEventFilter, queryFor } from "../../event-binding/filter.ts";
 import { useLiveEvents } from "../../events/live-events.ts";
+import { t } from "../../i18n/index.ts";
 import { linkedTo } from "../../tak/links.ts";
 import { TakSelectionPill } from "./TakSelectionPill.tsx";
 import { FeedTable } from "./View.tsx";
 import { type FeedColumn, type FeedConfig, FIELD_LABEL, FIELDS, labelFor } from "./widget.ts";
-import { t } from "../../i18n/index.ts";
 
 const LIMIT = 100;
 
@@ -185,8 +185,8 @@ const FeedFullscreen = ({
       ) : failed && events.length === 0 ? (
         <Box h={200}>
           <Placeholder
-            title="Couldn't load events"
-            detail="New ones will still arrive on the live stream."
+            title={t("widgets.feed.couldnTLoadEvents")}
+            detail={t("widgets.feed.newOnesWillStillArrive")}
           />
         </Box>
       ) : (

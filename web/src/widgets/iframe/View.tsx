@@ -3,8 +3,8 @@ import { IconExternalLink, IconRefresh } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { Placeholder } from "../../components/Placeholder.tsx";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
+import { t, tx } from "../../i18n/index.ts";
 import { embeddableUrl, type IframeConfig, isAppOrigin, sandboxFor } from "./widget.ts";
-import { t } from "../../i18n/index.ts";
 
 const IframeView = ({ config, editMode, onConfigure }: WidgetViewProps<IframeConfig>) => {
   const [help, setHelp] = useState(false);
@@ -57,7 +57,7 @@ const IframeView = ({ config, editMode, onConfigure }: WidgetViewProps<IframeCon
           aria-expanded={help}
           onClick={() => setHelp(!help)}
         >
-          Page not showing?
+          {t("widgets.iframe.pageNotShowing")}
         </Button>
         <Tooltip label={t("common.reload")}>
           <ActionIcon
@@ -86,12 +86,14 @@ const IframeView = ({ config, editMode, onConfigure }: WidgetViewProps<IframeCon
         </Tooltip>
       </Group>
       {help && (
-        <Alert title="Page not showing?" p="xs">
-          The site may block embedding or require sign-in.{" "}
-          <Anchor href={url.href} target="_blank" rel="noopener noreferrer">
-            Open {url.host} in a new tab
-          </Anchor>{" "}
-          or use Reload to try again.
+        <Alert title={t("widgets.iframe.pageNotShowing")} p="xs">
+          {tx("widgets.iframe.blockedHelp", {
+            link: (
+              <Anchor href={url.href} target="_blank" rel="noopener noreferrer">
+                {t("widgets.iframe.openInNewTab", { host: url.host })}
+              </Anchor>
+            ),
+          })}
         </Alert>
       )}
       <iframe

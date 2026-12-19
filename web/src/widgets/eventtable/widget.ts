@@ -79,16 +79,16 @@ const descriptor: WidgetDescriptor<EventTableConfig> = {
   name: t("widgets.eventTable.name"),
   description: t("widgets.eventTable.description"),
   help: {
-    summary: "One row per matching event, with editable columns.",
+    summary: t("widgets.eventtable.oneRowPerMatchingEvent"),
     uses: [
-      "Track a set of things (vehicles, units, tasks) as rows",
-      "Show event fields, or values from event data, as columns",
-      "Edit cells marked editable; sort and filter by column",
+      t("widgets.eventtable.trackASetOfThings"),
+      t("widgets.eventtable.showEventFieldsOrValues"),
+      t("widgets.eventtable.editCellsMarkedEditableSort"),
     ],
     technical: [
-      "Rows are the events the widget's query matches (type, tags, data)",
-      "Editing a cell saves a new version of that event; the old one is kept",
-      "Updates live when anyone changes those events",
+      t("widgets.eventtable.rowsAreTheEventsThe"),
+      t("widgets.eventtable.editingACellSavesA"),
+      t("widgets.eventtable.updatesLiveWhenAnyoneChanges"),
     ],
   },
   configSchema,

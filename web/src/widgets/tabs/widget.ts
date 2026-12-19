@@ -41,15 +41,12 @@ const descriptor: WidgetDescriptor<TabsConfig> = {
   name: t("widgets.tabs.name"),
   description: t("widgets.tabs.description"),
   help: {
-    summary: "Several widgets in one slot, one tab each.",
-    uses: [
-      "Group related widgets to save space",
-      "Add, remove and reorder tabs in Settings; a tab's name is its widget's title",
-    ],
+    summary: t("widgets.tabs.severalWidgetsInOneSlot"),
+    uses: [t("widgets.tabs.groupRelatedWidgetsToSave"), t("widgets.tabs.addRemoveAndReorderTabs")],
     technical: [
-      "Each tab holds an ordinary widget with its own settings",
-      "Only the tab on show is loaded",
-      "Tabs cannot contain tabs",
+      t("widgets.tabs.eachTabHoldsAnOrdinary"),
+      t("widgets.tabs.onlyTheTabOnShow"),
+      t("tabs.noNesting"),
     ],
   },
   configSchema,

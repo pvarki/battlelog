@@ -2,6 +2,7 @@ import { Group, Kbd, Text, UnstyledButton } from "@mantine/core";
 import { createSpotlight, Spotlight, type SpotlightStore, useSpotlight } from "@mantine/spotlight";
 import { IconArrowLeft, IconSearch } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
+import { t } from "../../i18n/index.ts";
 import { useStoredSetting } from "../../stored-setting.ts";
 import { type Command, rank, remember, score } from "./commands.ts";
 
@@ -149,11 +150,11 @@ export const CommandBar = ({ commands, search, byId, shortcut }: Props) => {
       <UnstyledButton
         className="tak-command-trigger"
         onClick={bar.open}
-        aria-label="Search items, places and commands"
-        title="Search and commands"
+        aria-label={t("tak.commands.searchItemsPlacesAndCommands")}
+        title={t("tak.commands.searchAndCommands")}
       >
         <IconSearch size={16} />
-        <span>Search items, places and commands</span>
+        <span>{t("tak.commands.searchItemsPlacesAndCommands")}</span>
         {shortcut && (
           <Kbd size="xs" className="tak-kbd-hint">
             {shortcut}
@@ -175,25 +176,27 @@ export const CommandBar = ({ commands, search, byId, shortcut }: Props) => {
       >
         <Spotlight.Search
           placeholder={
-            focus ? `Actions for ${focus.label}` : "Search items, coordinates, commands…"
+            focus ? `Actions for ${focus.label}` : t("tak.commands.searchItemsCoordinatesCommands")
           }
           leftSection={
             focus ? (
-              <IconArrowLeft size={16} title="Back (Shift-Tab)" onClick={back} />
+              <IconArrowLeft size={16} title={t("tak.commands.backShiftTab")} onClick={back} />
             ) : (
               <IconSearch size={16} />
             )
           }
           onKeyDown={onKeyDown}
           role="combobox"
-          aria-label={focus ? `Actions for ${focus.label}` : "Search items, places and commands"}
+          aria-label={
+            focus ? `Actions for ${focus.label}` : t("tak.commands.searchItemsPlacesAndCommands")
+          }
           aria-expanded
           aria-controls={RESULTS_ID}
           aria-autocomplete="list"
           aria-activedescendant={activeId}
         />
         <Spotlight.ActionsList id={LIST_ID}>
-          <div role="listbox" id={RESULTS_ID} aria-label="Results">
+          <div role="listbox" id={RESULTS_ID} aria-label={t("tak.commands.results")}>
             {groups.map(({ group, commands }) => (
               <Spotlight.ActionsGroup key={group} label={group} role="group" aria-label={group}>
                 {commands.map((command) => (
@@ -209,7 +212,7 @@ export const CommandBar = ({ commands, search, byId, shortcut }: Props) => {
                     leftSection={command.icon}
                     rightSection={
                       command.actions ? (
-                        <Kbd size="xs">Tab</Kbd>
+                        <Kbd size="xs">{t("tak.commands.tab")}</Kbd>
                       ) : command.shortcut ? (
                         <Kbd size="xs">{command.shortcut}</Kbd>
                       ) : undefined
@@ -225,20 +228,23 @@ export const CommandBar = ({ commands, search, byId, shortcut }: Props) => {
               </Spotlight.ActionsGroup>
             ))}
           </div>
-          {shown.length === 0 && <Spotlight.Empty>Nothing matches</Spotlight.Empty>}
+          {shown.length === 0 && (
+            <Spotlight.Empty>{t("tak.commands.nothingMatches")}</Spotlight.Empty>
+          )}
         </Spotlight.ActionsList>
         <Spotlight.Footer>
           <Group gap="md">
             <Text fz="xs" c="dimmed">
-              <Kbd size="xs">↵</Kbd> {focus ? "Do it" : "Open"}
+              <Kbd size="xs">↵</Kbd> {focus ? t("tak.commands.doIt") : t("tak.commands.open")}
             </Text>
             {!focus && (
               <Text fz="xs" c="dimmed">
-                <Kbd size="xs">Tab</Kbd> More actions
+                <Kbd size="xs">{t("tak.commands.tab")}</Kbd> {t("tak.commands.moreActions")}
               </Text>
             )}
             <Text fz="xs" c="dimmed">
-              <Kbd size="xs">Esc</Kbd> {focus ? "Back" : "Close"}
+              <Kbd size="xs">{t("tak.commands.esc")}</Kbd>{" "}
+              {focus ? t("guides.guideHost.back") : t("common.close")}
             </Text>
           </Group>
         </Spotlight.Footer>

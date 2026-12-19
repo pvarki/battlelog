@@ -19,17 +19,18 @@ import {
 } from "../../event-binding/editors.tsx";
 import { STATUS_COLORS } from "../../event-binding/options.ts";
 import { queryFilter } from "../../event-binding/query.ts";
+import { t } from "../../i18n/index.ts";
 import { type EventLayer, type LayerDefinition, newLayer } from "./layers.ts";
 import { deleteLayer, saveLayer } from "./store.ts";
 
 const WINDOWS = [
-  { value: "1", label: "Last hour" },
-  { value: "6", label: "Last 6 hours" },
-  { value: "24", label: "Last 24 hours" },
-  { value: "72", label: "Last 3 days" },
-  { value: "168", label: "Last 7 days" },
-  { value: "720", label: "Last 30 days" },
-  { value: "all", label: "Any time" },
+  { value: "1", label: t("tak.eventlayers.lastHour") },
+  { value: "6", label: t("tak.eventlayers.last6Hours") },
+  { value: "24", label: t("tak.eventlayers.last24Hours") },
+  { value: "72", label: t("tak.eventlayers.last3Days") },
+  { value: "168", label: t("tak.eventlayers.last7Days") },
+  { value: "720", label: t("tak.eventlayers.last30Days") },
+  { value: "all", label: t("tak.eventlayers.anyTime") },
 ];
 
 /** Make or change a shared BattleLog layer; everyone sees it. */
@@ -60,14 +61,18 @@ export const LayerDialog = ({
   };
 
   return (
-    <Modal opened onClose={onClose} title={layer ? "Edit layer" : "New layer"} size="lg">
+    <Modal
+      opened
+      onClose={onClose}
+      title={layer ? t("tak.eventlayers.editLayer") : t("tak.eventlayers.newLayer")}
+      size="lg"
+    >
       <Stack gap="sm">
         <Text fz="xs" c="dimmed">
-          Layers are shared: everyone sees this layer and its changes. Only events with a position
-          are drawn.
+          {t("tak.eventlayers.layersAreSharedEveryoneSees")}
         </Text>
         <TextInput
-          label="Name"
+          label={t("common.name")}
           size="xs"
           data-autofocus
           maxLength={80}
@@ -76,7 +81,7 @@ export const LayerDialog = ({
         />
         <QueryEditor query={value.query} onChange={(query) => set({ query })} />
         <Select
-          label="Events from"
+          label={t("tak.eventlayers.eventsFrom")}
           size="xs"
           data={WINDOWS}
           value={value.windowHours === undefined ? "all" : String(value.windowHours)}
@@ -86,7 +91,7 @@ export const LayerDialog = ({
         />
         <Stack gap={4}>
           <Text fz="xs" fw={500}>
-            Colour
+            {t("tak.eventlayers.colour")}
           </Text>
           <Group gap={4}>
             {STATUS_COLORS.map((color) => (
@@ -105,15 +110,15 @@ export const LayerDialog = ({
           </Group>
         </Stack>
         <FieldInput
-          label="Label"
-          description="A data field to show beside each event; empty shows its header"
+          label={t("common.label")}
+          description={t("tak.eventlayers.aDataFieldToShow")}
           value={value.labelPath}
           suggestions={suggestions}
           onChange={(labelPath) => set({ labelPath })}
         />
         <FieldInput
-          label="Colour by"
-          description="A data field whose value sets the colour, e.g. a status"
+          label={t("tak.eventlayers.colourBy")}
+          description={t("tak.eventlayers.aDataFieldWhoseValue")}
           value={value.colorBy?.path ?? ""}
           suggestions={suggestions}
           onChange={(path) => set({ colorBy: { path, options: value.colorBy?.options ?? [] } })}
@@ -150,14 +155,14 @@ export const LayerDialog = ({
                 confirmDelete ? void run(() => deleteLayer(layer)) : setConfirmDelete(true)
               }
             >
-              {confirmDelete ? "Delete it for everyone" : "Delete"}
+              {confirmDelete ? t("tak.eventlayers.deleteItForEveryone") : t("common.delete")}
             </Button>
           ) : (
             <span />
           )}
           <Group gap="xs">
             <Button size="xs" variant="default" onClick={onClose}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               size="xs"
@@ -165,7 +170,7 @@ export const LayerDialog = ({
               loading={saving}
               onClick={() => void run(() => saveLayer(value, layer))}
             >
-              Save
+              {t("common.save")}
             </Button>
           </Group>
         </Group>

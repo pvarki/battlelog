@@ -17,6 +17,7 @@ import {
 import { IconSearch, IconShield } from "@tabler/icons-react";
 import ms from "milsymbol";
 import { useState } from "react";
+import { t } from "../../i18n/index.ts";
 import { UNIT_STATUSES } from "../items.ts";
 import {
   type Affiliation,
@@ -125,8 +126,8 @@ export const SymbolPicker = ({ value, onChange, name }: Props) => {
         <TextInput
           size="xs"
           leftSection={<IconSearch size={14} />}
-          placeholder="Search all symbols, e.g. tank, mortar, bridge"
-          aria-label="Search symbols"
+          placeholder={t("tak.drawing.searchAllSymbolsEG")}
+          aria-label={t("tak.drawing.searchSymbols")}
           value={query}
           onChange={(e) => setQuery(e.currentTarget.value)}
         />
@@ -167,12 +168,12 @@ export const SymbolPicker = ({ value, onChange, name }: Props) => {
               ))}
               {!results.length && (
                 <Text fz="xs" c="dimmed">
-                  No such symbol
+                  {t("tak.drawing.noSuchSymbol")}
                 </Text>
               )}
               {results.length > MAX_RESULTS && (
                 <Text fz="xs" c="dimmed">
-                  {results.length - MAX_RESULTS} more; narrow the search
+                  {t("tak.drawing.moreResults", { count: results.length - MAX_RESULTS })}
                 </Text>
               )}
             </Stack>
@@ -190,7 +191,7 @@ export const SymbolPicker = ({ value, onChange, name }: Props) => {
           size="xs"
           fullWidth
           orientation="vertical"
-          aria-label="Affiliation"
+          aria-label={t("tak.drawing.affiliation")}
           data={Object.entries(AFFILIATIONS).map(([key, a]) => ({ value: key, label: a.label }))}
           value={value.affiliation}
           onChange={(affiliation) =>
@@ -199,7 +200,7 @@ export const SymbolPicker = ({ value, onChange, name }: Props) => {
         />
         <Select
           size="xs"
-          label="Echelon"
+          label={t("tak.drawing.echelon")}
           data={Object.entries(ECHELONS).map(([key, e]) => ({ value: key, label: e.label }))}
           value={value.echelon}
           onChange={(echelon) => echelon && onChange({ ...value, echelon: echelon as Echelon })}
@@ -209,7 +210,7 @@ export const SymbolPicker = ({ value, onChange, name }: Props) => {
         />
         <Select
           size="xs"
-          label="Status"
+          label={t("tak.drawing.status")}
           data={SYMBOL_STATUSES.map((status) => ({
             value: status,
             label: UNIT_STATUSES[status].label,
@@ -223,7 +224,7 @@ export const SymbolPicker = ({ value, onChange, name }: Props) => {
         />
         <Checkbox
           size="xs"
-          label="Headquarters"
+          label={t("tak.drawing.headquarters")}
           checked={landUnit && value.headquarters}
           disabled={!landUnit}
           onChange={(e) => onChange({ ...value, headquarters: e.currentTarget.checked })}
@@ -251,7 +252,7 @@ export const SymbolPickerButton = ({ value, onChange, disabledReason }: ButtonPr
           variant={value ? "filled" : "subtle"}
           color={value ? "primary" : "gray"}
           leftSection={<IconShield size={14} />}
-          title="Symbol"
+          title={t("tak.drawing.symbol")}
           aria-pressed={!!value}
           disabled={!!disabledReason}
           onClick={() => {
@@ -259,15 +260,21 @@ export const SymbolPickerButton = ({ value, onChange, disabledReason }: ButtonPr
             setOpen(true);
           }}
         >
-          <span className="tak-tool-label">Symbol</span>
+          <span className="tak-tool-label">{t("tak.drawing.symbol")}</span>
         </Button>
       </Tooltip>
-      <Modal opened={open} onClose={() => setOpen(false)} title="Symbol" size="lg" centered>
+      <Modal
+        opened={open}
+        onClose={() => setOpen(false)}
+        title={t("tak.drawing.symbol")}
+        size="lg"
+        centered
+      >
         <Stack gap="sm">
           <SymbolPicker value={draft} onChange={setDraft} />
           <Group justify="flex-end" gap="xs">
             <Button size="xs" variant="default" onClick={() => setOpen(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               size="xs"
@@ -276,7 +283,7 @@ export const SymbolPickerButton = ({ value, onChange, disabledReason }: ButtonPr
                 setOpen(false);
               }}
             >
-              Place on map
+              {t("tak.drawing.placeOnMap")}
             </Button>
           </Group>
         </Stack>

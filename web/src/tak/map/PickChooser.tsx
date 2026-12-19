@@ -1,5 +1,6 @@
 import { Paper, Text, UnstyledButton } from "@mantine/core";
 import { useEffect, useRef } from "react";
+import { t } from "../../i18n/index.ts";
 import type { TakItem } from "../cot.ts";
 import { describeType, labelOf } from "../items.ts";
 
@@ -25,7 +26,7 @@ export const PickChooser = ({ items, at, onPick, onClose }: Props) => {
         top: `clamp(0px, ${at.y}px, calc(100% - 336px))`,
       }}
       role="menu"
-      aria-label="Items here"
+      aria-label={t("tak.map.itemsHere")}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.stopPropagation();
@@ -34,7 +35,7 @@ export const PickChooser = ({ items, at, onPick, onClose }: Props) => {
       }}
     >
       <Text fz="xs" c="dimmed" px={8} pt={6}>
-        {items.length} items here
+        {t("tak.map.itemsHereCount", { count: items.length })}
       </Text>
       {items.map((item, i) => (
         <UnstyledButton

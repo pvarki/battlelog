@@ -1,3 +1,4 @@
+import { t } from "../../i18n/index.ts";
 /**
  * Keyboard shortcuts: what each action defaults to, the viewer's changes, and
  * matching a key press. A binding is a string like "m", "shift+m", "mod+z"
@@ -21,11 +22,16 @@ const drawer = (id: string, label: string, key: string): KeyAction => ({
 });
 
 export const ACTIONS: KeyAction[] = [
-  { id: "commandBar", label: "Search and commands", group: "General", defaults: ["/", "mod+k"] },
-  { id: "shortcuts", label: "List the shortcuts", group: "General", defaults: ["?"] },
-  { id: "undo", label: "Undo the latest change", group: "General", defaults: ["mod+z"] },
-  { id: "centre", label: "Centre on the selection", group: "General", defaults: ["c"] },
-  { id: "laser", label: "Laser pointer", group: "General", defaults: ["l"] },
+  {
+    id: "commandBar",
+    label: t("tak.keys.searchAndCommands"),
+    group: "General",
+    defaults: ["/", "mod+k"],
+  },
+  { id: "shortcuts", label: t("tak.keys.listTheShortcuts"), group: "General", defaults: ["?"] },
+  { id: "undo", label: t("tak.keys.undoTheLatestChange"), group: "General", defaults: ["mod+z"] },
+  { id: "centre", label: t("tak.keys.centreOnTheSelection"), group: "General", defaults: ["c"] },
+  { id: "laser", label: t("tak.keys.laserPointer"), group: "General", defaults: ["l"] },
   drawer("items", "Items", "1"),
   drawer("missions", "Data Sync", "2"),
   drawer("plans", "Plans", "3"),
@@ -34,17 +40,17 @@ export const ACTIONS: KeyAction[] = [
   drawer("contacts", "Contacts", "6"),
   drawer("checklists", "Checklists", "7"),
   drawer("settings", "Settings", "8"),
-  { id: "drawingTools", label: "Drawing tools", group: "Draw", defaults: ["d"] },
-  { id: "draw.marker", label: "Marker", group: "Draw", defaults: ["m"] },
-  { id: "draw.route", label: "Route", group: "Draw", defaults: ["r"] },
-  { id: "draw.polygon", label: "Area", group: "Draw", defaults: ["a"] },
-  { id: "measure", label: "Measure", group: "Draw", defaults: ["shift+m"] },
-  { id: "lasso", label: "Lasso select", group: "Draw", defaults: [] },
-  { id: "mgrsGrid", label: "MGRS grid on or off", group: "Map", defaults: ["g"] },
-  { id: "tracks", label: "Tracks on or off", group: "Map", defaults: ["t"] },
-  { id: "dim", label: "Dim the background map", group: "Map", defaults: ["n"] },
-  { id: "replay", label: "Replay history", group: "Map", defaults: ["h"] },
-  { id: "locate", label: "Locate me", group: "Map", defaults: ["shift+l"] },
+  { id: "drawingTools", label: t("tak.keys.drawingTools"), group: "Draw", defaults: ["d"] },
+  { id: "draw.marker", label: t("tak.keys.marker"), group: "Draw", defaults: ["m"] },
+  { id: "draw.route", label: t("tak.keys.route"), group: "Draw", defaults: ["r"] },
+  { id: "draw.polygon", label: t("tak.keys.area"), group: "Draw", defaults: ["a"] },
+  { id: "measure", label: t("tak.keys.measure"), group: "Draw", defaults: ["shift+m"] },
+  { id: "lasso", label: t("tak.keys.lassoSelect"), group: "Draw", defaults: [] },
+  { id: "mgrsGrid", label: t("tak.keys.mgrsGridOnOrOff"), group: "Map", defaults: ["g"] },
+  { id: "tracks", label: t("tak.keys.tracksOnOrOff"), group: "Map", defaults: ["t"] },
+  { id: "dim", label: t("tak.keys.dimTheBackgroundMap"), group: "Map", defaults: ["n"] },
+  { id: "replay", label: t("tak.keys.replayHistory"), group: "Map", defaults: ["h"] },
+  { id: "locate", label: t("tak.keys.locateMe"), group: "Map", defaults: ["shift+l"] },
 ];
 
 /** The viewer's changes: an action's keys, or [] to leave it without one. */

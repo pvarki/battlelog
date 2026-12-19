@@ -23,7 +23,7 @@ export const StaleNotice = ({
     </Text>
     {onRetry && (
       <Button size="compact-xs" variant="subtle" color="warning" onClick={onRetry}>
-        Retry
+        {t("common.retry")}
       </Button>
     )}
   </Group>

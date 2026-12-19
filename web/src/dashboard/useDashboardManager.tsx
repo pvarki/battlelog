@@ -31,9 +31,9 @@ import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState, useTransition } from "react";
 import type { DashboardResponse } from "../api.ts";
 import { api, dashboardsApi } from "../api.ts";
-import { type MessageKey, t } from "../i18n/index.ts";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { Placeholder } from "../components/Placeholder.tsx";
+import { type MessageKey, t } from "../i18n/index.ts";
 import { formatDateTime } from "../time.ts";
 import { LayoutThumbnail } from "./LayoutThumbnail.tsx";
 import {
@@ -326,7 +326,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
       () =>
         notifications.show({
           color: "danger",
-          message: "Clipboard unavailable — use Download JSON instead",
+          message: t("manager.noClipboard"),
         }),
     );
   };
@@ -537,8 +537,8 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
                   ))}
                   {shownTemplates.length === 0 && (
                     <Placeholder
-                      title="No matching template"
-                      detail={`No template name or description contains “${templateQuery}”.`}
+                      title={t("dashboard.useDashboardManager.noMatchingTemplate")}
+                      detail={t("dashboard.noTemplateMatch", { query: templateQuery })}
                     />
                   )}
                 </Stack>
@@ -602,8 +602,8 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
           {shownTemplates.map(row)}
           {shownTemplates.length === 0 && (
             <Placeholder
-              title="No matching template"
-              detail={`No template name or description contains “${templateQuery}”.`}
+              title={t("dashboard.useDashboardManager.noMatchingTemplate")}
+              detail={t("dashboard.noTemplateMatch", { query: templateQuery })}
             />
           )}
         </Stack>
@@ -659,11 +659,11 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
       <ConfirmDialog
         opened={pendingDelete !== null}
         title={`Delete ${pendingDelete?.isTemplate ? "template" : "view"} "${pendingDelete?.name}"?`}
-        confirmLabel="Delete"
+        confirmLabel={t("common.delete")}
         onConfirm={() => pendingDelete && remove(pendingDelete)}
         onClose={() => setPendingDelete(null)}
       >
-        This cannot be undone.
+        {t("dashboard.useDashboardManager.thisCannotBeUndone")}
       </ConfirmDialog>
     </>
   );

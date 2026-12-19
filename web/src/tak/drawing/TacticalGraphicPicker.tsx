@@ -1,4 +1,5 @@
 import { Select, Tooltip } from "@mantine/core";
+import { t } from "../../i18n/index.ts";
 import { TACTICAL_GRAPHICS, type TacticalGraphic } from "./tactical-graphics.ts";
 
 const OPTIONS = [...new Set(TACTICAL_GRAPHICS.map((g) => g.group))].map((group) => ({
@@ -21,14 +22,14 @@ export const TacticalGraphicPicker = ({ value, onChange, disabledReason }: Props
     <Select
       size="xs"
       w={160}
-      placeholder="Tactical graphic…"
-      aria-label="Tactical graphic"
+      placeholder={t("tak.drawing.tacticalGraphic")}
+      aria-label={t("tak.drawing.tacticalGraphic2")}
       data={OPTIONS}
       value={value?.sidc ?? null}
       onChange={(sidc) => onChange(TACTICAL_GRAPHICS.find((g) => g.sidc === sidc))}
       searchable
       clearable
-      nothingFoundMessage="No such graphic"
+      nothingFoundMessage={t("tak.drawing.noSuchGraphic")}
       disabled={!!disabledReason}
       maxDropdownHeight={360}
       comboboxProps={{ width: 300, position: "bottom-start" }}

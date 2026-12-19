@@ -31,14 +31,11 @@ const descriptor: WidgetDescriptor<ClockConfig> = {
   name: t("widgets.clock.name"),
   description: t("widgets.clock.description"),
   help: {
-    summary: "Shows the current time and date.",
-    uses: [
-      "Show local time, or another timezone chosen in Settings",
-      "Switch between 24-hour and 12-hour format",
-    ],
+    summary: t("widgets.clock.showsTheCurrentTimeAnd"),
+    uses: [t("widgets.clock.showLocalTimeOrAnother"), t("widgets.clock.switchBetween24HourAnd")],
     technical: [
-      "Reads this device's clock: nothing is stored or sent",
-      "Timezone and format are saved with the view",
+      t("widgets.clock.readsThisDeviceSClock"),
+      t("widgets.clock.timezoneAndFormatAreSaved"),
     ],
   },
   configSchema,
