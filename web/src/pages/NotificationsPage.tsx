@@ -52,9 +52,9 @@ export const NotificationsPage = () => {
   const [testResult, setTestResult] = useState<TestPushResponse | null>(null);
 
   const refreshStatus = useCallback(async () => {
-    const next = await inspectDevicePushStatus(subscriptions);
+    const next = await inspectDevicePushStatus(subscriptions, vapidPublicKey);
     setStatus(next);
-  }, [subscriptions]);
+  }, [subscriptions, vapidPublicKey]);
 
   useEffect(() => {
     void refreshStatus();
@@ -73,6 +73,7 @@ export const NotificationsPage = () => {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not complete request.");
     } finally {
+      await refreshStatus();
       setBusy(false);
     }
   };
@@ -80,13 +81,13 @@ export const NotificationsPage = () => {
   const onEnable = () =>
     run(async () => {
       setTestResult(null);
-      await enableDevicePush(vapidPublicKey, status?.pushManager);
+      await enableDevicePush(vapidPublicKey, status);
     });
 
   const onDisable = () =>
     run(async () => {
       setTestResult(null);
-      await disableDevicePush();
+      await disableDevicePush(status);
     });
 
   const onTest = (endpoint?: string) =>
@@ -159,6 +160,22 @@ export const NotificationsPage = () => {
           <Alert color="red" icon={<IconBellOff size={18} />} title="Notifications blocked">
             Notifications are blocked for BattleLog in your browser or OS settings. Allow
             notifications there and reload this page.
+          </Alert>
+        )}
+
+        {status?.state === "unsupported" && (
+          <Alert
+            color="gray"
+            icon={<IconBellOff size={18} />}
+            title={
+              status.serviceWorkerMissing
+                ? "Service worker not active"
+                : "Web Push not supported here"
+            }
+          >
+            {status.serviceWorkerMissing
+              ? "BattleLog's service worker is not registered in this browser session (private browsing or dev mode without VITE_PWA_DEV=1). Reload in a regular window or installed PWA to enable notifications."
+              : "This browser does not support Web Push notifications."}
           </Alert>
         )}
 

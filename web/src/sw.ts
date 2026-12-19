@@ -79,7 +79,7 @@ const hasIndexHtml = manifest.some((entry) =>
 if (hasIndexHtml) {
   registerRoute(
     new NavigationRoute(createHandlerBoundToURL("index.html"), {
-      denylist: [/^\/(api|uploads|rmapi|healthz|openapi\.json)/],
+      denylist: [/^\/(api|uploads|rmapi|healthz|openapi\.json|ui\/bl)/],
     }),
   );
 }
@@ -105,7 +105,7 @@ registerRoute(
       }),
       new CacheableResponsePlugin({ statuses: [200] }),
       {
-        // Downloaded areas (tak/layers/save-area.ts) keep their tiles apart, never expired.
+        // Downloaded areas (tak/map/offline-area.ts) keep their tiles apart, never expired.
         cachedResponseWillBeUsed: async ({ cachedResponse, request }) =>
           cachedResponse ??
           (await caches.match(request.url, {
@@ -152,12 +152,13 @@ const subscriptionChangeHost: SwSubscriptionChangeHost = {
     return data.vapidPublicKey ?? null;
   },
   saveSubscription: async (body) => {
-    await fetch("/api/v1/push/subscriptions", {
+    const res = await fetch("/api/v1/push/subscriptions", {
       method: "POST",
       credentials: "same-origin",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     });
+    if (!res.ok) throw new Error(`Failed to save rotated push subscription (${res.status})`);
   },
   deleteSubscription: async (endpoint) => {
     await fetch("/api/v1/push/subscriptions", {

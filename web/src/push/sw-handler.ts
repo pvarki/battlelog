@@ -51,19 +51,36 @@ export const isApplePushEndpoint = (endpoint: string | undefined): boolean => {
 };
 
 /**
+ * Resolve a notification URL (`navigate` or `icon`) against the SW origin,
+ * rejecting protocol-relative URLs (`//evil.example`) and foreign origins.
+ */
+export const safeSameOriginUrl = (
+  candidate: unknown,
+  origin: string,
+  fallbackPath: string,
+): string => {
+  const fallback = new URL(fallbackPath, origin).href;
+  if (typeof candidate !== "string") return fallback;
+  const trimmed = candidate.trim();
+  if (!trimmed || trimmed.startsWith("//")) return fallback;
+  try {
+    const base = new URL(origin);
+    const resolved = new URL(trimmed, base);
+    if (["http:", "https:"].includes(resolved.protocol) && resolved.origin === base.origin) {
+      return resolved.href;
+    }
+  } catch {
+    // Fall back to default same-origin path.
+  }
+  return fallback;
+};
+
+/**
  * Resolve a notification target URL against the SW origin, rejecting any
  * foreign origin so a push payload can never redirect outside BattleLog.
  */
-export const safeNavigateUrl = (navigate: unknown, origin: string): string => {
-  if (typeof navigate !== "string" || !navigate.trim()) return new URL("/", origin).href;
-  try {
-    const resolved = new URL(navigate.trim(), origin);
-    if (resolved.origin === new URL(origin).origin) return resolved.href;
-  } catch {
-    // Fall back to app root.
-  }
-  return new URL("/", origin).href;
-};
+export const safeNavigateUrl = (navigate: unknown, origin: string): string =>
+  safeSameOriginUrl(navigate, origin, "/");
 
 /**
  * Parse Declarative Web Push JSON (`{ web_push: 8030, notification: {...} }`),
@@ -94,7 +111,9 @@ export const parsePushPayload = (
       typeof source.body === "string" && source.body.trim() ? source.body.trim() : undefined;
     const tag = typeof source.tag === "string" && source.tag.trim() ? source.tag.trim() : undefined;
     const icon =
-      typeof source.icon === "string" && source.icon.trim() ? source.icon.trim() : DEFAULT_ICON;
+      typeof source.icon === "string" && source.icon.trim()
+        ? safeSameOriginUrl(source.icon, origin, DEFAULT_ICON)
+        : DEFAULT_ICON;
     const silent = typeof source.silent === "boolean" ? source.silent : undefined;
     const navigate = safeNavigateUrl(source.navigate, origin);
 

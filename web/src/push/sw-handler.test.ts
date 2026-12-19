@@ -59,13 +59,30 @@ describe("service worker push handler", () => {
     });
   });
 
-  it("rejects foreign-origin navigate URLs", () => {
+  it("rejects foreign-origin and protocol-relative navigate and icon URLs", () => {
     expect(safeNavigateUrl("https://evil.example/phish", "https://battlelog.example.com")).toBe(
+      "https://battlelog.example.com/",
+    );
+    expect(safeNavigateUrl("//evil.example/phish", "https://battlelog.example.com")).toBe(
       "https://battlelog.example.com/",
     );
     expect(safeNavigateUrl("/events?tags=urgent", "https://battlelog.example.com")).toBe(
       "https://battlelog.example.com/events?tags=urgent",
     );
+
+    const parsed = parsePushPayload(
+      JSON.stringify({
+        web_push: 8030,
+        notification: {
+          title: "Alert",
+          navigate: "//evil.example/phish",
+          icon: "https://evil.example/tracker.png",
+        },
+      }),
+      "https://battlelog.example.com",
+    );
+    expect(parsed.navigate).toBe("https://battlelog.example.com/");
+    expect(parsed.icon).toBe("https://battlelog.example.com/icons/icon-192.png");
   });
 
   it("never suppresses foreground notifications on Apple push endpoints", async () => {
@@ -183,6 +200,24 @@ describe("service worker push handler", () => {
     expect(host.fetchVapidPublicKey).toHaveBeenCalledTimes(1);
     expect(host.subscribe).toHaveBeenCalledTimes(1);
     expect(host.deleteSubscription).toHaveBeenCalledWith("https://web.push.apple.com/old-2");
+
+    // Case 3: saving the new subscription fails -> must NOT delete old endpoint
+    const deleteSpy = vi.fn(async () => {});
+    const failingHost: SwSubscriptionChangeHost = {
+      subscribe: vi.fn(async () => makeSub("https://web.push.apple.com/new-3")),
+      fetchVapidPublicKey: vi.fn(async () => "AQID"),
+      saveSubscription: vi.fn(async () => {
+        throw new Error("503");
+      }),
+      deleteSubscription: deleteSpy,
+    };
+    await expect(
+      handlePushSubscriptionChange(failingHost, {
+        oldSubscription: makeSub("https://web.push.apple.com/old-3"),
+        newSubscription: makeSub("https://web.push.apple.com/new-3"),
+      }),
+    ).rejects.toThrow("503");
+    expect(deleteSpy).not.toHaveBeenCalled();
   });
 });
 
