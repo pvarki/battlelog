@@ -339,3 +339,52 @@ export const dashboards = pgTable(
 
 export type DashboardRow = typeof dashboards.$inferSelect;
 export type DashboardInsert = typeof dashboards.$inferInsert;
+
+/**
+ * Single-row store for auto-generated VAPID keys when PUSH_VAPID_* env vars are
+ * omitted. Enforced to id = 1 so concurrent boots never mint competing keypairs.
+ */
+export const pushConfig = pgTable(
+  "push_config",
+  {
+    id: integer("id").primaryKey().default(1),
+    vapidPublicKey: text("vapid_public_key").notNull(),
+    vapidPrivateKey: text("vapid_private_key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    singletonCheck: check("push_config_singleton_check", sql`${t.id} = 1`),
+  }),
+);
+
+/** Reserved for future event trigger filters; transport ignores it. */
+export type PushPreferences = {
+  muted?: boolean;
+  tags?: string[];
+  types?: string[];
+};
+
+/** Browser Web Push subscriptions owned by a verified callsign. */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    callsign: text("callsign").notNull(),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent"),
+    preferences: jsonb("preferences").$type<PushPreferences | null>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    lastSuccessAt: timestamp("last_success_at", { withTimezone: true }),
+    lastErrorAt: timestamp("last_error_at", { withTimezone: true }),
+    lastError: text("last_error"),
+  },
+  (t) => ({
+    callsignIdx: index("push_subscriptions_callsign_idx").on(t.callsign),
+  }),
+);
+
+export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
+export type PushSubscriptionInsert = typeof pushSubscriptions.$inferInsert;
