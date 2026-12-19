@@ -1,5 +1,5 @@
-import { Button, Group, Modal, Stack, Text } from "@mantine/core";
-import type { ReactNode } from "react";
+import { Button, Group, Modal, Stack, Text, TextInput } from "@mantine/core";
+import { type ReactNode, useState } from "react";
 
 type Props = {
   opened: boolean;
@@ -9,6 +9,8 @@ type Props = {
   children: ReactNode;
   /** The verb on the button, e.g. "Delete"; never "OK". */
   confirmLabel: string;
+  /** A word the user must type first, for what wipes too much to undo by mistake. */
+  typeToConfirm?: string;
   onConfirm: () => void;
   onClose: () => void;
 };
@@ -19,27 +21,46 @@ export const ConfirmDialog = ({
   title,
   children,
   confirmLabel,
+  typeToConfirm,
   onConfirm,
   onClose,
-}: Props) => (
-  <Modal opened={opened} onClose={onClose} title={title} centered>
-    <Stack gap="sm">
-      <Text fz="sm">{children}</Text>
-      <Group justify="flex-end" gap="xs">
-        <Button size="xs" variant="default" onClick={onClose} data-autofocus>
-          Cancel
-        </Button>
-        <Button
-          size="xs"
-          color="danger"
-          onClick={() => {
-            onClose();
-            onConfirm();
-          }}
-        >
-          {confirmLabel}
-        </Button>
-      </Group>
-    </Stack>
-  </Modal>
-);
+}: Props) => {
+  const [typed, setTyped] = useState("");
+  const confirmed = !typeToConfirm || typed.trim().toUpperCase() === typeToConfirm;
+  const close = () => {
+    setTyped("");
+    onClose();
+  };
+  const confirm = () => {
+    if (!confirmed) return;
+    close();
+    onConfirm();
+  };
+  return (
+    <Modal opened={opened} onClose={close} title={title} centered>
+      <Stack gap="sm">
+        <Text fz="sm">{children}</Text>
+        {typeToConfirm && (
+          <TextInput
+            size="xs"
+            label={`Type ${typeToConfirm} to confirm`}
+            value={typed}
+            onChange={(e) => setTyped(e.currentTarget.value)}
+            onKeyDown={(e) => e.key === "Enter" && confirm()}
+            autoComplete="off"
+            spellCheck={false}
+            data-autofocus
+          />
+        )}
+        <Group justify="flex-end" gap="xs">
+          <Button size="xs" variant="default" onClick={close} data-autofocus={!typeToConfirm}>
+            Cancel
+          </Button>
+          <Button size="xs" color="danger" disabled={!confirmed} onClick={confirm}>
+            {confirmLabel}
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  );
+};
