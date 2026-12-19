@@ -1,4 +1,7 @@
+import type { ChatMessage } from "../chat/chat.ts";
 import type { TakChange, TakItem } from "../cot.ts";
+import type { LayerEvents } from "../event-layers/EventLayerFeeds.tsx";
+import { eventMoment } from "../event-layers/layers.ts";
 import { createTakStore, DAY_MS } from "../store.ts";
 import type { TrackPoint } from "../tracks.ts";
 
@@ -79,3 +82,52 @@ export const createReplay = (changes: TakChange[], seed: TakItem[]) => {
 };
 
 export type Replay = ReturnType<typeof createReplay>;
+
+/** Something that happened during replay, shown on the scrubber: an observation (a BattleLog event) or a chat message. */
+export type ReplayMark = { time: number; kind: "observation" | "message" };
+
+/** BattleLog events in the shown layers as observations, chat messages as messages. */
+export const replayMarks = (
+  layers: ReadonlyMap<string, LayerEvents>,
+  messages: ChatMessage[],
+): ReplayMark[] => [
+  ...[...layers.values()].flatMap((layer) =>
+    layer.events.map((event) => ({ time: eventMoment(event), kind: "observation" as const })),
+  ),
+  ...messages.map((m) => ({ time: m.time, kind: "message" as const })),
+];
+
+/** The marks inside the span, each placed as a share (0–1) along the scrubber, in time order. */
+export const marksInSpan = (
+  marks: ReplayMark[],
+  span: { start: number; end: number },
+): (ReplayMark & { at: number })[] =>
+  marks
+    .filter((m) => m.time >= span.start && m.time <= span.end)
+    .sort((a, b) => a.time - b.time)
+    .map((m) => ({ ...m, at: (m.time - span.start) / Math.max(1, span.end - span.start) }));
+
+// A step lands on a mark; the next step must leave it, even after a second's rounding on the slider.
+const STEP_SLACK_MS = 1000;
+
+/** The time of the next mark after `at` (or the previous one before it), or undefined at the ends. */
+export const stepToMark = (marks: ReplayMark[], at: number, direction: 1 | -1) => {
+  const times = marks.map((m) => m.time).sort((a, b) => a - b);
+  return direction > 0
+    ? times.find((t) => t > at + STEP_SLACK_MS)
+    : times.findLast((t) => t < at - STEP_SLACK_MS);
+};
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** `ms` as a `datetime-local` input value, in this browser's time zone. */
+export const toLocalInput = (ms: number) => {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+/** A `datetime-local` value as epoch ms, or undefined when blank or not a date. */
+export const fromLocalInput = (value: string): number | undefined => {
+  const ms = value ? new Date(value).getTime() : Number.NaN;
+  return Number.isNaN(ms) ? undefined : ms;
+};

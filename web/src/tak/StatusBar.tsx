@@ -2,6 +2,7 @@ import { Group, Text, UnstyledButton } from "@mantine/core";
 import {
   IconBroadcast,
   IconClipboardList,
+  IconHistory,
   IconLoader2,
   IconMapPin,
   IconMapPinOff,
@@ -10,7 +11,7 @@ import {
   IconPointFilled,
   IconSun,
 } from "@tabler/icons-react";
-import { formatAge } from "../time.ts";
+import { formatAge, formatClockSeconds } from "../time.ts";
 import { useNow } from "../use-now.ts";
 import { type CoordFormat, formatCoord } from "./coords.ts";
 import { BRIGHTNESS, type Brightness, nextBrightness } from "./display.ts";
@@ -37,6 +38,8 @@ type Props = {
   onBrightness: (brightness: Brightness) => void;
   /** The key that cycles the brightness, if bound. */
   brightnessKey?: string;
+  /** The replayed moment, while replaying. */
+  replayAt?: number;
 };
 
 export type PositionSharing = "off" | "gps" | "manual" | "none";
@@ -79,6 +82,7 @@ export const StatusBar = ({
   brightness,
   onBrightness,
   brightnessKey,
+  replayAt,
 }: Props) => {
   const share = SHARING[sharing];
   const connection = CONNECTION_LOOK[status.connection];
@@ -93,6 +97,12 @@ export const StatusBar = ({
         <span role="status">{CONNECTION_TEXT[status.connection]}</span>
         {status.lastMessageAt ? ` · ${formatAge(now - status.lastMessageAt)}` : ""}
       </Text>
+      {replayAt !== undefined && (
+        <Text fz="xs" fw={700} c="warning.4" className="tak-status-chip" data-keep>
+          <IconHistory {...chipIcon} />
+          Replay {formatClockSeconds(replayAt)}
+        </Text>
+      )}
       {status.backfillDaysLeft > 0 && (
         <Text fz="xs" c="dimmed">
           {status.savedThrough

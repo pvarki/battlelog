@@ -1,4 +1,14 @@
-import { Badge, CloseButton, Group, ScrollArea, Stack, Switch, Text, Title } from "@mantine/core";
+import {
+  Badge,
+  Button,
+  CloseButton,
+  Group,
+  ScrollArea,
+  Stack,
+  Switch,
+  Text,
+  Title,
+} from "@mantine/core";
 import { useFileDialog } from "@mantine/hooks";
 import { useState } from "react";
 import { useNow } from "../../use-now.ts";
@@ -43,6 +53,8 @@ type Props = {
   tracking: boolean;
   /** Undefined when tracks can't be switched per item (all are shown). */
   onToggleTrack: (() => void) | undefined;
+  /** Opens the track's details: line, span, export, replay. */
+  onOpenTrack: () => void;
   /** Names of the missions (Data Sync) that hold this item. */
   missions: string[];
   /** Every mission the item could be added to. */
@@ -94,6 +106,7 @@ export const ItemDetails = ({
   planActive,
   tracking,
   onToggleTrack,
+  onOpenTrack,
   missions,
   allMissions,
   clientUid,
@@ -214,14 +227,19 @@ export const ItemDetails = ({
             track={
               isPointItem(item) &&
               !editing && (
-                <Switch
-                  size="xs"
-                  label="Show track"
-                  description={onToggleTrack ? undefined : "All tracks are shown (Layers)"}
-                  checked={tracking}
-                  disabled={!onToggleTrack}
-                  onChange={onToggleTrack}
-                />
+                <Group justify="space-between" gap="xs" align="flex-start">
+                  <Switch
+                    size="xs"
+                    label="Show track"
+                    description={onToggleTrack ? undefined : "All tracks are shown (Layers)"}
+                    checked={tracking}
+                    disabled={!onToggleTrack}
+                    onChange={onToggleTrack}
+                  />
+                  <Button size="compact-xs" variant="default" onClick={onOpenTrack}>
+                    Track details
+                  </Button>
+                </Group>
               )
             }
             geofence={
