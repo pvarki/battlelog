@@ -69,7 +69,7 @@ const ROLE_ORDER = ["HQ", "Team Lead"];
 const LAST_ROLE = "Team Member";
 const roleRank = (role: string) =>
   role === LAST_ROLE ? Infinity : ROLE_ORDER.includes(role) ? ROLE_ORDER.indexOf(role) : 99;
-const byRole = (a: string, b: string) => roleRank(a) - roleRank(b) || a.localeCompare(b);
+export const byRole = (a: string, b: string) => roleRank(a) - roleRank(b) || a.localeCompare(b);
 const plural = (role: string) => (role === "HQ" ? role : `${role}s`);
 
 /** Picked values use these for roles, teams and feeds; a callsign spelled like one is left out. */
