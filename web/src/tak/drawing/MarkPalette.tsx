@@ -488,7 +488,8 @@ export const MarkButton = ({
     shadow="md"
     width={480}
     withinPortal
-    trapFocus={false}
+    trapFocus={compact}
+    returnFocus={compact}
     closeOnEscape
   >
     <Popover.Target>
@@ -505,6 +506,17 @@ export const MarkButton = ({
       </Button>
     </Popover.Target>
     <Popover.Dropdown className="tak-mark-dropdown" p="sm">
+      {compact && (
+        <Group justify="flex-end" mb={4}>
+          <Button
+            variant="default"
+            style={{ width: 72, height: 44 }}
+            onClick={() => onChange(false)}
+          >
+            Close
+          </Button>
+        </Group>
+      )}
       <MarkPalette
         value={value}
         onPick={(mark) => {

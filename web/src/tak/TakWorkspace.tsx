@@ -903,7 +903,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         onOpenUpdates={() => openDrawer("notifications")}
       />
       <WorkspaceRail
-        open={collapsed ? null : drawer}
+        open={!isMobile && collapsed ? null : drawer}
         onToggle={toggleDrawer}
         badges={badges}
         shortcutOf={shortcutOf}

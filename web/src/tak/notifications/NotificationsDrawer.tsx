@@ -144,7 +144,12 @@ const NoticeRow = ({ notice, item, now, by, from, selected, onOpen }: RowProps) 
           <NoticeSymbol notice={notice} item={item} />
           <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
             <Group gap={6} wrap="nowrap">
-              <Text fz="sm" fw={unread ? 700 : 500} truncate style={{ minWidth: 0 }}>
+              <Text
+                fz="max(12px, var(--mantine-font-size-sm))"
+                fw={unread ? 700 : 500}
+                truncate
+                style={{ minWidth: 0 }}
+              >
                 {notice.name}
               </Text>
               {imported && (
@@ -347,7 +352,7 @@ export const NotificationsDrawer = ({
               );
             })}
           </Group>
-          <Stack gap={2}>
+          <Stack gap={2} className="tak-notice-headings">
             {queue.length > 0 ? (
               <SectionHeading>To handle {queue.length}</SectionHeading>
             ) : (
@@ -359,6 +364,7 @@ export const NotificationsDrawer = ({
             {handled.length > 0 && (
               <Button
                 size="xs"
+                fz="max(12px, var(--mantine-font-size-xs))"
                 variant="subtle"
                 color="gray"
                 justify="start"
