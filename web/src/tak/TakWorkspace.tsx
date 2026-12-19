@@ -25,6 +25,7 @@ import { type Position, type TakItem, toChange } from "./cot.ts";
 import { sendTestMarker } from "./dev-test-write.ts";
 import { DrawToolbar, UndoButton } from "./drawing/DrawToolbar.tsx";
 import { editGeometryEvent, editTarget } from "./drawing/edit-geometry.ts";
+import { MarkButton } from "./drawing/MarkPalette.tsx";
 import { MeasurePanel } from "./drawing/MeasurePanel.tsx";
 import { centreOfItems, movedEvent, offsetBetween } from "./drawing/move-items.ts";
 import { newRangeBearingEvent } from "./drawing/new-items.ts";
@@ -484,6 +485,12 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     openDrawer(id);
   };
 
+  const [markOpen, setMarkOpen] = useState(false);
+  const openMark = () => {
+    const reason = activePlan ? blockedReason : drawReason;
+    if (reason) return notifications.show({ color: "warning", message: reason });
+    setMarkOpen(true);
+  };
   const startTool = (tool: Tool) => {
     const reason = activePlan ? blockedReason : drawReason;
     if (reason) return notifications.show({ color: "warning", message: reason });
@@ -505,7 +512,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     },
     laser: tools.toggleLaser,
     drawingTools: tools.toggleDrawing,
-    "draw.marker": () => startTool("marker"),
+    "draw.marker": () => (markOpen ? setMarkOpen(false) : openMark()),
     "draw.route": () => startTool("route"),
     "draw.polygon": () => startTool("polygon"),
     measure: () => {
@@ -903,8 +910,19 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           {/* Search and draw together: the tools open right under the button that opens them. */}
           <MapChrome
             search={<CommandBar {...commandBar} shortcut={shortcutOf("commandBar")} />}
-            onMark={() => startTool("marker")}
-            markKey={shortcutOf("draw.marker")}
+            mark={
+              <MarkButton
+                opened={markOpen}
+                onChange={(open) => (open ? openMark() : setMarkOpen(false))}
+                value={drawing.tool === "marker" ? drawing.mark : undefined}
+                onPick={(mark) => {
+                  tools.beforeDrawing();
+                  drawing.choose("marker", undefined, mark);
+                }}
+                markKey={shortcutOf("draw.marker")}
+                compact={isMobile}
+              />
+            }
             drawShown={tools.toolbarShown}
             onToggleDraw={tools.toggleDrawing}
             drawKey={shortcutOf("drawingTools")}
@@ -993,11 +1011,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
               tool={drawing.tool}
               onChoose={tools.chooseTool}
               graphic={drawing.graphic}
-              symbol={drawing.symbol}
-              onChooseSymbol={(symbol) => {
-                tools.beforeDrawing();
-                drawing.choose("marker", undefined, symbol);
-              }}
+              symbol={drawing.mark}
               onChooseGraphic={(graphic) => {
                 tools.beforeDrawing();
                 drawing.choose(graphic && (graphic.shape === "line" ? "line" : "polygon"), graphic);
