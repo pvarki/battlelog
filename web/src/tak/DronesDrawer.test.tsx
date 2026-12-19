@@ -48,6 +48,7 @@ beforeEach(() => {
     units: [{ id: "k-j1", path: "1R/1J" }],
     failed: false,
     refused: false,
+    damaged: false,
     areasOn: true,
     builtIn: false,
     retry: vi.fn(),
@@ -63,14 +64,25 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-test("the Corridors tab lists corridors by state, with type and unit in words", async () => {
+test("the Corridors tab lists corridors by state, with unit and state in the phones' words", async () => {
   await render([corridor("K1", nowS - 600, nowS + 3600), corridor("Old", nowS - 9000, nowS - 60)]);
   expect(document.querySelector('[role="tab"]')?.textContent).toBe("Corridors");
   expect(section("Open now")).toContain("Open now (1)");
   expect(section("Open now")).toContain("K1");
-  expect(section("Open now")).toContain("Air");
-  expect(section("Open now")).toContain("1R/1J");
+  expect(section("Open now")).toContain("1R/1J, 1157 to 1307");
   expect(section("Ended")).toContain("Old");
+  expect(section("Ended")).toContain("1R/1J, Ended 1206");
+});
+
+test("a type is named in the row unless the corridor is for the air", async () => {
+  const supply = corridor("Supply", nowS - 600, nowS + 3600);
+  const road = {
+    ...supply,
+    corridor: { ...(supply.corridor as NonNullable<TakItem["corridor"]>), type: "road" as const },
+  };
+  await render([corridor("K1", nowS - 600, nowS + 3600), road]);
+  expect(section("Open now")).toContain("1R/1J, Road, 1157 to 1307");
+  expect(section("Open now")).not.toContain("Air");
 });
 
 test("a row is a button that picks the corridor", async () => {
@@ -114,6 +126,27 @@ test("with Quotas and corridors off in the setup the list is replaced by a note"
   expect(section("Open now")).toBe("");
   expect(document.querySelector('[aria-label="Unit"]')).toBeNull();
 });
+
+test("a stored list from another day says the day, as the area rows do", async () => {
+  mocks.units = { ...mocks.units, storedAt: new Date(2026, 11, 16, 9, 5).getTime() };
+  await render([]);
+  expect(document.body.textContent).toContain("Units from 16.12. 0905. TAK did not answer.");
+});
+
+test.each([
+  ["refused", { refused: true }],
+  ["damaged", { damaged: true }],
+])(
+  "a stored list standing in for TAK's %s answer says it could not be used",
+  async (_why, over) => {
+    mocks.units = { ...mocks.units, ...over, storedAt: new Date(2026, 11, 17, 9, 5).getTime() };
+    await render([]);
+    expect(document.body.textContent).toContain(
+      "Units from 0905. TAK's unit list could not be used.",
+    );
+    expect(document.body.textContent).not.toContain("did not answer");
+  },
+);
 
 test("a stored list standing in, or the built-in company, is said in one line", async () => {
   mocks.units = { ...mocks.units, storedAt: new Date(2026, 11, 17, 9, 5).getTime() };

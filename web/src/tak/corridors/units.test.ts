@@ -14,6 +14,7 @@ import {
   UNITS_MAX_AGE_MS,
   UNITS_WAIT_MS,
   unitsForNaming,
+  unitsNote,
   useUnits,
 } from "./units.ts";
 
@@ -145,6 +146,7 @@ describe("loading the list", () => {
       units: BUILT_IN_UNITS,
       areasOn: true,
       refused: false,
+      damaged: false,
       builtIn: true,
     });
     expect(localStorage.getItem(STORED)).toBeNull();
@@ -209,7 +211,7 @@ describe("loading the list", () => {
   test("a 401 or 403 is a refusal, and still gives the kept list", async () => {
     keep(KEPT);
     vi.stubGlobal("fetch", answer(403));
-    expect(await loadUnits(UID)).toMatchObject({ units: KEPT, refused: true });
+    expect(await loadUnits(UID)).toMatchObject({ units: KEPT, refused: true, damaged: false });
     localStorage.clear();
     await expect(loadUnits(UID)).rejects.toMatchObject({ status: 403 });
   });
@@ -223,10 +225,19 @@ describe("loading the list", () => {
       new Uint8Array([1, 2, 3, 4, 5]),
     ]) {
       vi.stubGlobal("fetch", answer(200, body as Uint8Array<ArrayBuffer>));
-      expect((await loadUnits(UID)).units).toEqual(KEPT);
+      // TAK answered, but with a setup nothing can use: said apart from an answer that never came.
+      expect(await loadUnits(UID)).toMatchObject({ units: KEPT, damaged: true, refused: false });
     }
     localStorage.clear();
     await expect(loadUnits(UID)).rejects.toThrow();
+  });
+
+  test("a failure that is no setup is not a damaged one", async () => {
+    keep(KEPT);
+    vi.stubGlobal("fetch", answer(500));
+    expect(await loadUnits(UID)).toMatchObject({ damaged: false, refused: false });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
+    expect(await loadUnits(UID)).toMatchObject({ damaged: false, refused: false });
   });
 
   test("a download with an entry over 512 KiB is a failure the kept list covers", async () => {
@@ -253,6 +264,40 @@ describe("loading the list", () => {
     expect((await loadUnits(UID)).units).toHaveLength(3);
     vi.stubGlobal("fetch", answer(500));
     await expect(loadUnits(UID)).rejects.toThrow();
+  });
+});
+
+describe("the note on where the list comes from", () => {
+  const now = new Date(2026, 11, 17, 12, 7).getTime();
+  const state = { builtIn: false, refused: false, damaged: false };
+
+  test("a list kept today says its time, with a date when it was kept on another day", () => {
+    const today = new Date(2026, 11, 17, 9, 5).getTime();
+    const before = new Date(2026, 11, 16, 23, 59).getTime();
+    expect(unitsNote({ ...state, storedAt: today }, now)).toBe(
+      "Units from 0905. TAK did not answer.",
+    );
+    expect(unitsNote({ ...state, storedAt: before }, now)).toBe(
+      "Units from 16.12. 2359. TAK did not answer.",
+    );
+  });
+
+  test("a refused or damaged answer says the list could not be used, not that TAK did not answer", () => {
+    const storedAt = new Date(2026, 11, 17, 9, 5).getTime();
+    for (const why of [{ refused: true }, { damaged: true }]) {
+      expect(unitsNote({ ...state, ...why, storedAt }, now)).toBe(
+        "Units from 0905. TAK's unit list could not be used.",
+      );
+    }
+  });
+
+  test("the built-in company is said, and TAK's own list has no note", () => {
+    expect(unitsNote({ ...state, builtIn: true }, now)).toBe(
+      "No unit list published. Built-in units in use.",
+    );
+    expect(unitsNote(state, now)).toBeUndefined();
+    // A refusal that no kept list stands in for is the form's to say, not a note.
+    expect(unitsNote({ ...state, refused: true }, now)).toBeUndefined();
   });
 });
 
@@ -438,6 +483,21 @@ describe("the hook", () => {
     await mount();
     await settled();
     expect(latest()).toMatchObject({ failed: false, refused: true, storedAt: KEPT_AT });
+    expect(latest().units).toEqual(KEPT);
+  });
+
+  test("a setup that does not read, with a kept list, uses the list and says damaged", async () => {
+    keep(KEPT);
+    vi.stubGlobal("fetch", answer(200, zipOf("not a setup")));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await mount();
+    await settled();
+    expect(latest()).toMatchObject({
+      failed: false,
+      damaged: true,
+      refused: false,
+      storedAt: KEPT_AT,
+    });
     expect(latest().units).toEqual(KEPT);
   });
 

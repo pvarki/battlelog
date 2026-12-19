@@ -179,6 +179,7 @@ export const CorridorForm = ({
     units,
     failed: unitsFailed,
     refused: unitsRefused,
+    damaged: unitsDamaged,
     storedAt: unitsStoredAt,
     builtIn: unitsBuiltIn,
     retry: retryUnits,
@@ -428,7 +429,12 @@ export const CorridorForm = ({
                 nothingFoundMessage="No unit by that name"
                 comboboxProps={{ withinPortal: true }}
               />
-              <UnitsNote storedAt={unitsStoredAt} builtIn={unitsBuiltIn} />
+              <UnitsNote
+                storedAt={unitsStoredAt}
+                builtIn={unitsBuiltIn}
+                refused={unitsRefused}
+                damaged={unitsDamaged}
+              />
               {unitsProblem && <RetryButton what="loading units" onClick={retryUnits} />}
             </div>
             <Group grow align="flex-start" gap="xs">
