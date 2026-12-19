@@ -338,6 +338,13 @@ export const pendingWriteBacks = (
 const fixedTags = (config: FormConfig): string[] =>
   config.fields.flatMap((f) => (f.kind === "fixed" && f.target === "tags" ? [f.value] : []));
 
+const isEmpty = (v: unknown): boolean =>
+  v === undefined || v === null || v === "" || v === false || (Array.isArray(v) && v.length === 0);
+
+/** A list left on an old event by a field that now takes one choice. */
+const isLeftoverList = (f: FormField, v: unknown): v is unknown[] =>
+  f.kind === "data" && (f.input === "radio" || f.input === "select") && Array.isArray(v);
+
 /** Inverse of buildEvent: the values that prefill the form when editing `event`. */
 export const eventToValues = (config: FormConfig, event: EventResponse): FormValues => {
   const data = isRecord(event.data) ? event.data : {};
@@ -354,7 +361,10 @@ export const eventToValues = (config: FormConfig, event: EventResponse): FormVal
             : event[f.field];
     // A field switched to multiple choice still has single values on old events.
     const list = f.kind === "data" && f.input === "multiselect" && typeof v === "string";
-    if (v != null) values[f.id] = list ? [v] : v;
+    // And the reverse: one item becomes the choice; several can't, so none is picked.
+    if (isLeftoverList(f, v)) {
+      if (v.length === 1) values[f.id] = v[0];
+    } else if (v != null) values[f.id] = list ? [v] : v;
   }
   return values;
 };
@@ -384,6 +394,12 @@ export const buildPatch = (
     delete patch.eventTime;
   }
   Object.assign(data, formData);
+  // A list the input couldn't show survives an edit that picks nothing in its place.
+  for (const f of config.fields) {
+    if (f.kind !== "data" || !isEmpty(values[f.id])) continue;
+    const stored = isRecord(event.data) ? event.data[dataKey(f)] : undefined;
+    if (isLeftoverList(f, stored) && stored.length > 1) data[dataKey(f)] = stored;
+  }
   return { ...patch, data: Object.keys(data).length ? data : null };
 };
 
@@ -400,9 +416,6 @@ export const takPickValues = (
   if (field.takSetsLocation && coordinates && link) values[coordinates.id] = point;
   return values;
 };
-
-const isEmpty = (v: unknown): boolean =>
-  v === undefined || v === null || v === "" || v === false || (Array.isArray(v) && v.length === 0);
 
 /** Required fields the user hasn't filled in (id for marking, label for the summary). */
 export const missingRequired = (
