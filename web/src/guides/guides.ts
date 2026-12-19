@@ -93,7 +93,7 @@ export const GUIDES: Record<GuideId, Guide> = {
       },
       {
         title: "1 · Add widget and Done",
-        body: `Add widget places a new widget in the first free spot; Done ends editing. ${MOD}+Z and ${MOD}+Shift+Z undo and redo layout and settings changes.`,
+        body: `Add widget opens a list: tick one or more, and each lands in the first free spot; Done ends editing. ${MOD}+Z and ${MOD}+Shift+Z undo and redo layout and settings changes.`,
         image: "edit-1.jpg",
       },
       {

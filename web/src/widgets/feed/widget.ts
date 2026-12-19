@@ -91,7 +91,8 @@ const descriptor: WidgetDescriptor<FeedConfig> = {
   type: "feed",
   Icon: IconActivity,
   name: "Event feed",
-  description: "Live event list with a configurable filter and columns",
+  description: "Live list of events",
+  group: "events",
   help: {
     summary: "Live list of events that match a filter.",
     uses: [
@@ -118,6 +119,7 @@ const descriptor: WidgetDescriptor<FeedConfig> = {
   },
   defaultSize: { w: 12, h: 8 },
   minSize: { w: 6, h: 3 },
+  needsSetup: false,
   View: lazy(() => import("./View.tsx")),
   ConfigForm: lazy(() => import("./Config.tsx")),
 };

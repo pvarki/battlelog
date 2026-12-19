@@ -42,15 +42,9 @@
         },
         {
           "title": "Add an Event feed",
-          "caption": "Select **Add widget** (1), then **Event feed** (2). This widget displays events already in the log.",
-          "alt": "The Add widget menu is open with Event feed highlighted.",
+          "caption": "Select **Add widget** (1), tick **Event feed** (2), then select **Add widget** at the bottom of the panel (3). The feed displays events already in the log, and its settings open.",
+          "alt": "The Add widget panel has Event feed ticked.",
           "image": "/ui/bl/assets/build-an-event-feed/04-screenshot.png"
-        },
-        {
-          "title": "Open the widget settings",
-          "caption": "In the widget header, select the three dots (1), then **Settings** (2).",
-          "alt": "The three-dot menu in the Event feed header is open at Settings.",
-          "image": "/ui/bl/assets/build-an-event-feed/05-screenshot.png"
         },
         {
           "title": "Choose the title and tag",
@@ -164,15 +158,9 @@
         },
         {
           "title": "Lisää tapahtumasyöte",
-          "caption": "Valitse **Add widget** (1) ja sitten **Event feed** (2). Syöte näyttää lokiin kirjattuja tapahtumia.",
-          "alt": "Add widget -valikossa on korostettu Event feed.",
+          "caption": "Valitse **Add widget** (1), rastita **Event feed** (2) ja valitse sitten paneelin alareunasta **Add widget** (3). Syöte näyttää lokiin kirjattuja tapahtumia, ja sen asetukset avautuvat.",
+          "alt": "Add widget -paneelissa Event feed on rastitettu.",
           "image": "/ui/bl/assets/build-an-event-feed/04-screenshot.png"
-        },
-        {
-          "title": "Avaa widgetin asetukset",
-          "caption": "Valitse widgetin otsikkoriviltä kolme pistettä (1) ja sitten **Settings** (2).",
-          "alt": "Event feed -widgetin kolmen pisteen valikossa on kohta Settings.",
-          "image": "/ui/bl/assets/build-an-event-feed/05-screenshot.png"
         },
         {
           "title": "Anna otsikko ja tunniste",
@@ -286,15 +274,9 @@
         },
         {
           "title": "Lägg till ett händelseflöde",
-          "caption": "Välj **Add widget** (1) och sedan **Event feed** (2). Widgeten visar händelser som redan finns i loggen.",
-          "alt": "Menyn Add widget är öppen med Event feed markerat.",
+          "caption": "Välj **Add widget** (1), markera **Event feed** (2) och välj sedan **Add widget** längst ned i panelen (3). Flödet visar händelser som redan finns i loggen, och inställningarna öppnas.",
+          "alt": "I panelen Add widget är Event feed markerat.",
           "image": "/ui/bl/assets/build-an-event-feed/04-screenshot.png"
-        },
-        {
-          "title": "Öppna widgetens inställningar",
-          "caption": "Välj de tre punkterna i widgetens rubrikrad (1) och sedan **Settings** (2).",
-          "alt": "Menyn med tre punkter i widgetens rubrikrad visar Settings.",
-          "image": "/ui/bl/assets/build-an-event-feed/05-screenshot.png"
         },
         {
           "title": "Ange rubrik och tagg",

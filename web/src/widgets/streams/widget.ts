@@ -26,7 +26,8 @@ const descriptor: WidgetDescriptor<StreamsConfig> = {
   type: "streams",
   Icon: IconVideo,
   name: "Stream",
-  description: "Live video from MediaMTX (WHEP/HLS) or an external source",
+  description: "Live video",
+  group: "media",
   help: {
     summary: "Live video from a camera or media server.",
     uses: [
@@ -43,6 +44,7 @@ const descriptor: WidgetDescriptor<StreamsConfig> = {
   defaultConfig: { url: "", sourceType: "auto" },
   defaultSize: { w: 10, h: 8 },
   minSize: { w: 4, h: 3 },
+  needsSetup: (c) => !c.url.trim(),
   View: lazy(() => import("./View.tsx")),
   ConfigForm: lazy(() => import("./Config.tsx")),
 };

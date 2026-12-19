@@ -5,7 +5,7 @@ import {
   Button,
   Drawer,
   Group,
-  Menu,
+  Paper,
   Stack,
   Text,
   TextInput,
@@ -22,6 +22,7 @@ import { absoluteStrategy } from "react-grid-layout/core";
 import type { DashboardResponse, Widget } from "../api.ts";
 import { api, dashboardsApi } from "../api.ts";
 import { Placeholder } from "../components/Placeholder.tsx";
+import { AddWidgetPanel } from "../dashboard/AddWidgetPanel.tsx";
 import { DashboardWidgetsContext } from "../dashboard/DashboardWidgetsContext.ts";
 import { canvasRows, GRID_COLS, GRID_MARGIN, GRID_ROWS } from "../dashboard/grid.ts";
 import {
@@ -33,9 +34,9 @@ import {
   step,
 } from "../dashboard/history.ts";
 import { MobileSwitcher } from "../dashboard/MobileSwitcher.tsx";
-import { firstFreeSlot } from "../dashboard/placement.ts";
+import { placeAll } from "../dashboard/placement.ts";
 import { rememberOpened } from "../dashboard/recent.ts";
-import { finalizedConfig, getWidget, mapChildWidgets, registry } from "../dashboard/registry.ts";
+import { finalizedConfig, getWidget, mapChildWidgets } from "../dashboard/registry.ts";
 import { SettingsHeaderSlot } from "../dashboard/SettingsSubview.tsx";
 import { TEMPLATE_TAG, templateEventFor, widgetEventPointers } from "../dashboard/transfer.ts";
 import { splitPath } from "../dashboard/tree.ts";
@@ -44,6 +45,7 @@ import { WidgetConfigPanel } from "../dashboard/WidgetConfigPanel.tsx";
 import { WidgetWrapper } from "../dashboard/WidgetWrapper.tsx";
 import { HelpButton } from "../guides/GuideHost.tsx";
 import { useAutoGuide } from "../guides/store.ts";
+import { useStoredSetting } from "../stored-setting.ts";
 import { useWakeLock } from "../use-wake-lock.ts";
 import { useIsMobile } from "../viewport.ts";
 
@@ -124,10 +126,21 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
   const [settingsHeader, setSettingsHeader] = useState<HTMLElement | null>(null);
   /** The widget as its settings opened. */
   const openedSettings = useRef<Widget>(undefined);
-  // The widget just added, so it can animate into the slot that was chosen
-  // for it. Never cleared: the CSS animation is one-shot per mount, so a
-  // stale id does nothing until the next add replaces it.
-  const [enteringId, setEnteringId] = useState<string | null>(null);
+  // Widgets just added, so they can animate into the slots chosen for them.
+  // Never cleared: the CSS animation is one-shot per mount.
+  const [enteringIds, setEnteringIds] = useState<string[]>([]);
+  // What the Add widget panel last placed, for the message that goes with
+  // several and its Undo.
+  const [added, setAdded] = useState<{ ids: string[]; below: number } | null>(null);
+  const [notice, setNotice] = useState(false);
+  // Widgets whose settings have been opened from this browser: they stop asking.
+  const [opened, setOpened] = useStoredSetting<string[]>({
+    key: `battlelog.widgets-opened.${dashboard.id}`,
+    defaultValue: [],
+    getInitialValueInEffect: false,
+  });
+  const [adding, setAdding] = useState(false);
+  const addButton = useRef<HTMLButtonElement>(null);
   const { ref: gridRef, width, height } = useElementSize();
   const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const savedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -162,7 +175,7 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
     const key = e.key.toLowerCase();
     if (key === "e") {
       e.preventDefault();
-      setEditMode((v) => !v);
+      toggleEditMode();
       return;
     }
     // Composition only changes in edit mode, so undo only lives there.
@@ -296,6 +309,8 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
 
   const toggleEditMode = () => {
     if (editMode && dashboard.isTemplate) schedule({ widgets });
+    setAdding(false);
+    setAdded(null);
     setEditMode((v) => !v);
   };
 
@@ -315,6 +330,8 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
     const snapshot = step(history.current, delta);
     if (!snapshot) return;
     setWidgets(snapshot.widgets);
+    // Or a redo would bring the drawer back with its widget, unasked.
+    if (!snapshot.widgets.some((w) => w.id === configuringId)) setConfiguringId(null);
     setName(snapshot.name);
     schedule({ name: snapshot.name, widgets: snapshot.widgets });
     syncHistoryFlags();
@@ -359,48 +376,81 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
   };
 
   useEffect(() => {
-    if (enteringId)
-      document.getElementById(`widget-slot-${enteringId}`)?.scrollIntoView({ block: "nearest" });
-  }, [enteringId]);
-  const place = (size: { w: number; h: number }) => {
-    if (widgets.length >= 50) {
+    if (enteringIds.length === 0) return;
+    // Later: the grid positions the slot after this render, then takes 200ms to
+    // grow, and until it has there is no room to scroll clear of the message.
+    const timer = setTimeout(() => {
+      // Bottom to top, so as much of the batch as fits is on screen and the
+      // first of it always is.
+      const slots = enteringIds.flatMap((id) => document.getElementById(`widget-slot-${id}`) ?? []);
+      for (const slot of slots.sort((a, b) => b.offsetTop - a.offsetTop)) {
+        slot.scrollIntoView({ block: "nearest" });
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [enteringIds]);
+
+  // The "N widgets added" message leaves by itself; the border is separate.
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(false), 10_000);
+    return () => clearTimeout(timer);
+  }, [notice, added]);
+
+  // Cmd-Z or Delete can take new widgets away again.
+  const newIds = added?.ids.filter((id) => widgets.some((w) => w.id === id)) ?? [];
+  const showNotice = notice && !!added && added.ids.length > 1 && newIds.length > 0;
+
+  const place = (sizes: { w: number; h: number }[]) => {
+    if (widgets.length + sizes.length > 50) {
       notifications.show({ color: "orange", message: "A view can contain up to 50 widgets." });
       return null;
     }
-    return (
-      firstFreeSlot(
-        widgets.map((w) => w.layout),
-        size,
-        GRID_COLS,
-        canvasRows(widgets),
-      ) ?? { x: 0, y: Math.max(0, ...widgets.map((w) => w.layout.y + w.layout.h)) }
+    return placeAll(
+      widgets.map((w) => w.layout),
+      sizes,
+      GRID_COLS,
+      canvasRows(widgets),
     );
   };
 
-  const addWidget = (type: string) => {
-    const descriptor = getWidget(type);
-    if (!descriptor) return;
-    const slot = place(descriptor.defaultSize);
-    if (!slot) return;
-    setEditMode(true);
-    const id = crypto.randomUUID();
-    setEnteringId(id);
-    persist([
-      ...widgets,
-      {
-        id,
-        type,
-        config: descriptor.defaultConfig,
-        layout: { ...slot, ...descriptor.defaultSize },
-      },
-    ]);
+  const closePanel = () => {
+    setAdding(false);
+    addButton.current?.focus();
+  };
+
+  const addWidgets = (types: string[]) => {
+    const descriptors = types.flatMap((type) => getWidget(type) ?? []);
+    const placed = place(descriptors.map((d) => d.defaultSize));
+    if (!placed) return;
+    const next = descriptors.map((d, i) => ({
+      id: crypto.randomUUID(),
+      type: d.type,
+      config: d.defaultConfig,
+      layout: placed.slots[i]!,
+    }));
+    const ids: string[] = next.map((w) => w.id);
+    closePanel();
+    setEnteringIds(ids);
+    setAdded({ ids, below: placed.below });
+    setNotice(ids.length > 1);
+    // One widget goes straight to its settings, which counts as having opened them.
+    if (next.length === 1 && descriptors[0]!.ConfigForm) {
+      openSettings(next[0]!);
+    }
+    persist([...widgets, ...next]);
+  };
+
+  const undoAdded = () => {
+    persist(widgets.filter((w) => !added?.ids.includes(w.id)));
+    setAdded(null);
   };
 
   const duplicateWidget = (w: Widget) => {
-    const slot = place(w.layout);
+    const slot = place([w.layout])?.slots[0];
     if (!slot) return;
     const id = crypto.randomUUID();
-    setEnteringId(id);
+    setEnteringIds([id]);
     // Child ids key template documents and mobile entries, so a copy must not reuse them.
     const config = mapChildWidgets(w, (child) => ({ ...child, id: crypto.randomUUID() }));
     persist([...widgets, { ...w, id, config, layout: { ...w.layout, ...slot } }]);
@@ -435,8 +485,10 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
   };
 
   const openSettings = (widget: Widget) => {
+    setAdding(false);
     openedSettings.current = widget;
     setConfiguringId(widget.id);
+    setOpened((v) => (v.includes(widget.id) ? v : [...v, widget.id]));
   };
 
   const closeSettings = () => {
@@ -528,25 +580,25 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
               </>
             )}
             {editMode && (
-              // Composing a board means several picks in a row — closing after
-              // each one turns that into a round-trip per widget.
-              <Menu position="bottom-end" closeOnItemClick={false}>
-                <Menu.Target>
-                  <Button variant="light">Add widget</Button>
-                </Menu.Target>
-                <Menu.Dropdown>
-                  {[...registry.values()].map((d) => (
-                    <Menu.Item key={d.type} onClick={() => addWidget(d.type)}>
-                      <Text fz="sm">{d.name}</Text>
-                      {d.description && (
-                        <Text fz="xs" c="dimmed">
-                          {d.description}
-                        </Text>
-                      )}
-                    </Menu.Item>
-                  ))}
-                </Menu.Dropdown>
-              </Menu>
+              <Button
+                ref={addButton}
+                variant="default"
+                aria-expanded={adding}
+                data-add-widget
+                onClick={() => setAdding((v) => !v)}
+                styles={
+                  adding
+                    ? {
+                        root: {
+                          backgroundColor: "var(--mantine-color-dark-5)",
+                          borderColor: "var(--mantine-color-accent-4)",
+                        },
+                      }
+                    : undefined
+                }
+              >
+                Add widget
+              </Button>
             )}
             <Button
               variant={editMode ? "filled" : "default"}
@@ -558,61 +610,102 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
           </Group>
         </Group>
 
-        <Box ref={gridRef} flex={1} mih={0} style={{ overflow: "auto" }}>
-          {width > 0 && height > 0 && (
-            <GridLayout
-              width={width}
-              autoSize
-              layout={widgets.map((w) => ({
-                i: w.id,
-                ...w.layout,
-                minW: getWidget(w.type)?.minSize.w,
-                minH: getWidget(w.type)?.minSize.h,
-              }))}
-              gridConfig={{
-                cols: GRID_COLS,
-                rowHeight,
-                margin: [GRID_MARGIN, GRID_MARGIN],
-                containerPadding: [0, 0],
-              }}
-              compactor={fixedCanvasCompactor}
-              // Place widgets with top/left, not a CSS transform. A transform
-              // makes each widget the containing block of `position: fixed`,
-              // so the spreadsheet's popups (positioned against the viewport)
-              // landed offset by the widget's place on the canvas.
-              positionStrategy={absoluteStrategy}
-              dragConfig={{ enabled: editMode, handle: ".widget-drag-handle" }}
-              resizeConfig={{ enabled: editMode }}
-              onLayoutChange={onLayoutChange}
-            >
-              {widgets.map((w) => (
-                <div key={w.id} id={`widget-slot-${w.id}`}>
-                  <WidgetWrapper
-                    instance={w}
-                    editMode={editMode}
-                    dashboardIsTemplate={dashboard.isTemplate}
-                    onConfigure={() => openSettings(w)}
-                    onRemove={() => removeWidget(w.id)}
-                    onDuplicate={() => duplicateWidget(w)}
-                    onResetSize={() => resetWidgetSize(w.id)}
-                    onResetConfig={() => resetWidgetConfig(w.id)}
-                    onUpdateConfig={(config) => updateWidgetConfig(w.id, config)}
-                    entering={w.id === enteringId}
-                  />
-                </div>
+        <Box flex={1} mih={0} pos="relative" style={{ display: "flex", flexDirection: "column" }}>
+          <Box ref={gridRef} flex={1} mih={0} style={{ overflow: "auto" }}>
+            {width > 0 && height > 0 && (
+              <GridLayout
+                width={width}
+                autoSize
+                layout={widgets.map((w) => ({
+                  i: w.id,
+                  ...w.layout,
+                  minW: getWidget(w.type)?.minSize.w,
+                  minH: getWidget(w.type)?.minSize.h,
+                }))}
+                gridConfig={{
+                  cols: GRID_COLS,
+                  rowHeight,
+                  margin: [GRID_MARGIN, GRID_MARGIN],
+                  containerPadding: [0, 0],
+                }}
+                compactor={fixedCanvasCompactor}
+                // Place widgets with top/left, not a CSS transform. A transform
+                // makes each widget the containing block of `position: fixed`,
+                // so the spreadsheet's popups (positioned against the viewport)
+                // landed offset by the widget's place on the canvas.
+                positionStrategy={absoluteStrategy}
+                dragConfig={{ enabled: editMode, handle: ".widget-drag-handle" }}
+                resizeConfig={{ enabled: editMode }}
+                onLayoutChange={onLayoutChange}
+              >
+                {widgets.map((w) => (
+                  // The margin keeps a scrolled-to widget clear of the message.
+                  <div key={w.id} id={`widget-slot-${w.id}`} style={{ scrollMarginBottom: 72 }}>
+                    <WidgetWrapper
+                      instance={w}
+                      editMode={editMode}
+                      dashboardIsTemplate={dashboard.isTemplate}
+                      onConfigure={() => openSettings(w)}
+                      onRemove={() => removeWidget(w.id)}
+                      onDuplicate={() => duplicateWidget(w)}
+                      onResetSize={() => resetWidgetSize(w.id)}
+                      onResetConfig={() => resetWidgetConfig(w.id)}
+                      onUpdateConfig={(config) => updateWidgetConfig(w.id, config)}
+                      entering={enteringIds.includes(w.id)}
+                      isNew={editMode && newIds.includes(w.id) && !opened.includes(w.id)}
+                      settingsOpened={opened.includes(w.id)}
+                    />
+                  </div>
+                ))}
+              </GridLayout>
+            )}
+            {widgets.length === 0 &&
+              (editMode ? (
+                <Placeholder
+                  title="No widgets yet"
+                  detail="Add widgets to build this screen."
+                  action={
+                    adding ? undefined : { label: "Add widget", onClick: () => setAdding(true) }
+                  }
+                />
+              ) : (
+                <Placeholder
+                  title="Empty view"
+                  detail="Widgets are placed in edit mode — clocks, event feeds, status boards, forms."
+                  action={{ label: "Edit", onClick: () => setEditMode(true) }}
+                />
               ))}
-            </GridLayout>
-          )}
-          {widgets.length === 0 && (
-            <Placeholder
-              title="Empty view"
-              detail={
-                editMode
-                  ? "Use Add widget above to place your first one."
-                  : "Widgets are placed in edit mode — clocks, event feeds, status boards, forms."
-              }
-              action={editMode ? undefined : { label: "Edit", onClick: () => setEditMode(true) }}
-            />
+            {/* Room to scroll the lowest widgets above the message. */}
+            {showNotice && added.below > 0 && <Box h={72} />}
+          </Box>
+          {editMode && adding && <AddWidgetPanel onAdd={addWidgets} onClose={closePanel} />}
+          {showNotice && (
+            <Paper
+              withBorder
+              shadow="md"
+              p="sm"
+              bg="dark.5"
+              pos="absolute"
+              bottom={8}
+              left="50%"
+              w="max-content"
+              style={{ transform: "translateX(-50%)", zIndex: 90 }}
+            >
+              <Group gap="lg" wrap="nowrap">
+                <Text fz="sm" role="status">
+                  {newIds.length} widget{newIds.length === 1 ? "" : "s"} added
+                  {added.below === 0
+                    ? ""
+                    : added.below < added.ids.length
+                      ? ", some below"
+                      : " below"}
+                  . Drag to move, drag a corner to resize.
+                </Text>
+                <Button variant="subtle" color="accent" size="compact-sm" onClick={undoAdded}>
+                  Undo
+                </Button>
+              </Group>
+            </Paper>
           )}
         </Box>
 
