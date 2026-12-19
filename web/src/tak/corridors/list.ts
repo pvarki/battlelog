@@ -67,7 +67,7 @@ export const corridorRows = (
     if (!held || item.corridor.mod > held.corridor.mod)
       latest.set(item.uid, item as TakItem & { corridor: Corridor });
   }
-  const groups: Record<CorridorState, (CorridorRow & { key: number })[]> = {
+  const groups: Record<CorridorState, { key: number; row: CorridorRow }[]> = {
     open: [],
     closed: [],
     upcoming: [],
@@ -80,18 +80,15 @@ export const corridorRows = (
     if (nowS - corridor.t1 > KEEP_ENDED_S) continue;
     const state = stateAt(corridor, nowS);
     groups[state].push({
-      item,
-      corridor,
-      state,
-      note: noteOf(corridor, state, nowS, zone),
       key: sortKey(corridor, state, nowS),
+      row: { item, corridor, state, note: noteOf(corridor, state, nowS, zone) },
     });
   }
   const name = (row: CorridorRow) => row.item.callsign ?? row.item.uid;
-  const sorted = (rows: (CorridorRow & { key: number })[]) =>
+  const sorted = (rows: { key: number; row: CorridorRow }[]) =>
     rows
-      .sort((a, b) => a.key - b.key || name(a).localeCompare(name(b)))
-      .map(({ key: _, ...row }) => row);
+      .sort((a, b) => a.key - b.key || name(a.row).localeCompare(name(b.row)))
+      .map(({ row }) => row);
   return {
     open: sorted(groups.open),
     closed: sorted(groups.closed),

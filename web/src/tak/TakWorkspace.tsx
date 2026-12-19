@@ -21,7 +21,6 @@ import { endCorridor, readdCorridors, sendCorridorChange } from "./corridors/Cor
 import { type CorridorContext, CorridorForm, LAST_FEED_KEY } from "./corridors/CorridorForm.tsx";
 import { areaProblem } from "./corridors/events.ts";
 import { type Position, type TakItem, toChange } from "./cot.ts";
-import { DronesDrawer } from "./DronesDrawer.tsx";
 import { sendTestMarker } from "./dev-test-write.ts";
 import { DrawToolbar, UndoButton } from "./drawing/DrawToolbar.tsx";
 import { editGeometryEvent, editTarget } from "./drawing/edit-geometry.ts";
@@ -32,6 +31,7 @@ import { SelectionPanel } from "./drawing/SelectionPanel.tsx";
 import { type Drawn, type Tool, useDrawing } from "./drawing/useDrawing.ts";
 import { useDrawingWorkflow } from "./drawing/useDrawingWorkflow.tsx";
 import { useMeasure } from "./drawing/useMeasure.ts";
+import { DronesDrawer } from "./DronesDrawer.tsx";
 import { EmergencyBanner } from "./emergency/EmergencyBanner.tsx";
 import { EventDetails } from "./event-layers/EventDetails.tsx";
 import { EventLayerFeeds } from "./event-layers/EventLayerFeeds.tsx";

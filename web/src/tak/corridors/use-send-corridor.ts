@@ -4,8 +4,8 @@ import type { Sender } from "../identity.ts";
 import { addItem } from "../missions/writes.ts";
 import type { useTakWrites } from "../use-tak-writes.ts";
 import {
-  type CorridorFields,
   changesVersion,
+  type CorridorFields,
   editCorridorEvent,
   endCorridorEvent,
   needsReplacing,

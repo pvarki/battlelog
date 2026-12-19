@@ -1,4 +1,4 @@
-import { type CotEvent, childNamed } from "../protocol/cot-event.ts";
+import { childNamed, type CotEvent } from "../protocol/cot-event.ts";
 import { takStore } from "../session.ts";
 import { CORRIDOR_SHAPE, CORRIDOR_UID, parseCorridor } from "./card.ts";
 

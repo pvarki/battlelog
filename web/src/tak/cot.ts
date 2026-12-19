@@ -1,7 +1,7 @@
 import {
+  type Corridor,
   CORRIDOR_SHAPE,
   CORRIDOR_UID,
-  type Corridor,
   MAX_CORNERS,
   MAX_NAME,
   MIN_CORNERS,
