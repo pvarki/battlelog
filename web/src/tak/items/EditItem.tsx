@@ -16,6 +16,7 @@ import { editEvent, setCallsign, setRemarks, setSymbol } from "../commands.ts";
 import type { CotEvent, Position, TakItem } from "../cot.ts";
 import { setFront, setTacticalOverlay } from "../drawing/building-sides.ts";
 import { BuildingSidesField } from "../drawing/BuildingSidesField.tsx";
+import { LocationErrorSelect } from "../drawing/LocationErrorSelect.tsx";
 import {
   type Affiliation,
   AFFILIATIONS,
@@ -25,6 +26,7 @@ import {
 } from "../drawing/symbol-catalogue.ts";
 import { DEFAULT_SYMBOL, SymbolPicker } from "../drawing/SymbolPicker.tsx";
 import { describeType, sidcOf, UNIT_STATUSES, type UnitStatus, unitStatusOf } from "../items.ts";
+import { ceOf, locationErrorCat } from "../location-error.ts";
 
 type Props = {
   item: TakItem;
@@ -53,6 +55,7 @@ export const EditItem = ({ item, status: preset, onSubmit, submitLabel, onDone }
     status: sidc ? unitStatusOf(sidc) : undefined,
     affiliation: item.type.split("-")[1],
     tacticalOverlay: !!item.tacticalOverlay,
+    locationError: locationErrorCat(item.event.ce),
   }));
   const corners: Position[] | undefined =
     item.type === "u-d-r" && item.geometry.type === "Polygon"
@@ -60,6 +63,7 @@ export const EditItem = ({ item, status: preset, onSubmit, submitLabel, onDone }
       : undefined;
   const [tacticalOverlay, setOverlay] = useState(initial.tacticalOverlay);
   const [front, setFrontEdge] = useState(0);
+  const [locationError, setLocationError] = useState(initial.locationError);
   const [name, setName] = useState(initial.name);
   const [remarks, setRemarksText] = useState(initial.remarks);
   const [status, setStatus] = useState<UnitStatus | undefined>(preset ?? initial.status);
@@ -68,6 +72,8 @@ export const EditItem = ({ item, status: preset, onSubmit, submitLabel, onDone }
   const [pickerDraft, setPickerDraft] = useState<SymbolChoice>();
   // ATAK won't re-type a machine-generated track, nor can a TAK user's own position be: the sender resends it.
   const retypable = !!sidc && !item.team && item.event.how !== "m-g";
+  // A TAK user's ce is their own GPS accuracy, resent with every position.
+  const isMarker = !item.team && /^(a|b-m-p)-/.test(item.type);
   const symbol = sidc
     ? retyped(
         { type: item.type, sidc },
@@ -108,7 +114,9 @@ export const EditItem = ({ item, status: preset, onSubmit, submitLabel, onDone }
       if (tacticalOverlay !== initial.tacticalOverlay) setTacticalOverlay(detail, tacticalOverlay);
       if (tacticalOverlay) setFront(detail, front);
     });
-    onSubmit(symbol ? { ...event, type: symbol.type } : event);
+    // An exact ce from the sender stays unless the user picks another category.
+    const ce = locationError !== initial.locationError ? ceOf(locationError) : event.ce;
+    onSubmit({ ...event, ce, ...(symbol && { type: symbol.type }) });
     onDone();
   };
   return (
@@ -174,6 +182,7 @@ export const EditItem = ({ item, status: preset, onSubmit, submitLabel, onDone }
           onFront={setFrontEdge}
         />
       )}
+      {isMarker && <LocationErrorSelect value={locationError} onChange={setLocationError} />}
       <Textarea
         size="xs"
         label="Remarks"
