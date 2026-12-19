@@ -14,6 +14,7 @@ All UI text goes through `t("key")` from `src/i18n/index.ts`; add each key to `e
 - Descriptors load eagerly at startup: keep heavy deps (mathjs etc.) out of `widget.ts`, import them only in the lazy View/Config chunks.
 - Every config schema MUST spread `...baseWidgetConfig` (from `registry.ts`: optional `title` + `showOnMobile`). The settings drawer writes `showOnMobile` into any widget's config, so a `.strict()` schema without it gets bricked by the toggle.
 - Widget types that don't work on a phone set `showOnMobile: false` on the descriptor (see table).
+- Every new widget gets its (i) info button: fill the descriptor's `help` (`WidgetHelp` in `registry.ts`) the way the existing widgets do, e.g. `widgets/note/widget.ts`. `summary` is the few words shown on hover; `uses` lists what an operator can do with the widget; `technical` says what it does underneath (where its data lives, what it sends where). Write them for the operator, in plain words, and add each string to `en.ts`, `fi.ts` and `sv.ts`.
 
 ## Systems
 
