@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { Bullseye, Position } from "../cot.ts";
-import { distance } from "../geo.ts";
-import { bullseyeMarks, bullseyeRadii, circleLine } from "./rings.ts";
+import { bearing, distance } from "../geo.ts";
+import { bullseyeMarks, bullseyeRadii, circleLine, ellipseLine } from "./rings.ts";
 
 const centre: Position = [25, 60];
 const bullseye: Bullseye = { radius: 1000, mils: false, northRef: "T", edgeToCenter: false };
@@ -43,4 +43,12 @@ test("from the edge to the centre a spoke reads its back bearing, in mils if ask
   const { labels } = bullseyeMarks(centre, { ...bullseye, mils: true, edgeToCenter: true });
   expect(labels[0]?.text).toBe("30-00");
   expect(labels[3]?.text).toBe("45-00");
+});
+
+test("a round ellipse is a geodesic circle; a long one points its major axis along its angle", () => {
+  for (const p of ellipseLine(centre, { major: 20_000, minor: 20_000, angle: 0 }))
+    expect(distance(centre, p)).toBeCloseTo(20_000, 3);
+  const turned = ellipseLine(centre, { major: 1000, minor: 200, angle: 90 });
+  expect(distance(centre, turned[0] as Position)).toBeCloseTo(1000, 3);
+  expect(bearing(centre, turned[0] as Position)).toBeCloseTo(90, 3);
 });

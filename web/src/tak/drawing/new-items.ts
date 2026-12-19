@@ -283,7 +283,7 @@ export const newBullseyeEvent = (
     `edgeToCenter="${bullseye.edgeToCenter}"`,
     `rangeRingVisible="${!!rings}"`,
     `hasRangeRings="${!!rings}"`,
-    rings ? `ringDist="${rings.spacing}" ringNumber="${rings.count}"` : "",
+    rings ? `ringDist="${rings.spacing}" ringNum="${rings.count}"` : "",
     `title="${escapeXml(bullseye.name)}"`,
   ].filter(Boolean);
   const detail = [

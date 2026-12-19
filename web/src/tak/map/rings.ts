@@ -1,5 +1,6 @@
-import { type Bullseye, destination, type Position } from "../cot.ts";
+import type { Bullseye, Position, TakItem } from "../cot.ts";
 import { formatMils } from "../drawing/measure.ts";
+import { destination } from "../geo.ts";
 
 /** A bullseye has a labelled spoke every 30° and a tick every 10° between them. */
 const SPOKE_EVERY = 30;
@@ -18,6 +19,21 @@ export const circleLine = (centre: Position, radius: number): Position[] =>
   Array.from({ length: CIRCLE_STEPS + 1 }, (_, i) =>
     destination(centre, radius, (i * 360) / CIRCLE_STEPS),
   );
+
+/** A geodesic ellipse as a closed line: semi-axes in metres, the major one turned `angle` clockwise from north. */
+export const ellipseLine = (
+  centre: Position,
+  { major, minor, angle }: NonNullable<TakItem["ellipse"]>,
+): Position[] =>
+  Array.from({ length: CIRCLE_STEPS + 1 }, (_, i) => {
+    const t = (2 * Math.PI * i) / CIRCLE_STEPS;
+    const [north, east] = [major * Math.cos(t), minor * Math.sin(t)];
+    return destination(
+      centre,
+      Math.hypot(north, east),
+      (Math.atan2(east, north) * 180) / Math.PI + angle,
+    );
+  });
 
 /** The bullseye's circle and its range rings, innermost first. */
 export const bullseyeRadii = ({ radius, rings }: Bullseye): number[] =>

@@ -6,7 +6,7 @@ import { ACCENT } from "../../theme.ts";
 import type { Position, TakItem } from "../cot.ts";
 import { distance } from "../geo.ts";
 import { isNorthAligned, rotated } from "./building-sides.ts";
-import { editTarget, rounded } from "./edit-geometry.ts";
+import { circleCentre, editTarget, isRoundCircle, rounded } from "./edit-geometry.ts";
 import type { NewShape } from "./new-items.ts";
 import type { SymbolChoice } from "./symbol-catalogue.ts";
 import type { TacticalGraphic } from "./tactical-graphics.ts";
@@ -42,8 +42,7 @@ const drawnFrom = (
   if (geometry.type !== "Polygon") return undefined;
   const ring = ((geometry.coordinates as Position[][])[0] ?? []).slice(0, -1);
   if (tool === "circle") {
-    const sum = ring.reduce(([x, y], [lon, lat]) => [x + lon, y + lat], [0, 0]);
-    const centre: Position = [sum[0] / ring.length, sum[1] / ring.length];
+    const centre = circleCentre(ring);
     return { kind: "circle", centre, radius: Math.round(distance(centre, ring[0] as Position)) };
   }
   return { kind: tool === "rectangle" ? "rectangle" : "polygon", points: ring };
@@ -91,7 +90,7 @@ const editMode = (tool: Tool) => (tool === "rectangle" ? "rectangle" : TOOLS[too
 const selectFlags = (tool: Tool, item: TakItem) => {
   if (tool === "marker") return { feature: { draggable: true } };
   if (tool === "circle") {
-    const resizable = item.ellipse?.major === item.ellipse?.minor;
+    const resizable = isRoundCircle(item);
     return {
       feature: {
         draggable: true,
