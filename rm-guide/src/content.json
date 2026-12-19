@@ -12,7 +12,7 @@
         },
         {
           "title": "Read the event feed",
-          "caption": "The **Welcome desk updates** widget lists the time, header, and type of each matching event. Select the four-corner icon to open the feed fullscreen. Other views can contain different widgets.",
+          "caption": "The **Welcome desk updates** widget lists the time, header, and type of each matching event. Select **Explore events**, the filter icon in the widget's header, to filter and browse the feed in a large view. Other views can contain different widgets.",
           "alt": "The Open day handover view shows two welcome desk updates and a fullscreen control.",
           "image": "/ui/bl/assets/getting-started/04-screenshot.png"
         }
@@ -134,7 +134,7 @@
         },
         {
           "title": "Lue tapahtumasyötettä",
-          "caption": "**Welcome desk updates** näyttää kunkin syötteeseen kuuluvan tapahtuman ajan, otsikon ja tyypin. Avaa syöte koko näyttöön valitsemalla oikean yläkulman nelikulmainen kuvake. Muissa näkymissä voi olla erilaisia widgetejä.",
+          "caption": "**Welcome desk updates** näyttää kunkin syötteeseen kuuluvan tapahtuman ajan, otsikon ja tyypin. Voit suodattaa ja selata syötettä isossa näkymässä valitsemalla widgetin otsikkorivin suodatinkuvakkeen **Explore events**. Muissa näkymissä voi olla erilaisia widgetejä.",
           "alt": "Näkymässä on kaksi vastaanottopisteen päivitystä ja painike syötteen avaamiseksi koko näyttöön.",
           "image": "/ui/bl/assets/getting-started/04-screenshot.png"
         }
@@ -256,7 +256,7 @@
         },
         {
           "title": "Läs händelseflödet",
-          "caption": "Widgeten **Welcome desk updates** visar tid, rubrik och typ för varje händelse som matchar flödet. Välj ikonen med fyra hörn för att öppna flödet i helskärm. Andra vyer kan innehålla andra widgetar.",
+          "caption": "Widgeten **Welcome desk updates** visar tid, rubrik och typ för varje händelse som matchar flödet. Välj **Explore events**, filterikonen i widgetens rubrikrad, för att filtrera och bläddra i flödet i en stor vy. Andra vyer kan innehålla andra widgetar.",
           "alt": "Vyn visar två uppdateringar från receptionen och en knapp för helskärm.",
           "image": "/ui/bl/assets/getting-started/04-screenshot.png"
         }
