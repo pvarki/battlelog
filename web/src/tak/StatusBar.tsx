@@ -66,7 +66,7 @@ const CONNECTION_LOOK = {
   idle: { Icon: IconPointFilled, c: "dimmed" },
   connecting: { Icon: IconLoader2, c: "warning.4" },
   live: { Icon: IconPointFilled, c: "success.4" },
-  down: { Icon: IconPlugConnectedX, c: "warning.4" },
+  down: { Icon: IconPlugConnectedX, c: "danger.4" },
 } as const;
 
 const chipIcon = { size: 14, style: { verticalAlign: "-2px", marginRight: 4 } } as const;
