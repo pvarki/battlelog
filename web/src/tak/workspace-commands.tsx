@@ -4,6 +4,7 @@ import {
   IconCamera,
   IconClipboardList,
   IconCrosshair,
+  IconCurrentLocation,
   IconFolders,
   IconHistory,
   IconKeyboard,
@@ -73,6 +74,8 @@ export type WorkspaceCommands = {
   unlock: () => void;
   /** Starts placing the user's own position with a map click. */
   placeSelf: () => void;
+  /** Opens the My position card. */
+  openOwnPosition: () => void;
   /** Bloodhound on an item: whether it's the target and how to toggle; undefined where it can't be one. */
   bloodhound: (item: TakItem) => { active: boolean; onToggle: () => void } | undefined;
   /** Starts Bloodhound with the next map click choosing the target, or stops it. */
@@ -534,6 +537,14 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       keywords: ["eta", "navigate", "goto", "target"],
       icon: <IconRoute size={ICON} />,
       run: w.toggleHound,
+    },
+    {
+      id: "action:my-position",
+      group: "Actions",
+      label: "My position",
+      keywords: ["gps", "callsign", "team", "role", "share", "hide", "self"],
+      icon: <IconCurrentLocation size={ICON} />,
+      run: w.openOwnPosition,
     },
     {
       id: "action:place-self",

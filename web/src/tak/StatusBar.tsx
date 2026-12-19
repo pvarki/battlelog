@@ -2,8 +2,10 @@ import { Group, Text, UnstyledButton } from "@mantine/core";
 import {
   IconBroadcast,
   IconClipboardList,
+  IconCurrentLocation,
+  IconCurrentLocationOff,
+  IconHandFinger,
   IconLoader2,
-  IconMapPin,
   IconMapPinOff,
   IconMoon,
   IconPlugConnectedX,
@@ -16,6 +18,7 @@ import { type CoordFormat, formatCoord } from "./coords.ts";
 import { BRIGHTNESS, type Brightness, nextBrightness } from "./display.ts";
 import { type Cursor, useCursor } from "./map/cursor.ts";
 import { writeTargetLabel } from "./MapChrome.tsx";
+import type { PositionSharing } from "./position/own-position.ts";
 import type { TakStatus } from "./session.ts";
 
 type Props = {
@@ -30,22 +33,25 @@ type Props = {
   sharing: PositionSharing;
   /** The GPS fix's accuracy in metres, while sharing one. */
   accuracy?: number;
+  /** When the manual position was set, while sharing one. */
+  manualAt?: number;
   /** Why sharing is unavailable, or undefined when it is. */
   shareReason?: string;
   onOpenSharing: () => void;
+  /** NO GPS is itself the button that sets a position, as ATAK's red text is. */
+  onSetPosition: () => void;
   brightness: Brightness;
   onBrightness: (brightness: Brightness) => void;
   /** The key that cycles the brightness, if bound. */
   brightnessKey?: string;
 };
 
-export type PositionSharing = "off" | "gps" | "manual" | "none";
-
 const SHARING = {
   off: { text: "Position not shared", Icon: IconMapPinOff, c: "dimmed", keep: true },
-  gps: { text: "Position shared", Icon: IconMapPin, c: "success.4", keep: false },
-  manual: { text: "Manual position shared", Icon: IconMapPin, c: "success.4", keep: true },
-  none: { text: "Sharing on · no position", Icon: IconMapPinOff, c: "warning.4", keep: true },
+  gps: { text: "Position shared", Icon: IconCurrentLocation, c: "success.4", keep: false },
+  manual: { text: "Manual position", Icon: IconHandFinger, c: "warning.4", keep: true },
+  none: { text: "NO GPS · set position", Icon: IconCurrentLocationOff, c: "danger.4", keep: true },
+  hidden: { text: "Position hidden", Icon: IconMapPinOff, c: "dimmed", keep: true },
 } as const;
 
 const CONNECTION_LOOK = {
@@ -74,8 +80,10 @@ export const StatusBar = ({
   planName,
   sharing,
   accuracy,
+  manualAt,
   shareReason,
   onOpenSharing,
+  onSetPosition,
   brightness,
   onBrightness,
   brightnessKey,
@@ -108,14 +116,16 @@ export const StatusBar = ({
       {/* Opens the switch rather than flipping it: a stray click must not broadcast where the user is. */}
       <UnstyledButton
         className="tak-statusbar-sharing"
-        onClick={onOpenSharing}
-        title={shareReason ?? "Position sharing"}
+        onClick={sharing === "none" ? onSetPosition : onOpenSharing}
+        title={shareReason ?? (sharing === "none" ? "Set your position on the map" : "My position")}
+        data-state={sharing}
         data-keep={share.keep || undefined}
       >
         <Text fz="xs" fw={600} c={share.c} span className="tak-status-chip">
           <share.Icon {...chipIcon} />
           {share.text}
           {sharing === "gps" && accuracy !== undefined ? ` · ±${Math.round(accuracy)} m` : ""}
+          {sharing === "manual" && manualAt !== undefined ? ` · ${formatAge(now - manualAt)}` : ""}
         </Text>
       </UnstyledButton>
       {/* Where a change goes, visible with the drawing tools closed too. */}

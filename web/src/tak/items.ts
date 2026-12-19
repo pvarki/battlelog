@@ -95,7 +95,7 @@ export const labelOf = (item: TakItem): string => {
 };
 
 /** ATAK's team colours, as its team markers are tinted. */
-const TEAM_COLOR: Record<string, string> = {
+export const TEAM_COLOR: Record<string, string> = {
   White: "#ffffff",
   Yellow: "#ffff00",
   Orange: "#ff7700",
