@@ -223,8 +223,11 @@ export const useIconsets = (): IconsetsState => {
 };
 
 /** Imports the file's sets, each replacing, like ATAK, the set with the same uid. */
-export const importIconsets = async (file: File): Promise<Iconset[]> => {
-  const iconsets = parseIconsets(new Uint8Array(await file.arrayBuffer()));
+export const importIconsets = async (file: File): Promise<Iconset[]> =>
+  storeIconsets(parseIconsets(new Uint8Array(await file.arrayBuffer())));
+
+/** Keeps the sets in this browser, each replacing the set with the same uid. */
+export const storeIconsets = async (iconsets: Iconset[]): Promise<Iconset[]> => {
   await load();
   const uids = new Set(iconsets.map((s) => s.uid));
   set([...state.sets.filter((s) => !uids.has(s.uid)), ...iconsets]);
