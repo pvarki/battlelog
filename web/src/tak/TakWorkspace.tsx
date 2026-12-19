@@ -338,7 +338,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       active,
       onToggle: () => {
         if (active) return hound.stop();
-        if (!needsPosition()) hound.houndItem(item.uid);
+        if (needsPosition()) return;
+        if (tools.pickingHoundTarget) tools.stopMode();
+        hound.houndItem(item.uid);
       },
     };
   };
@@ -346,6 +348,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     if (hound.target) return hound.stop();
     if (tools.pickingHoundTarget) return tools.stopMode();
     if (needsPosition()) return;
+    setPlacingSelf(false);
     tools.pickHoundTarget();
     if (isMobile) setDrawer(null);
   };

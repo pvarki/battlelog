@@ -2,7 +2,7 @@ import { notifications } from "@mantine/notifications";
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import type { Position, TakItem } from "../cot.ts";
-import { anchorOf, labelOf } from "../items.ts";
+import { anchorOf, hasPosition, labelOf } from "../items.ts";
 import {
   FLASH_ETA_S,
   FLASH_TICK_MS,
@@ -20,6 +20,10 @@ const CASING = "tak-bloodhound-casing";
 /** An item followed by uid, or the GOTO waypoint a map tap dropped. */
 export type BloodhoundTarget = { uid: string } | { waypoint: TakItem };
 
+const paintLine = (map: MapLibreMap, eta: number | undefined, tick: number) => {
+  if (map.getLayer(LINE)) map.setPaintProperty(LINE, "line-color", lineColor(eta, tick));
+};
+
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
@@ -34,7 +38,8 @@ export const useBloodhound = (
   const [target, setTarget] = useState<BloodhoundTarget>();
   const item =
     target && ("uid" in target ? items.find((i) => i.uid === target.uid) : target.waypoint);
-  const at = item && anchorOf(item);
+  // A contact that lost its fix reports 0,0: nothing to measure to until it has one again.
+  const at = item && hasPosition(item) ? anchorOf(item) : undefined;
   const info = tracker && at ? readout(tracker, at) : undefined;
   const active = !!target;
 
@@ -61,7 +66,12 @@ export const useBloodhound = (
       type: "line",
       source: SOURCE,
       layout: { "line-cap": "round" },
-      paint: { "line-color": LINE_COLORS.outer, "line-width": 3 },
+      // No fade: the black flash fills its whole tick, as ATAK's does.
+      paint: {
+        "line-color": LINE_COLORS.outer,
+        "line-color-transition": { duration: 0 },
+        "line-width": 3,
+      },
     });
     return () => {
       map.removeLayer(LINE);
@@ -87,23 +97,23 @@ export const useBloodhound = (
     });
   }, [map, active, fromLon, fromLat, toLon, toLat]);
 
-  // Kept across ETA updates, so a fix every second doesn't restart the count before the ninth tick.
-  const tick = useRef(1);
   const eta = info?.eta;
+  const flashing = eta !== undefined && eta <= FLASH_ETA_S;
+  // Read by the blink timer, which runs on while fixes update the ETA.
+  const etaNow = useRef(eta);
+  const tick = useRef(1);
   useEffect(() => {
-    if (!map || !active) return;
-    const paint = () => {
-      if (map.getLayer(LINE))
-        map.setPaintProperty(LINE, "line-color", lineColor(eta, tick.current));
-    };
-    paint();
-    if (eta === undefined || eta > FLASH_ETA_S || reducedMotion()) return;
+    etaNow.current = eta;
+    if (map) paintLine(map, eta, tick.current);
+  });
+  useEffect(() => {
+    if (!map || !active || !flashing || reducedMotion()) return;
     const id = setInterval(() => {
       tick.current += 1;
-      paint();
+      paintLine(map, etaNow.current, tick.current);
     }, FLASH_TICK_MS);
     return () => clearInterval(id);
-  }, [map, active, eta]);
+  }, [map, active, flashing]);
 
   return {
     target,
