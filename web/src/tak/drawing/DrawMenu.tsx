@@ -41,6 +41,8 @@ const tool = (id: Tool, icon: typeof IconLine, key: string): Entry => ({
   draws: true,
 });
 
+const DRONE_TOOLS = "Drone tools";
+
 const SECTIONS: { title: string; entries: Entry[] }[] = [
   {
     title: "Shapes",
@@ -66,7 +68,7 @@ const SECTIONS: { title: string; entries: Entry[] }[] = [
   },
   {
     // Their own section, so later drone tools are added to this one list.
-    title: "Drone tools",
+    title: DRONE_TOOLS,
     entries: [tool("corridor", IconDrone, "k")],
   },
   {
@@ -88,7 +90,6 @@ const SECTIONS: { title: string; entries: Entry[] }[] = [
   },
 ];
 
-const ENTRIES = SECTIONS.flatMap((s) => s.entries);
 
 type Props = {
   opened: boolean;
@@ -97,6 +98,8 @@ type Props = {
   active: boolean;
   /** Why drawing is unavailable, or undefined when it is. */
   disabledReason: string | undefined;
+  /** Whether the drone tools are offered: only where the OpenDefence plugins are used. */
+  droneTools: boolean;
   onChoose: (tool: Tool) => void;
   onChooseGraphic: (graphic: TacticalGraphic) => void;
   onMeasure: () => void;
@@ -117,6 +120,7 @@ export const DrawMenu = ({
   onChange,
   active,
   disabledReason,
+  droneTools,
   onChoose,
   onChooseGraphic,
   onMeasure,
@@ -129,6 +133,8 @@ export const DrawMenu = ({
   compact,
 }: Props) => {
   const [picking, setPicking] = useState(false);
+  const sections = SECTIONS.filter((s) => droneTools || s.title !== DRONE_TOOLS);
+  const entries = sections.flatMap((s) => s.entries);
 
   const reasonFor = (entry: Entry) =>
     entry.draws
@@ -155,7 +161,7 @@ export const DrawMenu = ({
     if (!opened) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const entry = ENTRIES.find((en) => en.key === e.key.toLowerCase());
+      const entry = entries.find((en) => en.key === e.key.toLowerCase());
       if (!entry) return;
       e.preventDefault();
       if (!reasonFor(entry)) run(entry);
@@ -180,7 +186,7 @@ export const DrawMenu = ({
           </UnstyledButton>
         </Menu.Target>
         <Menu.Dropdown className="tak-draw-menu">
-          {SECTIONS.map((section) => (
+          {sections.map((section) => (
             <div key={section.title}>
               <Menu.Label>{section.title}</Menu.Label>
               {section.entries.map((entry) => {

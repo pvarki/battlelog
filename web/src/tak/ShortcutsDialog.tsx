@@ -8,6 +8,8 @@ type Props = {
   onClose: () => void;
   /** Opens where the shortcuts are changed. */
   onEdit: () => void;
+  /** Actions this page doesn't offer now, which have no row. */
+  hiddenActions: ReadonlySet<string>;
 };
 
 const FIXED: [keys: string, what: string][] = [
@@ -34,7 +36,7 @@ const Row = ({ keys, what }: { keys: string[]; what: string }) => (
 );
 
 /** Every keyboard shortcut and mouse gesture of the map in one place. */
-export const ShortcutsDialog = ({ opened, onClose, onEdit }: Props) => {
+export const ShortcutsDialog = ({ opened, onClose, onEdit, hiddenActions }: Props) => {
   const { keymap } = useKeymap();
   return (
     <Modal opened={opened} onClose={onClose} title="Keyboard and mouse" size="md">
@@ -44,7 +46,9 @@ export const ShortcutsDialog = ({ opened, onClose, onEdit }: Props) => {
             <SectionHeading>{group}</SectionHeading>
             <Table verticalSpacing={4} fz="sm">
               <Table.Tbody>
-                {ACTIONS.filter((a) => a.group === group && keymap.get(a.id)?.length).map((a) => (
+                {ACTIONS.filter(
+                  (a) => a.group === group && !hiddenActions.has(a.id) && keymap.get(a.id)?.length,
+                ).map((a) => (
                   <Row
                     key={a.id}
                     keys={(keymap.get(a.id) ?? []).map((k) => formatBinding(k))}

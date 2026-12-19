@@ -108,6 +108,7 @@ const MobileMore = ({ onSettings }: { onSettings: () => void }) => {
 
 /** The map page's drawers, one button each, with unread counts. */
 export const WorkspaceRail = ({
+  ids,
   open,
   onToggle,
   badges,
@@ -115,6 +116,8 @@ export const WorkspaceRail = ({
   shortcutOf,
 }: {
   onMoreSettings?: () => void;
+  /** The drawers on offer, in the rail's order. */
+  ids: DrawerId[];
   open: DrawerId | null;
   onToggle: (id: DrawerId) => void;
   badges: Partial<Record<DrawerId, number>>;
@@ -122,7 +125,7 @@ export const WorkspaceRail = ({
 }) => (
   <nav className="tak-rail" aria-label="Map tools">
     {onMoreSettings && <MobileMore onSettings={onMoreSettings} />}
-    {DRAWER_IDS.map((id) => {
+    {ids.map((id) => {
       const { label, Icon } = DRAWERS[id];
       const key = shortcutOf(`drawer.${id}`);
       return (

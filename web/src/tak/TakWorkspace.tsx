@@ -4,6 +4,7 @@ import { notifications } from "@mantine/notifications";
 import { IconMapPin, IconRoute, IconX } from "@tabler/icons-react";
 import { type Map as MapLibreMap, Marker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
+import { useOpendefencePlugins } from "../opendefence-plugins.ts";
 import { useStoredSetting } from "../stored-setting.ts";
 import { ACCENT } from "../theme.ts";
 import { useNow } from "../use-now.ts";
@@ -25,6 +26,7 @@ import { formatCoord } from "./coords.ts";
 import { endCorridor, sendCorridorChange } from "./corridors/CorridorActions.tsx";
 import { type CorridorContext, CorridorForm, LAST_FEED_KEY } from "./corridors/CorridorForm.tsx";
 import { areaProblem } from "./corridors/events.ts";
+import { useUnits } from "./corridors/units.ts";
 import { type Position, type TakItem, toChange } from "./cot.ts";
 import { sendTestMarker } from "./dev-test-write.ts";
 import { nextBrightness } from "./display.ts";
@@ -113,6 +115,7 @@ import { draftItems, mapItems, workspacePicture } from "./picture.ts";
 import { PlanAccountGate } from "./plans/PlanAccountGate.tsx";
 import { LOCAL_PLAN_ID, LOCAL_PLAN_NAME, usePlans } from "./plans/plans.ts";
 import { PlansDrawer } from "./plans/PlansDrawer.tsx";
+import { pluginFeatures } from "./plugin-features.ts";
 import { positionSharing } from "./position/own-position.ts";
 import { OwnPositionPanel } from "./position/OwnPositionPanel.tsx";
 import { useOwnPosition } from "./position/useOwnPosition.ts";
@@ -140,14 +143,7 @@ import { useTakWrites } from "./use-tak-writes.ts";
 import { useWorkspaceKeys } from "./use-workspace-keys.ts";
 import { VideoDock } from "./video/VideoDock.tsx";
 import { workspaceCommands } from "./workspace-commands.tsx";
-import {
-  DRAWER_IDS,
-  type DrawerId,
-  DRAWERS,
-  focusRailButton,
-  panelTitle,
-  WorkspaceRail,
-} from "./WorkspaceRail.tsx";
+import { type DrawerId, DRAWERS, focusRailButton, panelTitle, WorkspaceRail } from "./WorkspaceRail.tsx";
 
 /** What the map is locked on: an item's uid, or the user's own. */
 type Lock = { uid: string; name: string };
@@ -185,6 +181,16 @@ const AccountWorkspace = ({
   const liveItems = picture.filter((i) => i.uid !== takSender(callsign).uid);
   const settings = useMapSettings();
   const clientUid = callsign ? takSender(callsign).uid : undefined;
+  // What works with the OpenDefence ATAK plugins: the Drones drawer and its tools, only where the
+  // deployment uses them, and the corridor tool and list only while the setup doesn't switch them off.
+  const plugins = useOpendefencePlugins() === true;
+  const units = useUnits(plugins);
+  const {
+    corridors: corridorTool,
+    drawerIds,
+    tools: drawTools,
+    hiddenActions,
+  } = pluginFeatures(plugins, units.areasOn);
   const mapSources = useMapSources(settings.customSources, clientUid);
   const sourceById = (id: string | null) => mapSources.find((s) => s.id === id);
   const basemap = sourceById(settings.basemap) ?? (sourceById(DEFAULT_BASEMAP) as MapSource);
@@ -390,6 +396,7 @@ const AccountWorkspace = ({
     missions: missions.missions ?? [],
     // Every change is staged in a plan or My drafts; feeds hear of it when it is sent.
     planActive: true,
+    units: units.units,
     submitAll,
   };
   const listedFeedContents = listedFeed ? missions.contents.get(listedFeed) : undefined;
@@ -748,11 +755,11 @@ const AccountWorkspace = ({
     locate,
     goTo: () => setGoToCard({}),
     redX: toggleRedX,
-    ...Object.fromEntries(DRAWER_IDS.map((id) => [`drawer.${id}`, () => toggleDrawer(id)])),
+    ...Object.fromEntries(drawerIds.map((id) => [`drawer.${id}`, () => toggleDrawer(id)])),
   };
 
   useWorkspaceKeys({
-    keymap,
+    keymap: new Map([...keymap].filter(([id]) => !hiddenActions.has(id))),
     actions: keyActions,
     onEscape: () => {
       if (markOpen) setMarkOpen(false);
@@ -777,8 +784,9 @@ const AccountWorkspace = ({
   });
 
   const commandBar = workspaceCommands({
-    drawers: DRAWER_IDS.map((id) => ({ id, ...DRAWERS[id] })),
+    drawers: drawerIds.map((id) => ({ id, ...DRAWERS[id] })),
     shortcutOf,
+    tools: drawTools,
     openDrawer: (id) => {
       setChatWith(undefined);
       openDrawer(id as DrawerId);
@@ -985,6 +993,7 @@ const AccountWorkspace = ({
         clientUid={writerUid}
         page={settingsPage}
         onPage={setSettingsPage}
+        hiddenActions={hiddenActions}
       >
         {import.meta.env.DEV && callsign && (
           <Button
@@ -1121,6 +1130,7 @@ const AccountWorkspace = ({
         onOpenUpdates={() => openDrawer("notifications")}
       />
       <WorkspaceRail
+        ids={drawerIds}
         onMoreSettings={
           isMobile
             ? () => {
@@ -1289,6 +1299,7 @@ const AccountWorkspace = ({
         />
         <ShortcutsDialog
           opened={showShortcuts}
+          hiddenActions={hiddenActions}
           onClose={() => setShowShortcuts(false)}
           onEdit={() => {
             setShowShortcuts(false);
@@ -1322,6 +1333,7 @@ const AccountWorkspace = ({
                   onChange={tools.setMenuOpen}
                   active={tools.toolbarShown || rab.shown}
                   disabledReason={writeReason}
+                  droneTools={corridorTool}
                   onChoose={startTool}
                   onChooseGraphic={chooseGraphic}
                   onMeasure={tools.toggleMeasure}

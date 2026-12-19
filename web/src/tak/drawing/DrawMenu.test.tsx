@@ -12,7 +12,7 @@ let root: Root | undefined;
 let host: HTMLElement;
 const onChoose = vi.fn();
 
-const render = async (disabledReason?: string) => {
+const render = async (disabledReason?: string, droneTools = true) => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -24,6 +24,7 @@ const render = async (disabledReason?: string) => {
           onChange={() => {}}
           active={false}
           disabledReason={disabledReason}
+          droneTools={droneTools}
           onChoose={onChoose}
           onChooseGraphic={() => {}}
           onMeasure={() => {}}
@@ -64,4 +65,10 @@ test("with drawing unavailable Corridor is disabled and shows why", async () => 
   const corridor = corridors()[0];
   expect(corridor?.hasAttribute("disabled") || corridor?.dataset.disabled === "true").toBe(true);
   expect(corridor?.title).toBe("Not connected");
+});
+
+test("without the drone tools there is no Drone tools section, and Corridor is nowhere", async () => {
+  await render(undefined, false);
+  expect(document.body.textContent).not.toContain("Drone tools");
+  expect(corridors()).toEqual([]);
 });

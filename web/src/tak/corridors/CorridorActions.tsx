@@ -15,7 +15,7 @@ import type { useTakWrites } from "../use-tak-writes.ts";
 import { endCorridorEvent } from "./events.ts";
 import { notifyMissingFeeds } from "./MissingFeeds.tsx";
 import { addToFeeds, feedsHolding, sendCorridor } from "./send.ts";
-import { storedUnits, unitLabel } from "./units.ts";
+import { type Unit, unitLabel, unitsForNaming } from "./units.ts";
 
 /** What a change to a corridor needs besides the change. */
 export type CorridorWrites = {
@@ -24,6 +24,8 @@ export type CorridorWrites = {
   missions: Mission[];
   /** A plan's drafts reach feeds when the plan is published, not now. */
   planActive: boolean;
+  /** The unit list the page loaded, which names a unit in what is written; none while it isn't there. */
+  units?: Unit[];
 } & Pick<ReturnType<typeof useTakWrites>, "submitAll">;
 
 /**
@@ -108,9 +110,13 @@ export const endCorridor = async (item: TakItem, writes: CorridorWrites) => {
   const { corridor } = item;
   if (!corridor) return;
   const name = labelOf(item);
-  // The unit is named only in the remarks: the list this browser kept will do, else its id.
-  // Asking TAK could keep the end waiting on an answer that never comes.
-  const event = endCorridorEvent(item, writes.sender, unitLabel(storedUnits(), corridor.unit));
+  // The unit is named only in the remarks, from the list the page loaded, else the one this browser
+  // kept, else the built-in company. Asking TAK could keep the end waiting on an answer that never comes.
+  const event = endCorridorEvent(
+    item,
+    writes.sender,
+    unitLabel(unitsForNaming(writes.units), corridor.unit),
+  );
   const id = `corridor-end-${item.uid}`;
   notifications.show({ id, loading: true, message: `Ending ${name}…`, autoClose: false });
   try {

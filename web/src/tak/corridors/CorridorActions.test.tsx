@@ -3,11 +3,12 @@ import { MantineProvider } from "@mantine/core";
 import { Notifications, notifications } from "@mantine/notifications";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { noteServerDate } from "../../server-clock.ts";
 import { theme } from "../../theme.ts";
 import { type CotEvent, type TakItem, toChange } from "../cot.ts";
 import type { Mission } from "../missions/missions.ts";
+import { takBaseUrl } from "../rest.ts";
 import {
   CorridorActions,
   type CorridorWrites,
@@ -16,6 +17,7 @@ import {
 } from "./CorridorActions.tsx";
 import { type CorridorFields, newCorridorEvent } from "./events.ts";
 import { corridorAttr } from "./test-corridor.ts";
+import type { Unit } from "./units.ts";
 
 const mocks = vi.hoisted(() => ({
   addItem: vi.fn<(feed: string, uid: string, clientUid: string) => Promise<void>>(),
@@ -23,11 +25,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../missions/writes.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../missions/writes.ts")>()),
   addItem: mocks.addItem,
-}));
-vi.mock("./units.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./units.ts")>()),
-  // TAK never answers: ending mustn't wait on the unit list.
-  loadUnits: () => new Promise(() => {}),
 }));
 
 const NOW = Date.parse("2026-12-17T12:07:42.500Z");
@@ -88,6 +85,16 @@ const button = (label: string) => {
   return found;
 };
 const press = (el: HTMLElement) => act(async () => el.click());
+// The units the page loaded, and what this browser kept of this TAK's.
+const LOADED: Unit[] = [
+  { id: "k", path: "1K" },
+  { id: "k-j1", path: "1R/1J", parent: "k" },
+];
+const keep = (units: Unit[], tak = takBaseUrl()) =>
+  localStorage.setItem(
+    "battlelog.tak.units",
+    JSON.stringify({ tak, setupId: "ab12cd34", version: "14", at: NOW, areasOn: true, units }),
+  );
 /** BattleLog's server clock reads this much ahead of this computer's, as its latest answer said. */
 const serverAhead = (ms: number) =>
   noteServerDate({ headers: new Headers({ Date: new Date(NOW + ms).toUTCString() }) }, NOW);
@@ -96,13 +103,6 @@ const serverAhead = (ms: number) =>
 beforeEach(() => {
   vi.setSystemTime(NOW);
   serverAhead(0);
-  localStorage.setItem(
-    "battlelog.tak.units",
-    JSON.stringify([
-      { id: "k", path: "1K" },
-      { id: "k-j1", path: "1K / 1J", parent: "k" },
-    ]),
-  );
   mocks.addItem.mockReset().mockResolvedValue();
   for (const fn of Object.values(handlers)) fn.mockReset();
   const host = document.createElement("div");
@@ -155,13 +155,14 @@ test("ending raises mod, keeps the corridor and adds the change to every feed ho
     clientUid: sender.uid,
     missions: [feed("UAV", [item.uid]), feed("Other", [item.uid]), feed("None", [])],
     planActive: false,
+    units: LOADED,
     submitAll,
   });
   const event = submitAll.mock.calls[0]?.[0][0] as CotEvent;
   expect(event.uid).toBe(item.uid);
   expect(Number(corridorAttr(event, "t1"))).toBe(nowS - 1);
   expect(Number(corridorAttr(event, "mod"))).toBeGreaterThan(item.corridor?.mod ?? 0);
-  expect(event.detail).toContain("1K / 1J");
+  expect(event.detail).toContain("1R/1J");
   expect(mocks.addItem.mock.calls).toEqual([
     ["UAV", item.uid, sender.uid],
     ["Other", item.uid, sender.uid],
@@ -182,20 +183,42 @@ test("ending in a plan stages it and leaves the feeds to publishing", async () =
   expect(mocks.addItem).not.toHaveBeenCalled();
 });
 
-test("ending names the unit from the list already kept, or by its id, without asking TAK", async () => {
-  const item = corridorItem();
-  const submitAll = vi.fn<CorridorWrites["submitAll"]>(async (events) => events.map(() => true));
-  const writes = {
-    sender,
-    clientUid: sender.uid,
-    missions: [],
-    planActive: false,
-    submitAll,
+describe("ending names the unit without asking TAK", () => {
+  const remarks = async (units?: Unit[]) => {
+    const item = corridorItem();
+    const submitAll = vi.fn<CorridorWrites["submitAll"]>(async (events) => events.map(() => true));
+    await endCorridor(item, {
+      sender,
+      clientUid: sender.uid,
+      missions: [],
+      planActive: false,
+      units,
+      submitAll,
+    });
+    return (submitAll.mock.calls[0]?.[0][0] as CotEvent).detail;
   };
-  localStorage.clear();
-  await endCorridor(item, writes);
-  const [[event] = []] = submitAll.mock.calls[0] ?? [];
-  expect(event?.detail).toContain("corridor for k-j1");
+
+  test("by the list the page loaded, over the one this browser kept", async () => {
+    keep([{ id: "k-j1", path: "KEPT" }]);
+    expect(await remarks(LOADED)).toContain("corridor for 1R/1J");
+  });
+
+  test("by the list this browser kept of this TAK when the page has none", async () => {
+    keep([{ id: "k-j1", path: "KEPT" }]);
+    expect(await remarks()).toContain("corridor for KEPT");
+  });
+
+  test("by the built-in company when nothing is kept, or the kept list is another TAK's", async () => {
+    expect(await remarks()).toContain("corridor for 1J");
+    keep([{ id: "k-j1", path: "OTHER" }], "https://tak.elsewhere.test:8443");
+    expect(await remarks()).toContain("corridor for 1J");
+  });
+
+  test("an id no list has is 'Unit not known', never the id", async () => {
+    const detail = await remarks([{ id: "k", path: "1K" }]);
+    expect(detail).toContain("corridor for Unit not known");
+    expect(detail).not.toContain("corridor for k-j1");
+  });
 });
 
 test("corridors a move or undo changed go back into their feeds, once TAK confirms them", async () => {
