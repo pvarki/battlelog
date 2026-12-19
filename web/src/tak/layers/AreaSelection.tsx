@@ -7,6 +7,7 @@ import {
   Select,
   Slider,
   Stack,
+  Switch,
   Text,
   TextInput,
 } from "@mantine/core";
@@ -31,6 +32,7 @@ import { createPortal } from "react-dom";
 import type { Position } from "../cot.ts";
 import { area as areaOf, distance } from "../geo.ts";
 import type { MapSource } from "../map/basemaps.ts";
+import { projectionOf } from "../map/basemaps.ts";
 import {
   type AreaRing,
   areaTiles,
@@ -56,6 +58,7 @@ type Props = {
   map?: MapLibreMap;
   sources: MapSource[];
   basemap: MapSource;
+  terrain?: MapSource;
   /** The area is being chosen: whatever covers the map should make room. */
   onOpen: () => void;
 };
@@ -69,7 +72,7 @@ const INSET = 0.18;
 const LASSO_STEP_PX = 6;
 
 /** ATAK's Select Area and Download: a rectangle or lasso on the map, how deep, and what it costs. */
-export const AreaSelection = ({ map, sources, basemap, onOpen }: Props) => {
+export const AreaSelection = ({ map, sources, basemap, onOpen, terrain }: Props) => {
   const { selecting } = useOfflineAreas();
   const opened = !!selecting;
   const openCallback = useRef(onOpen);
@@ -79,7 +82,13 @@ export const AreaSelection = ({ map, sources, basemap, onOpen }: Props) => {
   }, [opened]);
   if (!map || !selecting) return null;
   return createPortal(
-    <AreaSelector map={map} sources={sources} basemap={basemap} sourceId={selecting.sourceId} />,
+    <AreaSelector
+      terrain={terrain}
+      map={map}
+      sources={sources}
+      basemap={basemap}
+      sourceId={selecting.sourceId}
+    />,
     map.getContainer(),
   );
 };
@@ -144,13 +153,14 @@ const useLassoDrawing = (
       callback.current(outline, done);
     if (!active) return;
     const container = map.getCanvasContainer();
+    let pointer: number | undefined;
     let outline: ScreenPoint[] | undefined;
     const pointOf = (e: PointerEvent): ScreenPoint => {
       const rect = container.getBoundingClientRect();
       return [e.clientX - rect.left, e.clientY - rect.top];
     };
     const onMove = (e: PointerEvent) => {
-      if (!outline) return;
+      if (!outline || e.pointerId !== pointer) return;
       const point = pointOf(e);
       const [lx, ly] = outline.at(-1) as ScreenPoint;
       if (Math.hypot(point[0] - lx, point[1] - ly) < LASSO_STEP_PX) return;
@@ -162,25 +172,34 @@ const useLassoDrawing = (
       document.removeEventListener("pointerup", onUp);
       document.removeEventListener("pointercancel", onUp);
     };
-    const onUp = () => {
+    const onUp = (e: PointerEvent) => {
+      if (e.pointerId !== pointer) return;
       stopListening();
-      const drawn = outline;
+      const drawn = e.type === "pointercancel" ? undefined : outline;
       outline = undefined;
       report(drawn && drawn.length >= 3 ? drawn : undefined, true);
     };
     const onDown = (e: PointerEvent) => {
+      if (!e.isPrimary) {
+        outline = undefined;
+        report(undefined, false);
+        return;
+      }
       if (e.button !== 0) return;
+      pointer = e.pointerId;
       outline = [pointOf(e)];
       document.addEventListener("pointermove", onMove);
       document.addEventListener("pointerup", onUp);
       document.addEventListener("pointercancel", onUp);
     };
     container.addEventListener("pointerdown", onDown);
+    container.style.touchAction = "none";
     container.style.cursor = "crosshair";
     map.dragPan.disable();
     return () => {
       container.removeEventListener("pointerdown", onDown);
       stopListening();
+      container.style.touchAction = "";
       container.style.cursor = "";
       map.dragPan.enable();
     };
@@ -192,6 +211,7 @@ const AreaSelector = ({
   sources,
   basemap,
   sourceId,
+  terrain,
 }: Required<Pick<Props, "map">> & Omit<Props, "map" | "onOpen"> & { sourceId?: string }) => {
   useRedrawOnMove(map);
   const { areas } = useOfflineAreas();
@@ -230,8 +250,29 @@ const AreaSelector = ({
         (template ? deepestWithin(ring, fromZoom, maxZoom, template, DEFAULT_TILES) : fromZoom),
     ),
   );
-  const tiles = template ? areaTiles(ring, fromZoom, toZoom, template).length : 0;
-  const bytes = template ? estimatedBytes(tiles, template) : 0;
+  const [include, setInclude] = useState(true);
+  const available =
+    terrain && canSaveArea(terrain) && source && projectionOf(source) === projectionOf(terrain)
+      ? terrain
+      : undefined;
+  const maxDem = available?.spec.maxzoom ?? toZoom;
+  const minDem = available?.spec.minzoom ?? 0;
+  const elevation =
+    available && include
+      ? {
+          template: templateOf(available),
+          fromZoom: Math.max(minDem, Math.min(fromZoom - 1, maxDem)),
+          toZoom: Math.max(minDem, Math.min(toZoom + 1, maxDem)),
+        }
+      : undefined;
+  const baseTiles = template ? areaTiles(ring, fromZoom, toZoom, template).length : 0;
+  const demTiles = elevation
+    ? areaTiles(ring, elevation.fromZoom, elevation.toZoom, elevation.template).length
+    : 0;
+  const tiles = baseTiles + demTiles;
+  const bytes =
+    (template ? estimatedBytes(baseTiles, template) : 0) +
+    (elevation ? estimatedBytes(demTiles, elevation.template) : 0);
   const link = (navigator as { connection?: { downlink?: number } }).connection?.downlink;
   const room = storage && storage.quota - storage.usage;
 
@@ -246,7 +287,14 @@ const AreaSelector = ({
   const download = () => {
     if (!source || refusal) return;
     stopAreaSelection();
-    void downloadArea({ name: name.trim() || "Area", source, area: ring, fromZoom, toZoom });
+    void downloadArea({
+      elevation,
+      name: name.trim() || "Area",
+      source,
+      area: ring,
+      fromZoom,
+      toZoom,
+    });
     notifications.show({
       message: `Downloading ${name.trim() || "Area"}: progress in Maps → Offline.`,
     });
@@ -353,6 +401,14 @@ const AreaSelector = ({
                 allowDeselect={false}
                 comboboxProps={{ withinPortal: false }}
               />
+              {available && (
+                <Switch
+                  size="xs"
+                  label={"Include terrain · " + available.label}
+                  checked={include}
+                  onChange={(e) => setInclude(e.currentTarget.checked)}
+                />
+              )}
               {source && (
                 <Group gap="sm" wrap="nowrap">
                   <Text fz="xs" c="dimmed">

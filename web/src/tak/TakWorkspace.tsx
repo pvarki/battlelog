@@ -78,7 +78,7 @@ import { AreaSelection } from "./layers/AreaSelection.tsx";
 import { LayersDrawer } from "./layers/LayersDrawer.tsx";
 import { nextViewName, viewOf } from "./layers/saved-views.ts";
 import { ActionRing } from "./map/ActionRing.tsx";
-import { DEFAULT_BASEMAP, type MapSource, useMapSources } from "./map/basemaps.ts";
+import { DEFAULT_BASEMAP, type MapSource, projectionOf, useMapSources } from "./map/basemaps.ts";
 import { centreOnItem, flyToPosition } from "./map/camera.ts";
 import { CentreDesignator } from "./map/CentreDesignator.tsx";
 import { createCursor } from "./map/cursor.ts";
@@ -92,6 +92,8 @@ import { OffscreenIndicators } from "./map/OffscreenIndicators.tsx";
 import { PickChooser } from "./map/PickChooser.tsx";
 import { redXLabel } from "./map/redx.ts";
 import { RedX } from "./map/RedX.tsx";
+import { demMap, terrainProblem } from "./map/terrain.ts";
+import { useTerrain } from "./map/terrain-layer.ts";
 import { ConnectionBanner, MapButtons } from "./MapButtons.tsx";
 import { MapChrome } from "./MapChrome.tsx";
 import { MissionsDrawer } from "./missions/MissionsDrawer.tsx";
@@ -251,6 +253,20 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const submitLabel = activePlan ? `Add to ${activePlan.name}` : "Save to TAK";
   const mapRef = useRef<MapLibreMap>(undefined);
   const [map, setMap] = useState<MapLibreMap>();
+  const dem = settings.dems.find(
+    (d) =>
+      settings.terrain.enabled &&
+      d.id === settings.terrain.source &&
+      !terrainProblem(d, projectionOf(basemap)),
+  );
+  useTerrain(map, dem, settings.terrain, () => {
+    settings.setTerrain({ ...settings.terrain, enabled: false });
+    notifications.show({
+      color: "warning",
+      message:
+        "Elevation unavailable here. Showing the flat map. Re-enable terrain in Maps to retry.",
+    });
+  });
   const drawing = useDrawing(map);
   const [cursor] = useState(createCursor);
   const measure = useMeasure(map, cursor);
@@ -950,6 +966,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
 
   const details = selected && (
     <ItemDetails
+      map={map}
+      dem={dem}
       key={selected.uid}
       item={selected}
       coordFormat={settings.coordFormat}
@@ -1155,6 +1173,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         )}
         <MapButtons map={map} locating={ownPosition.locating} onLocate={locate} />
         <AreaSelection
+          terrain={dem && demMap(dem)}
           map={map}
           sources={mapSources}
           basemap={basemap}
@@ -1434,6 +1453,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
               laser={tools.laser}
             >
               <MeasurePanel
+                map={map}
+                dem={dem}
                 points={measure.points}
                 closed={measure.closed}
                 onClosedChange={measure.setClosed}
@@ -1508,7 +1529,10 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
             }}
             onSaveView={() => {
               const name = nextViewName(settings.savedViews);
-              settings.setSavedViews([...settings.savedViews, viewOf(map, name, basemap.id)]);
+              settings.setSavedViews([
+                ...settings.savedViews,
+                viewOf(map, name, basemap.id, settings.terrain),
+              ]);
               notifications.show({ color: "success", message: `Saved as ${name}` });
             }}
             onClose={() => setMapMenu(undefined)}
@@ -1542,6 +1566,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
 
       {drawingDialog}
       <StatusBar
+        elevationMap={map}
+        dem={dem}
         cursor={cursor}
         status={status}
         callsign={callsign}

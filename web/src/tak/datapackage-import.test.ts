@@ -74,8 +74,14 @@ test("a map package's sources, terrain and preferences go where ATAK puts them",
     ["OSM", ["http://maps.example.test:9090/map/osm/{z}/{x}/{y}.jpg"], 2],
   ]);
   expect(result.basemap).toBe("Aerial");
+  expect(result.dems).toMatchObject([
+    {
+      label: "Terrain",
+      encoding: "unknown",
+      url: "http://maps.example.test:9090/map/terrain/{$z}/{$x}/{$y}.png",
+    },
+  ]);
   expect(result.skipped).toEqual([
-    { path: "terrain-high.json", why: "Terrain isn't supported yet" },
     { path: "Kartta.pref", why: "2 settings not used: only the map is taken" },
   ]);
   expect(JSON.stringify(result)).not.toContain("secret");

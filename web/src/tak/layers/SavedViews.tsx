@@ -40,7 +40,8 @@ export const SavedViews = ({
     if (!naming || !name) return setNaming(undefined);
     const { id } = naming;
     if (id) settings.setSavedViews(views.map((v) => (v.id === id ? { ...v, name } : v)));
-    else if (map) settings.setSavedViews([...views, viewOf(map, name, basemap.id)]);
+    else if (map)
+      settings.setSavedViews([...views, viewOf(map, name, basemap.id, settings.terrain)]);
     setNaming(undefined);
   };
   const nameInput = (
@@ -81,7 +82,9 @@ export const SavedViews = ({
             key={view.id}
             view={view}
             detail={describeView(view, sources, settings.coordFormat)}
-            onGo={() => map && goToView(map, view, sources, settings.setBasemap)}
+            onGo={() =>
+              map && goToView(map, view, sources, settings.setBasemap, settings.setTerrain)
+            }
             onRename={() => setNaming({ id: view.id, name: view.name })}
             onDelete={() => setDeleting(view)}
           />

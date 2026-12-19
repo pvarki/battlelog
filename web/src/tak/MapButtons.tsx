@@ -1,8 +1,42 @@
 import { ActionIcon, Alert } from "@mantine/core";
 import { IconCurrentLocation, IconPlugConnectedX } from "@tabler/icons-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { bearingLabel, setTilted, use3D } from "./map/camera.ts";
 import type { TakStatus } from "./session.ts";
+
+const CameraButton = ({ map }: { map: MapLibreMap }) => {
+  const [heading, setHeading] = useState(() => bearingLabel(map.getBearing()));
+  const tilted = use3D(map);
+  useEffect(() => {
+    const refresh = () => {
+      setHeading(bearingLabel(map.getBearing()));
+    };
+    map.on("rotate", refresh);
+
+    return () => {
+      map.off("rotate", refresh);
+    };
+  }, [map]);
+  const label = tilted ? "Switch to 2D" : "Switch to 3D";
+  return (
+    <>
+      <span className="tak-heading tak-mono" title="Map bearing">
+        {heading}
+      </span>
+      <ActionIcon
+        size="md"
+        variant="default"
+        aria-label={label}
+        title={label}
+        onClick={() => setTilted(map, !tilted)}
+      >
+        {tilted ? "2D" : "3D"}
+      </ActionIcon>
+    </>
+  );
+};
 
 /** Locate, in MapLibre's own control stack under zoom and compass: the right edge holds only the view. */
 export const MapButtons = ({
@@ -18,6 +52,7 @@ export const MapButtons = ({
   if (!map || !controls) return null;
   return createPortal(
     <div className="maplibregl-ctrl tak-map-buttons">
+      <CameraButton map={map} />
       <ActionIcon
         className="tak-locate"
         variant="default"

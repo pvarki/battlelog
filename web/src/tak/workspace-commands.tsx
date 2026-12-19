@@ -428,7 +428,8 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       detail: "Saved view",
       keywords: ["favourite", "view", "go"],
       icon: mapIcon,
-      run: () => w.map && goToView(w.map, view, w.sources, settings.setBasemap),
+      run: () =>
+        w.map && goToView(w.map, view, w.sources, settings.setBasemap, settings.setTerrain),
     })),
     ...(w.eventLayers ?? []).map((layer) => ({
       id: `map:layer:${layer.eventId}`,

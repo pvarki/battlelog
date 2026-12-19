@@ -63,7 +63,7 @@ export const followMenuPress = (
     cancel();
     pressed = false;
     const touch = e.touches[0];
-    if (e.touches.length !== 1 || !touch) return (start = undefined);
+    if (!map.dragPan.isEnabled() || e.touches.length !== 1 || !touch) return (start = undefined);
     const at = offset(touch);
     start = at;
     timer = setTimeout(() => {

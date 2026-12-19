@@ -10,6 +10,7 @@ import type { MapSettings } from "../settings.ts";
 export type PackageSummary = {
   name: string;
   sources: CustomSource[];
+  terrain: string[];
   iconsets: Iconset[];
   plan?: { name: string; items: number };
   basemap?: string;
@@ -26,6 +27,17 @@ export const importPackage = async (
   const name = file.name.replace(/\.zip$/i, "");
   const { list, added } = mergeSources(settings.customSources, read.sources);
   if (added.length > 0) settings.setCustomSources(list);
+  const dems = [...settings.dems];
+  const terrain: string[] = [];
+  for (const dem of read.dems) {
+    if (dems.some((d) => d.label === dem.label)) {
+      read.skipped.push({ path: dem.label, why: "Terrain with this name already exists" });
+      continue;
+    }
+    dems.push(dem);
+    terrain.push(dem.label);
+  }
+  if (terrain.length) settings.setDems(dems);
   if (read.iconsets.length > 0) await storeIconsets(read.iconsets);
   const plan = read.events.length > 0 ? planFromEvents(name, read.events) : undefined;
   const skipped = [...read.skipped];
@@ -40,6 +52,7 @@ export const importPackage = async (
   return {
     name,
     sources: added,
+    terrain,
     iconsets: read.iconsets,
     plan: plan && { name: plan.name, items: plan.entries.length },
     basemap,
@@ -95,6 +108,9 @@ export const ImportPackageDialog = ({
               ))}
             </Stack>
           )}
+          {summary.terrain.map((label) => (
+            <Row key={label} label={label} note="Added to Maps → Terrain" />
+          ))}
           {summary.iconsets.length > 0 && (
             <Stack gap={4}>
               <SectionHeading>Icon sets ({summary.iconsets.length})</SectionHeading>

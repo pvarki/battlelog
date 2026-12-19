@@ -13,16 +13,21 @@ import {
   IconPointFilled,
   IconSun,
 } from "@tabler/icons-react";
+import type { Map as MapLibreMap } from "maplibre-gl";
 import { formatAge, formatClockSeconds } from "../time.ts";
 import { useNow } from "../use-now.ts";
 import { type CoordFormat, formatCoord } from "./coords.ts";
 import { BRIGHTNESS, type Brightness, nextBrightness } from "./display.ts";
 import { type Cursor, useCursor } from "./map/cursor.ts";
+import { CursorHeight } from "./map/ElevationProfile.tsx";
+import type { Dem } from "./map/terrain.ts";
 import { writeTargetLabel } from "./MapChrome.tsx";
 import type { PositionSharing } from "./position/own-position.ts";
 import type { TakStatus } from "./session.ts";
 
 type Props = {
+  elevationMap?: MapLibreMap;
+  dem?: Dem;
   cursor: Cursor;
   status: TakStatus;
   callsign: string | null | undefined;
@@ -77,6 +82,8 @@ export const CONNECTION_TEXT = {
 export const StatusBar = ({
   status,
   callsign,
+  elevationMap,
+  dem,
   cursor: pointer,
   coordFormat,
   itemCount,
@@ -180,6 +187,7 @@ export const StatusBar = ({
       {cursor && (
         <Text fz="xs" className="tak-mono tak-cursor-readout" title="Under the pointer">
           {formatCoord(cursor, coordFormat)}
+          {elevationMap && dem && <CursorHeight dem={dem} map={elevationMap} at={cursor} />}
         </Text>
       )}
     </Group>
