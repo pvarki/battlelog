@@ -25,6 +25,8 @@ import { type Position, type TakItem, toChange } from "./cot.ts";
 import { sendTestMarker } from "./dev-test-write.ts";
 import { nextBrightness } from "./display.ts";
 import { TouchDensity } from "./DisplayControls.tsx";
+import { DrawMenu } from "./drawing/DrawMenu.tsx";
+import { DrawReadout } from "./drawing/DrawReadout.tsx";
 import { DrawToolbar, UndoButton } from "./drawing/DrawToolbar.tsx";
 import { editGeometryEvent, editTarget } from "./drawing/edit-geometry.ts";
 import { MarkButton } from "./drawing/MarkPalette.tsx";
@@ -33,6 +35,7 @@ import { centreOfItems, movedEvent, offsetBetween } from "./drawing/move-items.t
 import { positionsOf } from "./drawing/rab.ts";
 import { RabCard } from "./drawing/RabCard.tsx";
 import { SelectionPanel } from "./drawing/SelectionPanel.tsx";
+import type { TacticalGraphic } from "./drawing/tactical-graphics.ts";
 import { type Drawn, type Tool, useDrawing } from "./drawing/useDrawing.ts";
 import { useDrawingWorkflow } from "./drawing/useDrawingWorkflow.tsx";
 import { useMeasure } from "./drawing/useMeasure.ts";
@@ -295,7 +298,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     selectedUid,
     setSelectedUid,
   });
-  const { grouped, toggleGrouped, addToGroup, clearGroup, setDrawOpen } = tools;
+  const { grouped, toggleGrouped, addToGroup, clearGroup } = tools;
   const groupItems = items.filter((i) => grouped.has(i.uid));
   const movableItems = groupItems.filter((i) => canChange(i) && editTarget(i));
   const deletableItems = groupItems.filter(canChange);
@@ -501,17 +504,18 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const startTool = (tool: Tool) => {
     const reason = activePlan ? blockedReason : drawReason;
     if (reason) return notifications.show({ color: "warning", message: reason });
-    setDrawOpen(true);
     tools.chooseTool(drawing.tool === tool ? undefined : tool);
+  };
+  const chooseGraphic = (graphic: TacticalGraphic) => {
+    tools.beforeDrawing();
+    drawing.choose(graphic.shape === "line" ? "line" : "polygon", graphic);
+    setTacticalLook({ name: nameFor(graphic.name), affiliation: "friendly", remarks: "" });
   };
   const keyActions: Record<string, () => void> = {
     commandBar: openCommandBar,
     panel: () => setCollapsed((folded) => !folded),
     shortcuts: () => setShowShortcuts((open) => !open),
-    undo: () => {
-      setDrawOpen(true);
-      undo();
-    },
+    undo,
     centre: () => {
       if (selected) centreOn(selected);
       else if (selectedEvent?.locationPoint)
@@ -522,15 +526,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     "draw.marker": () => (markOpen ? setMarkOpen(false) : openMark()),
     "draw.route": () => startTool("route"),
     "draw.polygon": () => startTool("polygon"),
-    measure: () => {
-      setDrawOpen(true);
-      tools.toggleMeasure();
-    },
+    measure: tools.toggleMeasure,
     rab: tools.toggleRab,
-    lasso: () => {
-      setDrawOpen(true);
-      tools.toggleLasso();
-    },
+    lasso: tools.toggleLasso,
     mgrsGrid: () => settings.setMgrsGrid(!settings.mgrsGrid),
     tracks: () => settings.setShowAllTracks(!settings.showAllTracks),
     dim: () => settings.setBrightness(nextBrightness(settings.brightness)),
@@ -567,10 +565,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       setChatWith(undefined);
       openDrawer(id as DrawerId);
     },
-    chooseTool: (tool) => {
-      setDrawOpen(true);
-      tools.chooseTool(tool);
-    },
+    chooseTool: tools.chooseTool,
     drawReason: activePlan ? blockedReason : drawReason,
     measuring: measure.active,
     toggleMeasure: tools.toggleMeasure,
@@ -581,10 +576,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     laser: tools.laser,
     toggleLaser: tools.toggleLaser,
     toggleDrawing: tools.toggleDrawing,
-    undo: () => {
-      setDrawOpen(true);
-      undo();
-    },
+    undo,
     undoReason,
     replaying,
     toggleReplay,
@@ -954,9 +946,24 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                 compact={isMobile}
               />
             }
-            drawShown={tools.toolbarShown}
-            onToggleDraw={tools.toggleDrawing}
-            drawKey={shortcutOf("drawingTools")}
+            draw={
+              <DrawMenu
+                opened={tools.menuOpen}
+                onChange={tools.setMenuOpen}
+                active={tools.toolbarShown || rab.shown}
+                disabledReason={activePlan ? blockedReason : drawReason}
+                onChoose={startTool}
+                onChooseGraphic={chooseGraphic}
+                onMeasure={tools.toggleMeasure}
+                onRab={tools.toggleRab}
+                onLasso={tools.toggleLasso}
+                onLaser={tools.toggleLaser}
+                mapImage={commandBar.byId("action:map-image")}
+                undo={{ run: undo, reason: undoReason }}
+                shortcut={shortcutOf("drawingTools")}
+                compact={isMobile}
+              />
+            }
             plans={plans.plans}
             activePlan={activePlan}
             onManagePlans={() => openDrawer("plans")}
@@ -1057,21 +1064,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           {tools.toolbarShown && (
             <DrawToolbar
               tool={drawing.tool}
-              onChoose={tools.chooseTool}
               graphic={drawing.graphic}
-              symbol={drawing.mark}
-              onChooseGraphic={(graphic) => {
-                tools.beforeDrawing();
-                drawing.choose(graphic && (graphic.shape === "line" ? "line" : "polygon"), graphic);
-                if (graphic)
-                  setTacticalLook({
-                    name: nameFor(graphic.name),
-                    affiliation: "friendly",
-                    remarks: "",
-                  });
-              }}
-              disabledReason={activePlan ? blockedReason : drawReason}
-              planName={activePlan?.name}
+              onStop={tools.stopTool}
               editing={
                 drawing.editing && {
                   name: labelOf(drawing.editing),
@@ -1118,13 +1112,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                   </SelectionPanel>
                 ) : undefined
               }
-              undo={undoButton}
               measuring={measure.active}
               lassoing={tools.lassoing}
-              onToggleLasso={tools.toggleLasso}
               laser={tools.laser}
-              onToggleLaser={tools.toggleLaser}
-              onToggleMeasure={tools.toggleMeasure}
             >
               <MeasurePanel
                 points={measure.points}
@@ -1141,6 +1131,16 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
             </DrawToolbar>
           )}
         </div>
+        {map && drawing.tool && !drawing.drawn && (
+          <DrawReadout
+            map={map}
+            tool={drawing.tool}
+            sketch={drawing.sketch}
+            onUndoPoint={drawing.undoPoint}
+            onFinish={drawing.finish}
+            compact={isMobile}
+          />
+        )}
         {replaying && <ReplayBar replay={replay} />}
         {chooser && (
           <PickChooser

@@ -5,9 +5,11 @@ import { tacticalOverlayColors } from "../map/layers.ts";
 import {
   frontFacing,
   isNorthAligned,
+  nearestEdge,
   rotated,
   setFront,
   setTacticalOverlay,
+  sidesOf,
   withFront,
 } from "./building-sides.ts";
 
@@ -73,4 +75,23 @@ test("a new front reorders the corner links where they stood", () => {
   expect(serializeChildren(d)).toBe(
     '<contact callsign="Talo"/><link point="4,4"/><link point="1,1"/><link point="2,2"/><link point="3,3"/><archive/>',
   );
+});
+
+test("each drawn edge is named by the side it is once another edge is the front", () => {
+  expect(sidesOf(building, 0)).toEqual(["front", "left", "back", "right"]);
+  expect(sidesOf(building, 1)).toEqual(["right", "front", "left", "back"]);
+  expect(sidesOf(building, 2)).toEqual(["back", "right", "front", "left"]);
+});
+
+test("a click picks the nearest edge within reach, and none further off", () => {
+  const square: [number, number][] = [
+    [0, 100],
+    [100, 100],
+    [100, 0],
+    [0, 0],
+  ];
+  expect(nearestEdge(square, [50, 95], 10)).toBe(0);
+  expect(nearestEdge(square, [104, 40], 10)).toBe(1);
+  expect(nearestEdge(square, [3, 30], 10)).toBe(3);
+  expect(nearestEdge(square, [50, 50], 10)).toBeUndefined();
 });
