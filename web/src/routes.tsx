@@ -183,9 +183,11 @@ const Shell = ({
     >
       <AppShell.Header>
         <Group h="100%" px="md" gap={isMobile ? "sm" : "lg"} wrap="nowrap">
-          <Text fw={700} style={{ letterSpacing: "0.04em" }}>
-            BATTLELOG
-          </Text>
+          {!(hasNav && navOpen) && (
+            <Text fw={700} style={{ letterSpacing: "0.04em" }}>
+              BATTLELOG
+            </Text>
+          )}
           {/* Coming back from Events or Map, Views returns to the view with the panel
               as it was left. With a view already open there is nowhere to go (following
               the link would only reload it), so asking again brings the list up: the

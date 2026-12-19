@@ -324,6 +324,7 @@ export const DashboardNav = ({
 
   return (
     <Stack gap="xs" h="100%" p="xs" data-editing={editing || undefined}>
+      <img src="/battlelog.svg" alt="BattleLog" width={52} height={52} />
       <Group gap="xs" wrap="nowrap">
         <ActionIcon
           variant="subtle"

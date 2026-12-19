@@ -14,6 +14,7 @@ import {
   IconUpload,
 } from "@tabler/icons-react";
 import { useRef, useState } from "react";
+import { AppInfo } from "../components/AppInfo.tsx";
 import { exportSettings, useSettingsImport } from "./settings-files.tsx";
 
 type Drawer = { label: string; title?: string; Icon: typeof IconMap };
@@ -79,6 +80,7 @@ const MobileMore = ({ onSettings }: { onSettings: () => void }) => {
             Close
           </Button>
         </div>
+        <AppInfo size={52} />
         <div className="tak-more-grid">
           <UnstyledButton
             onClick={() => {
