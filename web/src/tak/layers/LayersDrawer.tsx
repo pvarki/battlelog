@@ -9,30 +9,37 @@ import {
   ScrollArea,
   Slider,
   Stack,
+  Tabs,
   Text,
   UnstyledButton,
 } from "@mantine/core";
 import { useFileDialog } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import {
+  IconArrowDown,
+  IconArrowUp,
   IconCheck,
   IconDots,
   IconDownload,
   IconPencil,
   IconPlus,
   IconStack2,
+  IconStar,
   IconTrash,
   IconUpload,
+  IconX,
 } from "@tabler/icons-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
+import { Placeholder } from "../../components/Placeholder.tsx";
 import { SectionHeading } from "../../components/SectionHeading.tsx";
 import { BrightnessControl } from "../DisplayControls.tsx";
 import { LayerDialog } from "../event-layers/LayerDialog.tsx";
 import type { EventLayer } from "../event-layers/layers.ts";
 import { DEFAULT_BASEMAP, type MapSource } from "../map/basemaps.ts";
 import { blockedAsHttp } from "../map/custom-sources.ts";
+import { addOverlay, type MapOverlay, moveOverlay, validOverlays } from "../map/map-overlays.ts";
 import { canSaveArea } from "../map/offline-area.ts";
 import { removeOfflineMap } from "../map/offline-maps.ts";
 import { overlayFits } from "../map/rasters.ts";
@@ -42,6 +49,7 @@ import type { MapSettings } from "../settings.ts";
 import { AddMapDialog } from "./AddMapDialog.tsx";
 import { importPackage, ImportPackageDialog, type PackageSummary } from "./ImportPackageDialog.tsx";
 import { useSaveArea } from "./save-area.ts";
+import { SavedViews } from "./SavedViews.tsx";
 
 type Props = {
   settings: MapSettings;
@@ -63,7 +71,9 @@ const ORIGIN_NOTE: Partial<Record<MapSource["origin"], string>> = {
   offline: "Offline",
 };
 
-/** What the map shows: BattleLog layers and the grid over it, and the background maps under it. */
+type Tab = "maps" | "offline" | "favourites";
+
+/** ATAK's Maps and Favourites: the maps under the items, what's kept offline, and saved views. */
 export const LayersDrawer = ({
   settings,
   sources,
@@ -72,6 +82,7 @@ export const LayersDrawer = ({
   eventLayers,
   truncated,
 }: Props) => {
+  const [tab, setTab] = useState<Tab>("maps");
   const [editing, setEditing] = useState<{ layer?: EventLayer }>();
   const [addingMap, setAddingMap] = useState(false);
   const [removing, setRemoving] = useState<MapSource>();
@@ -95,13 +106,209 @@ export const LayersDrawer = ({
   });
   const shown = settings.shownEventLayers;
   const refused = useRefusedTakMaps();
+  const offline = sources.filter((s) => s.origin === "offline");
 
   const remove = (source: MapSource) => {
     if (settings.basemap === source.id) settings.setBasemap(DEFAULT_BASEMAP);
-    if (settings.overlay === source.id) settings.setOverlay(null);
+    settings.setOverlays((list) => list.filter((o) => o.id !== source.id));
     if (source.origin === "offline") void removeOfflineMap(source);
     else settings.setCustomSources((list) => list.filter((s) => s.id !== source.id));
   };
+  const setOverlays = (change: (list: MapOverlay[]) => MapOverlay[]) =>
+    settings.setOverlays((list) => change(validOverlays(list)));
+
+  const savingProgress = saving.progress && (
+    <Stack gap={4} px={6} pt={4}>
+      <Text fz="xs" c="dimmed">
+        Saving this area of {saving.progress.source.label}…
+      </Text>
+      <Group gap="xs" wrap="nowrap">
+        <Progress
+          value={(saving.progress.done / saving.progress.total) * 100}
+          style={{ flex: 1 }}
+        />
+        <Button size="compact-xs" variant="subtle" color="gray" onClick={saving.cancel}>
+          Cancel
+        </Button>
+      </Group>
+    </Stack>
+  );
+
+  const mapsTab = (
+    <Stack gap="md">
+      <Stack gap={2}>
+        <SectionHeading>Background map</SectionHeading>
+        <div role="radiogroup" aria-label="Background map">
+          {sources.map((source) => (
+            <MapRow
+              key={source.id}
+              source={source}
+              isBasemap={source.id === basemap.id}
+              onTop={settings.overlays.some((o) => o.id === source.id)}
+              fitsBasemap={overlayFits(basemap, source)}
+              canSave={!!map && canSaveArea(source) && source.origin !== "offline"}
+              onChoose={() => settings.setBasemap(source.id)}
+              onShowOnTop={() => setOverlays((list) => addOverlay(list, source.id))}
+              onSave={() => void saving.start(source)}
+              onRemove={() => setRemoving(source)}
+            />
+          ))}
+        </div>
+        {refused.map((map) => (
+          <RefusedRow key={map.id} map={map} />
+        ))}
+        {savingProgress}
+      </Stack>
+
+      <Stack gap={2}>
+        <SectionHeading>On top of it</SectionHeading>
+        {settings.overlays.map((overlay, i) => {
+          const source = sources.find((s) => s.id === overlay.id);
+          return (
+            source && (
+              <OverlayRow
+                key={overlay.id}
+                overlay={overlay}
+                source={source}
+                isBasemap={source.id === basemap.id}
+                fitsBasemap={overlayFits(basemap, source)}
+                first={i === 0}
+                last={i === settings.overlays.length - 1}
+                onChange={(change) =>
+                  setOverlays((list) =>
+                    list.map((o) => (o.id === overlay.id ? { ...o, ...change } : o)),
+                  )
+                }
+                onMove={(by) => setOverlays((list) => moveOverlay(list, overlay.id, by))}
+                onRemove={() => setOverlays((list) => list.filter((o) => o.id !== overlay.id))}
+              />
+            )
+          );
+        })}
+        <ToggleRow
+          label="MGRS grid"
+          hint="Drawn by BattleLog"
+          checked={settings.mgrsGrid}
+          onChange={() => settings.setMgrsGrid(!settings.mgrsGrid)}
+        />
+        <ToggleRow
+          label="Tracks"
+          hint="Where moving users and units went in the last 2 hours"
+          checked={settings.showAllTracks}
+          onChange={() => settings.setShowAllTracks(!settings.showAllTracks)}
+        />
+      </Stack>
+
+      <Stack gap={6}>
+        <SectionHeading>Brightness</SectionHeading>
+        <BrightnessControl value={settings.brightness} onChange={settings.setBrightness} />
+        <Text fz="xs" c="dimmed" px={6}>
+          Dim darkens any map; Night also lowers colour.
+        </Text>
+      </Stack>
+
+      <Stack gap={2}>
+        <SectionHeading>BattleLog layers</SectionHeading>
+        {eventLayers === null && (
+          <Text fz="xs" c="dimmed" px={6}>
+            Loading BattleLog layers…
+          </Text>
+        )}
+        {eventLayers?.length === 0 && (
+          <Text fz="xs" c="dimmed" px={6}>
+            None yet: New layer puts the log's events with a position on the map.
+          </Text>
+        )}
+        {eventLayers?.map((layer) => (
+          <ToggleRow
+            key={layer.eventId}
+            label={
+              <Group gap={6} wrap="nowrap" component="span">
+                <ColorSwatch size={9} color={`var(--mantine-color-${layer.definition.color}-5)`} />
+                <span>{layer.definition.name || "(unnamed)"}</span>
+              </Group>
+            }
+            hint="A BattleLog layer, shared with everyone"
+            warning={
+              truncated.has(layer.eventId) && shown.has(layer.eventId)
+                ? "Too many events: only the newest are shown"
+                : undefined
+            }
+            checked={shown.has(layer.eventId)}
+            onChange={() => settings.toggleEventLayer(layer.eventId)}
+          >
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              size="sm"
+              aria-label={`Edit layer ${layer.definition.name}`}
+              onClick={() => setEditing({ layer })}
+            >
+              <IconPencil size={16} />
+            </ActionIcon>
+          </ToggleRow>
+        ))}
+      </Stack>
+      <PanelFooter>
+        <Button
+          size="xs"
+          variant="default"
+          leftSection={<IconPlus size={14} />}
+          onClick={() => setAddingMap(true)}
+        >
+          Add map…
+        </Button>
+        <Button
+          size="xs"
+          variant="default"
+          leftSection={<IconPlus size={14} />}
+          title="A layer puts the log's events with a position on the map, e.g. every drone sighting of the last 24 hours"
+          onClick={() => setEditing({})}
+        >
+          New layer
+        </Button>
+      </PanelFooter>
+    </Stack>
+  );
+
+  const offlineTab = (
+    <Stack gap={2}>
+      <SectionHeading>Maps in this browser</SectionHeading>
+      {offline.length === 0 && !saving.progress && (
+        <Placeholder
+          title="No offline maps"
+          detail="Add a map file (.pmtiles) with Add map, or keep what's on screen with ⋯ → Save this area offline on a background map. Maps you view are also kept for a while."
+        />
+      )}
+      {offline.map((source) => (
+        <Group key={source.id} className="tak-row" gap={6} wrap="nowrap">
+          <Text fz="sm" truncate style={{ flex: 1, minWidth: 0 }}>
+            {source.label}
+          </Text>
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size="sm"
+            aria-label={`Remove ${source.label}`}
+            onClick={() => setRemoving(source)}
+          >
+            <IconTrash size={16} />
+          </ActionIcon>
+        </Group>
+      ))}
+      {savingProgress}
+      <PanelFooter>
+        <Button
+          size="xs"
+          variant="default"
+          leftSection={<IconPlus size={14} />}
+          onClick={() => setAddingMap(true)}
+        >
+          Add map…
+        </Button>
+      </PanelFooter>
+    </Stack>
+  );
 
   return (
     <Stack gap="xs" h="100%">
@@ -116,125 +323,22 @@ export const LayersDrawer = ({
           </Menu.Item>
         </PanelMenu>
       </PanelActions>
+      <Tabs value={tab} onChange={(t) => t && setTab(t as Tab)} className="tak-maps-tabs">
+        <Tabs.List>
+          <Tabs.Tab value="maps">Maps</Tabs.Tab>
+          <Tabs.Tab value="offline">Offline</Tabs.Tab>
+          <Tabs.Tab value="favourites" leftSection={<IconStar size={14} />}>
+            Favourites
+          </Tabs.Tab>
+        </Tabs.List>
+      </Tabs>
       <ScrollArea style={{ flex: 1 }} offsetScrollbars="present">
-        <Stack gap="md">
-          <Stack gap={2}>
-            <SectionHeading>On the map</SectionHeading>
-            {eventLayers === null && (
-              <Text fz="xs" c="dimmed" px={6}>
-                Loading BattleLog layers…
-              </Text>
-            )}
-            {eventLayers?.map((layer) => (
-              <ToggleRow
-                key={layer.eventId}
-                label={
-                  <Group gap={6} wrap="nowrap" component="span">
-                    <ColorSwatch
-                      size={9}
-                      color={`var(--mantine-color-${layer.definition.color}-5)`}
-                    />
-                    <span>{layer.definition.name || "(unnamed)"}</span>
-                  </Group>
-                }
-                hint="A BattleLog layer, shared with everyone"
-                warning={
-                  truncated.has(layer.eventId) && shown.has(layer.eventId)
-                    ? "Too many events: only the newest are shown"
-                    : undefined
-                }
-                checked={shown.has(layer.eventId)}
-                onChange={() => settings.toggleEventLayer(layer.eventId)}
-              >
-                <ActionIcon
-                  variant="subtle"
-                  color="gray"
-                  size="sm"
-                  aria-label={`Edit layer ${layer.definition.name}`}
-                  onClick={() => setEditing({ layer })}
-                >
-                  <IconPencil size={16} />
-                </ActionIcon>
-              </ToggleRow>
-            ))}
-            <ToggleRow
-              label="MGRS grid"
-              checked={settings.mgrsGrid}
-              onChange={() => settings.setMgrsGrid(!settings.mgrsGrid)}
-            />
-            <ToggleRow
-              label="Tracks"
-              hint="Where moving users and units went in the last 2 hours"
-              checked={settings.showAllTracks}
-              onChange={() => settings.setShowAllTracks(!settings.showAllTracks)}
-            />
-          </Stack>
-
-          <Stack gap={2}>
-            <SectionHeading>Background map</SectionHeading>
-            <div role="radiogroup" aria-label="Background map">
-              {sources.map((source) => (
-                <MapRow
-                  key={source.id}
-                  source={source}
-                  settings={settings}
-                  isBasemap={source.id === basemap.id}
-                  fitsBasemap={overlayFits(basemap, source)}
-                  canSave={!!map && canSaveArea(source) && source.origin !== "offline"}
-                  onSave={() => void saving.start(source)}
-                  onRemove={() => setRemoving(source)}
-                />
-              ))}
-            </div>
-            {refused.map((map) => (
-              <RefusedRow key={map.id} map={map} />
-            ))}
-            {saving.progress && (
-              <Stack gap={4} px={6} pt={4}>
-                <Text fz="xs" c="dimmed">
-                  Saving this area of {saving.progress.source.label}…
-                </Text>
-                <Group gap="xs" wrap="nowrap">
-                  <Progress
-                    value={(saving.progress.done / saving.progress.total) * 100}
-                    style={{ flex: 1 }}
-                  />
-                  <Button size="compact-xs" variant="subtle" color="gray" onClick={saving.cancel}>
-                    Cancel
-                  </Button>
-                </Group>
-              </Stack>
-            )}
-          </Stack>
-
-          <Stack gap={6}>
-            <SectionHeading>Brightness</SectionHeading>
-            <BrightnessControl value={settings.brightness} onChange={settings.setBrightness} />
-            <Text fz="xs" c="dimmed" px={6}>
-              Dim darkens any map; Night also lowers colour.
-            </Text>
-          </Stack>
-        </Stack>
+        {tab === "maps" && mapsTab}
+        {tab === "offline" && offlineTab}
+        {tab === "favourites" && (
+          <SavedViews settings={settings} sources={sources} map={map} basemap={basemap} />
+        )}
       </ScrollArea>
-      <PanelFooter>
-        <Button
-          size="xs"
-          variant="default"
-          leftSection={<IconPlus size={14} />}
-          title="A layer puts the log's events with a position on the map, e.g. every drone sighting of the last 24 hours"
-          onClick={() => setEditing({})}
-        >
-          New layer
-        </Button>
-        <Button
-          size="xs"
-          variant="default"
-          leftSection={<IconPlus size={14} />}
-          onClick={() => setAddingMap(true)}
-        >
-          Add map
-        </Button>
-      </PanelFooter>
       {editing && (
         <LayerDialog
           layer={editing.layer}
@@ -245,7 +349,16 @@ export const LayersDrawer = ({
           }}
         />
       )}
-      <AddMapDialog settings={settings} opened={addingMap} onClose={() => setAddingMap(false)} />
+      <AddMapDialog
+        settings={settings}
+        basemap={basemap}
+        opened={addingMap}
+        onClose={() => setAddingMap(false)}
+        onPackage={() => {
+          setAddingMap(false);
+          packageDialog.open();
+        }}
+      />
       <ImportPackageDialog summary={imported} onClose={() => setImported(undefined)} />
       <ConfirmDialog
         opened={!!removing}
@@ -281,118 +394,206 @@ const RefusedRow = ({ map }: { map: RefusedMap }) => (
 
 const MapRow = ({
   source,
-  settings,
   isBasemap,
+  onTop,
   fitsBasemap,
   canSave,
+  onChoose,
+  onShowOnTop,
   onSave,
   onRemove,
 }: {
   source: MapSource;
-  settings: MapSettings;
   isBasemap: boolean;
+  /** Already in the overlays. */
+  onTop: boolean;
   /** Cut in the background map's projection, so it can be drawn over it. */
   fitsBasemap: boolean;
   canSave: boolean;
+  onChoose: () => void;
+  onShowOnTop: () => void;
   onSave: () => void;
   onRemove: () => void;
 }) => {
-  const isOverlay = settings.overlay === source.id && !isBasemap;
   const removable = source.origin === "custom" || source.origin === "offline";
-  const note = !isOverlay
-    ? ORIGIN_NOTE[source.origin]
-    : fitsBasemap
-      ? `Overlay ${Math.round(settings.overlayOpacity * 100)} %`
-      : "Overlay hidden";
+  const note = ORIGIN_NOTE[source.origin];
   const blocked = blockedAsHttp(source.spec.tiles);
   return (
-    <>
-      <Group className="tak-row" gap={6} wrap="nowrap" data-selected={isBasemap || undefined}>
-        <UnstyledButton
-          role="radio"
-          aria-checked={isBasemap}
-          title={
-            blocked
-              ? "This map is served over http, which browsers block on an https page. It works once its server offers https."
-              : undefined
-          }
-          onClick={() => settings.setBasemap(source.id)}
-          style={{ flex: 1, minWidth: 0 }}
-        >
-          <Group gap={6} wrap="nowrap">
-            <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
-              <Text fz="sm" truncate>
-                {source.label}
-              </Text>
-              {blocked && (
-                <Text fz="xs" c="warning.4">
-                  http only: blank on this page
-                </Text>
-              )}
-            </Stack>
-            {note && (
-              <Text fz="xs" c={isOverlay ? undefined : "dimmed"}>
-                {note}
+    <Group className="tak-row" gap={6} wrap="nowrap" data-selected={isBasemap || undefined}>
+      <UnstyledButton
+        role="radio"
+        aria-checked={isBasemap}
+        title={
+          blocked
+            ? "This map is served over http, which browsers block on an https page. It works once its server offers https."
+            : undefined
+        }
+        onClick={onChoose}
+        style={{ flex: 1, minWidth: 0 }}
+      >
+        <Group gap={6} wrap="nowrap">
+          <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
+            <Text fz="sm" truncate>
+              {source.label}
+            </Text>
+            {blocked && (
+              <Text fz="xs" c="warning.4">
+                http only: blank on this page
               </Text>
             )}
-            {isBasemap && <IconCheck size={14} />}
-          </Group>
-        </UnstyledButton>
+          </Stack>
+          {note && (
+            <Text fz="xs" c="dimmed">
+              {note}
+            </Text>
+          )}
+          {isBasemap && <IconCheck size={14} />}
+        </Group>
+      </UnstyledButton>
+      <Menu position="bottom-end" withinPortal>
+        <Menu.Target>
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size="sm"
+            aria-label={`More for ${source.label}`}
+          >
+            <IconDots size={16} />
+          </ActionIcon>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item
+            leftSection={<IconStack2 size={14} />}
+            disabled={isBasemap || onTop || !fitsBasemap}
+            title={
+              isBasemap
+                ? "It's the background map"
+                : onTop
+                  ? "It's already on top"
+                  : fitsBasemap
+                    ? "Drawn see-through over the background"
+                    : NOT_OVER_THIS_BACKGROUND
+            }
+            onClick={onShowOnTop}
+          >
+            Show on top of the background
+          </Menu.Item>
+          {canSave && (
+            <Menu.Item
+              leftSection={<IconDownload size={14} />}
+              title="Maps you view stay in this browser; this keeps what's on screen, a few zoom levels deeper, for use offline"
+              onClick={onSave}
+            >
+              Save this area offline
+            </Menu.Item>
+          )}
+          {removable && (
+            <>
+              <Menu.Divider />
+              <Menu.Item color="danger" leftSection={<IconTrash size={14} />} onClick={onRemove}>
+                Remove map
+              </Menu.Item>
+            </>
+          )}
+        </Menu.Dropdown>
+      </Menu>
+    </Group>
+  );
+};
+
+/** One map over the background: on or off, how see-through, and where in the stack. */
+const OverlayRow = ({
+  overlay,
+  source,
+  isBasemap,
+  fitsBasemap,
+  first,
+  last,
+  onChange,
+  onMove,
+  onRemove,
+}: {
+  overlay: MapOverlay;
+  source: MapSource;
+  isBasemap: boolean;
+  fitsBasemap: boolean;
+  first: boolean;
+  last: boolean;
+  onChange: (change: Partial<MapOverlay>) => void;
+  onMove: (by: -1 | 1) => void;
+  onRemove: () => void;
+}) => {
+  const drawable = fitsBasemap && !isBasemap;
+  const percent = `${Math.round(overlay.opacity * 100)} %`;
+  return (
+    <>
+      <ToggleRow
+        label={source.label}
+        hint={
+          drawable
+            ? undefined
+            : isBasemap
+              ? "It's the background map now"
+              : NOT_OVER_THIS_BACKGROUND
+        }
+        warning={
+          drawable
+            ? undefined
+            : isBasemap
+              ? "Is the background map now"
+              : "Other projection: not over this background"
+        }
+        checked={overlay.on && drawable}
+        disabled={!drawable}
+        onChange={() => onChange({ on: !overlay.on })}
+      >
+        {overlay.on && drawable && (
+          <Text fz="xs" c="dimmed">
+            {percent}
+          </Text>
+        )}
         <Menu position="bottom-end" withinPortal>
           <Menu.Target>
             <ActionIcon
               variant="subtle"
               color="gray"
               size="sm"
-              aria-label={`More for ${source.label}`}
+              aria-label={`More for overlay ${source.label}`}
             >
               <IconDots size={16} />
             </ActionIcon>
           </Menu.Target>
           <Menu.Dropdown>
             <Menu.Item
-              leftSection={<IconStack2 size={14} />}
-              disabled={isBasemap || (!fitsBasemap && !isOverlay)}
-              title={
-                isBasemap
-                  ? "It's the background map"
-                  : fitsBasemap
-                    ? "Drawn see-through over the background"
-                    : NOT_OVER_THIS_BACKGROUND
-              }
-              onClick={() => settings.setOverlay(isOverlay ? null : source.id)}
+              leftSection={<IconArrowUp size={14} />}
+              disabled={first}
+              onClick={() => onMove(-1)}
             >
-              {isOverlay ? "Stop showing over the background" : "Show over the background"}
+              Move up
             </Menu.Item>
-            {canSave && (
-              <Menu.Item
-                leftSection={<IconDownload size={14} />}
-                title="Maps you view stay in this browser; this keeps what's on screen, a few zoom levels deeper, for use offline"
-                onClick={onSave}
-              >
-                Save this area offline
-              </Menu.Item>
-            )}
-            {removable && (
-              <>
-                <Menu.Divider />
-                <Menu.Item color="danger" leftSection={<IconTrash size={14} />} onClick={onRemove}>
-                  Remove map
-                </Menu.Item>
-              </>
-            )}
+            <Menu.Item
+              leftSection={<IconArrowDown size={14} />}
+              disabled={last}
+              onClick={() => onMove(1)}
+            >
+              Move down
+            </Menu.Item>
+            <Menu.Divider />
+            <Menu.Item leftSection={<IconX size={14} />} onClick={onRemove}>
+              Take off the map
+            </Menu.Item>
           </Menu.Dropdown>
         </Menu>
-      </Group>
-      {isOverlay && fitsBasemap && (
+      </ToggleRow>
+      {overlay.on && drawable && (
         <Box pl={12} pr={36} py={6}>
           <Slider
             size="sm"
             min={0.1}
             max={1}
             step={0.05}
-            value={settings.overlayOpacity}
-            onChange={settings.setOverlayOpacity}
+            value={overlay.opacity}
+            onChange={(opacity) => onChange({ opacity })}
             label={(v) => `${Math.round(v * 100)} %`}
             aria-label={`${source.label} opacity`}
           />

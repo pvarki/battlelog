@@ -1623,3 +1623,20 @@ body:has(.tak-workspace[data-mobile] .tak-sos-own)
     height: 48px;
   }
 }
+
+/* Slice 18: Maps panel tabs and Add map. */
+.tak-map-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: var(--mantine-spacing-lg) var(--mantine-spacing-md);
+  border: 1px dashed var(--mantine-color-dark-3);
+  border-radius: var(--mantine-radius-md);
+  text-align: center;
+}
+
+.tak-map-drop:hover,
+.tak-map-drop:focus-visible {
+  border-color: var(--mantine-color-accent-5);
+}
