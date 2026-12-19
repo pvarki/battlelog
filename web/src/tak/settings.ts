@@ -1,5 +1,6 @@
 import { useStoredSetting } from "../stored-setting.ts";
 import type { CoordFormat } from "./coords.ts";
+import { type Brightness, type Density, isBrightness, isDensity } from "./display.ts";
 import { DEFAULT_BASEMAP } from "./map/basemaps.ts";
 import type { CustomSource } from "./map/custom-sources.ts";
 import { DEFAULT_NORTH_REF, isNorthRef, type NorthRef } from "./north.ts";
@@ -42,7 +43,16 @@ export const useMapSettings = () => {
     key: SAVING_KEY,
     defaultValue: true,
   });
-  const [dim, setDim] = useStoredSetting({ key: "battlelog.tak.dim", defaultValue: false });
+  const [storedBrightness, setBrightness] = useStoredSetting<Brightness>({
+    key: "battlelog.tak.brightness",
+    defaultValue: "day",
+  });
+  const brightness = isBrightness(storedBrightness) ? storedBrightness : "day";
+  const [storedDensity, setDensity] = useStoredSetting<Density>({
+    key: "battlelog.tak.density",
+    defaultValue: "auto",
+  });
+  const density = isDensity(storedDensity) ? storedDensity : "auto";
   const [mgrsGrid, setMgrsGrid] = useStoredSetting({
     key: "battlelog.tak.mgrsGrid",
     defaultValue: false,
@@ -103,8 +113,10 @@ export const useMapSettings = () => {
     setCustomSources,
     savePicture,
     setSavePicture,
-    dim,
-    setDim,
+    brightness,
+    setBrightness,
+    density,
+    setDensity,
     mgrsGrid,
     setMgrsGrid,
     showAllTracks,

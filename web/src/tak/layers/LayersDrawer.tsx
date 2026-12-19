@@ -28,6 +28,7 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { SectionHeading } from "../../components/SectionHeading.tsx";
+import { BrightnessControl } from "../DisplayControls.tsx";
 import { LayerDialog } from "../event-layers/LayerDialog.tsx";
 import type { EventLayer } from "../event-layers/layers.ts";
 import { DEFAULT_BASEMAP, type MapSource } from "../map/basemaps.ts";
@@ -36,7 +37,7 @@ import { canSaveArea } from "../map/offline-area.ts";
 import { removeOfflineMap } from "../map/offline-maps.ts";
 import { overlayFits } from "../map/rasters.ts";
 import { type RefusedMap, useRefusedTakMaps } from "../map/tak-sources.ts";
-import { PanelActions, PanelFooter, PanelMenu, ToggleRow, ViewOption } from "../panel.tsx";
+import { PanelActions, PanelFooter, PanelMenu, ToggleRow } from "../panel.tsx";
 import type { MapSettings } from "../settings.ts";
 import { AddMapDialog } from "./AddMapDialog.tsx";
 import { importPackage, ImportPackageDialog, type PackageSummary } from "./ImportPackageDialog.tsx";
@@ -106,10 +107,6 @@ export const LayersDrawer = ({
     <Stack gap="xs" h="100%">
       <PanelActions>
         <PanelMenu>
-          <ViewOption checked={settings.dim} onChange={settings.setDim}>
-            Dim background map
-          </ViewOption>
-          <Menu.Divider />
           <Menu.Item
             leftSection={<IconUpload size={14} />}
             title="An ATAK data package (.zip): maps, icon sets, map items"
@@ -208,6 +205,14 @@ export const LayersDrawer = ({
                 </Group>
               </Stack>
             )}
+          </Stack>
+
+          <Stack gap={6}>
+            <SectionHeading>Brightness</SectionHeading>
+            <BrightnessControl value={settings.brightness} onChange={settings.setBrightness} />
+            <Text fz="xs" c="dimmed" px={6}>
+              Dim darkens any map; Night also lowers colour.
+            </Text>
           </Stack>
         </Stack>
       </ScrollArea>
