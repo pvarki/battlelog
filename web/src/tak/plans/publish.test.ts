@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { expect, test, vi } from "vitest";
-import { corridorDetail, corridorUid, stopClock } from "../corridors/test-corridor.ts";
+import { corridorDetail, corridorUid, nowS, stopClock } from "../corridors/test-corridor.ts";
 import type { CotEvent } from "../cot.ts";
-import { bindPlanAccount, createPlan, publishPlan } from "./plans.ts";
+import { bindPlanAccount, createPlan, type PlanEntry, publishPlan } from "./plans.ts";
 
 const mocks = vi.hoisted(() => ({
   publish: vi.fn<(e: CotEvent) => Promise<boolean>>(),
@@ -43,4 +43,37 @@ test("publishing a plan hands back the drafts TAK confirmed, so the feeds that h
   const result = await publishPlan(plan());
   expect(result).toMatchObject({ sent: 1, kept: 1 });
   expect(result.published.map((e) => e.uid)).toEqual([corridorUid(1)]);
+});
+
+const ended = (uid: string): PlanEntry => ({
+  event: { ...draft(uid), detail: corridorDetail(nowS() - 50, nowS() - 1) },
+  basedOn: Date.now() - 60_000,
+});
+
+test("a corridor's end goes first, and its replacement only once TAK confirmed the end", async () => {
+  const order: string[] = [];
+  mocks.publish.mockReset().mockImplementation(async (e) => {
+    order.push(e.uid);
+    return true;
+  });
+  const result = await publishPlan({
+    ...createPlan("K"),
+    entries: [{ event: draft(corridorUid(2)) }, ended(corridorUid(1))],
+  });
+  expect(order).toEqual([corridorUid(1), corridorUid(2)]);
+  expect(result).toMatchObject({ sent: 2, kept: 0 });
+});
+
+test("an end TAK doesn't confirm holds back every new corridor, and nothing else", async () => {
+  mocks.publish.mockReset().mockImplementation(async (e) => e.uid !== corridorUid(1));
+  const marker: CotEvent = { ...draft("marker-1"), type: "a-f-G", detail: "" };
+  const changed: PlanEntry = { event: draft(corridorUid(3)), basedOn: Date.now() - 60_000 };
+  const result = await publishPlan({
+    ...createPlan("K"),
+    entries: [{ event: draft(corridorUid(2)) }, ended(corridorUid(1)), { event: marker }, changed],
+  });
+  const sent = mocks.publish.mock.calls.map(([e]) => e.uid);
+  expect(sent).not.toContain(corridorUid(2));
+  expect(sent).toEqual(expect.arrayContaining([corridorUid(1), "marker-1", corridorUid(3)]));
+  expect(result).toMatchObject({ sent: 2, kept: 2 });
 });

@@ -6,6 +6,7 @@ import { publish } from "../commands.ts";
 import { reissueHeld } from "../corridor-stamp.ts";
 import { type CotEvent, toChange } from "../cot.ts";
 import { type Sender, verifiedCallsign } from "../identity.ts";
+import { stateAt } from "../protocol/corridor-card.ts";
 import { escapeXml, parseCotXml, serializeCot } from "../protocol/cot-xml.ts";
 import { takBaseUrl } from "../rest.ts";
 import { unzipCapped } from "../zip.ts";
@@ -300,9 +301,37 @@ export const reissuePlan = (plan: Plan, now = Date.now()): Plan => ({
 
 /** Sends every draft to TAK, re-issued now; resolves to the drafts TAK confirmed. */
 const sendDrafts = async (plan: Plan): Promise<PlanEntry[]> => {
-  const results = await Promise.all(reissuePlan(plan).entries.map((entry) => publish(entry.event)));
-  return plan.entries.filter((_, i) => results[i]);
+  const nowS = Math.floor(Date.now() / 1000);
+  const ends = plan.entries.filter((entry) => endsHeldCorridor(entry, nowS));
+  const endsSent = await publishAll(plan, ends);
+  // Old phones keep a version 1 corridor they hold and refuse its version 2 replacement, so a new
+  // corridor goes out only once TAK has confirmed every end in this send.
+  const allEnded = endsSent.length === ends.length;
+  const rest = plan.entries.filter(
+    (entry) => !ends.includes(entry) && (allEnded || !isNewCorridor(entry)),
+  );
+  return [...endsSent, ...(await publishAll(plan, rest))];
 };
+
+/** Sends the entries, re-issued now; resolves to those TAK confirmed. */
+const publishAll = async (plan: Plan, entries: PlanEntry[]): Promise<PlanEntry[]> => {
+  const reissued = reissuePlan({ ...plan, entries }).entries;
+  const results = await Promise.all(reissued.map((entry) => publish(entry.event)));
+  return entries.filter((_, i) => results[i]);
+};
+
+const corridorOf = (entry: PlanEntry) => {
+  const change = toChange(entry.event);
+  return change?.kind === "upsert" ? change.item.corridor : undefined;
+};
+
+/** The draft ends a corridor TAK already has. */
+const endsHeldCorridor = (entry: PlanEntry, nowS: number) => {
+  const corridor = corridorOf(entry);
+  return !!corridor && entry.basedOn !== undefined && stateAt(corridor, nowS) === "ended";
+};
+
+const isNewCorridor = (entry: PlanEntry) => !!corridorOf(entry) && entry.basedOn === undefined;
 
 // The whole draft: two tabs can make different edits of an item in the same millisecond.
 const draftKey = ({ photos, ...entry }: PlanEntry) =>

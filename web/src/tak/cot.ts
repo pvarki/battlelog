@@ -1,4 +1,5 @@
 import { type Medevac, medevacOf } from "./casevac.ts";
+import { destination } from "./geo.ts";
 import {
   type Corridor,
   CORRIDOR_SHAPE,
@@ -8,7 +9,6 @@ import {
   MIN_CORNERS,
   parseCorridor,
 } from "./protocol/corridor-card.ts";
-import { destination } from "./geo.ts";
 import { isText } from "./protocol/corridor-text.ts";
 import { childNamed, type CotEvent } from "./protocol/cot-event.ts";
 

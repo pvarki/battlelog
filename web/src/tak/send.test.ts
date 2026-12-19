@@ -3,12 +3,16 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { noteServerDate } from "../server-clock.ts";
 import { corridorDetail, corridorUid, stopClock } from "./corridors/test-corridor.ts";
 import { toChange } from "./cot.ts";
-import type { Plan } from "./plans/plans.ts";
+import { bindPlanAccount, createPlan, type Plan } from "./plans/plans.ts";
 import type { CotEvent } from "./protocol/cot-event.ts";
 import { addressedEvent, sendItem, sendPlan } from "./send.ts";
 
 const mocks = vi.hoisted(() => ({
   sendCot: vi.fn<(event: CotEvent, options?: { local?: boolean }) => boolean>(() => true),
+}));
+vi.mock("./identity.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./identity.ts")>()),
+  verifiedCallsign: async () => "Eetu",
 }));
 vi.mock("./session.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./session.ts")>()),
@@ -69,12 +73,11 @@ const areaItem = () => {
   if (area?.kind !== "upsert" || !area.item.corridor) throw new Error("expected an area");
   return area.item;
 };
-const planOf = (...events: CotEvent[]): Plan => ({
-  id: "p1",
-  name: "Alpha",
-  updated: 0,
-  entries: events.map((event) => ({ event })),
-});
+// A plan of this account, as only those are sent.
+const planOf = (...events: CotEvent[]): Plan => {
+  bindPlanAccount("Eetu");
+  return { ...createPlan("Alpha"), entries: events.map((event) => ({ event })) };
+};
 
 beforeEach(() => {
   mocks.sendCot.mockClear();

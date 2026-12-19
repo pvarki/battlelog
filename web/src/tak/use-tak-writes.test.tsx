@@ -186,7 +186,10 @@ test("broadcasting a selection sends only those drafts and keeps the rest privat
   writes().submitAll([marker("one"), marker("two")]);
   const plan = local();
   if (!plan) throw new Error("no drafts");
-  await expect(plans.publishPlan(plan, new Set(["one"]))).resolves.toEqual({ sent: 1, kept: 0 });
+  await expect(plans.publishPlan(plan, new Set(["one"]))).resolves.toMatchObject({
+    sent: 1,
+    kept: 0,
+  });
   expect(publish).toHaveBeenCalledTimes(1);
   expect(publish.mock.calls[0]?.[0]).toMatchObject({ uid: "one" });
   expect(local()?.entries.map((e) => e.event.uid)).toEqual(["two"]);
@@ -199,7 +202,7 @@ test("an unconfirmed explicit broadcast keeps the draft for recovery", async () 
   publish.mockResolvedValueOnce(false);
   const plan = local();
   if (!plan) throw new Error("no drafts");
-  await expect(plans.publishPlan(plan)).resolves.toEqual({ sent: 0, kept: 1 });
+  await expect(plans.publishPlan(plan)).resolves.toEqual({ sent: 0, kept: 1, published: [] });
   expect(local()?.entries).toHaveLength(1);
   publish.mockClear();
 });

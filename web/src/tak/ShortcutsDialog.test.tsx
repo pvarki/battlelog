@@ -42,5 +42,5 @@ test("a shortcut for what this page doesn't offer has no row", async () => {
   await render(new Set(["draw.corridor", "drawer.drones"]));
   expect(document.body.textContent).not.toContain("Corridor");
   expect(document.body.textContent).not.toContain("Drones");
-  expect(document.body.textContent).toContain("Marker");
+  expect(document.body.textContent).toContain("Mark (palette)");
 });

@@ -138,7 +138,8 @@ const fakeMap = () => {
       { type: "geojson", setData: vi.fn(), updateData: vi.fn() },
     ]),
   );
-  return { map: { getSource: (id: string) => sources.get(id) } as unknown as MapLibreMap, sources };
+  const map = { getSource: (id: string) => sources.get(id), getProjection: () => undefined };
+  return { map: map as unknown as MapLibreMap, sources };
 };
 const outline = (sources: { shapes: { features: Feature[] } }) =>
   sources.shapes.features[0]?.properties as { strokeOpacity: number; fillOpacity: number };
@@ -154,12 +155,12 @@ test("an ended corridor is left off the map unless it is selected", () => {
 
 test("a corridor closed now or not yet started is drawn at 0.35 of its opacity", () => {
   const { map } = fakeMap();
-  const open = outline(toSources(map, [corridorItem()], new Set(), NOW, 0));
+  const open = outline(toSources(map, [corridorItem()], new Set(), NOW, 0, DEFAULT_UNITS));
   for (const faded of [
     corridorItem({ t0: nowS + 600 }),
     corridorItem({ daily: { periods: [[0, 1]], zone } }),
   ]) {
-    const drawn = outline(toSources(map, [faded], new Set(), NOW, 0));
+    const drawn = outline(toSources(map, [faded], new Set(), NOW, 0, DEFAULT_UNITS));
     expect(drawn.strokeOpacity).toBeCloseTo(open.strokeOpacity * 0.35);
     expect(drawn.fillOpacity).toBeCloseTo(open.fillOpacity * 0.35);
   }
@@ -172,16 +173,16 @@ test("a corridor is redrawn when only the time changed its state", () => {
   const shapes = sources.get("tak-shapes");
   // The second draw is the first from the cache; from then on an unchanged item costs nothing.
   const settled = (item: TakItem) => {
-    draw([item], new Set(), NOW, 0);
-    draw([item], new Set(), NOW + 500, 0);
+    draw([item], new Set(), NOW, 0, DEFAULT_UNITS);
+    draw([item], new Set(), NOW + 500, 0, DEFAULT_UNITS);
     shapes?.updateData.mockClear();
   };
   const open = corridorItem({ t1: nowS + 600 });
   settled(open);
-  draw([open], new Set(), NOW + 1000, 0);
+  draw([open], new Set(), NOW + 1000, 0, DEFAULT_UNITS);
   expect(shapes?.updateData).not.toHaveBeenCalled();
   const startsSoon = corridorItem({ t0: nowS + 30 });
   settled(startsSoon);
-  draw([startsSoon], new Set(), NOW + 60_000, 0);
+  draw([startsSoon], new Set(), NOW + 60_000, 0, DEFAULT_UNITS);
   expect(shapes?.updateData).toHaveBeenCalledOnce();
 });

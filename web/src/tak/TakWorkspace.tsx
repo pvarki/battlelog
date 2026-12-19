@@ -25,12 +25,7 @@ import { recipientGroups } from "./contacts/SendTo.tsx";
 import { formatCoord } from "./coords.ts";
 import { checkAreaSave } from "./corridors/area-edit.ts";
 import { AreaConflict } from "./corridors/AreaConflict.tsx";
-import {
-  endCorridor,
-  readdCorridors,
-  readdPublished,
-  sendCorridorChange,
-} from "./corridors/CorridorActions.tsx";
+import { endCorridor, readdPublished, sendCorridorChange } from "./corridors/CorridorActions.tsx";
 import { type CorridorContext, CorridorForm, LAST_FEED_KEY } from "./corridors/CorridorForm.tsx";
 import { droneDrawerFeeds } from "./corridors/drone-feed.ts";
 import { useUnits } from "./corridors/units.ts";
@@ -151,7 +146,7 @@ import { useTakWrites } from "./use-tak-writes.ts";
 import { useWorkspaceKeys } from "./use-workspace-keys.ts";
 import { VideoDock } from "./video/VideoDock.tsx";
 import { workspaceCommands } from "./workspace-commands.tsx";
-import { type DrawerId, DRAWERS, focusRailButton, panelTitle, WorkspaceRail } from "./WorkspaceRail.tsx";
+import { type DrawerId, focusRailButton, panelTitle, WorkspaceRail } from "./WorkspaceRail.tsx";
 
 /** What the map is locked on: an item's uid, or the user's own. */
 type Lock = { uid: string; name: string };
@@ -951,7 +946,8 @@ const AccountWorkspace = ({
         contacts={contacts}
         clientUid={writerUid}
         // Published, the plan's corridor changes reach the feeds that hold them, as every other write does.
-        onPublished={(events, except) => void readdPublished(events, corridorWrites, except)}
+        // Broadcast, the plan's corridor changes reach the feeds that already hold them.
+        onPublished={(events) => void readdPublished(events, corridorWrites)}
         open={openPlan}
         onOpen={setOpenPlan}
       />
@@ -1203,9 +1199,10 @@ const AccountWorkspace = ({
           cursor={cursor}
           preview={{ sketch: drawing.sketch, build: previewOf }}
           items={[
-            ...(status.connection === "down" && !replaying ? withAges(drawnItems, now) : drawnItems).filter(
-              (i) => i.uid !== drawing.editing?.uid && i.uid !== ringsEditedUid,
-            ),
+            ...(status.connection === "down" && !replaying
+              ? withAges(drawnItems, now)
+              : drawnItems
+            ).filter((i) => i.uid !== drawing.editing?.uid && i.uid !== ringsEditedUid),
             ...(hound.waypoint ? [hound.waypoint] : []),
           ]}
           tracks={trackView.features}
@@ -1625,6 +1622,7 @@ const AccountWorkspace = ({
                 callsign,
                 clientUid: writerUid,
                 missionCount: missions.missions?.length ?? 0,
+                areaTool: corridorTool,
               }),
               actionExtra(ringItem),
             )}

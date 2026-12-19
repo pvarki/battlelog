@@ -61,11 +61,8 @@ type Props = {
   contacts: RecipientGroup[];
   /** Who this browser writes to TAK missions as; undefined without a callsign. */
   clientUid: string | undefined;
-  /**
-   * Hears what a published plan sent to TAK, and the feed that has it already, so the feeds that hold
-   * a changed item can be told of the change.
-   */
-  onPublished?: (events: CotEvent[], except?: string) => void;
+  /** Hears what a broadcast sent to TAK, so the feeds that hold a changed item can be told of the change. */
+  onPublished?: (events: CotEvent[]) => void;
   /** The plan shown in full, or undefined for the list. */
   open: string | undefined;
   onOpen: (id: string | undefined) => void;

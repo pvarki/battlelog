@@ -9,6 +9,11 @@ import { ItemDetails } from "./ItemDetails.tsx";
 
 // The fields list reads BattleLog's event stream, which has no place in a test of the buttons.
 vi.mock("./ItemFields.tsx", () => ({ ItemFields: () => null }));
+// The header's symbol paints on a canvas, which the test DOM lacks.
+vi.mock("../map/symbols.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../map/symbols.ts")>()),
+  iconUrl: () => undefined,
+}));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -39,18 +44,25 @@ const render = (areaTool: boolean, item: TakItem = area) =>
           submitLabel="Save to TAK"
           onEditShape={() => {}}
           editShapeLoading={false}
-          planActive={false}
+          localPhotos={undefined}
+          onKeepPhoto={vi.fn()}
           tracking={false}
           onToggleTrack={undefined}
+          onOpenTrack={vi.fn()}
           missions={[]}
           allMissions={[]}
           clientUid="BattleLog-me"
           onOpenEvent={vi.fn()}
           items={[item]}
           onSelectItem={vi.fn()}
+          onTag={vi.fn()}
           corridorEdits={{ onEdit: vi.fn(), onReopen: vi.fn(), onEnd: vi.fn() }}
           areaTool={areaTool}
           onCenter={vi.fn()}
+          following={false}
+          onFollow={vi.fn()}
+          onChat={vi.fn()}
+          from={undefined}
           onClose={vi.fn()}
         />
       </MantineProvider>,
@@ -76,8 +88,12 @@ test("with the area tool on, an area offers Edit, Edit area and End now or Reope
 
 test("with the area tool off, an area has none of them, and still centres and sends", async () => {
   await render(false);
-  for (const label of ["Edit", "Edit area", "End now", "Reopen"])
-    expect(buttons()).not.toContain(label);
+  for (const label of ["Edit area", "End now", "Reopen"]) expect(buttons()).not.toContain(label);
+  // Every item keeps its three buttons in the same places; an area's generic Edit stays shut.
+  const edit = [...document.querySelectorAll("button")].find(
+    (b) => b.textContent?.trim() === "Edit",
+  );
+  expect(edit?.disabled).toBe(true);
   expect(buttons()).toEqual(expect.arrayContaining(["Centre", "Send to…"]));
 });
 

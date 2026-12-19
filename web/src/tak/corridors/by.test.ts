@@ -6,7 +6,7 @@ import { type CotEvent, type TakItem, toChange } from "../cot.ts";
 import { editGeometryEvent } from "../drawing/edit-geometry.ts";
 import { movedEvent } from "../drawing/move-items.ts";
 import { loadCallsign } from "../identity.ts";
-import { createPlan, reissuePlan } from "../plans/plans.ts";
+import { reissuePlan } from "../plans/plans.ts";
 import { addressedEvent } from "../send.ts";
 import { undoEvents } from "../undo.ts";
 import { corridorAttr, corridorDetail, corridorUid, stopClock } from "./test-corridor.ts";
@@ -67,7 +67,7 @@ test("an undo credits the sender", () => {
 });
 
 test("publishing a plan credits the sender", () => {
-  const plan = { ...createPlan("K"), entries: [{ event: event(5) }] };
+  const plan = { id: "p", name: "K", updated: 0, entries: [{ event: event(5) }] };
   const [entry] = reissuePlan(plan).entries;
   expect(by(entry?.event as CotEvent)).toBe("Eversti-BL");
 });

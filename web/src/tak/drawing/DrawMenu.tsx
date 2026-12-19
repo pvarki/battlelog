@@ -90,7 +90,6 @@ const SECTIONS: { title: string; entries: Entry[] }[] = [
   },
 ];
 
-
 type Props = {
   opened: boolean;
   onChange: (opened: boolean) => void;
