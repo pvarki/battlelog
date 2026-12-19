@@ -117,6 +117,11 @@ type Props = {
   onSend: (callsigns: string[], withAttachments: boolean) => void | Promise<void>;
   /** Data Sync feeds offered alongside contacts; undefined offers none. */
   feeds?: FeedTarget;
+  /** The one main action where it sits, so its button is filled. */
+  primary?: boolean;
+  /** Opened from elsewhere (a menu) rather than by its own button, which is then left out. */
+  opened?: boolean;
+  onClose?: () => void;
 };
 
 /** ATAK's "Send": a button opening a picker of TAK users and Data Sync feeds; only they receive it. */
@@ -128,8 +133,12 @@ export const SendTo = ({
   attachments = 0,
   onSend,
   feeds,
+  primary,
+  opened: openedOutside,
+  onClose,
 }: Props) => {
-  const [opened, setOpened] = useState(false);
+  const [openedHere, setOpened] = useState(false);
+  const opened = openedOutside ?? openedHere;
   const [chosen, setChosen] = useState<string[]>([]);
   const [chosenFeeds, setChosenFeeds] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
@@ -138,9 +147,10 @@ export const SendTo = ({
   const offersFeeds = feedOptions.length > 0;
   const including = withAttachments && attachments > 0;
 
-  const open = () => {
+  const close = () => {
+    setOpened(false);
     setWithAttachments(true);
-    setOpened(true);
+    onClose?.();
   };
 
   const sendToContacts = async () => {
@@ -182,7 +192,7 @@ export const SendTo = ({
       }
       if (sent) setChosen([]);
       setChosenFeeds(failedFeeds);
-      if (sent && failedFeeds.length === 0) setOpened(false);
+      if (sent && failedFeeds.length === 0) close();
     } finally {
       setSending(false);
     }
@@ -191,18 +201,20 @@ export const SendTo = ({
   const toContacts = !disabledReason;
   return (
     <>
-      <Tooltip label={disabledReason} disabled={toContacts || offersFeeds} withArrow>
-        <Button
-          variant="default"
-          size="xs"
-          leftSection={<IconSend size={14} />}
-          onClick={open}
-          disabled={!toContacts && !offersFeeds}
-        >
-          Send to…
-        </Button>
-      </Tooltip>
-      <Modal opened={opened} onClose={() => setOpened(false)} title={`Send ${what}`} centered>
+      {openedOutside === undefined && (
+        <Tooltip label={disabledReason} disabled={toContacts || offersFeeds} withArrow>
+          <Button
+            variant={primary ? "filled" : "default"}
+            size="xs"
+            leftSection={<IconSend size={14} />}
+            onClick={() => setOpened(true)}
+            disabled={!toContacts && !offersFeeds}
+          >
+            Send to…
+          </Button>
+        </Tooltip>
+      )}
+      <Modal opened={opened} onClose={close} title={`Send ${what}`} centered>
         <Stack gap="sm">
           <RecipientPicker
             label={offersFeeds ? "Contacts" : undefined}
@@ -242,7 +254,7 @@ export const SendTo = ({
             {note ? ` ${note}` : ""}
           </Text>
           <Group justify="flex-end" gap="xs">
-            <Button size="xs" variant="default" onClick={() => setOpened(false)}>
+            <Button size="xs" variant="default" onClick={close}>
               Cancel
             </Button>
             <Button
