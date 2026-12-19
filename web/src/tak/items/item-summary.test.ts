@@ -20,11 +20,11 @@ test("a TAK user's type line names team and role", () => {
 });
 
 test("distance and bearing follow the age only when both ends are known", () => {
-  expect(headerFacts(item(), 20 * 60_000, undefined)).toBe("20 min ago");
-  expect(headerFacts(item(), 60_000, [24.4, 60.99])).toBe("1 min ago · 1.11 km · 0°");
-  expect(headerFacts(item({ geometry: { type: "Point", coordinates: [0, 0] } }), 0, [24, 60])).toBe(
-    "0 s ago",
-  );
+  expect(headerFacts(item(), 20 * 60_000, undefined, "T")).toBe("20 min ago");
+  expect(headerFacts(item(), 60_000, [24.4, 60.99], "T")).toBe("1 min ago · 1.11 km · 0°T");
+  expect(
+    headerFacts(item({ geometry: { type: "Point", coordinates: [0, 0] } }), 0, [24, 60], "T"),
+  ).toBe("0 s ago");
 });
 
 test("stale in, or stale for once past", () => {

@@ -11,6 +11,7 @@ import { GeofenceSection } from "../geofence/GeofenceSection.tsx";
 import { labelOf, STATUS_LABEL, statusOf, type UnitStatus } from "../items.ts";
 import { iconUrl } from "../map/symbols.ts";
 import type { Mission } from "../missions/missions.ts";
+import { useNorthRef } from "../settings.ts";
 import { AttachPhoto } from "./AttachPhoto.tsx";
 import { EditItem } from "./EditItem.tsx";
 import { isPointItem, itemActions } from "./item-actions.ts";
@@ -110,6 +111,7 @@ export const ItemDetails = ({
   const now = replayAt ?? liveNow;
   const [editing, setEditing] = useState<false | { status?: UnitStatus }>(false);
   const write = useWrites().get(item.uid);
+  const [northRef] = useNorthRef();
   const status = statusOf(item, now);
   const icon = iconUrl(item, status !== "online");
   const [photo, setPhoto] = useState<File | null>(null);
@@ -148,7 +150,7 @@ export const ItemDetails = ({
               {STATUS_LABEL[status]}
             </Badge>
             <Text fz="xs" c="dimmed" className="tak-mono" truncate>
-              {headerFacts(item, now, from)}
+              {headerFacts(item, now, from, northRef)}
             </Text>
           </Group>
         </div>
