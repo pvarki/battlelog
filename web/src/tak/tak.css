@@ -1879,3 +1879,16 @@ body:has(.tak-workspace[data-mobile] .tak-sos-own)
   height: 36px;
   padding-inline: 14px;
 }
+
+/* Slice 34: Settings search, one Import, Export. */
+.tak-settings-value {
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tak-import-results {
+  max-height: 50vh;
+  overflow-y: auto;
+}

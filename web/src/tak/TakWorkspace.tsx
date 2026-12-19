@@ -51,10 +51,12 @@ import {
 import { EventDetails } from "./event-layers/EventDetails.tsx";
 import { EventLayerFeeds } from "./event-layers/EventLayerFeeds.tsx";
 import { useShownEventLayers } from "./event-layers/useShownEventLayers.ts";
+import { ExportDialog } from "./ExportDialog.tsx";
 import { breachEvent } from "./geofence/geofence.ts";
 import { GeofenceBanner } from "./geofence/GeofenceBanner.tsx";
 import { useGeofenceAlerts } from "./geofence/useGeofenceAlerts.ts";
 import { takSender, useCallsign } from "./identity.ts";
+import { ImportDialog } from "./ImportDialog.tsx";
 import { withAges } from "./item-ages.ts";
 import { hasPosition, labelOf } from "./items.ts";
 import { useItemListSettings } from "./items/FilterControls.tsx";
@@ -228,6 +230,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const selected = selectedUid ? currentItem(selectedUid) : undefined;
   const { keymap, shortcutOf } = useKeymap();
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [dataDialog, setDataDialog] = useState<"import" | "export">();
+  const openDataDialog = (dialog: "import" | "export") => {
+    setDataDialog(dialog);
+    if (isMobile) setDrawer(null);
+  };
   const contacts = recipientGroups(
     liveItems.filter((i) => i.team && i.callsign && i.callsign !== callsign),
   );
@@ -593,6 +600,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     houndActive: !!hound.target || tools.pickingHoundTarget,
     toggleHound,
     showShortcuts: () => setShowShortcuts(true),
+    openImport: () => openDataDialog("import"),
+    openExport: () => openDataDialog("export"),
     settings,
     sources: mapSources,
     basemapId: basemap.id,
@@ -761,6 +770,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         clientUid={writerUid}
         page={settingsPage}
         onPage={setSettingsPage}
+        onImport={() => openDataDialog("import")}
+        onExport={() => openDataDialog("export")}
       >
         {import.meta.env.DEV && callsign && (
           <Button
@@ -959,6 +970,30 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
             openDrawer("settings");
           }}
         />
+        <ImportDialog
+          opened={dataDialog === "import"}
+          onClose={() => setDataDialog(undefined)}
+          settings={settings}
+          sources={mapSources}
+          sender={sender}
+          onOpenPlan={(id) => {
+            setOpenPlan(id);
+            openDrawer("plans");
+          }}
+        />
+        {dataDialog === "export" && (
+          <ExportDialog
+            onClose={() => setDataDialog(undefined)}
+            items={items}
+            selection={groupItems}
+            feeds={feedItemUids(missions)}
+            plans={plans.plans}
+            draftsOf={(plan) =>
+              draftItems(plan, liveItems).flatMap((d) => (d.deleted ? [] : [d.item]))
+            }
+            map={map}
+          />
+        )}
         <div className="tak-overlay">
           {/* Search and draw together: the tools open right under the button that opens them. */}
           <MapChrome

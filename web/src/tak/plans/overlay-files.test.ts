@@ -1,7 +1,14 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
 import { type CotEvent, type TakItem, toChange } from "../cot.ts";
-import { geojsonToEvents, gpxToEvents, itemsToKml, kmlToEvents } from "./overlay-files.ts";
+import {
+  geojsonToEvents,
+  gpxToEvents,
+  itemsToCsv,
+  itemsToGpx,
+  itemsToKml,
+  kmlToEvents,
+} from "./overlay-files.ts";
 
 const sender = { uid: "BattleLog-Eversti", callsign: "Eversti" };
 
@@ -232,4 +239,41 @@ test("a bare GeoJSON geometry in ETRS-TM35FIN is reprojected, and another CRS is
   );
   expect(() => geojsonToEvents("{", sender)).toThrow(/Not a readable file/);
   expect(() => geojsonToEvents("[]", sender)).toThrow(/Not a GeoJSON file/);
+});
+
+test("GPX export writes markers as waypoints, routes as routes and shapes as tracks, as ATAK does", () => {
+  const gpx = `<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1">
+    <trk><name>Partio</name><trkseg><trkpt lat="60.1" lon="24.9"/><trkpt lat="60.2" lon="25.0"/></trkseg></trk>
+    <rte><name>Reitti</name><rtept lat="60.1" lon="24.9"><name>Lähtö</name></rtept><rtept lat="60.3" lon="25.1"/></rte>
+    <wpt lat="60.1" lon="24.9"><name>Kokoontuminen &amp; huolto</name><desc>Klo 06</desc></wpt>
+  </gpx>`;
+  const items = gpxToEvents(gpx, sender).map(itemOf);
+  const out = itemsToGpx("Vienti", items);
+  expect(out.indexOf("<wpt")).toBeLessThan(out.indexOf("<rte"));
+  expect(out.indexOf("<rte")).toBeLessThan(out.indexOf("<trk"));
+  expect(out).toContain("<name>Kokoontuminen &amp; huolto</name><desc>Klo 06</desc>");
+  const back = gpxToEvents(out, sender).map(itemOf);
+  expect(new Set(back.map(({ type, callsign }) => `${type} ${callsign}`))).toEqual(
+    new Set(["b-m-p-s-m Kokoontuminen & huolto", "b-m-r Reitti", "u-d-f Partio"]),
+  );
+});
+
+test("GPX export writes a closed shape's ring as a track", () => {
+  const area = kmlToEvents(KML, sender).map(itemOf)[2] as TakItem;
+  expect(itemsToGpx("a", [area])).toContain(
+    '<trkseg><trkpt lat="60" lon="22"></trkpt><trkpt lat="60" lon="22.1"></trkpt>',
+  );
+});
+
+test("CSV export has a row per placed item, quoted and safe to open in a spreadsheet", () => {
+  const [marker, line] = kmlToEvents(KML, sender).map(itemOf) as [TakItem, TakItem];
+  const rows = itemsToCsv([
+    { ...marker, callsign: "=HYPERLINK(1)", remarks: 'Sanoi "ok", sitten\nlähti' },
+    { ...line, geometry: { type: "LineString", coordinates: [[-0.5, -12.25]] }, hae: 12.4 },
+  ]).split("\r\n");
+  expect(rows[0]).toBe("Name,Type,Latitude,Longitude,Height (m HAE),Remarks,UID");
+  expect(rows[1]).toMatch(
+    /^'=HYPERLINK\(1\),.*,60\.450000,22\.250000,,"Sanoi ""ok"", sitten\nlähti",/,
+  );
+  expect(rows[2]).toMatch(/^Etulinja,.*,-12\.250000,-0\.500000,12,/);
 });

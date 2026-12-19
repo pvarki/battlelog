@@ -4,6 +4,7 @@ import {
   IconCamera,
   IconClipboardList,
   IconCrosshair,
+  IconDownload,
   IconFolders,
   IconHistory,
   IconKeyboard,
@@ -13,6 +14,7 @@ import {
   IconPlus,
   IconPrinter,
   IconRoute,
+  IconUpload,
 } from "@tabler/icons-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import type { ComponentType } from "react";
@@ -75,6 +77,8 @@ export type WorkspaceCommands = {
   houndActive: boolean;
   toggleHound: () => void;
   showShortcuts: () => void;
+  openImport: () => void;
+  openExport: () => void;
   settings: MapSettings;
   sources: MapSource[];
   basemapId: string;
@@ -500,6 +504,22 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       keywords: ["help", "keys"],
       icon: <IconKeyboard size={ICON} />,
       run: w.showShortcuts,
+    },
+    {
+      id: "action:import",
+      group: "Actions",
+      label: "Import files…",
+      keywords: ["package", "kml", "gpx", "geojson", "shapefile", "iconset", "settings", "open"],
+      icon: <IconUpload size={ICON} />,
+      run: w.openImport,
+    },
+    {
+      id: "action:export",
+      group: "Actions",
+      label: "Export and backup…",
+      keywords: ["package", "kml", "kmz", "gpx", "csv", "save", "backup", "settings"],
+      icon: <IconDownload size={ICON} />,
+      run: w.openExport,
     },
   ];
 

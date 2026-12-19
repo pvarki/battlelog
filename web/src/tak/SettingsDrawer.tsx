@@ -1,15 +1,13 @@
 import {
   ActionIcon,
   Group,
-  Menu,
   SegmentedControl,
   Select,
   Stack,
   Text,
+  TextInput,
   UnstyledButton,
 } from "@mantine/core";
-import { useFileDialog } from "@mantine/hooks";
-import { notifications } from "@mantine/notifications";
 import {
   IconAdjustments,
   IconArrowLeft,
@@ -18,6 +16,7 @@ import {
   IconDownload,
   IconIcons,
   IconKeyboard,
+  IconSearch,
   IconTrash,
   IconUpload,
   IconUsersGroup,
@@ -25,11 +24,10 @@ import {
 import { type ComponentType, type ReactNode, useState } from "react";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { SectionHeading } from "../components/SectionHeading.tsx";
-import { applySettings, readSettingsFile, settingsFile } from "../settings-file.ts";
 import { clearAllTakData } from "./clear-content.ts";
 import { COORD_FORMATS, type CoordFormat } from "./coords.ts";
+import { BRIGHTNESS, DENSITY } from "./display.ts";
 import { BrightnessControl, DensityControl } from "./DisplayControls.tsx";
-import { download } from "./download.ts";
 import { ShortcutsSection } from "./keys/ShortcutsSection.tsx";
 import { useKeymap } from "./keys/useKeymap.ts";
 import { GroupsSection } from "./map/GroupsSection.tsx";
@@ -37,9 +35,10 @@ import { useIconsets } from "./map/iconsets.ts";
 import { IconsetsSection } from "./map/IconsetsSection.tsx";
 import { isNorthRef, NORTH_REFS } from "./north.ts";
 import { NoticeKindsSection } from "./notifications/NoticeKindsSection.tsx";
-import { PanelActions, PanelMenu, SettingRow, ToggleRow } from "./panel.tsx";
+import { SettingRow, ToggleRow } from "./panel.tsx";
 import { setPictureSaving } from "./session.ts";
 import type { MapSettings } from "./settings.ts";
+import { searchSettings } from "./settings-search.ts";
 import { ANGLE_UNITS, DISTANCE_UNITS, isAngleUnit, isDistanceUnit } from "./units.ts";
 
 type Props = {
@@ -51,6 +50,8 @@ type Props = {
   /** The page open, or undefined for the index. */
   page: SettingsPage | undefined;
   onPage: (page: SettingsPage | undefined) => void;
+  onImport: () => void;
+  onExport: () => void;
 };
 
 export type SettingsPage = "general" | "notifications" | "groups" | "iconsets" | "shortcuts";
@@ -152,9 +153,56 @@ const General = ({ settings }: { settings: MapSettings }) => (
   </Stack>
 );
 
-/** How this browser's TAK client behaves: an index of settings pages, each opened on its own. */
-export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: setPage }: Props) => {
-  const [importing, setImporting] = useState<Record<string, string>>();
+type Row = {
+  id: string;
+  title: string;
+  detail?: string;
+  Icon: ComponentType<{ size?: number }>;
+  value?: string;
+  onClick: () => void;
+  danger?: boolean;
+};
+
+const RowButton = ({ title, detail, Icon, value, onClick, danger }: Row) => (
+  <UnstyledButton className="tak-row" onClick={onClick}>
+    <Group gap="sm" wrap="nowrap">
+      <Icon size={16} />
+      <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
+        <Text fz="sm" c={danger ? "danger.4" : undefined}>
+          {title}
+        </Text>
+        {detail && (
+          <Text fz="xs" c="dimmed" truncate>
+            {detail}
+          </Text>
+        )}
+      </Stack>
+      {value && (
+        <Text fz="xs" c="dimmed" ta="right" className="tak-settings-value">
+          {value}
+        </Text>
+      )}
+      <IconChevronRight size={14} />
+    </Group>
+  </UnstyledButton>
+);
+
+const SECTIONS: { title: string; pages: SettingsPage[] }[] = [
+  { title: "Display", pages: ["general", "notifications", "shortcuts"] },
+  { title: "TAK", pages: ["groups", "iconsets"] },
+];
+
+/** How this browser's TAK client behaves: a searchable index of settings pages, each opened on its own. */
+export const SettingsDrawer = ({
+  settings,
+  clientUid,
+  children,
+  page,
+  onPage: setPage,
+  onImport,
+  onExport,
+}: Props) => {
+  const [query, setQuery] = useState("");
   const [clearing, setClearing] = useState(false);
   const { overrides } = useKeymap();
   const { sets } = useIconsets();
@@ -171,68 +219,71 @@ export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: se
     iconsets: sets.length ? `${sets.length} imported` : "None",
     shortcuts: changedKeys ? `${changedKeys} changed` : "Defaults",
   };
-
-  const importDialog = useFileDialog({
-    accept: ".json,application/json",
-    multiple: false,
-    resetOnOpen: true,
-    onChange: (files) => {
-      files?.[0]
-        ?.text()
-        .then((text) => setImporting(readSettingsFile(text)))
-        .catch((err) =>
-          notifications.show({
-            color: "danger",
-            title: "Couldn't import",
-            message: err instanceof Error ? err.message : String(err),
-          }),
-        );
-    },
+  const pageRow = (id: SettingsPage): Row => ({
+    id,
+    ...PAGES[id],
+    value: summary[id] || undefined,
+    onClick: () => setPage(id),
   });
+  const general = (label: string, value: string, keywords: string[] = []) => ({
+    id: `general:${label}`,
+    title: label,
+    detail: "General",
+    Icon: IconAdjustments,
+    value,
+    onClick: () => setPage("general"),
+    label,
+    where: "General",
+    keywords,
+  });
+  const dataRows: Row[] = [
+    {
+      id: "import",
+      title: "Import",
+      detail: "Packages, maps, overlays, icon sets, settings",
+      Icon: IconUpload,
+      onClick: onImport,
+    },
+    {
+      id: "export",
+      title: "Export and backup",
+      detail: "Items, feeds, plans; the settings file",
+      Icon: IconDownload,
+      onClick: onExport,
+    },
+    {
+      id: "clear",
+      title: "Clear content",
+      detail: "Remove TAK data from this browser",
+      Icon: IconTrash,
+      onClick: () => setClearing(true),
+      danger: true,
+    },
+  ];
+  const searchable = [
+    general("Coordinate format", COORD_FORMATS[settings.coordFormat], [
+      "mgrs",
+      "units",
+      "position",
+    ]),
+    general("North reference", NORTH_REFS[settings.northRef].name, ["true", "magnetic", "grid"]),
+    general("Map brightness", BRIGHTNESS[settings.brightness], ["day", "dim", "night"]),
+    general("Control size", DENSITY[settings.density], ["density", "touch", "glove"]),
+    general("Bearings", ANGLE_UNITS[settings.angleUnit], ["units", "mils", "degrees"]),
+    general("Distances", DISTANCE_UNITS[settings.distanceUnit], ["units", "metric", "imperial"]),
+    general("Keep the TAK picture", settings.savePicture ? "On" : "Off", ["cache", "offline"]),
+    ...(Object.keys(PAGES) as SettingsPage[]).map((id) => ({
+      ...pageRow(id),
+      label: PAGES[id].title,
+      where: PAGES[id].detail,
+    })),
+    ...dataRows.map((row) => ({ ...row, label: row.title, where: row.detail ?? "" })),
+  ];
+  const found = query.trim() ? searchSettings(searchable, query) : undefined;
+  const showDeveloper = !!children && !!found && /^dev/i.test(query.trim());
 
   return (
     <Stack gap="md">
-      <PanelActions>
-        <PanelMenu>
-          <Menu.Item
-            leftSection={<IconDownload size={14} />}
-            title="Shortcuts, map choices and the rest of this browser's BattleLog settings; not sign-ins"
-            onClick={() =>
-              download(
-                new Blob([settingsFile(localStorage)], { type: "application/json" }),
-                "battlelog-settings.json",
-              )
-            }
-          >
-            Export settings
-          </Menu.Item>
-          <Menu.Item leftSection={<IconUpload size={14} />} onClick={importDialog.open}>
-            Import settings…
-          </Menu.Item>
-          <Menu.Divider />
-          <Menu.Item
-            color="danger"
-            leftSection={<IconTrash size={14} />}
-            title="Plans, icon sets, offline maps, chat history and settings stored in this browser"
-            onClick={() => setClearing(true)}
-          >
-            Clear all TAK data…
-          </Menu.Item>
-        </PanelMenu>
-      </PanelActions>
-      <ConfirmDialog
-        opened={!!importing}
-        onClose={() => setImporting(undefined)}
-        title="Import settings?"
-        confirmLabel="Import and reload"
-        onConfirm={() => {
-          if (importing) applySettings(localStorage, importing);
-          location.reload();
-        }}
-      >
-        The file's {Object.keys(importing ?? {}).length} settings replace this browser's, and the
-        page reloads to use them.
-      </ConfirmDialog>
       <ConfirmDialog
         opened={clearing}
         onClose={() => setClearing(false)}
@@ -268,33 +319,49 @@ export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: se
           {page === "shortcuts" && <ShortcutsSection />}
         </Stack>
       ) : (
-        <Stack gap={2}>
-          {(Object.keys(PAGES) as SettingsPage[]).map((id) => {
-            const { title, detail, Icon } = PAGES[id];
-            return (
-              <UnstyledButton key={id} className="tak-row" onClick={() => setPage(id)}>
-                <Group gap="sm" wrap="nowrap">
-                  <Icon size={16} />
-                  <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
-                    <Text fz="sm">{title}</Text>
-                    <Text fz="xs" c="dimmed" truncate>
-                      {detail}
-                    </Text>
-                  </Stack>
-                  {summary[id] && (
-                    <Text fz="xs" c="dimmed">
-                      {summary[id]}
-                    </Text>
-                  )}
-                  <IconChevronRight size={14} />
-                </Group>
-              </UnstyledButton>
-            );
-          })}
+        <Stack gap="sm">
+          <TextInput
+            size="xs"
+            leftSection={<IconSearch size={14} />}
+            placeholder="Search settings"
+            aria-label="Search settings"
+            value={query}
+            onChange={(e) => setQuery(e.currentTarget.value)}
+          />
+          {found ? (
+            found.length === 0 && !showDeveloper ? (
+              <Text fz="xs" c="dimmed" px={6}>
+                No setting matches “{query.trim()}”.
+              </Text>
+            ) : (
+              <Stack gap={2}>
+                {found.map((row) => (
+                  <RowButton key={row.id} {...row} />
+                ))}
+              </Stack>
+            )
+          ) : (
+            <>
+              {SECTIONS.map(({ title, pages }) => (
+                <Stack key={title} gap={2}>
+                  <SectionHeading>{title}</SectionHeading>
+                  {pages.map((id) => (
+                    <RowButton key={id} {...pageRow(id)} />
+                  ))}
+                </Stack>
+              ))}
+              <Stack gap={2}>
+                <SectionHeading>Data</SectionHeading>
+                {dataRows.map((row) => (
+                  <RowButton key={row.id} {...row} />
+                ))}
+              </Stack>
+            </>
+          )}
         </Stack>
       )}
 
-      {!page && children && (
+      {!page && showDeveloper && (
         <Stack gap={6}>
           <SectionHeading>Developer</SectionHeading>
           {children}

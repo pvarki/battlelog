@@ -1,3 +1,4 @@
+import { strToU8, zipSync } from "fflate";
 import { TM35FIN } from "../coords.ts";
 import type { CotEvent, Position, TakColor, TakItem } from "../cot.ts";
 import {
@@ -8,6 +9,7 @@ import {
   type ShapeStyle,
 } from "../drawing/new-items.ts";
 import type { Sender } from "../identity.ts";
+import { anchorOf, describeType, hasPosition, labelOf } from "../items.ts";
 import { ellipseLine } from "../map/rings.ts";
 import { escapeXml } from "../protocol/cot-xml.ts";
 
@@ -397,3 +399,82 @@ export const itemsToKml = (name: string, items: TakItem[]): string => {
 
 export const kmlBlob = (name: string, items: TakItem[]) =>
   new Blob([itemsToKml(name, items)], { type: "application/vnd.google-earth.kml+xml" });
+
+/** Google Earth's packaging of the same KML: `doc.kml` in a zip. */
+export const kmzBlob = (name: string, items: TakItem[]) =>
+  new Blob([zipSync({ "doc.kml": strToU8(itemsToKml(name, items)) }).slice()], {
+    type: "application/vnd.google-earth.kmz",
+  });
+
+const gpxElementAt = (tag: string, [lon, lat]: Position, inner = "") =>
+  `<${tag} lat="${lat}" lon="${lon}">${inner}</${tag}>`;
+
+const gpxNamed = (item: TakItem) =>
+  `<name>${escapeXml(labelOf(item))}</name>${item.remarks ? `<desc>${escapeXml(item.remarks)}</desc>` : ""}`;
+
+/** The outline ATAK writes for a shape: an ellipse's points, or the ring as drawn. */
+const outline = (item: TakItem): Position[] => {
+  if (item.ellipse) return ellipseLine(item.geometry.coordinates as Position, item.ellipse);
+  const { geometry } = item;
+  if (geometry.type === "LineString") return geometry.coordinates;
+  if (geometry.type === "Polygon") return geometry.coordinates[0] ?? [];
+  return [];
+};
+
+/** As ATAK's GPX export: markers as waypoints, routes as routes, lines and shapes as tracks. */
+const gpxElement = (item: TakItem): { wpt?: string; rte?: string; trk?: string } => {
+  const { geometry } = item;
+  if (geometry.type === "Point" && !item.ellipse)
+    return { wpt: gpxElementAt("wpt", geometry.coordinates, gpxNamed(item)) };
+  if (item.type === "b-m-r" && geometry.type === "LineString")
+    return {
+      rte: `<rte>${gpxNamed(item)}${geometry.coordinates.map((p) => gpxElementAt("rtept", p)).join("")}</rte>`,
+    };
+  const points = outline(item);
+  return {
+    trk: `<trk>${gpxNamed(item)}<trkseg>${points.map((p) => gpxElementAt("trkpt", p)).join("")}</trkseg></trk>`,
+  };
+};
+
+export const itemsToGpx = (name: string, items: TakItem[]): string => {
+  const parts = items.map(gpxElement);
+  // GPX 1.1 orders waypoints, then routes, then tracks.
+  const body = (["wpt", "rte", "trk"] as const)
+    .flatMap((kind) => parts.flatMap((part) => part[kind] ?? []))
+    .join("");
+  return `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="BattleLog" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>${escapeXml(name)}</name></metadata>${body}</gpx>`;
+};
+
+export const gpxBlob = (name: string, items: TakItem[]) =>
+  new Blob([itemsToGpx(name, items)], { type: "application/gpx+xml" });
+
+const CSV_HEADER = ["Name", "Type", "Latitude", "Longitude", "Height (m HAE)", "Remarks", "UID"];
+
+/** RFC 4180 quoting; text led by = + - @ is defused so a spreadsheet doesn't run it as a formula. */
+const csvField = (value: string) => {
+  const formula = /^[=+\-@\t\r]/.test(value) && Number.isNaN(Number(value));
+  const safe = formula ? `'${value}` : value;
+  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+};
+
+/** One row per item at its anchor point: the marker, a shape's centre, a line's first point. */
+export const itemsToCsv = (items: TakItem[]): string =>
+  [
+    CSV_HEADER,
+    ...items.filter(hasPosition).map((item) => {
+      const [lon, lat] = anchorOf(item);
+      return [
+        labelOf(item),
+        describeType(item),
+        lat.toFixed(6),
+        lon.toFixed(6),
+        item.hae === undefined ? "" : String(Math.round(item.hae)),
+        item.remarks ?? "",
+        item.uid,
+      ];
+    }),
+  ]
+    .map((row) => row.map(csvField).join(","))
+    .join("\r\n");
+
+export const csvBlob = (items: TakItem[]) => new Blob([itemsToCsv(items)], { type: "text/csv" });
