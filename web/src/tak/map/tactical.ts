@@ -4,7 +4,7 @@ import type { Position, TakItem } from "../cot.ts";
 import { distance } from "../geo.ts";
 import { boundsOf } from "./follow.ts";
 import { labelImage } from "./symbols.ts";
-import { gridConvergence, inTm35fin } from "./tm35fin.ts";
+import { inTm35fin, tm35finConvergence } from "./tm35fin.ts";
 
 /**
  * MIL-STD-2525 tactical graphics for drawings that carry a `__milsym` code, as
@@ -343,7 +343,7 @@ export const tacticalFeatures = (
   const shape = item.geometry;
   const points = shape.type === "Polygon" ? shape.coordinates.flat() : shape.coordinates;
   const minZoom = labelMinZoom(points);
-  const gridNorth = inTm35fin(map) ? gridConvergence(points[0] as Position) : 0;
+  const gridNorth = inTm35fin(map) ? tm35finConvergence(points[0] as Position) : 0;
   return graphic?.map((f) => {
     const p = register(map, f.properties as Properties);
     if (typeof p.label !== "string") {

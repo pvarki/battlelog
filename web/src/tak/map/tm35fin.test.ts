@@ -3,10 +3,10 @@ import type { Position } from "../cot.ts";
 import { BUILTIN_SOURCES, projectionOf } from "./basemaps.ts";
 import { overlayFits } from "./rasters.ts";
 import {
-  gridConvergence,
   mmlTileUrl,
   TM35FIN,
   TM35FIN_TILES,
+  tm35finConvergence,
   tm35finForward,
   tm35finInverse,
 } from "./tm35fin.ts";
@@ -44,12 +44,13 @@ describe("TM35FIN", () => {
   it.each([
     [27, 65],
     [21, 60],
+    [30.9, 62.67],
     [30.5, 69.8],
   ])("turns true north by the convergence at %f, %f", (lon, lat) => {
     const [e0, n0] = tm35finForward([lon, lat]);
     const [e1, n1] = tm35finForward([lon, lat + 0.001]);
     const gridAzimuthOfTrueNorth = Math.atan2(e1 - e0, n1 - n0) * (180 / Math.PI);
-    expect(gridAzimuthOfTrueNorth).toBeCloseTo(-gridConvergence([lon, lat]), 2);
+    expect(gridAzimuthOfTrueNorth).toBeCloseTo(-tm35finConvergence([lon, lat]), 2);
   });
 
   it("asks MML for JHS 180's own level", () => {
