@@ -36,6 +36,7 @@ import { MobileSwitcher } from "../dashboard/MobileSwitcher.tsx";
 import { firstFreeSlot } from "../dashboard/placement.ts";
 import { rememberOpened } from "../dashboard/recent.ts";
 import { finalizedConfig, getWidget, mapChildWidgets, registry } from "../dashboard/registry.ts";
+import { SettingsHeaderSlot } from "../dashboard/SettingsSubview.tsx";
 import { TEMPLATE_TAG, templateEventFor, widgetEventPointers } from "../dashboard/transfer.ts";
 import { splitPath } from "../dashboard/tree.ts";
 import { DOC_STATUS_LABEL, type DocStatus } from "../dashboard/useEventDocument.ts";
@@ -120,6 +121,7 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const [configuringId, setConfiguringId] = useState<string | null>(null);
+  const [settingsHeader, setSettingsHeader] = useState<HTMLElement | null>(null);
   /** The widget as its settings opened. */
   const openedSettings = useRef<Widget>(undefined);
   // The widget just added, so it can animate into the slot that was chosen
@@ -618,14 +620,25 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
           opened={!!configuring}
           onClose={closeSettings}
           position="right"
-          title={configuring ? `${configuringDescriptor?.name ?? configuring.type} settings` : ""}
+          title={
+            <>
+              <span ref={setSettingsHeader} className="settings-header-slot" />
+              <span className="settings-header-default">
+                {configuring ? `${configuringDescriptor?.name ?? configuring.type} settings` : ""}
+              </span>
+            </>
+          }
         >
           {configuring && configuringDescriptor && (
-            <WidgetConfigPanel
-              widget={configuring}
-              descriptor={configuringDescriptor}
-              onChange={(next) => updateWidgetConfig(configuring.id, next)}
-            />
+            <SettingsHeaderSlot value={settingsHeader}>
+              <WidgetConfigPanel
+                // Each widget's settings start at their first view.
+                key={configuring.id}
+                widget={configuring}
+                descriptor={configuringDescriptor}
+                onChange={(next) => updateWidgetConfig(configuring.id, next)}
+              />
+            </SettingsHeaderSlot>
           )}
         </Drawer>
       </Box>
