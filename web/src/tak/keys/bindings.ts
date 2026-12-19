@@ -37,7 +37,7 @@ export const ACTIONS: KeyAction[] = [
   drawer("settings", "Settings", "8"),
   drawer("notifications", "Updates", "9"),
   { id: "drawingTools", label: "Drawing tools", group: "Draw", defaults: ["d"] },
-  { id: "draw.marker", label: "Marker", group: "Draw", defaults: ["m"] },
+  { id: "draw.marker", label: "Mark (palette)", group: "Draw", defaults: ["m"] },
   { id: "draw.route", label: "Route", group: "Draw", defaults: ["r"] },
   { id: "draw.polygon", label: "Area", group: "Draw", defaults: ["a"] },
   { id: "measure", label: "Measure", group: "Draw", defaults: ["shift+m"] },

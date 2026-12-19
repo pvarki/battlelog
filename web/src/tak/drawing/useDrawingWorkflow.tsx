@@ -3,6 +3,7 @@ import { type CotEvent, type Position, type TakItem, toChange } from "../cot.ts"
 import type { takSender } from "../identity.ts";
 import { useNorthRef } from "../settings.ts";
 import { useLastStyle } from "./last-style.ts";
+import { markerLook } from "./mark-palette.ts";
 import {
   newBullseyeEvent,
   newMarkerEvent,
@@ -13,7 +14,6 @@ import {
 } from "./new-items.ts";
 import { NewItemDialog } from "./NewItemDialog.tsx";
 import { RingsDialog, type RingsLook } from "./RingsDialog.tsx";
-import { cotTypeOf, sidcOf } from "./symbol-catalogue.ts";
 import { newTacticalGraphicEvent, type TacticalLook } from "./tactical-graphics.ts";
 import { TacticalGraphicDialog } from "./TacticalGraphicDialog.tsx";
 import type { Drawn, useDrawing } from "./useDrawing.ts";
@@ -66,19 +66,12 @@ export const useDrawingWorkflow = ({
   /** The shape being drawn as it will look once saved. */
   const previewOf = (sketch: Drawn | undefined, cursor: Position | undefined): TakItem[] => {
     const shape = drawing.drawn ?? sketch;
-    // A symbol chosen before placing rides under the pointer until the click.
-    const placing = drawing.tool === "marker" && !drawing.drawn ? drawing.symbol : undefined;
+    // A mark chosen before placing rides under the pointer until the click.
+    const placing = drawing.tool === "marker" && !drawing.drawn ? drawing.mark : undefined;
     const event = placing
       ? cursor &&
         newMarkerEvent(
-          {
-            position: cursor,
-            name: "",
-            remarks: "",
-            kind: "symbol",
-            color: "",
-            symbol: { sidc: sidcOf(placing), type: cotTypeOf(placing) },
-          },
+          { position: cursor, name: "", remarks: "", ...markerLook(placing) },
           sender,
           Date.now(),
           "preview",
@@ -114,7 +107,7 @@ export const useDrawingWorkflow = ({
       onCancel={drawing.clear}
       onStyle={setChosenStyle}
       saveLabel={submitLabel}
-      initialSymbol={drawing.symbol}
+      initialMark={drawing.mark}
       onSaveShape={(style) => {
         if (drawing.drawn && drawing.drawn.kind !== "marker" && drawing.drawn.kind !== "route")
           submit(newShapeEvent(drawing.drawn, style, sender));

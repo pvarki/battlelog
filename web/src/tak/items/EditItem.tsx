@@ -17,14 +17,16 @@ import type { CotEvent, Position, TakItem } from "../cot.ts";
 import { setFront, setTacticalOverlay } from "../drawing/building-sides.ts";
 import { BuildingSidesField } from "../drawing/BuildingSidesField.tsx";
 import { LocationErrorSelect } from "../drawing/LocationErrorSelect.tsx";
+import type { Mark } from "../drawing/mark-palette.ts";
+import { MarkPalette } from "../drawing/MarkPalette.tsx";
 import {
   type Affiliation,
   AFFILIATIONS,
   choiceOf,
   retyped,
+  sidcOf as catalogueSidcOf,
   type SymbolChoice,
 } from "../drawing/symbol-catalogue.ts";
-import { DEFAULT_SYMBOL, SymbolPicker } from "../drawing/SymbolPicker.tsx";
 import { describeType, sidcOf, UNIT_STATUSES, type UnitStatus, unitStatusOf } from "../items.ts";
 import { ceOf, locationErrorCat } from "../location-error.ts";
 
@@ -69,7 +71,8 @@ export const EditItem = ({ item, status: preset, onSubmit, submitLabel, onDone }
   const [status, setStatus] = useState<UnitStatus | undefined>(preset ?? initial.status);
   const [affiliation, setAffiliation] = useState(initial.affiliation);
   const [picked, setPicked] = useState<SymbolChoice>();
-  const [pickerDraft, setPickerDraft] = useState<SymbolChoice>();
+  const [pickerDraft, setPickerDraft] = useState<Mark>();
+  const [choosing, setChoosing] = useState(false);
   // ATAK won't re-type a machine-generated track, nor can a TAK user's own position be: the sender resends it.
   const retypable = !!sidc && !item.team && item.event.how !== "m-g";
   // A TAK user's ce is their own GPS accuracy, resent with every position.
@@ -93,18 +96,29 @@ export const EditItem = ({ item, status: preset, onSubmit, submitLabel, onDone }
     ((picked ?? choiceOf(symbol.sidc))?.symbol.name ??
       describeType({ ...item, type: symbol.type }));
   const openPicker = () => {
-    const current = picked ?? (symbol ? choiceOf(symbol.sidc) : undefined) ?? DEFAULT_SYMBOL;
-    setPickerDraft({
-      ...current,
-      affiliation: isAffiliation(affiliation) ? affiliation : current.affiliation,
-      status: status ?? current.status,
-    });
+    const current = picked ?? (symbol ? choiceOf(symbol.sidc) : undefined);
+    setPickerDraft(
+      current && {
+        kind: "symbol",
+        sidc: catalogueSidcOf({
+          ...current,
+          affiliation: isAffiliation(affiliation) ? affiliation : current.affiliation,
+        }),
+      },
+    );
+    setChoosing(true);
   };
-  const applyPicked = (choice: SymbolChoice) => {
-    setPicked(choice);
-    setAffiliation(choice.affiliation);
-    setStatus(choice.status);
+  const closePicker = () => {
+    setChoosing(false);
     setPickerDraft(undefined);
+  };
+  const applyPicked = (mark: Mark | undefined) => {
+    const choice = mark?.kind === "symbol" ? choiceOf(mark.sidc) : undefined;
+    if (choice) {
+      setPicked({ ...choice, status: status ?? choice.status });
+      setAffiliation(choice.affiliation);
+    }
+    closePicker();
   };
   const save = () => {
     const event = editEvent(item, (detail) => {
@@ -200,26 +214,18 @@ export const EditItem = ({ item, status: preset, onSubmit, submitLabel, onDone }
           {submitLabel}
         </Button>
       </Group>
-      <Modal
-        opened={!!pickerDraft}
-        onClose={() => setPickerDraft(undefined)}
-        title="Change symbol"
-        size="lg"
-        centered
-      >
-        {pickerDraft && (
-          <Stack gap="sm">
-            <SymbolPicker value={pickerDraft} onChange={setPickerDraft} name={name.trim()} />
-            <Group justify="flex-end" gap="xs">
-              <Button size="xs" variant="default" onClick={() => setPickerDraft(undefined)}>
-                Cancel
-              </Button>
-              <Button size="xs" onClick={() => applyPicked(pickerDraft)}>
-                Use symbol
-              </Button>
-            </Group>
-          </Stack>
-        )}
+      <Modal opened={choosing} onClose={closePicker} title="Change symbol" size="lg" centered>
+        <Stack gap="sm">
+          <MarkPalette value={pickerDraft} onPick={setPickerDraft} only2525 />
+          <Group justify="flex-end" gap="xs">
+            <Button size="xs" variant="default" onClick={closePicker}>
+              Cancel
+            </Button>
+            <Button size="xs" disabled={!pickerDraft} onClick={() => applyPicked(pickerDraft)}>
+              Use symbol
+            </Button>
+          </Group>
+        </Stack>
       </Modal>
     </Stack>
   );
