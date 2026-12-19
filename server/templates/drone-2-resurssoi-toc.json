@@ -821,39 +821,6 @@
         "x": 18,
         "y": 16
       }
-    },
-    {
-      "id": "50851555-1a94-42ce-8e6f-a368e309884d",
-      "type": "drone-weather",
-      "config": {},
-      "layout": {
-        "h": 20,
-        "w": 36,
-        "x": 0,
-        "y": 64
-      }
-    },
-    {
-      "id": "50b778d1-8642-42d3-bf3b-af08c4610533",
-      "type": "drone-weather",
-      "config": {},
-      "layout": {
-        "h": 20,
-        "w": 36,
-        "x": 0,
-        "y": 84
-      }
-    },
-    {
-      "id": "cea18479-89b8-4963-b4f7-427b66180776",
-      "type": "drone-weather",
-      "config": {},
-      "layout": {
-        "h": 20,
-        "w": 36,
-        "x": 0,
-        "y": 104
-      }
     }
   ],
   "templateEvents": []
