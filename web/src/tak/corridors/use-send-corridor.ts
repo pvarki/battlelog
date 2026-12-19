@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { clockProblem } from "../../server-clock.ts";
-import { type CotEvent, type Position, type TakItem, toChange } from "../cot.ts";
+import { type Position, type TakItem, toChange } from "../cot.ts";
 import type { Sender } from "../identity.ts";
 import { addItem } from "../missions/writes.ts";
 import { stateAt } from "../protocol/corridor-card.ts";
@@ -14,7 +14,7 @@ import {
   newCorridorEvent,
   newCorridorUid,
 } from "./events.ts";
-import { replaceCorridor, sendCorridor } from "./send.ts";
+import { replaceCorridor, sendCorridor, timed } from "./send.ts";
 import { type Unit, unitLabel } from "./units.ts";
 
 type Request = {
@@ -34,29 +34,24 @@ type Request = {
 /** What landed; `uid` is the new corridor's when the old one was replaced. */
 export type Sent = { uid: string; missingFeeds: string[]; edited: boolean };
 
-/**
- * How long the form waits on TAK for one confirmation or one feed write. A wait that runs out
- * counts as unconfirmed, so the form can be left or retried, and a retry keeps the uid.
- */
-export const SEND_WAIT_MS = 15_000;
-
-/** The answer, or `late()` once the wait runs out; the request itself goes on unwatched. */
-const within = <T>(work: Promise<T>, late: () => T): Promise<T> => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<T>((resolve, reject) => {
-    timer = setTimeout(() => {
-      try {
-        resolve(late());
-      } catch (err) {
-        reject(err);
-      }
-    }, SEND_WAIT_MS);
-  });
-  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
-};
-
 const ENDED_ONLY =
   "The old corridor has ended, but TAK didn't confirm the new one. Retry sends only the new one.";
+
+/** What leaving the form now would lose, as the form asks before it lets go. */
+export type LeaveAsk = { title: string; text: string };
+
+const LEAVE_ENDED: LeaveAsk = {
+  title: "Leave without the new corridor?",
+  text: "The old corridor has already ended, and the new one wasn't sent. If you leave now, no corridor is open in its place.",
+};
+const LEAVE_END_UNCONFIRMED: LeaveAsk = {
+  title: "Leave without the new corridor?",
+  text: "TAK didn't confirm that the old corridor ended, and the new one wasn't sent. The old one may have ended. If you leave now, no corridor may be open in its place.",
+};
+const LEAVE_CREATE_UNCONFIRMED: LeaveAsk = {
+  title: "Leave before TAK confirms it?",
+  text: "TAK didn't confirm the corridor, which may be on TAK already, in no feed. Retry sends it again under the same id and adds it to the feed. If you leave now, people who follow only the feed may never get it.",
+};
 
 /**
  * Sends what one corridor form holds, as often as it takes: a retry goes out under the same uid, and
@@ -74,6 +69,8 @@ export const useSendCorridor = ({
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string>();
   const [endedOld, setEndedOld] = useState(false);
+  // What was sent without TAK's word, and so may have landed: the end of the old corridor, or the new one.
+  const [unconfirmed, setUnconfirmed] = useState<"end" | "create">();
   // State would let a second click through before the next render.
   const busy = useRef(false);
   // The first try's undo step covers the retries; another would undo only to the failed try.
@@ -86,19 +83,14 @@ export const useSendCorridor = ({
   const newUid = useRef<string>(undefined);
   const tried = useRef<TakItem>(undefined);
 
-  const io = (undo: boolean) => ({
-    publish: (event: CotEvent) =>
-      within(
-        submitAll([event], { undo }).then((answers) => answers[0] ?? false),
-        () => false,
-      ),
-    addItem: async (feed: string, uid: string) => {
-      if (!clientUid) throw new Error("no client uid");
-      await within(addItem(feed, uid, clientUid), () => {
-        throw new Error(`TAK didn't answer about ${feed} in time`);
-      });
-    },
-  });
+  const io = (undo: boolean) =>
+    timed({
+      publish: (event) => submitAll([event], { undo }).then((answers) => answers[0] ?? false),
+      addItem: async (feed, uid) => {
+        if (!clientUid) throw new Error("no client uid");
+        await addItem(feed, uid, clientUid);
+      },
+    });
 
   const attempt = async ({ fields, points, item, unsent = false, feeds, units }: Request) => {
     const unitName = unitLabel(units, fields.unit);
@@ -129,9 +121,13 @@ export const useSendCorridor = ({
       const result = await replaceCorridor(end, event, feeds, io(false));
       if (result.stored)
         return { uid: event.uid, missingFeeds: result.missingFeeds, edited: false };
-      if (!result.endedOld)
-        return "TAK didn't confirm that the old corridor ended, so the new one wasn't sent. Try again.";
+      if (!result.endedOld) {
+        // The end went out; only TAK's word is missing.
+        setUnconfirmed("end");
+        return "TAK didn't confirm that the old corridor ended, so the new one wasn't sent. The old one may have ended. Try again.";
+      }
       remember();
+      setUnconfirmed(undefined);
       setEndedOld(true);
       return ENDED_ONLY;
     }
@@ -147,9 +143,10 @@ export const useSendCorridor = ({
     const { stored, missingFeeds } = await sendCorridor(event, feeds, io(!endedOld && first()));
     if (stored) return { uid: event.uid, missingFeeds, edited: false };
     remember();
-    return endedOld
-      ? ENDED_ONLY
-      : "TAK didn't confirm the corridor. Retry won't create a second one.";
+    if (endedOld) return ENDED_ONLY;
+    // It went out, so it may be on TAK in no feed: only a retry under the same uid can finish that.
+    setUnconfirmed("create");
+    return "TAK didn't confirm the corridor. It may be on TAK already. Retry sends the same one again, never a second.";
   };
 
   /** Resolves to what landed, or undefined with `problem` saying why nothing did. */
@@ -177,5 +174,12 @@ export const useSendCorridor = ({
     return undefined;
   };
 
-  return { send, sending, problem, endedOld };
+  const leaveAsk = endedOld
+    ? LEAVE_ENDED
+    : unconfirmed === "end"
+      ? LEAVE_END_UNCONFIRMED
+      : unconfirmed === "create"
+        ? LEAVE_CREATE_UNCONFIRMED
+        : undefined;
+  return { send, sending, problem, endedOld, leaveAsk };
 };

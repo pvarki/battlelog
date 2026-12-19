@@ -185,7 +185,7 @@ export const CorridorForm = ({
     builtIn: unitsBuiltIn,
     retry: retryUnits,
   } = useUnits();
-  const { send, sending, problem, endedOld } = useSendCorridor({
+  const { send, sending, problem, endedOld, leaveAsk } = useSendCorridor({
     sender,
     clientUid,
     submitAll,
@@ -329,11 +329,12 @@ export const CorridorForm = ({
     onClose();
   };
 
-  // With the old one ended and the new one not on TAK, leaving would leave no corridor open.
+  // With the old one ended, or what was sent not confirmed, leaving could leave no corridor open, or
+  // one on TAK in no feed.
   const [askLeave, setAskLeave] = useState(false);
   const leave = () => {
     if (sending) return;
-    if (endedOld) setAskLeave(true);
+    if (leaveAsk) setAskLeave(true);
     else onClose();
   };
 
@@ -581,14 +582,13 @@ export const CorridorForm = ({
         </Fieldset>
       </form>
       <ConfirmDialog
-        opened={askLeave}
+        opened={askLeave && !!leaveAsk}
         onClose={() => setAskLeave(false)}
-        title="Leave without the new corridor?"
+        title={leaveAsk?.title ?? ""}
         confirmLabel="Leave"
         onConfirm={onClose}
       >
-        The old corridor has already ended, and the new one wasn't sent. If you leave now, no
-        corridor is open in its place.
+        {leaveAsk?.text}
       </ConfirmDialog>
     </Modal>
   );

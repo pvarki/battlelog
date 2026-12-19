@@ -4,9 +4,68 @@ import type { Mission } from "../missions/missions.ts";
 /** `stored`: TAK confirmed the corridor. `missingFeeds`: the feeds it could not be added to. */
 export type SendResult = { stored: boolean; missingFeeds: string[] };
 
-type Io = {
+export type Io = {
   publish: (e: CotEvent) => Promise<boolean>;
   addItem: (feed: string, uid: string) => Promise<void>;
+};
+
+/**
+ * How long a corridor write waits on TAK for one confirmation or one feed write. A wait that runs out
+ * counts as unconfirmed, so the user can leave or retry, and a retry keeps the uid.
+ */
+export const SEND_WAIT_MS = 15_000;
+
+/** The answer, or `late()` once the wait runs out; the request itself goes on unwatched. */
+export const within = <T>(work: Promise<T>, late: () => T): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<T>((resolve, reject) => {
+    timer = setTimeout(() => {
+      try {
+        resolve(late());
+      } catch (err) {
+        reject(err);
+      }
+    }, SEND_WAIT_MS);
+  });
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
+};
+
+/** A feed write that gives up after `SEND_WAIT_MS`: a hung request must not hang the user. */
+export const timedAdd =
+  (addItem: Io["addItem"]): Io["addItem"] =>
+  (feed, uid) =>
+    within(addItem(feed, uid), () => {
+      throw new Error(`TAK didn't answer about ${feed} in time`);
+    });
+
+/** The same writes, each given up on after `SEND_WAIT_MS`. */
+export const timed = ({ publish, addItem }: Io): Io => ({
+  publish: (event) => within(publish(event), () => false),
+  addItem: timedAdd(addItem),
+});
+
+/** Feeds by whether this user may add to them: `unchecked` are those that could not be asked about. */
+export type FeedSplit = { writable: string[]; skipped: string[]; unchecked: string[] };
+
+/**
+ * Splits feeds by whether this user may add to them: `canAdd` says so. A feed it says no to is `skipped`, a
+ * feed it can't be asked about in time or fails for is `unchecked`; neither is written to, as the form counts
+ * a feed it can't ask about as unwritable, but only the first can never be added to.
+ */
+export const splitFeeds = async (
+  feeds: string[],
+  canAdd: (feed: string) => Promise<boolean>,
+): Promise<FeedSplit> => {
+  const answers = await Promise.all(
+    feeds.map((feed) =>
+      within<boolean | undefined>(canAdd(feed), () => undefined).catch(() => undefined),
+    ),
+  );
+  return {
+    writable: feeds.filter((_, i) => answers[i] === true),
+    skipped: feeds.filter((_, i) => answers[i] === false),
+    unchecked: feeds.filter((_, i) => answers[i] === undefined),
+  };
 };
 
 // A rejection is a failure like a refusal, so callers only ever see the answer.

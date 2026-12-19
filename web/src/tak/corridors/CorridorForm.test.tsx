@@ -11,9 +11,9 @@ import type { Mission } from "../missions/missions.ts";
 import type { Subscription } from "../missions/writes.ts";
 import { type CorridorContext, CorridorForm } from "./CorridorForm.tsx";
 import { type CorridorFields, newCorridorEvent } from "./events.ts";
+import { SEND_WAIT_MS } from "./send.ts";
 import { corridorAttr } from "./test-corridor.ts";
 import type { useUnits } from "./units.ts";
-import { SEND_WAIT_MS } from "./use-send-corridor.ts";
 
 const mocks = vi.hoisted(() => ({
   subscriptions: new Map<string, Subscription | null>(),
@@ -319,6 +319,26 @@ test("validity times have plain labels when everything is in the browser's zone"
   expect(field("Until")).toBeTruthy();
 });
 
+test("a feed Data Sync lower-cased is the one preselected, unless another could be it", async () => {
+  mocks.subscriptions = new Map([
+    ["uav", { token: "t", role: "MISSION_SUBSCRIBER" }],
+    ["Uav", { token: "t", role: "MISSION_SUBSCRIBER" }],
+    ["fires", { token: "t", role: "MISSION_SUBSCRIBER" }],
+  ]);
+  const missions = (...names: string[]) => ({
+    missions: names.map((name) => mission(name)),
+    listFailed: false,
+    contents: new Map(),
+    invitations: [],
+  });
+  await open(undefined, { missions: missions("fires", "uav") });
+  expect(field("Feed").value).toBe("uav");
+  await act(async () => root.unmount());
+  root = createRoot(document.body.appendChild(document.createElement("div")));
+  await open(undefined, { missions: missions("fires", "uav", "Uav") });
+  expect(field("Feed").value).toBe("");
+});
+
 test("only feeds that can be written are offered", async () => {
   await open();
   await press(field("Feed"));
@@ -400,7 +420,7 @@ test("a double click sends once, and the form can't be closed while sending", as
   expect(onClose).toHaveBeenCalledOnce();
 });
 
-test("a confirmation TAK never gives stops the wait: the form can be left, and Retry reuses the uid", async () => {
+test("a confirmation TAK never gives stops the wait: Retry reuses the uid, and leaving asks first", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   submitAll.mockImplementationOnce(() => new Promise(() => {}));
   await open();
@@ -416,6 +436,52 @@ test("a confirmation TAK never gives stops the wait: the form can be left, and R
   await press(button("Retry"));
   const [first, second] = sentEvents();
   expect(second?.uid).toBe(first?.uid);
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+test("a creation that timed out says it may be on TAK, and leaving asks, since it may sit in no feed", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  submitAll.mockImplementationOnce(() => new Promise(() => {}));
+  await open();
+  await press(button("Send"));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(SEND_WAIT_MS);
+  });
+  expect(text()).toContain("It may be on TAK already.");
+  expect(text()).toContain("Retry sends the same one again, never a second.");
+  await press(button("Cancel"));
+  expect(onClose).not.toHaveBeenCalled();
+  expect(text()).toContain("Leave before TAK confirms it?");
+  expect(text()).toContain("which may be on TAK already, in no feed");
+  await press(button("Leave"));
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+test("cancelling a form that sent nothing closes at once", async () => {
+  await open();
+  await press(button("Cancel"));
+  expect(onClose).toHaveBeenCalledOnce();
+  expect(text()).not.toContain("Leave");
+});
+
+test("a replacement whose end TAK never confirms: leaving asks, saying the old one may have ended", async () => {
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+  vi.setSystemTime(NOW);
+  const item = corridorItem();
+  submitAll.mockImplementationOnce(() => new Promise(() => {}));
+  await open({ item }, heldIn(item, "UAV"));
+  await daily();
+  await press(button("Send"));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(SEND_WAIT_MS);
+  });
+  expect(text()).toContain("TAK didn't confirm that the old corridor ended");
+  expect(text()).toContain("The old one may have ended.");
+  expect(sentEvents().map((e) => e.uid)).toEqual([item.uid]);
+  await press(button("Cancel"));
+  expect(onClose).not.toHaveBeenCalled();
+  expect(text()).toContain("The old one may have ended. If you leave now, no corridor may be open");
+  await press(button("Leave"));
   expect(onClose).toHaveBeenCalledOnce();
 });
 

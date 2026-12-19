@@ -11,7 +11,7 @@ import {
 import { notifications } from "@mantine/notifications";
 import { IconFolderPlus } from "@tabler/icons-react";
 import { useState } from "react";
-import type { TakItem } from "../cot.ts";
+import type { CotEvent, TakItem } from "../cot.ts";
 import { labelOf } from "../items.ts";
 import type { Mission } from "../missions/missions.ts";
 import { canWriteAs, createMission, useSubscriptions } from "../missions/writes.ts";
@@ -26,12 +26,21 @@ type Props = {
   clientUid: string;
   /** Why publishing is unavailable, or undefined when it is. */
   disabledReason: string | undefined;
+  /** Hears what was sent to TAK and the feed that has it, so the other feeds that hold it hear too. */
+  onPublished?: (events: CotEvent[], except?: string) => void;
 };
 
 type Target = "existing" | "new";
 
 /** Publishes a plan to TAK and files its items in a mission, existing or new. */
-export const PublishToMission = ({ plan, drafts, missions, clientUid, disabledReason }: Props) => {
+export const PublishToMission = ({
+  plan,
+  drafts,
+  missions,
+  clientUid,
+  disabledReason,
+  onPublished,
+}: Props) => {
   const [opened, setOpened] = useState(false);
   const [target, setTarget] = useState<Target>("existing");
   const [chosen, setChosen] = useState<string | null>(null);
@@ -56,8 +65,13 @@ export const PublishToMission = ({ plan, drafts, missions, clientUid, disabledRe
     try {
       if (target === "new") await createMission(name, {}, clientUid);
       const mission = missions.find((m) => m.name === name) ?? { name, itemUids: [] };
-      const { sent, kept, notInMission } = await publishPlanToMission(plan, mission, clientUid);
+      const { sent, kept, notInMission, published } = await publishPlanToMission(
+        plan,
+        mission,
+        clientUid,
+      );
       setOpened(false);
+      onPublished?.(published, name);
       const unconfirmed = kept - notInMission.length;
       notifications.show(
         kept
