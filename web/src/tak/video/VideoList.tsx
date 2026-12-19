@@ -134,7 +134,7 @@ export const VideoList = ({
         </Group>
         <CloseButton size="sm" aria-label="Close the video list" onClick={onClose} />
       </Group>
-      <Stack gap={4} className="tak-video-rows">
+      <Stack gap={4}>
         {entries.length === 0 && (
           <Text fz="xs" c="dimmed">
             No streams yet. Add a link below; streams on map items show up here too.
