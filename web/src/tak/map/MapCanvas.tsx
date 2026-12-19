@@ -12,6 +12,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useRef, useState } from "react";
 import { useNow } from "../../use-now.ts";
 import type { Position, TakItem } from "../cot.ts";
+import type { Brightness } from "../display.ts";
 import type { EventFeature } from "../event-layers/layers.ts";
 import { labelOf } from "../items.ts";
 import type { MapView } from "../tools.ts";
@@ -45,8 +46,8 @@ type Props = {
   basemap: MapSource;
   /** A second map drawn see-through over the background, like orthophoto over topographic. */
   overlay?: { source: MapSource; opacity: number };
-  /** Night use: the bright MML maps glare next to a dark UI. */
-  dim: boolean;
+  /** Night use: the bright MML maps glare next to a dark UI; ATAK dims the rasters only. */
+  brightness: Brightness;
   mgrsGrid: boolean;
   selectedUids: readonly string[];
   /** Every item under a click, topmost first, where on the screen and map it was, and whether Shift was held. */
@@ -120,7 +121,7 @@ export const MapCanvas = ({
   hidden,
   basemap,
   overlay,
-  dim,
+  brightness,
   mgrsGrid: showMgrsGrid,
   selectedUids,
   onPick,
@@ -234,10 +235,10 @@ export const MapCanvas = ({
 
   useEffect(() => {
     if (!map) return;
-    showRasters(map, basemap, overlay, dim).catch((err: unknown) =>
+    showRasters(map, basemap, overlay, brightness).catch((err: unknown) =>
       console.error("Background map failed to load", err),
     );
-  }, [map, basemap, overlay, dim]);
+  }, [map, basemap, overlay, brightness]);
 
   useEffect(() => {
     if (!map) return;

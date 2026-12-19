@@ -20,7 +20,7 @@ const MapWidgetView = ({ config, editMode, updateConfig }: WidgetViewProps<MapCo
         view={config.view}
         basemap={config.basemap}
         overlay={config.overlay}
-        dim={config.dim}
+        brightness={config.dim === undefined ? undefined : config.dim ? "dim" : "day"}
         mgrsGrid={config.mgrsGrid}
         tracks={config.tracks}
         hiddenGroups={config.groups?.length ? hiddenExcept(config.groups) : undefined}

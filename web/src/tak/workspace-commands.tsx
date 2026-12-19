@@ -19,6 +19,7 @@ import type { ComponentType } from "react";
 import type { Command } from "./commands/commands.ts";
 import { type CoordFormat, formatCoord, parseCoord } from "./coords.ts";
 import type { Position, TakItem } from "./cot.ts";
+import { BRIGHTNESS, nextBrightness } from "./display.ts";
 import { download } from "./download.ts";
 import { type Tool, TOOLS } from "./drawing/useDrawing.ts";
 import type { EventLayer } from "./event-layers/layers.ts";
@@ -325,12 +326,12 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
     {
       id: "map:dim",
       group: "Map",
-      label: "Dim background map",
+      label: "Map brightness",
       shortcut: w.shortcutOf("dim"),
-      detail: onOff(settings.dim),
-      keywords: ["night", "dark"],
+      detail: `${BRIGHTNESS[settings.brightness]} · next ${BRIGHTNESS[nextBrightness(settings.brightness)]}`,
+      keywords: ["day", "dim", "night", "dark"],
       icon: mapIcon,
-      run: () => settings.setDim(!settings.dim),
+      run: () => settings.setBrightness(nextBrightness(settings.brightness)),
     },
     ...w.sources.map((source) => ({
       id: `map:basemap:${source.id}`,
