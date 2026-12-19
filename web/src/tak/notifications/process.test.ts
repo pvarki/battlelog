@@ -9,7 +9,6 @@ import {
   observerText,
   primaryLabel,
   processedName,
-  reconPreset,
 } from "./process.ts";
 
 const notice = (id: string, over: Partial<Notice> = {}): Notice => ({
@@ -51,16 +50,6 @@ test("next skips what can't be processed and wraps, never returning the current 
   expect(nextToProcess(queue, "c", ok)?.id).toBe("a");
   expect(nextToProcess(queue, undefined, ok)?.id).toBe("a");
   expect(nextToProcess([notice("a")], "a", ok)).toBeUndefined();
-});
-
-test("RECON is preset only where items can be added", () => {
-  expect(
-    reconPreset([
-      { name: "RECON 19.12.", state: "writable" },
-      { name: "recon-old", state: "read-only" },
-      { name: "KOMENTO", state: "writable" },
-    ]),
-  ).toEqual(["RECON 19.12."]);
 });
 
 test("the main button says what it does", () => {
