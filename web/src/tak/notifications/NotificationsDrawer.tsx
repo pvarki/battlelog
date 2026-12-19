@@ -39,7 +39,7 @@ import {
 import { clearHandledNotices, handleNotice, markNoticesRead, useNotices } from "./store.ts";
 
 const CHIP_LABELS = {
-  direct: "To me",
+  received: "New items",
   package: "Packages",
   invite: "Invitations",
   geofence: "Geofence",
@@ -49,7 +49,7 @@ const chipLabel = (chip: NoticeChip) =>
   chip.kind === "all" ? "All" : chip.kind === "feed" ? chip.feed : CHIP_LABELS[chip.source];
 
 const SOURCE_ICON = {
-  direct: IconMapPin,
+  received: IconMapPin,
   feed: IconMapPin,
   package: IconPackage,
   invite: IconUsersPlus,
@@ -143,17 +143,6 @@ const NoticeRow = ({ notice, item, now, by, from, selected, onOpen }: RowProps) 
               <Text fz="sm" fw={unread ? 700 : 500} truncate style={{ minWidth: 0 }}>
                 {notice.name}
               </Text>
-              {notice.source === "direct" && (
-                <Badge
-                  size="xs"
-                  variant="outline"
-                  color="accent"
-                  tt="none"
-                  style={{ flexShrink: 0 }}
-                >
-                  To you
-                </Badge>
-              )}
               {imported && (
                 <Badge size="xs" variant="outline" color="gray" tt="none" style={{ flexShrink: 0 }}>
                   Imported
@@ -326,8 +315,8 @@ export const NotificationsDrawer = ({
           title="No updates"
           detail={
             subscribed
-              ? "Items sent to you, new items in your feeds and packages show up here."
-              : "Items and packages sent to you show up here. Show a feed on the map in Data Sync to get its updates too."
+              ? "New map items, feed changes and packages sent to you show up here."
+              : "New map items and packages sent to you show up here. Show a feed on the map in Data Sync to get its updates too."
           }
         />
       ) : (
