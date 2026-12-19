@@ -29,7 +29,7 @@ import { SectionHeading } from "../../components/SectionHeading.tsx";
 import { useStoredSetting } from "../../stored-setting.ts";
 import { formatAge } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
-import type { ChatRoom } from "../chat/chat.ts";
+import { type ChatRoom, roleRoom } from "../chat/chat.ts";
 import type { Position, TakItem } from "../cot.ts";
 import { distance } from "../geo.ts";
 import { anchorOf, count, hasPosition, shortDevice, statusOf, teamColor } from "../items.ts";
@@ -77,11 +77,9 @@ const FILTERS: { value: ContactFilter; label: string }[] = [
   { value: "online", label: "Online" },
 ];
 
-// ATAK's role groups go to their holders as a user group named after the role.
-const roleRoom = ({ role, holders }: RoleGroup): ChatRoom => ({
-  kind: "group",
-  id: role,
-  name: role,
+// ATAK's role group: its room, delivered to whoever holds the role.
+const holdersRoom = ({ role, holders }: RoleGroup): ChatRoom => ({
+  ...roleRoom(role),
   members: holders.map((h) => ({ uid: h.uid, callsign: h.callsign })),
 });
 
@@ -362,7 +360,7 @@ export const ContactsDrawer = ({
                   {row.label} <span className="tak-group-count">{row.count}</span>
                 </SectionHeading>
               ) : row.kind === "role" ? (
-                <RoleRow group={row.group} onChat={() => onChatRoom(roleRoom(row.group))} />
+                <RoleRow group={row.group} onChat={() => onChatRoom(holdersRoom(row.group))} />
               ) : (
                 <ContactRow
                   contact={row.contact}
