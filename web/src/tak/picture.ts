@@ -83,6 +83,12 @@ const withDrafts = (items: TakItem[], drafts: Draft[]) => {
   ];
 };
 
+export const onlyFeedItems = (items: TakItem[], feedUids: string[] | undefined) => {
+  if (!feedUids) return items;
+  const keep = new Set(feedUids);
+  return items.filter((i) => keep.has(i.uid));
+};
+
 /** What the workspace shows: the replayed moment, or live items with missions and the active plan's drafts. */
 export const workspacePicture = ({
   replaying,
@@ -92,6 +98,7 @@ export const workspacePicture = ({
   missions,
   shownMissions,
   activePlan,
+  onlyFeed,
 }: {
   replaying: boolean;
   replayItems: TakItem[] | undefined;
@@ -100,13 +107,21 @@ export const workspacePicture = ({
   missions: MissionsState;
   shownMissions: ReadonlySet<string>;
   activePlan: Plan | undefined;
+  /** Draw only this feed's items, as ATAK does with "show non-feed content" off. */
+  onlyFeed?: string | null;
 }) => {
+  const feedUids = onlyFeed
+    ? missions.missions?.find((m) => m.name === onlyFeed)?.itemUids
+    : undefined;
   // The rest of the workspace (contacts, chat, emergencies) stays live while replaying.
   const items = replaying
     ? (replayItems ?? []).filter((i) => i.uid !== selfUid)
-    : withDrafts(
-        withMissionItems(liveItems, missions, shownMissions, takStore.deletedAt),
-        activePlan ? draftItems(activePlan, liveItems) : [],
+    : onlyFeedItems(
+        withDrafts(
+          withMissionItems(liveItems, missions, shownMissions, takStore.deletedAt),
+          activePlan ? draftItems(activePlan, liveItems) : [],
+        ),
+        feedUids,
       );
   const missionItem = (uid: string) => {
     for (const contents of missions.contents.values()) {

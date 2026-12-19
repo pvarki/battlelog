@@ -25,6 +25,12 @@ export type NewMission = {
   password?: string;
   defaultRole?: MissionRole;
   inviteOnly?: boolean;
+  /** Groups that can see it; TAK gives it the creator's groups without any. */
+  groups?: string[];
+  /** Epoch seconds when TAK removes it. */
+  expiration?: number;
+  /** Hashtags, kept as the feed's keywords. */
+  keywords?: string[];
 };
 
 const definedOnly = (params: Record<string, string | undefined>) =>
@@ -32,17 +38,23 @@ const definedOnly = (params: Record<string, string | undefined>) =>
 
 export const createMissionRequest = (
   name: string,
-  { description = "", password, defaultRole, inviteOnly }: NewMission,
+  { description = "", password, defaultRole, inviteOnly, groups = [], expiration }: NewMission,
   clientUid: string,
-): TakWrite => ({
-  method: "PUT",
-  path: `${missionPath(name)}?${query({
+): TakWrite => {
+  const params = new URLSearchParams({
     creatorUid: clientUid,
     description,
     tool: "public",
-    ...definedOnly({ password, defaultRole, inviteOnly: inviteOnly ? "true" : undefined }),
-  })}`,
-});
+    ...definedOnly({
+      password,
+      defaultRole,
+      inviteOnly: inviteOnly ? "true" : undefined,
+      expiration: expiration?.toString(),
+    }),
+  });
+  for (const group of groups) params.append("group", group);
+  return { method: "PUT", path: `${missionPath(name)}?${params}` };
+};
 
 export const subscriptionPath = (name: string, clientUid: string, password?: string) =>
   `${missionPath(name)}/subscription?${query({ uid: clientUid, ...definedOnly({ password }) })}`;
@@ -344,7 +356,8 @@ export const createMission = async (name: string, settings: NewMission, clientUi
   // TAK subscribes the creator as owner.
   const subscription = parseSubscription(JSON.parse(created));
   setSubscription(name, subscription ? { ...subscription, role: "MISSION_OWNER" } : null);
-  await readBack(name);
+  if (settings.keywords?.length) await setKeywords(name, settings.keywords, clientUid);
+  else await readBack(name);
 };
 
 /**
