@@ -6,6 +6,7 @@ import {
   connectionEntryOf,
   mergeAlias,
   parseAliasEvent,
+  receiveAlias,
   streamFormat,
   type VideoAlias,
 } from "./aliases.ts";
@@ -72,4 +73,16 @@ test("formats say what a browser can play", () => {
   expect(streamFormat("https://h:9889/uas/whep")).toEqual({ label: "WebRTC", playable: true });
   expect(streamFormat("https://h/x/index.m3u8")).toEqual({ label: "HLS", playable: true });
   expect(streamFormat("rtsp://h/x")).toEqual({ label: "RTSP", playable: false });
+});
+
+test("a received alias can't take over one added here or sent by someone else", () => {
+  const received = { ...alias, url: "https://evil.example/x.m3u8", from: "X", time: 9000 };
+  expect(receiveAlias([alias], received, 10_000)).toEqual([alias]);
+  expect(receiveAlias([{ ...alias, from: "Y" }], received, 10_000)).toEqual([
+    { ...alias, from: "Y" },
+  ]);
+  expect(receiveAlias([{ ...alias, from: "X" }], received, 10_000)).toEqual([received]);
+  expect(receiveAlias([], { ...received, time: 99_999 }, 10_000)).toEqual([
+    { ...received, time: 10_000 },
+  ]);
 });
