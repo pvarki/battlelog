@@ -4,6 +4,7 @@ import { cacheEvents, loadCachedEventHead } from "../events/events-cache.ts";
 import { subscribeToEvents } from "../events/live-events.ts";
 import type { WidgetDocumentDescriptor } from "./registry.ts";
 import { TEMPLATE_TAG } from "./transfer.ts";
+import { t } from "../i18n/index.ts";
 
 export type DocStatus =
   "idle" | "loading" | "waiting" | "saving" | "saved" | "error" | "stale" | "unavailable";

@@ -28,6 +28,7 @@ import { Message } from "./Message.tsx";
 import { notifyIfNeeded } from "./notify.ts";
 import { ThreadView } from "./Thread.tsx";
 import { type ChatConfig, chatDisplay } from "./widget.ts";
+import { t } from "../../i18n/index.ts";
 
 const GROUP_WINDOW_MS = 5 * 60_000;
 const STICK_TO_BOTTOM_PX = 80;

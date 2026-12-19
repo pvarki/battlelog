@@ -2,6 +2,7 @@ import { Placeholder } from "../../components/Placeholder.tsx";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { Player } from "../../media/Player.tsx";
 import { resolveType, type StreamsConfig } from "./widget.ts";
+import { t } from "../../i18n/index.ts";
 
 const StreamsView = ({ config, onConfigure }: WidgetViewProps<StreamsConfig>) => {
   const url = config.url.trim();

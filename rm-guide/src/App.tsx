@@ -9,7 +9,13 @@ import { labels } from "./labels";
 type Topic = keyof typeof content.en;
 type Props = {
   data?: Record<string, unknown>;
-  meta?: { callsign?: string | null; autoOpenGuides?: boolean; onDisableGuides?: () => void };
+  meta?: {
+    callsign?: string | null;
+    /** The Deploy App's UI language ("en", "fi", "sv"). */
+    language?: string;
+    autoOpenGuides?: boolean;
+    onDisableGuides?: () => void;
+  };
 };
 
 const features = [
@@ -24,11 +30,22 @@ function gettingStarted(): Topic {
     : "getting-started";
 }
 
-function launchUrl(value: unknown): string | null {
+type Language = "en" | "fi" | "sv";
+
+/** "fi", "fi-FI" or "sv_SE" → a language the guide and BattleLog have; undefined otherwise. */
+function supportedLanguage(tag: string | null | undefined): Language | undefined {
+  const primary = tag?.split(/[-_]/)[0]?.toLowerCase();
+  return primary === "en" || primary === "fi" || primary === "sv" ? primary : undefined;
+}
+
+/** BattleLog's address, carrying the language so it opens in the Deploy App's language. */
+function launchUrl(value: unknown, language?: Language): string | null {
   if (typeof value !== "string") return null;
   try {
     const url = new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (language) url.searchParams.set("lang", language);
+    return url.href;
   } catch {
     return null;
   }
@@ -52,11 +69,14 @@ function saveProgress(key: string, value: string) {
 
 function Instructions({ data, meta }: Props) {
   const { i18n } = useTranslation();
-  const lang = (i18n.resolvedLanguage ?? i18n.language)?.split("-")[0].toLowerCase();
-  const language = lang === "fi" || lang === "sv" ? lang : "en";
+  // The Deploy App passes its language in meta; older hosts only share their i18n instance.
+  const language =
+    supportedLanguage(meta?.language) ??
+    supportedLanguage(i18n.resolvedLanguage ?? i18n.language) ??
+    "en";
   const words = labels[language];
   const chapters = content[language];
-  const url = launchUrl(data?.url);
+  const url = launchUrl(data?.url, language);
   const storageKey = (topic: Topic) => `bl-onboarding:${meta?.callsign ?? "guest"}:${topic}`;
   const [active, setActive] = useState<Topic | null>(() => {
     const initial = gettingStarted();

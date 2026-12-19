@@ -45,6 +45,7 @@ import { HelpButton } from "../guides/GuideHost.tsx";
 import { useAutoGuide } from "../guides/store.ts";
 import { formatDateTime } from "../time.ts";
 import { useIsMobile } from "../viewport.ts";
+import { t } from "../i18n/index.ts";
 
 const route = getRouteApi("/events");
 

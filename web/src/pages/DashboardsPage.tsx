@@ -29,6 +29,8 @@ import { useStoredSetting } from "../stored-setting.ts";
 import { useIsMobile } from "../viewport.ts";
 import { FeedTable } from "../widgets/feed/View.tsx";
 import type { FeedColumn } from "../widgets/feed/widget.ts";
+import { LanguagePicker } from "../i18n/LanguageMenu.tsx";
+import { t } from "../i18n/index.ts";
 
 const route = getRouteApi("__root__");
 

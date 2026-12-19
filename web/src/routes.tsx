@@ -42,6 +42,8 @@ import { RssFeedsPage } from "./pages/RssFeedsPage.tsx";
 import { useStoredSetting } from "./stored-setting.ts";
 import { TakIndicator } from "./tak/TakIndicator.tsx";
 import { useIsMobile } from "./viewport.ts";
+import { LanguageMenu } from "./i18n/LanguageMenu.tsx";
+import { t } from "./i18n/index.ts";
 
 // The current page renders full-strength; elsewhere links stay dimmed.
 const NavLink = ({ to, children }: { to: string; children: string }) => (

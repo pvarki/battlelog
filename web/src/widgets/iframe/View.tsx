@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Placeholder } from "../../components/Placeholder.tsx";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { embeddableUrl, type IframeConfig, isAppOrigin, sandboxFor } from "./widget.ts";
+import { t } from "../../i18n/index.ts";
 
 const IframeView = ({ config, editMode, onConfigure }: WidgetViewProps<IframeConfig>) => {
   const [help, setHelp] = useState(false);

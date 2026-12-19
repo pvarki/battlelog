@@ -32,6 +32,7 @@ import { FAVORITES_KEY, type Filter, NAV_FILTER_KEY } from "./nav-prefs.ts";
 import { RuleManager } from "./RuleManager.tsx";
 import { buildTree, splitPath, type TreeNode } from "./tree.ts";
 import { useDashboardManager } from "./useDashboardManager.tsx";
+import { t } from "../i18n/index.ts";
 
 // A section heading, not a file-manager folder: bold name, no icon (the names
 // are user-defined), and the chevron and menu only appear on hover or focus.

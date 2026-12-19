@@ -24,6 +24,7 @@ import { linkedTo } from "../../tak/links.ts";
 import { TakSelectionPill } from "./TakSelectionPill.tsx";
 import { FeedTable } from "./View.tsx";
 import { type FeedColumn, type FeedConfig, FIELD_LABEL, FIELDS, labelFor } from "./widget.ts";
+import { t } from "../../i18n/index.ts";
 
 const LIMIT = 100;
 
