@@ -23,7 +23,8 @@ export type DroneWeatherConfig = z.infer<typeof configSchema>;
 const descriptor: WidgetDescriptor<DroneWeatherConfig> = {
   type: DRONE_WEATHER,
   name: "Drone weather",
-  description: "Hourly weather forecasts from the Finnish Meteorological Institute",
+  description: "Hourly forecast from FMI",
+  group: "tools",
   help: {
     summary: "Hourly forecasts for a selected Finnish location.",
     uses: ["Choose a forecast location in settings", "Compare wind at different heights over time"],
@@ -36,6 +37,7 @@ const descriptor: WidgetDescriptor<DroneWeatherConfig> = {
   defaultConfig: {},
   defaultSize: { w: 36, h: 20 },
   minSize: { w: 8, h: 5 },
+  needsSetup: (c) => !c.geoid,
   View: lazy(() => import("./View.tsx")),
   ConfigForm: lazy(() => import("./Config.tsx")),
 };

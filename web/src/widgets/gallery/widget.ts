@@ -32,7 +32,8 @@ export const galleryDocument: WidgetDocumentDescriptor<GalleryConfig, GalleryDoc
 const descriptor: WidgetDescriptor<GalleryConfig, GalleryDoc> = {
   type: "gallery",
   name: "Image gallery",
-  description: "Photos and captions from uploads or events",
+  description: "Photos with captions",
+  group: "media",
   help: {
     summary: "Photos and captions from a collection or matching events.",
     uses: [
@@ -50,6 +51,7 @@ const descriptor: WidgetDescriptor<GalleryConfig, GalleryDoc> = {
   defaultConfig: configSchema.parse({}),
   defaultSize: { w: 14, h: 8 },
   minSize: { w: 4, h: 3 },
+  needsSetup: false,
   document: galleryDocument,
   View: lazy(() => import("./View.tsx")),
   ConfigForm: lazy(() => import("./Config.tsx")),

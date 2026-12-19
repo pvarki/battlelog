@@ -80,7 +80,8 @@ export const descriptor: WidgetDescriptor<StatusConfig, StatusValues> = {
   type: "status",
   Icon: IconGauge,
   name: "Status board",
-  description: "Unit/task statuses — colored state chips and counters",
+  description: "Unit and task status at a glance",
+  group: "team",
   help: {
     summary: "Status chips and counters for units or tasks.",
     uses: [
@@ -98,6 +99,7 @@ export const descriptor: WidgetDescriptor<StatusConfig, StatusValues> = {
   defaultConfig: { statuses: [] },
   defaultSize: { w: 8, h: 8 },
   minSize: { w: 5, h: 3 },
+  needsSetup: (c) => c.statuses.length === 0,
   document: widgetDocument,
   View: lazy(() => import("./View.tsx")),
   ConfigForm: lazy(() => import("./Config.tsx")),

@@ -9,6 +9,7 @@ React Compiler is enabled (`babel-plugin-react-compiler` in `vite.config.ts`): d
 - The registry auto-discovers `src/widgets/*/widget.ts` via `import.meta.glob` — a new widget is one folder (descriptor with a `.strict()` Zod config schema, lazy `View.tsx` / `Config.tsx`, `widget.test.ts`), no registration step. Copy an existing widget.
 - Descriptors load eagerly at startup: keep heavy deps (mathjs etc.) out of `widget.ts`, import them only in the lazy View/Config chunks.
 - Every config schema MUST spread `...baseWidgetConfig` (from `registry.ts`: optional `title` + `showOnMobile`). The settings drawer writes `showOnMobile` into any widget's config, so a `.strict()` schema without it gets bricked by the toggle.
+- Every descriptor answers `needsSetup`: does a newly added one need configuring? `false` if it works as added, else a test of the config that is true while a required setting is missing (edit mode then fills the widget's ⋯ button with an accent circle until its settings are first opened). It also sets `group`, its heading in the Add widget panel.
 - Widget types that don't work on a phone set `showOnMobile: false` on the descriptor (see table).
 
 ## Systems

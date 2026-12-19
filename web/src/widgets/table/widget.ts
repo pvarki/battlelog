@@ -114,7 +114,8 @@ export const descriptor: WidgetDescriptor<TableConfig, TableDoc> = {
   Icon: IconTable,
   showOnMobile: false,
   name: "Table",
-  description: "Spreadsheet-style table with preset columns",
+  description: "Spreadsheet with preset columns",
+  group: "tools",
   help: {
     summary: "Spreadsheet-style table, shared through the event log.",
     uses: [
@@ -140,6 +141,7 @@ export const descriptor: WidgetDescriptor<TableConfig, TableDoc> = {
   },
   defaultSize: { w: 18, h: 10 },
   minSize: { w: 6, h: 4 },
+  needsSetup: false,
   document: widgetDocument,
   View: lazy(() => import("./View.tsx")),
   ConfigForm: lazy(() => import("./Config.tsx")),

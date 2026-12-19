@@ -92,7 +92,8 @@ export const descriptor: WidgetDescriptor<ScheduleConfig, ScheduleDoc> = {
   type: "schedule",
   Icon: IconCalendarTime,
   name: "Schedule",
-  description: "Countdown timers to fixed points in time — shared as a versioned event",
+  description: "Countdowns to set times",
+  group: "team",
   help: {
     summary: "Countdowns to set times.",
     uses: [
@@ -110,6 +111,7 @@ export const descriptor: WidgetDescriptor<ScheduleConfig, ScheduleDoc> = {
   defaultConfig: {},
   defaultSize: { w: 8, h: 8 },
   minSize: { w: 4, h: 3 },
+  needsSetup: false,
   document: widgetDocument,
   View: lazy(() => import("./View.tsx")),
   ConfigForm: lazy(() => import("./Config.tsx")),

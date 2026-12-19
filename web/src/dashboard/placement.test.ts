@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstFreeSlot } from "./placement.ts";
+import { firstFreeSlot, placeAll } from "./placement.ts";
 
 const COLS = 48;
 const ROWS = 24;
@@ -70,5 +70,31 @@ describe("firstFreeSlot", () => {
     }
     // 5 across x 4 down fit in 48x24 at 9x5.
     expect(taken).toHaveLength(20);
+  });
+});
+
+describe("placeAll", () => {
+  const size = { w: 8, h: 6 };
+
+  it("fills a free gap, each widget seeing the ones before it", () => {
+    const taken = [{ x: 0, y: 0, w: 32, h: ROWS }];
+    expect(placeAll(taken, [size, size], COLS, ROWS)).toEqual({
+      slots: [
+        { x: 32, y: 0, ...size },
+        { x: 40, y: 0, ...size },
+      ],
+      below: 0,
+    });
+  });
+
+  it("goes below a full board and says so", () => {
+    const full = [{ x: 0, y: 0, w: COLS, h: ROWS }];
+    expect(placeAll(full, [size, size], COLS, ROWS)).toEqual({
+      slots: [
+        { x: 0, y: ROWS, ...size },
+        { x: size.w, y: ROWS, ...size },
+      ],
+      below: 2,
+    });
   });
 });

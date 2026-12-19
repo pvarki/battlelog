@@ -5,6 +5,15 @@ test("defaultConfig validates against configSchema", () => {
   expect(descriptor.configSchema.safeParse(descriptor.defaultConfig).success).toBe(true);
 });
 
+test("the setup reminder accepts a selected MediaMTX camera or an external URL", () => {
+  const { needsSetup } = descriptor;
+  if (!needsSetup) throw new Error("Stream must check for a source");
+  expect(needsSetup({ sourceType: "mediamtx", streamId: "" })).toBe(true);
+  expect(needsSetup({ sourceType: "mediamtx", streamId: "live/camera" })).toBe(false);
+  expect(needsSetup({ sourceType: "auto", url: "   " })).toBe(true);
+  expect(needsSetup({ sourceType: "hls", url: "https://example.org/live.m3u8" })).toBe(false);
+});
+
 test("a full streams config validates; bad sourceType is rejected", () => {
   expect(
     descriptor.configSchema.safeParse({
