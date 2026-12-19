@@ -468,7 +468,12 @@
   color: var(--mantine-color-dark-0);
 }
 
-.tak-locate[aria-pressed="true"] {
+.tak-map-buttons [aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tak-map-buttons .mantine-ActionIcon-root[aria-pressed="true"] {
   color: var(--mantine-color-accent-4);
 }
 

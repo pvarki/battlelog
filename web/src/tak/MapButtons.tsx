@@ -1,10 +1,62 @@
 import { ActionIcon, Alert } from "@mantine/core";
-import { IconCurrentLocation, IconPlugConnectedX } from "@tabler/icons-react";
+import { IconCurrentLocation, IconGlobe, IconPlugConnectedX } from "@tabler/icons-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { bearingLabel, setTilted, use3D } from "./map/camera.ts";
+import { TM35FIN } from "./map/tm35fin.ts";
 import type { TakStatus } from "./session.ts";
+
+const GlobeButton = ({ map }: { map: MapLibreMap }) => {
+  const [projection, setProjection] = useState(() => map.getProjection()?.type);
+  const localZoom = useRef(0);
+  useEffect(() => {
+    const refresh = () => setProjection(map.getProjection()?.type);
+    map.on("projectiontransition", refresh);
+    return () => {
+      map.off("projectiontransition", refresh);
+    };
+  }, [map]);
+  const globe = projection === "globe";
+  const label =
+    projection === TM35FIN
+      ? "Select OpenStreetMap in Maps to use the globe"
+      : globe
+        ? "Return to flat map"
+        : "Show globe";
+  const toggle = () => {
+    if (projection === TM35FIN) return;
+    map.stop();
+    const zoom = map.getZoom();
+    const center = map.getCenter();
+    // MapLibre scales the sphere by latitude, including during a drag.
+    const { clientWidth, clientHeight } = map.getContainer();
+    const scale = Math.cos((center.lat * Math.PI) / 180);
+    const overview = Math.log2((Math.min(clientWidth, clientHeight) * Math.PI * scale) / 512);
+    if (!globe) localZoom.current = zoom;
+    map.setProjection({ type: globe ? "mercator" : "globe" });
+    // Show curvature immediately, then keep the user's zoom if they explored closer.
+    if (!globe || zoom <= overview + 0.01)
+      map.easeTo({
+        center,
+        zoom: globe ? localZoom.current : Math.min(overview, zoom),
+        duration: 600,
+      });
+  };
+  return (
+    <ActionIcon
+      size="md"
+      variant="default"
+      aria-label={label}
+      title={label}
+      aria-pressed={globe}
+      aria-disabled={projection === TM35FIN}
+      onClick={toggle}
+    >
+      <IconGlobe size={18} />
+    </ActionIcon>
+  );
+};
 
 const CameraButton = ({ map }: { map: MapLibreMap }) => {
   const [heading, setHeading] = useState(() => bearingLabel(map.getBearing()));
@@ -53,6 +105,7 @@ export const MapButtons = ({
   return createPortal(
     <div className="maplibregl-ctrl tak-map-buttons">
       <CameraButton map={map} />
+      <GlobeButton map={map} />
       <ActionIcon
         className="tak-locate"
         variant="default"

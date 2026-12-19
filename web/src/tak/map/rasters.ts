@@ -1,7 +1,7 @@
 import { GeoJSONSource, type Map as MapLibreMap } from "maplibre-gl";
 import { type Brightness, RASTER_PAINT } from "../display.ts";
 import { type MapSource, projectionOf } from "./basemaps.ts";
-import { registerTm35fin, TM35FIN, TM35FIN_BOUNDS } from "./tm35fin.ts";
+import { registerTm35fin, tileProjection, TM35FIN, TM35FIN_BOUNDS } from "./tm35fin.ts";
 
 const shownRasters = new WeakMap<MapLibreMap, Map<string, string>>();
 
@@ -41,7 +41,7 @@ const reindexGeoJson = (map: MapLibreMap) => {
 /** Tiles are drawn as cut, so the map takes the background map's projection. */
 const followProjection = (map: MapLibreMap, basemap: MapSource) => {
   const wanted = projectionOf(basemap);
-  if ((map.getProjection()?.type ?? "mercator") === wanted) return;
+  if (tileProjection(map.getProjection()?.type) === wanted) return;
   map.setProjection({ type: wanted });
   map.setMaxBounds(wanted === TM35FIN ? TM35FIN_BOUNDS : null);
   reindexGeoJson(map);

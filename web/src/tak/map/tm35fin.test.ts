@@ -4,6 +4,7 @@ import { BUILTIN_SOURCES, projectionOf } from "./basemaps.ts";
 import { overlayFits } from "./rasters.ts";
 import {
   mmlTileUrl,
+  tileProjection,
   TM35FIN,
   TM35FIN_TILES,
   tm35finConvergence,
@@ -51,6 +52,12 @@ describe("TM35FIN", () => {
     const [e1, n1] = tm35finForward([lon, lat + 0.001]);
     const gridAzimuthOfTrueNorth = Math.atan2(e1 - e0, n1 - n0) * (180 / Math.PI);
     expect(gridAzimuthOfTrueNorth).toBeCloseTo(-tm35finConvergence([lon, lat]), 2);
+  });
+
+  it("keeps the Mercator tile grid on the globe and separates Finnish tiles", () => {
+    expect(tileProjection("globe")).toBe("mercator");
+    expect(tileProjection(undefined)).toBe("mercator");
+    expect(tileProjection(TM35FIN)).toBe(TM35FIN);
   });
 
   it("asks MML for JHS 180's own level", () => {
