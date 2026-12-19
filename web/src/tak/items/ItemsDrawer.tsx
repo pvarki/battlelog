@@ -31,7 +31,7 @@ import { groupOf, groupTree, isHidden } from "../overlays.ts";
 import { PanelActions, PanelFooter, PanelMenu, ViewOption } from "../panel.tsx";
 import { kmlBlob } from "../plans/overlay-files.ts";
 import { FilterPills, FiltersMenu, SortMenu, useItemListSettings } from "./FilterControls.tsx";
-import { filterSources, matchesFilters } from "./item-filters.ts";
+import { filterSources, filterTags, matchesFilters } from "./item-filters.ts";
 import { ItemRow } from "./ItemRow.tsx";
 import {
   ancestorKeys,
@@ -101,6 +101,7 @@ export const ItemsDrawer = ({
   });
   const shown = listed.filter((i) => !isHidden(groupOf(i), hidden));
   const sources = filterSources(items, feeds);
+  const tags = filterTags(items);
   const active = activeKey === undefined ? -1 : rows.findIndex((r) => r.key === activeKey);
 
   const setOpen = (key: string, open: boolean) =>
@@ -237,7 +238,7 @@ export const ItemsDrawer = ({
       </PanelActions>
       <TextInput
         size="xs"
-        placeholder="Filter by name, team or type"
+        placeholder="Filter by name, team, type or #tag"
         aria-label="Filter items"
         leftSection={<IconSearch size={14} />}
         rightSectionWidth={56}
@@ -245,7 +246,7 @@ export const ItemsDrawer = ({
         rightSection={
           <Group gap={2} wrap="nowrap">
             <SortMenu sort={sort} setSort={setSort} />
-            <FiltersMenu filters={filters} setFilters={setFilters} sources={sources} />
+            <FiltersMenu filters={filters} setFilters={setFilters} sources={sources} tags={tags} />
           </Group>
         }
         value={query}
@@ -263,6 +264,7 @@ export const ItemsDrawer = ({
         sort={sort}
         setSort={setSort}
         sources={sources}
+        tags={tags}
         fromOwnPosition={!!ownPosition}
         searching={searching}
         listedCount={listed.length}
