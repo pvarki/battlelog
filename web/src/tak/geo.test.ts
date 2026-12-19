@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Position } from "./cot.ts";
-import { area, bearing, destination, distance, formatDistance } from "./geo.ts";
+import { area, bearing, destination, distance } from "./geo.ts";
 
 // GeographicLib's figure for the WGS84 ellipsoid's surface.
 const WGS84_AREA_M2 = 510_065_621.724e6;
@@ -47,12 +47,6 @@ test("fewer than three points enclose nothing", () => {
       [26, 61],
     ]),
   ).toBeCloseTo(0, 3);
-});
-
-test("distances read like ATAK's measurement labels", () => {
-  expect(formatDistance(250.4)).toBe("250 m");
-  expect(formatDistance(1234)).toBe("1.23 km");
-  expect(formatDistance(12_345)).toBe("12.3 km");
 });
 
 // Vincenty (1975)'s own worked example, Flinders Peak to Buninyong: 54 972.271 m at 306°52′05.37″.

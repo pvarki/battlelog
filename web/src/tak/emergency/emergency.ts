@@ -1,9 +1,9 @@
 import type { CotEvent, Position } from "../cot.ts";
-import { bearing, distance, formatDistance } from "../geo.ts";
+import { bearing, distance } from "../geo.ts";
 import type { Sender } from "../identity.ts";
-import { formatDegrees, type NorthRef } from "../north.ts";
 import { SELF_TYPE } from "../position/self-sa.ts";
 import { escapeXml } from "../protocol/cot-xml.ts";
+import { formatBearingIn, formatRange, type Units } from "../units.ts";
 
 /**
  * Raising and cancelling the user's own emergency, written as ATAK's
@@ -37,8 +37,8 @@ export const titleOf = (label: string): string =>
   EMERGENCY_KINDS.find((k) => k.label === label)?.title ?? label;
 
 /** How far and which way an alert is from the user, e.g. "4.5 km · 142°T from you". */
-export const awayFrom = (from: Position, to: Position, northRef: NorthRef): string =>
-  `${formatDistance(distance(from, to))} · ${formatDegrees(bearing(from, to), northRef, from)} from you`;
+export const awayFrom = (from: Position, to: Position, units: Units): string =>
+  `${formatRange(distance(from, to), units.distance)} · ${formatBearingIn(bearing(from, to), units, from)} from you`;
 
 /** How long the user's own alert has been up, as a clock: "0:42", "1:02:03". */
 export const formatElapsed = (ms: number): string => {

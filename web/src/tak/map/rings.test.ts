@@ -18,6 +18,7 @@ test("a bullseye's rings sit inside its circle, innermost first", () => {
   expect(bullseyeRadii({ ...bullseye, rings: { spacing: 300, count: 3 } })).toEqual([
     300, 600, 900, 1000,
   ]);
+  expect(bullseyeRadii({ ...bullseye, rings: { spacing: 500, count: 2 } })).toEqual([500, 1000]);
 });
 
 test("spokes every 30° are labelled with their bearing, ticks fill in every 10°", () => {

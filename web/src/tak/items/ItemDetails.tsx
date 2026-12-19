@@ -6,12 +6,13 @@ import { useWrites, type WriteState } from "../commands.ts";
 import type { RecipientGroup } from "../contacts/SendTo.tsx";
 import type { CoordFormat } from "../coords.ts";
 import type { CotEvent, Position, TakItem } from "../cot.ts";
+import type { RingsKind } from "../drawing/rings-look.ts";
 import { canBeFence } from "../geofence/geofence.ts";
 import { GeofenceSection } from "../geofence/GeofenceSection.tsx";
 import { labelOf, STATUS_LABEL, statusOf, type UnitStatus } from "../items.ts";
 import { iconUrl } from "../map/symbols.ts";
 import type { Mission } from "../missions/missions.ts";
-import { useNorthRef } from "../settings.ts";
+import { useUnits } from "../settings.ts";
 import { AttachPhoto } from "./AttachPhoto.tsx";
 import { EditItem } from "./EditItem.tsx";
 import { isPointItem, itemActions } from "./item-actions.ts";
@@ -66,6 +67,8 @@ type Props = {
   /** Where I am, for the item's distance and bearing; undefined without a fix. */
   from: Position | undefined;
   bloodhound?: { active: boolean; onToggle: () => void };
+  /** Opens the range rings or bullseye card on the item; undefined where it can't have them. */
+  onRings?: (kind: RingsKind) => void;
   onClose: () => void;
 };
 
@@ -105,13 +108,14 @@ export const ItemDetails = ({
   onChat,
   from,
   bloodhound,
+  onRings,
   onClose,
 }: Props) => {
   const liveNow = useNow(10_000);
   const now = replayAt ?? liveNow;
   const [editing, setEditing] = useState<false | { status?: UnitStatus }>(false);
   const write = useWrites().get(item.uid);
-  const [northRef] = useNorthRef();
+  const units = useUnits();
   const status = statusOf(item, now);
   const icon = iconUrl(item, status !== "online");
   const [photo, setPhoto] = useState<File | null>(null);
@@ -150,7 +154,7 @@ export const ItemDetails = ({
               {STATUS_LABEL[status]}
             </Badge>
             <Text fz="xs" c="dimmed" className="tak-mono" truncate>
-              {headerFacts(item, now, from, northRef)}
+              {headerFacts(item, now, from, units)}
             </Text>
           </Group>
         </div>
@@ -180,6 +184,7 @@ export const ItemDetails = ({
         following={following}
         onFollow={onFollow}
         bloodhound={bloodhound}
+        onRings={onRings}
         onChat={onChat}
         readOnlyReason={readOnlyReason}
         onAttachPhoto={photoDialog.open}

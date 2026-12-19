@@ -1,6 +1,6 @@
 import type { Position } from "../cot.ts";
-import { area, bearing, distance, formatDistance } from "../geo.ts";
-import { formatDegrees, type NorthRef } from "../north.ts";
+import { area, bearing, distance } from "../geo.ts";
+import { formatBearingIn, formatRange, type Units } from "../units.ts";
 import type { Drawn } from "./useDrawing.ts";
 
 /** One straight segment of a measurement: where it starts, metres and degrees true. */
@@ -37,23 +37,20 @@ const centreOf = (points: Position[]): Position => {
 };
 
 /** "142 m · 291°M": the leg being drawn, to the pointer. */
-const legText = ({ from, distance: metres, bearing: degrees }: Leg, ref: NorthRef) =>
-  `${formatDistance(metres)} · ${formatDegrees(degrees, ref, from)}`;
+const legText = ({ from, distance: metres, bearing: degrees }: Leg, units: Units) =>
+  `${formatRange(metres, units.distance)} · ${formatBearingIn(degrees, units, from)}`;
 
 /**
  * What to show while a shape is drawn: the leg to the pointer beside it, and
  * the running total or the area in the middle, as ATAK's measuring tools read.
  */
-export const sketchReadout = (
-  shape: Drawn,
-  ref: NorthRef,
-): { leg?: Readout; summary?: Readout } => {
+export const sketchReadout = (shape: Drawn, units: Units): { leg?: Readout; summary?: Readout } => {
   if (shape.kind === "marker") return {};
   if (shape.kind === "circle")
     return {
       summary: {
         at: shape.centre,
-        text: `Radius ${formatDistance(shape.radius)} · ${formatArea(Math.PI * shape.radius ** 2)}`,
+        text: `Radius ${formatRange(shape.radius, units.distance)} · ${formatArea(Math.PI * shape.radius ** 2)}`,
       },
     };
   const { points } = shape;
@@ -63,14 +60,14 @@ export const sketchReadout = (
     return {
       summary: {
         at: centreOf(points),
-        text: `${formatDistance(a.distance)} × ${formatDistance(b.distance)} · ${formatArea(area(points))}`,
+        text: `${formatRange(a.distance, units.distance)} × ${formatRange(b.distance, units.distance)} · ${formatArea(area(points))}`,
       },
     };
   }
   const legs = legsOf(points);
   const last = legs.at(-1);
   if (!last) return {};
-  const leg = { at: points.at(-1) as Position, text: legText(last, ref) };
+  const leg = { at: points.at(-1) as Position, text: legText(last, units) };
   if (shape.kind === "polygon")
     return points.length < 3
       ? { leg }
@@ -78,10 +75,15 @@ export const sketchReadout = (
           leg,
           summary: {
             at: centreOf(points),
-            text: `Area ${formatArea(area(points))} · perimeter ${formatDistance(perimeter(points))}`,
+            text: `Area ${formatArea(area(points))} · perimeter ${formatRange(perimeter(points), units.distance)}`,
           },
         };
   return legs.length < 2
     ? { leg }
-    : { leg: { ...leg, text: `${leg.text} · total ${formatDistance(totalDistance(legs))}` } };
+    : {
+        leg: {
+          ...leg,
+          text: `${leg.text} · total ${formatRange(totalDistance(legs), units.distance)}`,
+        },
+      };
 };

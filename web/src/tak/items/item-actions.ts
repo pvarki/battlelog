@@ -54,6 +54,8 @@ export type MoreAction =
   | "follow"
   | "move"
   | "bloodhound"
+  | "rings"
+  | "bullseye"
   | "send"
   | "attachPhoto"
   | "log"
@@ -65,13 +67,15 @@ export type MoreAction =
 export const moreActions = (
   item: TakItem,
   actions: ItemActions,
-  extra: { canMove: boolean; bloodhound: boolean },
+  extra: { canMove: boolean; bloodhound: boolean; rings?: boolean },
 ): MoreAction[] => {
   const slots: readonly string[] = itemSlots(item);
   const offered: Record<MoreAction, boolean> = {
     follow: hasPosition(item),
     move: extra.canMove && actions.edit,
     bloodhound: extra.bloodhound,
+    rings: !!extra.rings,
+    bullseye: !!extra.rings,
     send: actions.send,
     attachPhoto: actions.attachPhoto,
     log: actions.log,

@@ -35,9 +35,11 @@ export const ellipseLine = (
     );
   });
 
-/** The bullseye's circle and its range rings, innermost first. */
+/** The bullseye's circle and its range rings, innermost first; a ring on the edge is the edge. */
 export const bullseyeRadii = ({ radius, rings }: Bullseye): number[] =>
-  [...(rings ? ringRadii(rings.spacing, rings.count) : []), radius].sort((a, b) => a - b);
+  [...new Set([...(rings ? ringRadii(rings.spacing, rings.count) : []), radius])].sort(
+    (a, b) => a - b,
+  );
 
 /** "030" in degrees, "05-00" in Finnish mils. */
 const bearingText = (degrees: number, mils: boolean) =>

@@ -231,9 +231,19 @@ export type NewRangeRings = {
   /** Metres between rings, and from the centre to the first. */
   spacing: number;
   count: number;
+  /** Each ring's radius written on it. */
+  labelsOn: boolean;
+  /** The item the rings are centred on and follow as it moves. */
+  anchor?: RingsAnchor;
 };
 
-/** Range rings as ATAK's R&B circle: one `<ellipse>` per ring in `<shape>`. */
+/** An item rings or a bullseye are centred on. */
+export type RingsAnchor = { uid: string; type: string };
+
+/**
+ * Range rings as ATAK's R&B circle: one `<ellipse>` per ring in `<shape>`, and
+ * on an item the `p-p-CenterAnchor` link ATAK's `DrawingCircle` follows it by.
+ */
 export const newRangeRingsEvent = (
   rings: NewRangeRings,
   sender: Sender,
@@ -244,14 +254,17 @@ export const newRangeRingsEvent = (
   const ellipses = ringRadii(rings.spacing, rings.count)
     .map((radius) => `<ellipse major="${radius}" minor="${radius}" angle="360"/>`)
     .join("");
+  const anchor = rings.anchor
+    ? `<link relation="p-p-CenterAnchor" type="${escapeXml(rings.anchor.type)}" uid="${escapeXml(rings.anchor.uid)}"/>`
+    : "";
   const detail = [
     `<contact callsign="${escapeXml(rings.name)}"/>`,
-    `<shape>${ellipses}</shape>`,
+    `<shape>${ellipses}${anchor}</shape>`,
     `<strokeColor value="${stroke}"/>`,
     `<strokeWeight value="2.0"/>`,
     `<fillColor value="${toArgb(rings.color, 0)}"/>`,
     `<color value="${stroke}"/>`,
-    `<labels_on value="true"/>`,
+    `<labels_on value="${rings.labelsOn}"/>`,
     `<__shapeExtras cpvis="true" editable="true"/>`,
     creatorXml(sender, now),
     remarksXml(rings.remarks),
@@ -273,6 +286,8 @@ export type NewBullseye = {
   rings?: { spacing: number; count: number };
   /** The north its spokes are drawn from here; receivers use their own. */
   northRef: NorthRef;
+  /** The item it's centred on, as ATAK's `centerMarkerUID`. */
+  anchor?: RingsAnchor;
 };
 
 /** ATAK's bullseye: a `<bullseye>` detail on the centre point, in metres. */
@@ -294,6 +309,7 @@ export const newBullseyeEvent = (
     `hasRangeRings="${!!rings}"`,
     rings ? `ringDist="${rings.spacing}" ringNum="${rings.count}"` : "",
     `title="${escapeXml(bullseye.name)}"`,
+    bullseye.anchor ? `centerMarkerUID="${escapeXml(bullseye.anchor.uid)}"` : "",
   ].filter(Boolean);
   const detail = [
     `<contact callsign="${escapeXml(bullseye.name)}"/>`,

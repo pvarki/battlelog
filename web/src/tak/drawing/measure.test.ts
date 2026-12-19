@@ -1,6 +1,9 @@
 import { expect, test } from "vitest";
 import { bearing, distance } from "../geo.ts";
+import type { Units } from "../units.ts";
 import { formatArea, legsOf, perimeter, sketchReadout, totalDistance } from "./measure.ts";
+
+const TRUE_DEGREES: Units = { northRef: "T", angle: "degrees", distance: "metric" };
 
 test("bearings are degrees true from the first point", () => {
   expect(bearing([25, 60], [25, 61])).toBeCloseTo(0);
@@ -43,7 +46,7 @@ test("areas read in square metres, hectares or square kilometres", () => {
 });
 
 test("while drawing a line the readout is the leg to the pointer, with the total once there are two", () => {
-  expect(sketchReadout({ kind: "line", points: [[25, 60]] }, "T")).toEqual({});
+  expect(sketchReadout({ kind: "line", points: [[25, 60]] }, TRUE_DEGREES)).toEqual({});
   expect(
     sketchReadout(
       {
@@ -53,7 +56,7 @@ test("while drawing a line the readout is the leg to the pointer, with the total
           [25, 60.001],
         ],
       },
-      "T",
+      TRUE_DEGREES,
     ),
   ).toEqual({ leg: { at: [25, 60.001], text: "111 m · 0°T" } });
   expect(
@@ -66,7 +69,7 @@ test("while drawing a line the readout is the leg to the pointer, with the total
           [25, 60],
         ],
       },
-      "T",
+      TRUE_DEGREES,
     ).leg?.text,
   ).toBe("111 m · 180°T · total 223 m");
 });
@@ -81,7 +84,7 @@ test("an area being drawn reads its area and perimeter in the middle", () => {
         [25.002, 60.001],
       ],
     },
-    "T",
+    TRUE_DEGREES,
   );
   expect(leg?.text).toBe("111 m · 0°T");
   expect(summary?.text).toMatch(/^Area \d+ m² · perimeter \d+ m$/);
@@ -99,10 +102,12 @@ test("a rectangle reads its sides and area, a circle its radius and area", () =>
         [25, 60.001],
       ],
     },
-    "T",
+    TRUE_DEGREES,
   );
   expect(rectangle.summary?.text).toMatch(/^112 m × 111 m · 1\.\d\d ha$/);
-  expect(sketchReadout({ kind: "circle", centre: [25, 60], radius: 100 }, "T").summary).toEqual({
+  expect(
+    sketchReadout({ kind: "circle", centre: [25, 60], radius: 100 }, TRUE_DEGREES).summary,
+  ).toEqual({
     at: [25, 60],
     text: "Radius 100 m · 3.14 ha",
   });

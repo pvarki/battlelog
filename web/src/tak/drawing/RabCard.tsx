@@ -3,9 +3,10 @@ import { IconArrowsExchange, IconCheck, IconRoute, IconRuler2 } from "@tabler/ic
 import type { Bloodhound } from "../bloodhound/useBloodhound.ts";
 import { type RecipientGroup, SendTo } from "../contacts/SendTo.tsx";
 import type { CotEvent } from "../cot.ts";
-import { formatDistance } from "../geo.ts";
-import { formatDegrees, formatMils, fromTrue, type NorthRef } from "../north.ts";
+import type { NorthRef } from "../north.ts";
 import { sendCot } from "../session.ts";
+import { useUnits } from "../settings.ts";
+import { formatBearingIn, formatRange } from "../units.ts";
 import {
   addressedTo,
   keptEvent,
@@ -71,6 +72,7 @@ export const RabCard = ({
   isMobile,
   northRef,
 }: Props) => {
+  const units = useUnits();
   const { from, to, line } = rab;
   const start = from && positionOfEnd(from, positionOf);
   const end = to && positionOfEnd(to, positionOf);
@@ -124,17 +126,9 @@ export const RabCard = ({
           </Group>
           {reading && start && end && (
             <div className="tak-rab-numbers">
-              <Reading
-                label="Bearing"
-                value={formatDegrees(reading.bearing, northRef, start)}
-                sub={`${formatMils(fromTrue(reading.bearing, northRef, start))} mils`}
-              />
-              <Reading label="Range" value={formatDistance(reading.range)} />
-              <Reading
-                label="Back"
-                value={formatDegrees(reading.back, northRef, end)}
-                sub={`${formatMils(fromTrue(reading.back, northRef, end))} mils`}
-              />
+              <Reading label="Bearing" value={formatBearingIn(reading.bearing, units, start)} />
+              <Reading label="Range" value={formatRange(reading.range, units.distance)} />
+              <Reading label="Back" value={formatBearingIn(reading.back, units, end)} />
             </div>
           )}
           <Group gap={6} wrap="wrap">
