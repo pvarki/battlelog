@@ -1,3 +1,4 @@
+import { createECDH } from "node:crypto";
 import { generateRequestDetails, generateVAPIDKeys } from "web-push";
 import type { DeclarativePushPayload, PushMessage, PushSubscriptionTarget } from "./types.ts";
 
@@ -37,6 +38,20 @@ export const isValidAuthSecret = (value: string): boolean => {
   return !!bytes && bytes.length === 16;
 };
 
+/** Verify that a P-256 public key actually derives from the given private scalar. */
+export const isMatchingVapidKeyPair = (publicKey: string, privateKey: string): boolean => {
+  const pub = decodeBase64Url(publicKey);
+  const priv = decodeBase64Url(privateKey);
+  if (!pub || pub.length !== 65 || pub[0] !== 0x04 || !priv || priv.length !== 32) return false;
+  try {
+    const ecdh = createECDH("prime256v1");
+    ecdh.setPrivateKey(priv);
+    return ecdh.getPublicKey().equals(pub);
+  } catch {
+    return false;
+  }
+};
+
 /** Generate a fresh P-256 VAPID keypair via `web-push`. */
 export const generateVapidKeys = (): VapidKeyPair => generateVAPIDKeys();
 
@@ -65,15 +80,41 @@ export const validateVapidSubject = (subject: string): string => {
   return url.origin + (url.pathname === "/" ? "" : url.pathname);
 };
 
-const resolveNavigateUrl = (navigate: string, origin?: string): string => {
-  const trimmed = navigate.trim() || "/";
-  if (origin && URL.canParse(trimmed, origin)) {
-    const resolved = new URL(trimmed, origin);
-    const base = new URL(origin);
-    // Keep notification clicks same-origin.
-    if (resolved.origin === base.origin) return resolved.href;
+const parseHttpOrigin = (origin?: string): URL | null => {
+  if (!origin || !URL.canParse(origin)) return null;
+  const parsed = new URL(origin);
+  if (!["http:", "https:"].includes(parsed.protocol) || parsed.origin === "null") return null;
+  return new URL(parsed.origin);
+};
+
+const isSafeRelativePath = (value: string): boolean =>
+  value.startsWith("/") && !value.startsWith("//");
+
+/**
+ * Resolve a notification URL (`navigate` or `icon`) strictly to same-origin.
+ * Rejects protocol-relative URLs (`//evil.example`) and foreign origins; always
+ * emits an absolute URL when `origin` is known (required by WebKit Declarative Web Push).
+ */
+const resolveSameOriginUrl = (
+  raw: string | undefined,
+  origin: string | undefined,
+  fallbackPath: string | null,
+): string | undefined => {
+  const base = parseHttpOrigin(origin);
+  const trimmed = raw?.trim() ?? "";
+
+  if (base) {
+    if (trimmed && !trimmed.startsWith("//") && URL.canParse(trimmed, base.href)) {
+      const resolved = new URL(trimmed, base);
+      if (["http:", "https:"].includes(resolved.protocol) && resolved.origin === base.origin) {
+        return resolved.href;
+      }
+    }
+    return fallbackPath ? new URL(fallbackPath, base).href : undefined;
   }
-  return trimmed.startsWith("/") ? trimmed : "/";
+
+  if (trimmed && isSafeRelativePath(trimmed)) return trimmed;
+  return fallbackPath ?? undefined;
 };
 
 /**
@@ -82,7 +123,14 @@ const resolveNavigateUrl = (navigate: string, origin?: string): string => {
  */
 export const serializeDeclarativePayload = (message: PushMessage, origin?: string): Buffer => {
   const title = message.title.trim().slice(0, 200) || "BattleLog";
-  const navigate = resolveNavigateUrl(message.navigate, origin);
+  const navigate = resolveSameOriginUrl(message.navigate, origin, "/") ?? "/";
+  const icon = message.icon ? resolveSameOriginUrl(message.icon, origin, null) : undefined;
+  const appBadge =
+    typeof message.appBadge === "number" &&
+    Number.isInteger(message.appBadge) &&
+    message.appBadge >= 0
+      ? String(message.appBadge)
+      : undefined;
 
   const build = (body?: string): Buffer => {
     const notification: DeclarativePushPayload["notification"] = {
@@ -93,8 +141,8 @@ export const serializeDeclarativePayload = (message: PushMessage, origin?: strin
       ...(message.lang ? { lang: message.lang } : {}),
       ...(message.dir ? { dir: message.dir } : {}),
       ...(message.silent !== undefined ? { silent: message.silent } : {}),
-      ...(message.icon ? { icon: message.icon } : {}),
-      ...(message.appBadge !== undefined ? { app_badge: String(message.appBadge) } : {}),
+      ...(icon ? { icon } : {}),
+      ...(appBadge !== undefined ? { app_badge: appBadge } : {}),
     };
     const payload: DeclarativePushPayload = { web_push: 8030, notification };
     return Buffer.from(JSON.stringify(payload), "utf8");
@@ -110,9 +158,12 @@ export const serializeDeclarativePayload = (message: PushMessage, origin?: strin
     const targetLen = Math.max(0, body.length - excess);
     body = targetLen > 1 ? `${body.slice(0, targetLen - 1)}…` : undefined;
     buf = build(body);
-    while (buf.length > MAX_PLAINTEXT_PAYLOAD_BYTES && body && body.length > 4) {
+    while (buf.length > MAX_PLAINTEXT_PAYLOAD_BYTES && body && body.length > 1) {
       body = `${body.slice(0, Math.floor(body.length / 2))}…`;
       buf = build(body);
+    }
+    if (buf.length > MAX_PLAINTEXT_PAYLOAD_BYTES) {
+      buf = build(undefined);
     }
   }
   if (buf.length > MAX_PLAINTEXT_PAYLOAD_BYTES) {

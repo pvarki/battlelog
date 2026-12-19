@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildEncryptedPushRequest,
   generateVapidKeys,
+  isMatchingVapidKeyPair,
   isValidAuthSecret,
   isValidP256PrivateKey,
   isValidP256PublicKey,
@@ -15,10 +16,13 @@ import { decryptPushPayload, verifyVapidAuthorization } from "./mock-relay.ts";
 import { isApplePushEndpoint, validatePushEndpoint } from "./types.ts";
 
 describe("push crypto & protocol (web-push)", () => {
-  it("generates valid P-256 VAPID keys and produces verifiable encrypted Declarative Web Push requests", () => {
+  it("generates valid matching P-256 VAPID keys and builds verifiable encrypted Declarative Web Push requests", () => {
     const vapid = generateVapidKeys();
+    const other = generateVapidKeys();
     expect(isValidP256PublicKey(vapid.publicKey)).toBe(true);
     expect(isValidP256PrivateKey(vapid.privateKey)).toBe(true);
+    expect(isMatchingVapidKeyPair(vapid.publicKey, vapid.privateKey)).toBe(true);
+    expect(isMatchingVapidKeyPair(vapid.publicKey, other.privateKey)).toBe(false);
 
     const client = createECDH("prime256v1");
     client.generateKeys();
@@ -34,7 +38,9 @@ describe("push crypto & protocol (web-push)", () => {
         title: "Contact spotted",
         body: "Grid 35V LG 1234 5678",
         navigate: "/events?tags=urgent",
+        icon: "/icons/icon-192.png",
         tag: "evt-1",
+        appBadge: 3,
         urgency: "high",
       },
       vapid: { ...vapid, subject: "https://battlelog.example.com" },
@@ -63,7 +69,9 @@ describe("push crypto & protocol (web-push)", () => {
         title: "Contact spotted",
         body: "Grid 35V LG 1234 5678",
         navigate: "https://bl.example.org/events?tags=urgent",
+        icon: "https://bl.example.org/icons/icon-192.png",
         tag: "evt-1",
+        app_badge: "3",
       },
     });
   });
@@ -98,18 +106,43 @@ describe("push crypto & protocol (web-push)", () => {
     expect(parsed.notification.navigate).toBe("https://bl.example.org/events");
   });
 
-  it("keeps notification navigate URLs same-origin", () => {
-    const payload = serializeDeclarativePayload(
-      { title: "Alert", navigate: "https://evil.example/phish" },
-      "https://bl.example.org",
-    );
-    const parsed = JSON.parse(payload.toString("utf8")) as {
-      notification: { navigate: string };
-    };
-    expect(parsed.notification.navigate).toBe("/");
+  it("keeps navigate and icon URLs strictly same-origin, rejects // protocol-relative and opaque origins, and validates appBadge", () => {
+    const withOrigin = JSON.parse(
+      serializeDeclarativePayload(
+        {
+          title: "Alert",
+          navigate: "https://evil.example/phish",
+          icon: "https://evil.example/tracker.png",
+          appBadge: -1,
+        },
+        "https://bl.example.org",
+      ).toString("utf8"),
+    ) as { notification: { navigate: string; icon?: string; app_badge?: string } };
+    expect(withOrigin.notification.navigate).toBe("https://bl.example.org/");
+    expect(withOrigin.notification.icon).toBeUndefined();
+    expect(withOrigin.notification.app_badge).toBeUndefined();
+
+    const protoRelativeNoOrigin = JSON.parse(
+      serializeDeclarativePayload({
+        title: "Alert",
+        navigate: "//evil.example/phish",
+        icon: "//evil.example/pixel.png",
+      }).toString("utf8"),
+    ) as { notification: { navigate: string; icon?: string } };
+    expect(protoRelativeNoOrigin.notification.navigate).toBe("/");
+    expect(protoRelativeNoOrigin.notification.icon).toBeUndefined();
+
+    // Opaque origin ("null") must not throw
+    const opaqueOrigin = JSON.parse(
+      serializeDeclarativePayload(
+        { title: "Alert", navigate: "https://bl.example.org/events" },
+        "null",
+      ).toString("utf8"),
+    ) as { notification: { navigate: string } };
+    expect(opaqueOrigin.notification.navigate).toBe("/");
   });
 
-  it("classifies Apple push endpoints and rejects SSRF push endpoints", () => {
+  it("classifies Apple push endpoints and rejects SSRF push endpoints including reserved IPv6", () => {
     expect(isApplePushEndpoint("https://web.push.apple.com/Qabc")).toBe(true);
     expect(isApplePushEndpoint("https://push.apple.com/Qabc")).toBe(true);
     expect(isApplePushEndpoint("https://fcm.googleapis.com/fcm/send/abc")).toBe(false);
@@ -117,6 +150,9 @@ describe("push crypto & protocol (web-push)", () => {
     expect(validatePushEndpoint("https://fcm.googleapis.com/fcm/send/abc")).toBe(
       "https://fcm.googleapis.com/fcm/send/abc",
     );
+    expect(validatePushEndpoint("https://[2606:4700::1]/push")).toBe("https://[2606:4700::1]/push");
+    expect(validatePushEndpoint("https://[200::1]/push")).toBeNull();
+    expect(validatePushEndpoint("https://[30::1]/push")).toBeNull();
     expect(validatePushEndpoint("http://fcm.googleapis.com/fcm/send/abc")).toBeNull();
     expect(validatePushEndpoint("https://127.0.0.1/push")).toBeNull();
     expect(validatePushEndpoint("https://10.0.0.5/push")).toBeNull();

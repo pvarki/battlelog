@@ -22,16 +22,18 @@ describe.skipIf(!dbUp)("push API end-to-end with mock Web Push relay", () => {
     createPushRoutes({
       transport: createLocalPushTransport(),
       allowLocalhost: true,
+      publicOrigin: "https://battlelog.example.com",
+      maxPerCallsign: 3,
     }),
   );
   // Also mount a strict production-mode instance to verify SSRF rejection.
   const strictApp = new OpenAPIHono();
   strictApp.route("/api/v1", createPushRoutes());
 
-  const asCallsign = (callsign: string) => ({
+  const asCallsign = (callsign: string, extra: Record<string, string> = {}) => ({
     "x-clientcert-dn": `CN=${callsign},O=PVARKI`,
     "content-type": "application/json",
-    origin: "https://battlelog.example.com",
+    ...extra,
   });
 
   beforeAll(async () => {
@@ -50,9 +52,7 @@ describe.skipIf(!dbUp)("push API end-to-end with mock Web Push relay", () => {
 
   it("auto-generates and persists VAPID config, delivers encrypted Declarative Web Push, and prunes 410s", async () => {
     // 1. Fetch VAPID public key (persisted across calls)
-    const cfgRes1 = await testApp.request("/api/v1/push/config", {
-      headers: { origin: "https://battlelog.example.com" },
-    });
+    const cfgRes1 = await testApp.request("/api/v1/push/config");
     expect(cfgRes1.status).toBe(200);
     const cfg1 = (await cfgRes1.json()) as { vapidPublicKey: string; subject: string };
     expect(cfg1.vapidPublicKey.length).toBeGreaterThan(80);
@@ -91,7 +91,7 @@ describe.skipIf(!dbUp)("push API end-to-end with mock Web Push relay", () => {
     });
     expect(resaveRes.status).toBe(200);
 
-    // 3. Callsign isolation: BRAVO-2 cannot see or delete ALPHA-1's device
+    // 3. Callsign isolation: BRAVO-2 cannot list, delete, or hijack ALPHA-1's endpoint
     const bravoList = await testApp.request("/api/v1/push/subscriptions", {
       headers: asCallsign("BRAVO-2"),
     });
@@ -103,10 +103,22 @@ describe.skipIf(!dbUp)("push API end-to-end with mock Web Push relay", () => {
     });
     expect(bravoDelete.status).toBe(404);
 
-    // 4. Send real encrypted test push and verify the mock relay decrypted Declarative JSON
+    // Hijack attempt with another device's keys must be rejected with 409
+    const attackerDevice = relay.createDevice("bravo-attacker");
+    const hijackRes = await testApp.request("/api/v1/push/subscriptions", {
+      method: "POST",
+      headers: asCallsign("BRAVO-2"),
+      body: JSON.stringify({
+        endpoint: device.endpoint,
+        keys: { p256dh: attackerDevice.p256dh, auth: attackerDevice.auth },
+      }),
+    });
+    expect(hijackRes.status).toBe(409);
+
+    // 4. Send real encrypted test push with spoofed Origin header -> must ignore Origin
     const testRes = await testApp.request("/api/v1/push/test", {
       method: "POST",
-      headers: asCallsign("ALPHA-1"),
+      headers: asCallsign("ALPHA-1", { origin: "https://evil.example" }),
       body: JSON.stringify({ endpoint: device.endpoint }),
     });
     expect(testRes.status).toBe(200);
@@ -131,6 +143,18 @@ describe.skipIf(!dbUp)("push API end-to-end with mock Web Push relay", () => {
     expect(delivered.payload.notification.navigate).toBe(
       "https://battlelog.example.com/settings/notifications",
     );
+    expect(delivered.payload.notification.icon).toBe(
+      "https://battlelog.example.com/icons/icon-192.png",
+    );
+
+    // Opaque Origin header must never crash /push/config or /push/test
+    const opaqueCfg = await testApp.request("/api/v1/push/config", {
+      headers: { origin: "data:text/plain,x" },
+    });
+    expect(opaqueCfg.status).toBe(200);
+    expect(((await opaqueCfg.json()) as { subject: string }).subject).toBe(
+      "https://battlelog.example.com",
+    );
 
     // lastSuccessAt was recorded on the subscription
     const afterSuccess = (await (
@@ -140,11 +164,28 @@ describe.skipIf(!dbUp)("push API end-to-end with mock Web Push relay", () => {
     expect(afterSuccess[0]!.lastSuccessAt).not.toBeNull();
     expect(afterSuccess[0]!.lastError).toBeNull();
 
-    // 5. Simulate 410 Gone from APNs/FCM -> server automatically prunes the row
+    // 5. Legitimate shared-browser transfer (matching p256dh + auth) resets id & lastSuccessAt
+    const transferRes = await testApp.request("/api/v1/push/subscriptions", {
+      method: "POST",
+      headers: asCallsign("BRAVO-2"),
+      body: JSON.stringify({
+        endpoint: device.endpoint,
+        keys: { p256dh: device.p256dh, auth: device.auth },
+      }),
+    });
+    expect(transferRes.status).toBe(201);
+    const transferred = (await transferRes.json()) as {
+      id: string;
+      lastSuccessAt: string | null;
+    };
+    expect(transferred.id).not.toBe(saved.id);
+    expect(transferred.lastSuccessAt).toBeNull();
+
+    // 6. Simulate 410 Gone from APNs/FCM -> server automatically prunes the row
     relay.setDeviceStatus(device.deviceId, 410, "Expired");
     const goneRes = await testApp.request("/api/v1/push/test", {
       method: "POST",
-      headers: asCallsign("ALPHA-1"),
+      headers: asCallsign("BRAVO-2"),
       body: JSON.stringify({}),
     });
     expect(goneRes.status).toBe(200);
@@ -153,9 +194,36 @@ describe.skipIf(!dbUp)("push API end-to-end with mock Web Push relay", () => {
     expect(goneSummary.removed).toBe(1);
 
     const afterPrune = await (
-      await testApp.request("/api/v1/push/subscriptions", { headers: asCallsign("ALPHA-1") })
+      await testApp.request("/api/v1/push/subscriptions", { headers: asCallsign("BRAVO-2") })
     ).json();
     expect(afterPrune).toEqual([]);
+  });
+
+  it("enforces per-callsign subscription cap", async () => {
+    const devices = Array.from({ length: 4 }, (_, i) => relay.createDevice(`cap-${i}`));
+    for (const d of devices) createdEndpoints.push(d.endpoint);
+
+    for (let i = 0; i < 3; i++) {
+      const res = await testApp.request("/api/v1/push/subscriptions", {
+        method: "POST",
+        headers: asCallsign("ECHO-5"),
+        body: JSON.stringify({
+          endpoint: devices[i]!.endpoint,
+          keys: { p256dh: devices[i]!.p256dh, auth: devices[i]!.auth },
+        }),
+      });
+      expect(res.status).toBe(201);
+    }
+
+    const overCap = await testApp.request("/api/v1/push/subscriptions", {
+      method: "POST",
+      headers: asCallsign("ECHO-5"),
+      body: JSON.stringify({
+        endpoint: devices[3]!.endpoint,
+        keys: { p256dh: devices[3]!.p256dh, auth: devices[3]!.auth },
+      }),
+    });
+    expect(overCap.status).toBe(400);
   });
 
   it("keeps subscription and records lastError on transient 503 relay failure", async () => {

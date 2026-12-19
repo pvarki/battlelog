@@ -101,6 +101,8 @@ export const isApplePushEndpoint = (endpoint: string): boolean => {
   return host === "push.apple.com" || host.endsWith(".push.apple.com");
 };
 
+const GLOBAL_UNICAST_IPV6 = ipaddr.parseCIDR("2000::/3") as [ipaddr.IPv6, number];
+
 /**
  * Validate a browser-supplied Web Push endpoint URL before storing or posting.
  * Push endpoints are user-controlled URLs; rejecting private/local addresses
@@ -129,8 +131,8 @@ export const validatePushEndpoint = (
   if (url.protocol !== "https:") return null;
   if (ipaddr.isValid(host)) {
     const ip = ipaddr.process(host);
-    if (ip.range() !== "unicast" || (ip.kind() === "ipv6" && !/^[23]/i.test(ip.toString())))
-      return null;
+    if (ip.range() !== "unicast") return null;
+    if (ip.kind() === "ipv6" && !(ip as ipaddr.IPv6).match(GLOBAL_UNICAST_IPV6)) return null;
   } else if (
     !host.includes(".") ||
     /(?:^|\.)(?:localhost|local|internal|intranet|lan|home\.arpa|svc|test|invalid)$/.test(host)

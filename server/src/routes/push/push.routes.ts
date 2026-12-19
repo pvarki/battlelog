@@ -7,8 +7,11 @@ import {
   getVapidKeys,
   InvalidSubscriptionError,
   listPushSubscriptions,
+  resolveConfiguredOrigin,
   resolveVapidSubject,
   sendToCallsign,
+  SubscriptionConflictError,
+  SubscriptionLimitError,
   upsertPushSubscription,
 } from "../../services/push/push.service.ts";
 import type { PushTransport } from "../../services/push/types.ts";
@@ -35,24 +38,40 @@ const authErrors = {
 const idParam = z.object({ id: z.string().uuid() });
 
 /**
- * Derive the public origin from the request (honoring X-Forwarded-Proto/Host
- * behind ingress) so Declarative Web Push `navigate` URLs resolve to the
- * deployment's real address.
+ * Derive the deployment origin for Declarative Web Push `navigate`/`icon` URLs
+ * and default VAPID `sub`. Prefers authoritative server config (`PUSH_PUBLIC_ORIGIN`
+ * or OpenDefence `kraftwerk-init.json`) and never trusts client-supplied `Origin`
+ * headers. Falls back to the request's `Host` (and `http:`/`https:` scheme) only
+ * for standalone/local deployments without configured origin.
  */
-const requestOriginOf = (c: Context): string | undefined => {
-  const originHeader = c.req.header("origin");
-  if (originHeader && URL.canParse(originHeader)) return new URL(originHeader).origin;
-  const proto = c.req.header("x-forwarded-proto")?.split(",")[0]?.trim();
-  const host = (c.req.header("x-forwarded-host") ?? c.req.header("host"))?.split(",")[0]?.trim();
-  if (host && URL.canParse(`${proto || "https"}://${host}`)) {
-    return new URL(`${proto || "https"}://${host}`).origin;
+const deploymentOriginFor = (c: Context, explicitOrigin?: string): string | undefined => {
+  const configured = explicitOrigin ?? resolveConfiguredOrigin();
+  if (configured) return configured;
+
+  const host = c.req.header("host")?.split(",")[0]?.trim();
+  const reqProto = URL.canParse(c.req.url) ? new URL(c.req.url).protocol : "http:";
+  const proto = reqProto === "https:" ? "https:" : "http:";
+  if (host && URL.canParse(`${proto}//${host}`)) {
+    const parsed = new URL(`${proto}//${host}`);
+    if (["http:", "https:"].includes(parsed.protocol) && parsed.origin !== "null") {
+      return parsed.origin;
+    }
   }
-  return URL.canParse(c.req.url) ? new URL(c.req.url).origin : undefined;
+  if (URL.canParse(c.req.url)) {
+    const parsed = new URL(c.req.url);
+    if (["http:", "https:"].includes(parsed.protocol) && parsed.origin !== "null") {
+      return parsed.origin;
+    }
+  }
+  return undefined;
 };
 
 export type PushRoutesOptions = {
   transport?: PushTransport;
   allowLocalhost?: boolean;
+  /** Explicit public origin override (primarily for tests). */
+  publicOrigin?: string;
+  maxPerCallsign?: number;
 };
 
 export const createPushRoutes = (opts: PushRoutesOptions = {}) =>
@@ -72,7 +91,7 @@ export const createPushRoutes = (opts: PushRoutesOptions = {}) =>
       }),
       async (c) => {
         const keys = await getVapidKeys();
-        const subject = resolveVapidSubject(requestOriginOf(c));
+        const subject = resolveVapidSubject(deploymentOriginFor(c, opts.publicOrigin));
         return c.json({ vapidPublicKey: keys.publicKey, subject }, 200);
       },
     )
@@ -104,6 +123,7 @@ export const createPushRoutes = (opts: PushRoutesOptions = {}) =>
           200: json(pushSubscriptionSchema, "Updated existing subscription"),
           201: json(pushSubscriptionSchema, "Created new subscription"),
           ...authErrors,
+          409: json(error, "Endpoint already registered to another callsign"),
         },
       }),
       async (c) => {
@@ -118,12 +138,15 @@ export const createPushRoutes = (opts: PushRoutesOptions = {}) =>
               auth: body.keys.auth,
               userAgent: body.userAgent ?? c.req.header("user-agent") ?? null,
             },
-            { allowLocalhost: opts.allowLocalhost },
+            { allowLocalhost: opts.allowLocalhost, maxPerCallsign: opts.maxPerCallsign },
           );
           return c.json(toApiPushSubscription(row), created ? 201 : 200);
         } catch (err) {
-          if (err instanceof InvalidSubscriptionError) {
+          if (err instanceof InvalidSubscriptionError || err instanceof SubscriptionLimitError) {
             return c.json({ error: err.message }, 400);
+          }
+          if (err instanceof SubscriptionConflictError) {
+            return c.json({ error: err.message }, 409);
           }
           throw err;
         }
@@ -151,6 +174,7 @@ export const createPushRoutes = (opts: PushRoutesOptions = {}) =>
         const removed = await deletePushSubscriptionByEndpoint(
           callsign,
           c.req.valid("json").endpoint,
+          { allowLocalhost: opts.allowLocalhost },
         );
         return removed ? c.body(null, 204) : c.json({ error: "Subscription not found." }, 404);
       },
@@ -192,7 +216,7 @@ export const createPushRoutes = (opts: PushRoutesOptions = {}) =>
       async (c) => {
         const callsign = c.get("userCn") ?? "anonymous";
         const parsed = c.req.valid("json");
-        const origin = requestOriginOf(c);
+        const origin = deploymentOriginFor(c, opts.publicOrigin);
         const summary = await sendToCallsign(
           callsign,
           {
@@ -209,6 +233,7 @@ export const createPushRoutes = (opts: PushRoutesOptions = {}) =>
             origin,
             transport: opts.transport,
             onlyEndpoint: parsed.endpoint,
+            allowLocalhost: opts.allowLocalhost,
           },
         );
         return c.json(summary, 200);
