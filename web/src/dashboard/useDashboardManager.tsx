@@ -3,12 +3,12 @@ import {
   Anchor,
   Box,
   Button,
+  Checkbox,
   FileButton,
   Group,
   Menu,
   Modal,
   Paper,
-  Radio,
   Stack,
   Text,
   Textarea,
@@ -44,6 +44,7 @@ import {
   toExportJson,
   widgetEventPointers,
 } from "./transfer.ts";
+import { buildTree, collectItemIds, type TreeNode } from "./tree.ts";
 
 /** Matches the server's cap, so the field can't compose a body the API rejects. */
 const DESCRIPTION_MAX = 280;
@@ -54,8 +55,8 @@ const widgetCount = (n: number) => `${n} widget${n === 1 ? "" : "s"}`;
 // search box. Below it, the box is one more thing to read for no gain.
 const SEARCH_FROM = 6;
 
-// Roughly four cards; past that the list scrolls instead of the dialog.
-const TEMPLATE_LIST_MAX_H = 220;
+// Roughly six cards; past that the list scrolls instead of the dialog.
+const TEMPLATE_LIST_MAX_H = 330;
 
 const matchesQuery = (d: DashboardResponse, query: string): boolean => {
   const q = query.trim().toLowerCase();
@@ -92,10 +93,14 @@ const DETAILS_NAME_HINT: Record<NonNullable<DetailsTarget>["kind"], string | und
   edit: undefined,
 };
 
-// Switching template re-suggests its name, but never overwrites one the user
-// typed: "untouched" means the field still holds what the previous pick put there.
-const suggested = (current: string, previous: string, next: string) =>
-  !current.trim() || current === previous ? next : current;
+/** The create-request shape the batch endpoint accepts, one per dashboard. */
+type NewDashboard = {
+  name: string;
+  description: string | null;
+  isTemplate?: boolean;
+  widgets: DashboardResponse["widgets"];
+  templateEvents?: DashboardResponse["templateEvents"];
+};
 
 /**
  * Create, rename, duplicate, export, import and delete — everything that
@@ -109,7 +114,10 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [target, setTarget] = useState<DetailsTarget>(null);
-  const [templateId, setTemplateId] = useState<string | null>(null);
+  const [templateIds, setTemplateIds] = useState<string[]>([]);
+  // Only meaningful for a single selected template: the name/description fields
+  // stay folded until the user opts into renaming that one copy.
+  const [renaming, setRenaming] = useState(false);
   const [form, setForm] = useState({ name: "", description: "" });
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [templateQuery, setTemplateQuery] = useState("");
@@ -128,34 +136,53 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
     await navigate({ to: "/d/$dashboardId", params: { dashboardId } });
   };
 
-  // Creating a dashboard leaves this page, so a failure has to keep the modal
-  // open with the field the user can fix — a thrown error would hand a name
-  // collision to the route error boundary, which is not a fixable screen.
-  const create = (json: {
-    name: string;
-    description: string | null;
-    isTemplate?: boolean;
-    widgets: DashboardResponse["widgets"];
-    templateEvents?: DashboardResponse["templateEvents"];
-  }) =>
+  // One create path for the whole UI: the server's batch endpoint takes a list,
+  // creates them in a single transaction, and returns the created rows. A
+  // failure keeps the modal open with a fixable message (clearing any stale one
+  // first) rather than throwing a name collision at the route error boundary,
+  // which is not a fixable screen. Returns null once the error is shown.
+  const postBatch = async (items: NewDashboard[]): Promise<DashboardResponse[] | null> => {
+    setError(null);
+    const res = await dashboardsApi.dashboards.batch.$post({ json: { items } });
+    if (res.status === 409) {
+      setError((await res.json()).error);
+      return null;
+    }
+    if (!res.ok) {
+      setError(`Couldn't create ${items.length === 1 ? "it" : "them"} (${res.status}) — try again`);
+      return null;
+    }
+    return (await res.json()).created;
+  };
+
+  const create = (json: NewDashboard) =>
     startCreate(async () => {
-      const res = await dashboardsApi.dashboards.$post({ json });
-      if (res.status === 409) {
-        setError((await res.json()).error);
-        return;
-      }
-      if (!res.ok) {
-        setError(`Couldn't create it (${res.status}) — try again`);
-        return;
-      }
-      const created = await res.json();
+      const created = await postBatch([json]);
+      if (!created) return;
       setTarget(null);
       // A template is a shelf item, not somewhere to go: stay on the list.
       if (json.isTemplate) {
         await router.invalidate();
         return;
       }
-      await openCreated(created.id);
+      const row = created[0];
+      if (row) await openCreated(row.id);
+    });
+
+  // One view opens straight into it, as single import always has; several belong
+  // together in the list, so stay and announce the count.
+  const createFromTemplates = (items: NewDashboard[]) =>
+    startCreate(async () => {
+      const created = await postBatch(items);
+      if (!created) return;
+      setTarget(null);
+      const only = created.length === 1 ? created[0] : undefined;
+      if (only) {
+        await openCreated(only.id);
+        return;
+      }
+      await router.invalidate();
+      notifications.show({ color: "success", message: `Created ${created.length} views` });
     });
 
   // All list mutations funnel through here: surface failures (a silent no-op
@@ -184,18 +211,18 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
   };
 
   const openNew = () => {
-    setTemplateId(null);
+    setTemplateIds([]);
     open({ kind: "new" }, "", null);
   };
 
-  // Pre-picks the first template, so the common single-template case is one
-  // click from an editable name instead of two.
+  // Opens with nothing ticked: the user picks templates or whole folders, and
+  // the count on Create reflects exactly what they chose. Renaming stays folded.
   const openFromTemplate = () => {
-    const first = templates[0];
-    if (!first) return;
+    if (templates.length === 0) return;
     setTemplateQuery("");
-    setTemplateId(first.id);
-    open({ kind: "fromTemplate" }, first.name, first.description);
+    setTemplateIds([]);
+    setRenaming(false);
+    open({ kind: "fromTemplate" }, "", null);
   };
 
   // Naming the template here is the point: reusing the dashboard's name is what
@@ -203,44 +230,66 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
   const openSaveTemplate = (d: DashboardResponse) =>
     open({ kind: "saveTemplate", id: d.id }, d.name, d.description);
 
-  const pickTemplate = (id: string) => {
-    const next = templates.find((t) => t.id === id);
-    const previous = templates.find((t) => t.id === templateId);
-    setTemplateId(id);
-    if (!next) return;
-    setForm((f) => ({
-      name: suggested(f.name, previous?.name ?? "", next.name),
-      description: suggested(f.description, previous?.description ?? "", next.description ?? ""),
-    }));
+  // The selection drives everything the template modal offers: a lone pick keeps
+  // today's rename affordance, many at once each keep their own name and path.
+  // `renameActive` is the one guard — renaming only ever applies to a lone pick.
+  const selected = templates.filter((t) => templateIds.includes(t.id));
+  const single = selected.length === 1 ? selected[0] : undefined;
+  const renameActive = Boolean(single) && renaming;
+
+  // Toggles leave `renaming` alone: a name typed for one pick survives an
+  // accidental extra tick (it just folds away while many are selected) and
+  // reappears if the selection drops back to one.
+  const toggleTemplate = (id: string) =>
+    setTemplateIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+
+  // A folder's checkbox owns its whole subtree: tick to add every template under
+  // it, untick to clear them, leaving picks outside the folder untouched.
+  const toggleFolder = (ids: string[], checked: boolean) => {
+    setTemplateIds((current) => {
+      const without = current.filter((id) => !ids.includes(id));
+      return checked ? [...without, ...ids] : without;
+    });
+  };
+
+  // Renaming opens from the one selected template, so the folded fields appear
+  // pre-filled with exactly what Create would otherwise use.
+  const startRenaming = () => {
+    if (!single) return;
+    setForm({ name: single.name, description: single.description ?? "" });
+    setRenaming(true);
   };
 
   const openEdit = (d: DashboardResponse) =>
     open({ kind: "edit", id: d.id }, d.name, d.description);
 
   const submitDetails = () => {
+    if (!target) return;
+    if (target.kind === "fromTemplate") {
+      if (selected.length === 0) return;
+      // Rename only applies to a lone selection; otherwise every copy keeps the
+      // template's own name (full path), so copying a folder recreates it.
+      const renamed = form.name.trim();
+      if (renameActive && !renamed) return;
+      createFromTemplates(
+        selected.map((t) => ({
+          name: renameActive ? renamed : t.name,
+          description: renameActive ? form.description.trim() || null : t.description,
+          // Documents come only from the snapshots; a pointer left in the
+          // template's widgets would make the copy write into the template's.
+          widgets: forkWidgets(t.widgets),
+          templateEvents: t.templateEvents,
+        })),
+      );
+      return;
+    }
     const name = form.name.trim();
     if (!name) return;
     // One truth for "no description": null. An empty string would render the
     // same but make every reader test two cases.
     const description = form.description.trim() || null;
-    if (!target) return;
     if (target.kind === "new") {
       create({ name, description, widgets: [] });
-      return;
-    }
-    if (target.kind === "fromTemplate") {
-      // A copy used to inherit the template's name verbatim, which put two
-      // identically named rows in the list with no way to tell them apart.
-      const template = templates.find((t) => t.id === templateId);
-      if (!template) return;
-      create({
-        name,
-        description,
-        // Documents come only from the snapshots; a pointer left in the
-        // template's widgets would make the copy write into the template's.
-        widgets: forkWidgets(template.widgets),
-        templateEvents: template.templateEvents,
-      });
       return;
     }
     const current = all.find((d) => d.id === target.id);
@@ -475,53 +524,115 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
     </Text>
   );
 
+  // Templates group into folders by the "/" in their names, the same tree the
+  // side panel draws for views. The tree is built from ALL templates so a
+  // folder's checkbox owns its whole subtree even while a search hides some of
+  // it — otherwise ticking a folder under a filter would quietly miss the
+  // hidden members. The search only hides rows from view (`shownIds`).
+  const templateById = new Map(templates.map((t) => [t.id, t] as const));
+  const shownIds = new Set(shownTemplates.map((t) => t.id));
+  const templateTree = buildTree(templates.map((t) => ({ id: t.id, name: t.name })));
+
+  const renderTemplateNode = (node: TreeNode, depth = 0): ReactNode => {
+    if (node.kind === "folder") {
+      const ids = collectItemIds(node);
+      // Hide a folder whose every member is filtered out, but keep its full id
+      // set for the checkbox so select-all and tri-state count hidden members.
+      if (!ids.some((id) => shownIds.has(id))) return null;
+      const chosen = ids.filter((id) => templateIds.includes(id)).length;
+      return (
+        <Stack key={`folder:${node.path}`} gap="xs">
+          <Checkbox
+            pl={depth * 24}
+            checked={chosen === ids.length}
+            indeterminate={chosen > 0 && chosen < ids.length}
+            onChange={(e) => toggleFolder(ids, e.currentTarget.checked)}
+            label={
+              <Text fz="sm" fw={600}>
+                {node.name}{" "}
+                <Text span c="dimmed" fw={400}>
+                  ({ids.length})
+                </Text>
+              </Text>
+            }
+          />
+          {node.children.map((child) => renderTemplateNode(child, depth + 1))}
+        </Stack>
+      );
+    }
+    const t = templateById.get(node.id);
+    if (!t || !shownIds.has(t.id)) return null;
+    return (
+      <Checkbox
+        key={node.id}
+        pl={depth * 24}
+        checked={templateIds.includes(t.id)}
+        onChange={() => toggleTemplate(t.id)}
+        style={{ width: "100%" }}
+        styles={{ labelWrapper: { flex: 1, minWidth: 0 } }}
+        label={
+          <Group wrap="nowrap" align="center" gap="sm">
+            <LayoutThumbnail widgets={t.widgets} />
+            <Box mih={0} style={{ flex: 1 }}>
+              <Text fz="sm" fw={500} truncate>
+                {node.name}
+              </Text>
+              <Text fz="xs" c="dimmed" lineClamp={1}>
+                {t.description
+                  ? `${widgetCount(t.widgets.length)} · ${t.description}`
+                  : widgetCount(t.widgets.length)}
+              </Text>
+            </Box>
+          </Group>
+        }
+      />
+    );
+  };
+
   const modals = (
     <>
       <Modal
         opened={target !== null}
         onClose={() => setTarget(null)}
         title={target ? DETAILS_TITLE[target.kind] : ""}
+        // The template picker holds a folder tree, so it gets the roomiest
+        // preset; a bare name/description stays compact.
+        size={target?.kind === "fromTemplate" ? "xl" : "md"}
       >
-        <Stack>
+        {/* Enter submits from anywhere in the dialog (a checkbox, the search
+            box, the name field) except inside the multi-line description. */}
+        <Stack
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.target as HTMLElement).tagName !== "TEXTAREA") {
+              submitDetails();
+            }
+          }}
+        >
           {target?.kind === "fromTemplate" && (
-            <Radio.Group
-              value={templateId ?? ""}
-              onChange={pickTemplate}
-              label="Template"
-              description="Copies its widgets and layout. Editing the copy never changes the template."
-            >
+            <>
+              <Box>
+                <Text fz="sm" fw={500}>
+                  Templates
+                </Text>
+                <Text fz="xs" c="dimmed">
+                  Tick templates or a whole folder. Each becomes a view copying its widgets and
+                  layout — editing a copy never changes the template.
+                </Text>
+              </Box>
               {searchable && (
                 <TextInput
-                  mt="xs"
                   placeholder="Search templates"
                   leftSection={<IconSearch size={16} />}
+                  data-autofocus
                   value={templateQuery}
                   onChange={(e) => setTemplateQuery(e.currentTarget.value)}
                 />
               )}
-              {/* Bounded, so the name field and Create button stay put however
-                  many templates there are — the modal caps at the viewport, and
-                  six cards used to be enough to push the button below the fold. */}
-              <Box mah={TEMPLATE_LIST_MAX_H} mt="xs" style={{ overflowY: "auto" }}>
+              {/* Bounded, so the rename link and Create button stay put however
+                  many templates there are — the modal caps at the viewport. */}
+              <Box mah={TEMPLATE_LIST_MAX_H} style={{ overflowY: "auto" }}>
                 <Stack gap="xs">
-                  {shownTemplates.map((t) => (
-                    <Radio.Card key={t.id} value={t.id} p="xs" withBorder>
-                      <Group wrap="nowrap" align="center" gap="sm">
-                        <Radio.Indicator />
-                        <LayoutThumbnail widgets={t.widgets} />
-                        <Box mih={0} style={{ flex: 1 }}>
-                          <Text fz="sm" fw={500} truncate>
-                            {t.name}
-                          </Text>
-                          <Text fz="xs" c="dimmed" lineClamp={1}>
-                            {t.description
-                              ? `${widgetCount(t.widgets.length)} · ${t.description}`
-                              : widgetCount(t.widgets.length)}
-                          </Text>
-                        </Box>
-                      </Group>
-                    </Radio.Card>
-                  ))}
+                  {templateTree.map((node) => renderTemplateNode(node))}
                   {shownTemplates.length === 0 && (
                     <Placeholder
                       title="No matching template"
@@ -530,27 +641,35 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
                   )}
                 </Stack>
               </Box>
-            </Radio.Group>
+              {single && !renaming && (
+                <Button variant="subtle" size="compact-xs" w="fit-content" onClick={startRenaming}>
+                  Change name & description
+                </Button>
+              )}
+            </>
           )}
-          <TextInput
-            label="Name"
-            description={DETAILS_NAME_HINT[target?.kind ?? "new"]}
-            data-autofocus
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.currentTarget.value })}
-            onKeyDown={(e) => e.key === "Enter" && submitDetails()}
-            maxLength={100}
-          />
-          <Textarea
-            label="Description"
-            description="Shown in the views list — what this view is for, so near-identical names stay apart."
-            autosize
-            minRows={2}
-            maxRows={5}
-            maxLength={DESCRIPTION_MAX}
-            value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.currentTarget.value })}
-          />
+          {(target?.kind !== "fromTemplate" || renameActive) && (
+            <>
+              <TextInput
+                label="Name"
+                description={DETAILS_NAME_HINT[target?.kind ?? "new"]}
+                data-autofocus
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.currentTarget.value })}
+                maxLength={100}
+              />
+              <Textarea
+                label="Description"
+                description="Shown in the views list — what this view is for, so near-identical names stay apart."
+                autosize
+                minRows={2}
+                maxRows={5}
+                maxLength={DESCRIPTION_MAX}
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.currentTarget.value })}
+              />
+            </>
+          )}
           {error && (
             <Text c="danger.4" fz="sm" role="status">
               {error}
@@ -560,9 +679,17 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
             <Button
               onClick={submitDetails}
               loading={creating || busy}
-              disabled={!form.name.trim() || (target?.kind === "fromTemplate" && !templateId)}
+              disabled={
+                target?.kind === "fromTemplate"
+                  ? selected.length === 0 || (renameActive && !form.name.trim())
+                  : !form.name.trim()
+              }
             >
-              {target?.kind === "edit" ? "Save" : "Create"}
+              {target?.kind === "edit"
+                ? "Save"
+                : target?.kind === "fromTemplate" && selected.length > 1
+                  ? `Create ${selected.length} views`
+                  : "Create"}
             </Button>
           </Group>
         </Stack>

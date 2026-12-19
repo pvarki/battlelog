@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildTree } from "./tree.ts";
+import { buildTree, collectItemIds } from "./tree.ts";
 
 describe("buildTree", () => {
   it("nests by path, folders first, natural order", () => {
@@ -35,5 +35,21 @@ describe("buildTree", () => {
 
   it("keeps a name made only of slashes as a top-level item", () => {
     expect(buildTree([{ id: "1", name: "//" }])).toEqual([{ kind: "item", name: "//", id: "1" }]);
+  });
+});
+
+describe("collectItemIds", () => {
+  it("returns every leaf id under a folder, recursing into subfolders", () => {
+    const [ops] = buildTree([
+      { id: "1", name: "Ops/Medical/Triage" },
+      { id: "2", name: "Ops/Shift 2" },
+      { id: "5", name: "Ops/Medical/Evac" },
+      { id: "9", name: "Overview" },
+    ]);
+    expect(collectItemIds(ops!).sort()).toEqual(["1", "2", "5"]);
+  });
+
+  it("returns the id itself for a leaf", () => {
+    expect(collectItemIds({ kind: "item", name: "x", id: "7" })).toEqual(["7"]);
   });
 });

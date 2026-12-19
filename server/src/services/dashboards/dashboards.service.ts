@@ -1,6 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
-import { db } from "../../db/client.ts";
+import { db, type Transaction } from "../../db/client.ts";
 import type {
   DashboardInsert,
   DashboardRow,
@@ -128,36 +128,64 @@ const withForkedTemplateEvents = (
   return { widgets: widgets.map((w) => forkChildren(forkDocument(w))), eventRows };
 };
 
-export const createDashboard = async (input: CreateDashboardInput): Promise<DashboardRow> => {
-  try {
-    return await db.transaction(async (tx) => {
-      const templateEvents = input.templateEvents ?? [];
-      const widgets = input.widgets ?? [];
-      const forked = input.isTemplate
-        ? { widgets, eventRows: [] }
-        : withForkedTemplateEvents(widgets, templateEvents);
-      const eventRows = forked.eventRows.map((row) => ({ ...row, createdBy: input.createdBy }));
-      for (const row of eventRows) await createEvent(row, tx, row.id);
+/**
+ * Insert one dashboard (forking its template events into a fresh chain) inside
+ * a caller-supplied transaction. Kept tx-scoped so {@link createDashboards} can
+ * land a whole batch atomically — one rollback undoes every insert in it.
+ */
+const insertDashboard = async (
+  input: CreateDashboardInput,
+  tx: Transaction,
+): Promise<DashboardRow> => {
+  const templateEvents = input.templateEvents ?? [];
+  const widgets = input.widgets ?? [];
+  const forked = input.isTemplate
+    ? { widgets, eventRows: [] }
+    : withForkedTemplateEvents(widgets, templateEvents);
+  const eventRows = forked.eventRows.map((row) => ({ ...row, createdBy: input.createdBy }));
+  for (const row of eventRows) await createEvent(row, tx, row.id);
 
-      const [row] = await tx
-        .insert(dashboards)
-        .values({
-          ...input,
-          widgets: forked.widgets,
-          templateEvents: input.isTemplate ? templateEvents : [],
-          id: uuidv7(),
-          version: uuidv7(),
-        })
-        .returning();
-      if (!row) throw new Error("createDashboard: insert returned no row");
-      return row;
-    });
-  } catch (err) {
-    if (isUniqueViolation(err, "dashboards_template_name_unique")) {
-      throw new DuplicateTemplateNameError(input.name);
+  const [row] = await tx
+    .insert(dashboards)
+    .values({
+      ...input,
+      widgets: forked.widgets,
+      templateEvents: input.isTemplate ? templateEvents : [],
+      id: uuidv7(),
+      version: uuidv7(),
+    })
+    .returning();
+  if (!row) throw new Error("createDashboard: insert returned no row");
+  return row;
+};
+
+/**
+ * Create several dashboards in one transaction: all land or none do. Multi-
+ * template import uses this so a mid-batch failure can't leave the list with
+ * half the chosen views and no sign the rest were meant to be there. The
+ * unique-name index is caught per item so the 409 can name the one that
+ * collided rather than the whole batch.
+ */
+export const createDashboards = async (inputs: CreateDashboardInput[]): Promise<DashboardRow[]> =>
+  db.transaction(async (tx) => {
+    const rows: DashboardRow[] = [];
+    for (const input of inputs) {
+      try {
+        rows.push(await insertDashboard(input, tx));
+      } catch (err) {
+        if (isUniqueViolation(err, "dashboards_template_name_unique")) {
+          throw new DuplicateTemplateNameError(input.name);
+        }
+        throw err;
+      }
     }
-    throw err;
-  }
+    return rows;
+  });
+
+export const createDashboard = async (input: CreateDashboardInput): Promise<DashboardRow> => {
+  const [row] = await createDashboards([input]);
+  if (!row) throw new Error("createDashboard: insert returned no row");
+  return row;
 };
 
 /**
