@@ -124,3 +124,15 @@ test("an area isn't sent while this computer's clock is unchecked or off from th
     vi.useRealTimers();
   }
 });
+
+test("a delete of an area is never sent, whoever asks", async () => {
+  mocks.sendCot.mockClear();
+  const area = {
+    ...item(),
+    uid: corridorUid(2),
+    type: "u-d-f",
+    event: { ...event, uid: corridorUid(2) },
+  };
+  expect(await publish(deleteEvent(area))).toBe(false);
+  expect(mocks.sendCot).not.toHaveBeenCalled();
+});

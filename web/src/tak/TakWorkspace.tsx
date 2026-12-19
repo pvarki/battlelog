@@ -69,6 +69,7 @@ import { useItemListSettings } from "./items/FilterControls.tsx";
 import { tagKey } from "./items/hashtags.ts";
 import {
   type ActionExtra,
+  deletable,
   isPointItem,
   itemActions,
   type MoreAction,
@@ -443,7 +444,9 @@ const AccountWorkspace = ({
   const { grouped, toggleGrouped, addToGroup, clearGroup } = tools;
   const groupItems = items.filter((i) => grouped.has(i.uid));
   const movableItems = groupItems.filter((i) => canChange(i) && editTarget(i));
-  const deletableItems = groupItems.filter(canChange);
+  // An area is never deleted: ending it is the only way to finish one.
+  const deletableItems = groupItems.filter((i) => canChange(i) && deletable(i));
+  const areas = groupItems.filter((i) => i.corridor).length;
   const moveGroupTo = (target: Position) => {
     const by = offsetBetween(centreOfItems(movableItems), target);
     void submitAll(movableItems.map((item) => movedEvent(item, by)));
@@ -1079,6 +1082,7 @@ const AccountWorkspace = ({
       items={items}
       onSelectItem={setSelectedUid}
       onTag={showTagged}
+      areaTool={corridorTool}
       corridorEdits={
         selected.corridor && {
           onEdit: () => setCorridorForm({ item: selected, reopen: false }),
@@ -1539,6 +1543,7 @@ const AccountWorkspace = ({
                     items={groupItems}
                     movable={movableItems.length}
                     deletable={deletableItems.length}
+                    areas={areas}
                     moving={tools.movingGroup}
                     onMove={tools.startMove}
                     onCancelMove={tools.stopMode}

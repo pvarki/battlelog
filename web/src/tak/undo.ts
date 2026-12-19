@@ -1,13 +1,18 @@
 import { deleteEvent, editEvent } from "./commands.ts";
+import { endCorridorEvent } from "./corridors/events.ts";
+import { unitLabel, unitsForNaming } from "./corridors/units.ts";
 import { type CotEvent, type TakItem, toChange } from "./cot.ts";
+import { currentSender, type Sender } from "./identity.ts";
 import { labelOf } from "./items.ts";
 import type { PlanEntry } from "./plans/plans.ts";
+import { stateAt } from "./protocol/corridor-card.ts";
 import { takStore } from "./session.ts";
 
 /**
  * Undo for changes made in this session. TAK keeps no history, so undoing
  * writes again: an item's earlier version is re-issued now so it supersedes
- * the change, and an item the change created is deleted.
+ * the change, and an item the change created is deleted. A corridor the
+ * change created is ended instead: nothing deletes a corridor.
  */
 
 export const UNDO_DEPTH = 50;
@@ -75,19 +80,36 @@ export const overtaken = (step: UndoStep, held: Held = heldLive): TakItem[] =>
   step.changes.flatMap((change) => overtakenBy(change, held) ?? []);
 
 /**
+ * What undoing a corridor's creation writes: it ends, by the plugin's rule, so no phone loses a corridor
+ * that a mission may name. Nothing when it has ended already, or when this browser has no sender yet.
+ */
+const endCreated = (created: TakItem, now: number, sender: Sender | undefined) => {
+  const { corridor } = created;
+  if (!corridor || !sender || stateAt(corridor, Math.floor(now / 1000)) === "ended") return [];
+  const unit = unitLabel(unitsForNaming(undefined), corridor.unit);
+  return [endCorridorEvent(created, sender, unit, now)];
+};
+
+/**
  * The writes that put the step's items back as they were, leaving alone the ones `canChange` refuses
- * and the corridors someone else changed since.
+ * and the corridors someone else changed since. What the step created is deleted, except a corridor,
+ * which is ended as `sender` (this browser's own, by default).
  */
 export const undoEvents = (
   step: UndoStep,
   canChange: (item: TakItem) => boolean,
   now = Date.now(),
   held: Held = heldLive,
+  sender: Sender | undefined = currentSender(),
 ): CotEvent[] =>
   step.changes.flatMap((change) => {
     const { before, after } = change;
     if (overtakenBy(change, held)) return [];
     if (before) return canChange(before) ? [editEvent(before, () => {}, now)] : [];
     const created = createdItem(after);
-    return created && canChange(created) ? [deleteEvent(created, now)] : [];
+    if (!created || !canChange(created)) return [];
+    // What phones hold now, which may be a re-issue of it, is what ends.
+    return created.corridor
+      ? endCreated(held(after.uid) ?? created, now, sender)
+      : [deleteEvent(created, now)];
   });

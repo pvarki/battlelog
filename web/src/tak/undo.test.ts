@@ -57,6 +57,67 @@ test("undoing a create deletes the created item", () => {
   expect(undoEvents(step, anything, 9_000)).toMatchObject([{ uid: "new", type: "t-x-d-d" }]);
 });
 
+describe("undoing the creation of a corridor ends it: nothing deletes a corridor", () => {
+  const sender = { uid: "BattleLog-me", callsign: "me-BL" };
+  const created = (uid: string, detail: string): CotEvent => ({
+    ...marker(uid, 60),
+    type: "u-d-f",
+    time: Date.now(),
+    detail,
+  });
+
+  test("an end event, by the plugin's rule, from this browser's sender", () => {
+    const uid = corridorUid(11);
+    const after = created(uid, corridorDetail(nowS() - 30));
+    const step: UndoStep = { changes: [{ before: undefined, after }] };
+    const events = undoEvents(step, anything, Date.now(), () => undefined, sender);
+    expect(events).toHaveLength(1);
+    const [end] = events as [CotEvent];
+    expect(end).toMatchObject({ uid, type: "u-d-f" });
+    expect(end.detail).not.toContain("__forcedelete");
+    expect(Number(corridorAttr(end, "t1"))).toBe(nowS() - 1);
+    expect(corridorAttr(end, "by")).toBe("me-BL");
+    expect(Number(corridorAttr(end, "mod"))).toBeGreaterThan(nowS() - 30);
+  });
+
+  test("the copy phones hold now is what ends, not the first one written", () => {
+    const uid = corridorUid(12);
+    const after = created(uid, corridorDetail(nowS() - 30));
+    const reissued = itemOf(created(uid, corridorDetail(nowS() - 10)));
+    const step: UndoStep = { changes: [{ before: undefined, after }] };
+    const [end] = undoEvents(step, anything, Date.now(), () => reissued, sender);
+    expect(Number(corridorAttr(end as CotEvent, "mod"))).toBeGreaterThan(nowS() - 10);
+  });
+
+  test("one that has ended already is left as it is", () => {
+    const uid = corridorUid(13);
+    const after = created(uid, corridorDetail(nowS() - 30));
+    const ended = itemOf(created(uid, corridorDetail(nowS() - 10, nowS() - 5)));
+    const step: UndoStep = { changes: [{ before: undefined, after }] };
+    expect(undoEvents(step, anything, Date.now(), () => ended, sender)).toEqual([]);
+  });
+
+  test("without a sender nothing is written, and nothing is deleted", () => {
+    const after = created(corridorUid(14), corridorDetail(nowS() - 30));
+    const step: UndoStep = { changes: [{ before: undefined, after }] };
+    expect(undoEvents(step, anything, Date.now(), () => undefined, undefined)).toEqual([]);
+  });
+
+  test("a corridor the user may not change is left alone", () => {
+    const after = created(corridorUid(15), corridorDetail(nowS() - 30));
+    const step: UndoStep = { changes: [{ before: undefined, after }] };
+    expect(
+      undoEvents(
+        step,
+        () => false,
+        Date.now(),
+        () => undefined,
+        sender,
+      ),
+    ).toEqual([]);
+  });
+});
+
 test("undoing a delete sends the deleted item back", () => {
   const before = itemOf(marker("gone", 60));
   const deleted = { ...marker("gone", 0), type: "t-x-d-d", detail: "<__forcedelete/>" };

@@ -81,6 +81,8 @@ type Props = {
   onTag: (tag: string) => void;
   /** For a corridor: its form and ending it. */
   corridorEdits?: CorridorEdits;
+  /** Whether the area tool is on: without it a corridor has no edits of its own here. */
+  areaTool: boolean;
   onCenter: () => void;
   /** Whether the map is locked on this item. */
   following: boolean;
@@ -130,6 +132,7 @@ export const ItemDetails = ({
   onSelectItem,
   onTag,
   corridorEdits,
+  areaTool,
   onCenter,
   following,
   onFollow,
@@ -160,6 +163,7 @@ export const ItemDetails = ({
     callsign,
     clientUid,
     missionCount: allMissions.length,
+    areaTool,
   });
 
   if (loggingAt !== undefined)

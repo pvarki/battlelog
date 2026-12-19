@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import type { TakItem } from "../cot.ts";
 import {
   type ActionContext,
+  deletable,
   isPointItem,
   itemActions,
   itemSlots,
@@ -25,6 +26,7 @@ const ctx: ActionContext = {
   callsign: "ME",
   clientUid: "me",
   missionCount: 1,
+  areaTool: true,
 };
 
 test("a writable unit offers everything", () => {
@@ -34,6 +36,7 @@ test("a writable unit offers everything", () => {
     addToFeed: true,
     attachPhoto: true,
     log: true,
+    areaEdits: false,
     exportTrack: true,
     markDestroyed: true,
     delete: true,
@@ -213,15 +216,43 @@ test("a shape's ring edits its shape and has no rings, track or lock", () => {
   ]);
 });
 
-test("a corridor has its own edits: no generic edit or photo, as the form writes its remarks", () => {
-  const corridor = item("u-d-f", {
+const area = () =>
+  item("u-d-f", {
     corridor: { unit: "k", t0: 0, t1: 10, by: "HQ", mod: 1, type: "air" },
   });
-  expect(itemActions(corridor, ctx)).toMatchObject({
+
+test("a corridor has its own edits: no generic edit or photo, as the form writes its remarks", () => {
+  expect(itemActions(area(), ctx)).toMatchObject({
     edit: false,
     attachPhoto: false,
-    delete: true,
     send: true,
     addToFeed: true,
+  });
+});
+
+test("an area offers no delete, in the menu or in a group: ending it is the only way to finish one", () => {
+  expect(itemActions(area(), ctx).delete).toBe(false);
+  // A plan's draft of one is no exception: it leaves the plan through the plan's own remove.
+  expect(itemActions({ ...area(), draft: true }, ctx).delete).toBe(false);
+  expect(deletable(area())).toBe(false);
+  expect(deletable(item("u-d-f"))).toBe(true);
+  expect(deletable(item("a-h-G"))).toBe(true);
+  expect(itemActions(item("u-d-f"), ctx).delete).toBe(true);
+});
+
+test("an area's own edits, Edit area, End now and Reopen, are there only while the area tool is on", () => {
+  expect(itemActions(area(), ctx).areaEdits).toBe(true);
+  expect(itemActions(area(), { ...ctx, areaTool: false }).areaEdits).toBe(false);
+  // Not for anything that isn't an area, whatever the tool does.
+  expect(itemActions(item("a-h-G"), ctx).areaEdits).toBe(false);
+});
+
+test("an area with the tool off keeps what every item has, and gains no generic edit", () => {
+  expect(itemActions(area(), { ...ctx, areaTool: false })).toMatchObject({
+    edit: false,
+    attachPhoto: false,
+    send: true,
+    addToFeed: true,
+    delete: false,
   });
 });

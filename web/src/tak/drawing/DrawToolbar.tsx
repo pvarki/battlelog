@@ -96,7 +96,7 @@ export const UndoButton = ({
     label={
       disabledReason ??
       (subject
-        ? `Undo the latest change, to ${subject} (Ctrl+Z): restores the earlier version in ${destination}, or removes what was new. Nothing is sent.`
+        ? `Undo the latest change, to ${subject} (Ctrl+Z): restores the earlier version in ${destination}, or removes what was new (a new corridor is ended instead). Nothing is sent.`
         : "Nothing changed in this session yet")
     }
     multiline

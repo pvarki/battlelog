@@ -137,7 +137,7 @@ export const ItemActionBar = ({
   const slots = itemSlots(item);
   const more = moreActions(item, actions, {
     // A corridor's area is reshaped from its own actions.
-    canMove: !!onEditShape && !(item.corridor && corridor),
+    canMove: !!onEditShape && !(actions.areaEdits && corridor),
     bloodhound: !!bloodhound,
     rangeBearing: !!onRangeBearing,
     rings: !!onRings,
@@ -199,7 +199,7 @@ export const ItemActionBar = ({
           </Button>
         );
       case "edit":
-        if (item.corridor && corridor)
+        if (actions.areaEdits && corridor)
           return (
             <CorridorActions
               item={item}

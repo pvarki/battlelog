@@ -92,6 +92,7 @@ export const withDetail = (event: CotEvent, edit: (detail: Element) => void): Co
 
 const UNKNOWN = 9_999_999;
 const DELETE_LIFETIME_MS = 60_000;
+const DELETE_TYPE = "t-x-d-d";
 
 /**
  * Removes the item from every TAK client. ATAK sends its delete under the
@@ -101,7 +102,7 @@ const DELETE_LIFETIME_MS = 60_000;
  */
 export const deleteEvent = (item: TakItem, now = Date.now()): CotEvent => ({
   ...item.event,
-  type: "t-x-d-d",
+  type: DELETE_TYPE,
   how: "h-g-i-g-o",
   time: now,
   start: now,
@@ -158,6 +159,17 @@ export const areaClockProblem = (events: CotEvent[]): string | undefined =>
 
 /** Sends the item and confirms with TAK that it stored it; true once confirmed. */
 export const publish = async (event: CotEvent): Promise<boolean> => {
+  // An area is never deleted, whatever asks (a plan staged before this, say): phones that hold one plan
+  // flights in it, and ending it is the only way to finish one.
+  if (event.type === DELETE_TYPE && CORRIDOR_UID.test(event.uid)) {
+    notifications.show({
+      color: "warning",
+      id: "tak-area-delete",
+      title: "Not sent to TAK",
+      message: "A corridor can't be deleted. End it instead.",
+    });
+    return false;
+  }
   const clock = areaClockProblem([event]);
   if (clock) {
     setWrite(event.uid, "failed");
