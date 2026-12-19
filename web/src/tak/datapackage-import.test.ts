@@ -106,6 +106,16 @@ test("icon sets and CoT are taken, and the manifest's content type decides over 
   ]);
 });
 
+test("a tile source in another projection is listed as skipped, not drawn in the wrong place", () => {
+  const geographic = strToU8(`<customMapSource><name>Geo</name>
+    <url>http://maps.example.test/{$z}/{$x}/{$y}.png</url><srid>4326</srid></customMapSource>`);
+  const result = readDataPackage(pkg({ "maps/geo.xml": geographic }), newId);
+  expect(result.sources).toEqual([]);
+  expect(result.skipped).toEqual([
+    { path: "geo.xml", why: "Only Web Mercator tile sources work here, not EPSG:4326." },
+  ]);
+});
+
 test("a zip without a manifest isn't a data package", () => {
   expect(() => readDataPackage(zipSync({ "a.xml": mapSource("A", "a") }))).toThrow(
     "not a data package",
