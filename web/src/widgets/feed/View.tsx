@@ -1,5 +1,5 @@
 import { ActionIcon, Badge, Box, Center, Loader, Table } from "@mantine/core";
-import { IconMaximize } from "@tabler/icons-react";
+import { IconFilterSearch } from "@tabler/icons-react";
 import { getRouteApi } from "@tanstack/react-router";
 import {
   lazy,
@@ -13,6 +13,7 @@ import { EventImage } from "../../components/EventImage.tsx";
 import { Placeholder } from "../../components/Placeholder.tsx";
 import { StaleNotice } from "../../components/StaleNotice.tsx";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
+import { WidgetHeaderAction } from "../../dashboard/WidgetHeaderSlot.tsx";
 import { dataValue, matchesEventFilter, queryFor } from "../../event-binding/filter.ts";
 import { useLiveEvents } from "../../events/live-events.ts";
 import { linkedTo } from "../../tak/links.ts";
@@ -228,21 +229,22 @@ const FeedView = ({ config, updateConfig }: WidgetViewProps<FeedConfig>) => {
   }
 
   return (
-    <Box h="100%" style={{ position: "relative" }}>
-      <ActionIcon
-        variant="subtle"
-        color="gray"
-        size="sm"
-        aria-label="Open fullscreen"
-        onClick={() => {
-          setEverOpened(true);
-          setFullscreen(true);
-        }}
-        // Above the sticky thead, which Mantine gives z-index 3.
-        style={{ position: "absolute", top: 4, right: 4, zIndex: 4 }}
-      >
-        <IconMaximize size={16} />
-      </ActionIcon>
+    <Box h="100%">
+      <WidgetHeaderAction>
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          size="sm"
+          aria-label="Explore events"
+          title="Explore events"
+          onClick={() => {
+            setEverOpened(true);
+            setFullscreen(true);
+          }}
+        >
+          <IconFilterSearch size={16} />
+        </ActionIcon>
+      </WidgetHeaderAction>
       <Box h="100%" p="xs" style={{ overflow: "auto" }}>
         {failed && <StaleNotice />}
         {followed && <TakSelectionPill uid={followed} events={events} />}
