@@ -33,7 +33,7 @@ import { editGeometryEvent, editTarget } from "./drawing/edit-geometry.ts";
 import { MarkButton } from "./drawing/MarkPalette.tsx";
 import { MeasurePanel } from "./drawing/MeasurePanel.tsx";
 import { centreOfItems, movedEvent, offsetBetween } from "./drawing/move-items.ts";
-import { positionsOf } from "./drawing/rab.ts";
+import { endAt, positionsOf } from "./drawing/rab.ts";
 import { RabCard } from "./drawing/RabCard.tsx";
 import { canHaveRings } from "./drawing/rings-look.ts";
 import { SelectionPanel } from "./drawing/SelectionPanel.tsx";
@@ -567,7 +567,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         setSelectedUid(item.uid);
         return editShape(item);
       case "rangeBearing":
-        return tools.measureFrom(anchorOf(item));
+        return tools.rabFrom(endAt(anchorOf(item), item));
       case "rings":
         return startRingsOn("rings", item, items);
       default:
@@ -980,7 +980,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       from={ownPosition.fix?.position}
       onClose={() => setSelectedUid(undefined)}
       onRangeBearing={
-        hasPosition(selected) ? () => tools.measureFrom(anchorOf(selected)) : undefined
+        hasPosition(selected) ? () => tools.rabFrom(endAt(anchorOf(selected), selected)) : undefined
       }
       request={detailsRequest}
       onRequestHandled={() => setDetailsRequest(undefined)}
