@@ -47,7 +47,6 @@ import { breachEvent } from "./geofence/geofence.ts";
 import { GeofenceBanner } from "./geofence/GeofenceBanner.tsx";
 import { useGeofenceAlerts } from "./geofence/useGeofenceAlerts.ts";
 import { takSender, useCallsign } from "./identity.ts";
-import { useInbox } from "./inbox/store.ts";
 import { withAges } from "./item-ages.ts";
 import { hasPosition, labelOf } from "./items.ts";
 import { useItemListSettings } from "./items/FilterControls.tsx";
@@ -70,6 +69,7 @@ import { MissionsDrawer } from "./missions/MissionsDrawer.tsx";
 import { feedItemUids, useMissions, useMissionsSync } from "./missions/store.ts";
 import { useMissionSubscriptions } from "./missions/writes.ts";
 import { isUnreadNotice, type Notice } from "./notifications/notices.ts";
+import { NoticeSources } from "./notifications/NoticeSources.tsx";
 import { NotificationsDrawer } from "./notifications/NotificationsDrawer.tsx";
 import { useNotices } from "./notifications/store.ts";
 import { SidePanel } from "./panel.tsx";
@@ -259,11 +259,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const raiseEmergency = useRaiseEmergency(map, sender, ownPosition.fix);
   const hound = useBloodhound(map, ownPosition.fix, items);
   const ownEmergency = callsign ? ownEmergencyUid(sender) : undefined;
-  const receivedPackages = useInbox().length;
   const notices = useNotices();
   const badges: Partial<Record<DrawerId, number>> = {
     chat: unreadChats,
-    plans: receivedPackages,
     notifications: drawer === "notifications" ? 0 : notices.filter(isUnreadNotice).length,
   };
   const chatContacts = liveItems
@@ -447,6 +445,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const openNotice = (notice: Notice) => {
     const item = notice.uid ? currentItem(notice.uid) : undefined;
     if (item) return pick(item);
+    if (!notice.feed) return;
     setOpenMission(notice.feed);
     openDrawer("missions");
   };
@@ -680,8 +679,19 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     ) : id === "notifications" ? (
       <NotificationsDrawer
         subscribed={shownMissions.size > 0}
+        active={!collapsed}
         callsignOf={callsignOf}
+        itemOf={currentItem}
+        from={ownPosition.fix?.position}
         onOpen={openNotice}
+        onShow={(notice) => {
+          const item = notice.uid ? currentItem(notice.uid) : undefined;
+          if (item) centreOn(item);
+        }}
+        onOpenPlan={(id) => {
+          setOpenPlan(id);
+          openDrawer("plans");
+        }}
       />
     ) : id === "missions" ? (
       <MissionsDrawer
@@ -809,6 +819,10 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       data-mobile={isMobile || undefined}
       data-connection={status.connection}
     >
+      <NoticeSources
+        invitations={missions.invitations.filter((name) => !shownMissions.has(name))}
+        onOpenUpdates={() => openDrawer("notifications")}
+      />
       <WorkspaceRail
         open={collapsed ? null : drawer}
         onToggle={toggleDrawer}
