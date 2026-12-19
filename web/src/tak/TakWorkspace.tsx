@@ -84,6 +84,7 @@ import { SidePanel } from "./panel.tsx";
 import { draftItems, workspacePicture } from "./picture.ts";
 import { usePlans } from "./plans/plans.ts";
 import { PlansDrawer } from "./plans/PlansDrawer.tsx";
+import { positionSharing } from "./position/own-position.ts";
 import { OwnPositionPanel } from "./position/OwnPositionPanel.tsx";
 import { useOwnPosition } from "./position/useOwnPosition.ts";
 import { ReplayBanner, ReplayBar } from "./replay/ReplayBar.tsx";
@@ -100,7 +101,7 @@ import {
 import { useMapSettings } from "./settings.ts";
 import { SettingsDrawer, type SettingsPage } from "./SettingsDrawer.tsx";
 import { ShortcutsDialog } from "./ShortcutsDialog.tsx";
-import { type PositionSharing, StatusBar } from "./StatusBar.tsx";
+import { StatusBar } from "./StatusBar.tsx";
 import type { MapView } from "./tools.ts";
 import { trackFeatures } from "./tracks.ts";
 import { describeStep } from "./undo.ts";
@@ -257,11 +258,17 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     setTakPresence(callsign ? { ...self, team: settings.team, role: settings.role } : undefined);
   }, [callsign, settings.team, settings.role]);
   useEffect(() => (sharing ? holdPositionSharing() : undefined), [sharing]);
+  const [ownCardOpen, setOwnCardOpen] = useState(false);
   const ownPosition = useOwnPosition(
     map,
     settings.sharePosition && callsign
       ? { ...sender, team: settings.team, role: settings.role }
       : undefined,
+    {
+      hidden: settings.hidePosition,
+      watch: ownCardOpen,
+      onMarkerClick: () => setOwnCardOpen(true),
+    },
   );
   const raiseEmergency = useRaiseEmergency(map, sender, ownPosition.fix);
   const hound = useBloodhound(map, ownPosition.fix, items);
@@ -384,13 +391,12 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const shareReason = callsign
     ? undefined
     : "No callsign: open BattleLog from the deploy app to share";
-  const positionSharing: PositionSharing = !sharing
-    ? "off"
-    : ownPosition.gpsFix
-      ? "gps"
-      : ownPosition.fix
-        ? "manual"
-        : "none";
+  const sharingState = positionSharing({
+    sharing,
+    hidden: settings.hidePosition,
+    gpsFix: ownPosition.gpsFix,
+    fix: ownPosition.fix,
+  });
   const locate = () => {
     if (!ownPosition.locating && lock?.uid !== sender.uid) unlock(true);
     ownPosition.toggleLocate();
@@ -586,6 +592,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     lockOnSelf,
     unlock: () => unlock(false),
     placeSelf,
+    openOwnPosition: () => setOwnCardOpen(true),
     bloodhound: houndOf,
     houndActive: !!hound.target || tools.pickingHoundTarget,
     toggleHound,
@@ -655,18 +662,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           setChatWith(room);
           openDrawer("chat");
         }}
-      >
-        <OwnPositionPanel
-          settings={settings}
-          shareReason={shareReason}
-          error={ownPosition.error}
-          hasGps={!!ownPosition.gpsFix}
-          manual={ownPosition.manual}
-          coordFormat={settings.coordFormat}
-          onPlace={placeSelf}
-          onClearManual={() => ownPosition.placeManually(undefined)}
-        />
-      </ContactsDrawer>
+      />
     ) : id === "plans" ? (
       <PlansDrawer
         state={plans}
@@ -920,6 +916,22 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           onEvents={onLayerEvents}
         />
         <MapButtons map={map} locating={ownPosition.locating} onLocate={locate} />
+        {ownCardOpen && (
+          <OwnPositionPanel
+            settings={settings}
+            callsign={callsign}
+            shareReason={shareReason}
+            error={ownPosition.error}
+            gpsFix={ownPosition.gpsFix}
+            manualFix={ownPosition.manualFix}
+            lastFixAt={ownPosition.lastFixAt}
+            coordFormat={settings.coordFormat}
+            onPlace={placeSelf}
+            onUseGps={ownPosition.retryGps}
+            onCentre={() => ownPosition.fix && flyTo(ownPosition.fix.position)}
+            onClose={() => setOwnCardOpen(false)}
+          />
+        )}
         <EmergencyCorner
           raise={raiseEmergency}
           own={liveItems.find((i) => i.uid === ownEmergency)}
@@ -1193,10 +1205,12 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         coordFormat={settings.coordFormat}
         itemCount={items.length}
         planName={activePlan?.name}
-        sharing={positionSharing}
+        sharing={sharingState}
         accuracy={ownPosition.gpsFix?.accuracy}
+        manualAt={ownPosition.manualFix?.time}
         shareReason={shareReason}
-        onOpenSharing={() => openDrawer("contacts")}
+        onOpenSharing={() => setOwnCardOpen(true)}
+        onSetPosition={placeSelf}
         brightness={settings.brightness}
         onBrightness={settings.setBrightness}
         brightnessKey={shortcutOf("dim")}
