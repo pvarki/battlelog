@@ -951,6 +951,7 @@ const AccountWorkspace = ({
           void readdPublished(events, corridorWrites, undefined, {
             stopped: planAccountLocked,
             replaces,
+            feedsUnknown: !missions.missions,
           })
         }
         open={openPlan}

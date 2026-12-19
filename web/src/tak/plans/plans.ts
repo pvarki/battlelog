@@ -9,6 +9,7 @@ import { type Sender, verifiedCallsign } from "../identity.ts";
 import { stateAt } from "../protocol/corridor-card.ts";
 import { escapeXml, parseCotXml, serializeCot } from "../protocol/cot-xml.ts";
 import { takBaseUrl } from "../rest.ts";
+import { takStore } from "../session.ts";
 import { unzipCapped } from "../zip.ts";
 import { geojsonToEvents, gpxToEvents, kmlToEvents } from "./overlay-files.ts";
 
@@ -317,7 +318,10 @@ const sendDrafts = async (plan: Plan, whole: Plan = plan): Promise<PlanEntry[]> 
     endsSent.length === ends.length &&
     whole.entries.every((entry) => plan.entries.includes(entry) || !endsCorridor(entry, nowS));
   const rest = plan.entries.filter(
-    (entry) => !ends.includes(entry) && (allEnded || !isNewCorridor(entry, nowS)),
+    (entry) =>
+      !ends.includes(entry) &&
+      (allEnded || !isNewCorridor(entry, nowS)) &&
+      !replacesOpen(entry, whole, nowS),
   );
   return [...endsSent, ...(await publishAll(plan, rest))];
 };
@@ -356,6 +360,21 @@ const nameOf = (entry: PlanEntry) => {
 const isNewCorridor = (entry: PlanEntry, nowS: number) =>
   !!corridorOf(entry) && entry.basedOn === undefined && !endsCorridor(entry, nowS);
 
+/** A replacement whose old corridor neither has its end in the plan nor has ended on TAK. */
+const replacesOpen = (entry: PlanEntry, whole: Plan, nowS: number) => {
+  const old = entry.replaces;
+  if (!old || whole.entries.some((e) => e.event.uid === old && endsCorridor(e, nowS))) return false;
+  const held = takStore.get(old)?.corridor;
+  return !held || stateAt(held, nowS) !== "ended";
+};
+
+/** The plan with its corridor ends first, as phones must take them before any replacement. */
+export const endsFirst = (plan: Plan): Plan => {
+  const nowS = Math.floor(Date.now() / 1000);
+  const ends = plan.entries.filter((entry) => endsCorridor(entry, nowS));
+  return { ...plan, entries: [...ends, ...plan.entries.filter((e) => !ends.includes(e))] };
+};
+
 /**
  * Why the drafts of `uids` (all without) can't go out as chosen, or undefined when they can: a new
  * corridor without the end of one the plan holds would leave old phones with both open, and an end
@@ -367,6 +386,9 @@ export const replacementProblem = (whole: Plan, uids?: ReadonlySet<string>): str
   const late = whole.entries.find((entry) => chosen(entry) && endsLater(entry, nowS));
   if (late)
     return `The end of ${nameOf(late)} was written while this computer's clock ran ahead, so phones would keep it open. Remove its draft and end it again.`;
+  const orphan = whole.entries.find((entry) => chosen(entry) && replacesOpen(entry, whole, nowS));
+  if (orphan)
+    return `${nameOf(orphan)} replaces a corridor that hasn't ended on TAK and whose end isn't in the plan. End that corridor first, or remove this draft.`;
   const endLeft = whole.entries.some((entry) => !chosen(entry) && endsCorridor(entry, nowS));
   const newChosen = whole.entries.some((entry) => chosen(entry) && isNewCorridor(entry, nowS));
   return endLeft && newChosen

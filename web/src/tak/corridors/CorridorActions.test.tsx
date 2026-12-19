@@ -315,6 +315,41 @@ test("a broadcast corridor that may replace one in a feed, but can't say which, 
   show.mockRestore();
 });
 
+test("a replacement joins a feed only after the old one's end, and not one the end missed", async () => {
+  const old = corridorItem({ t1: nowS - 1 });
+  const fresh = corridorItem();
+  const order: string[] = [];
+  mocks.addItem.mockImplementation(async (feedName: string, uid: string) => {
+    order.push(`${feedName}:${uid}`);
+    if (feedName === "Other" && uid === old.uid) throw new Error("refused");
+  });
+  const writes = {
+    clientUid: sender.uid,
+    missions: [feed("UAV", [old.uid]), feed("Other", [old.uid])],
+    planActive: true,
+  };
+  await readdPublished([fresh.event, old.event], writes, undefined, {
+    replaces: { [fresh.uid]: old.uid },
+  });
+  expect(order.indexOf(`UAV:${old.uid}`)).toBeLessThan(order.indexOf(`UAV:${fresh.uid}`));
+  expect(order).not.toContain(`Other:${fresh.uid}`);
+});
+
+test("a broadcast while the feeds aren't loaded says its corridors reached none", async () => {
+  const show = vi.spyOn(notifications, "show");
+  const moved = corridorItem();
+  await readdPublished(
+    [moved.event],
+    { clientUid: sender.uid, missions: [], planActive: true },
+    undefined,
+    { feedsUnknown: true },
+  );
+  expect(show).toHaveBeenCalledWith(
+    expect.objectContaining({ message: expect.stringMatching(/feeds weren't loaded/) }),
+  );
+  show.mockRestore();
+});
+
 test("feeds aren't written once the plan account locks", async () => {
   const moved = corridorItem();
   const writes = { clientUid: sender.uid, missions: [feed("UAV", [moved.uid])], planActive: true };

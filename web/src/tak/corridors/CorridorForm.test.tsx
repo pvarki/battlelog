@@ -634,6 +634,11 @@ test("an ended area replaced and not confirmed is retried under the same uid, st
   expect(uids).toHaveLength(2);
   expect(uids[1]).toBe(uids[0]);
   expect(uids[0]).not.toBe(item.uid);
+  // Already ended, it has no end to send, but its feeds still get the replacement.
+  expect(submitAll.mock.calls.map(([, options]) => options?.replaces)).toEqual([
+    item.uid,
+    item.uid,
+  ]);
 });
 
 test("when only the end lands, the form says so and Retry sends only the new one", async () => {
@@ -648,7 +653,7 @@ test("when only the end lands, the form says so and Retry sends only the new one
   const uids = sentEvents().map((e) => e.uid);
   expect(uids.filter((uid) => uid === item.uid)).toHaveLength(1);
   expect(uids[2]).toBe(uids[1]);
-  expect(submitAll.mock.calls[2]?.[1]).toEqual({ undo: false });
+  expect(submitAll.mock.calls[2]?.[1]).toEqual({ undo: false, replaces: item.uid });
   expect(onClose).toHaveBeenCalledOnce();
 });
 

@@ -129,13 +129,25 @@ const tellSkipped = (name: string, skipped: string[], unchecked: string[]) => {
     });
 };
 
-type ReaddOptions = { stopped?: () => boolean; replaces?: Record<string, string> };
+type ReaddOptions = {
+  stopped?: () => boolean;
+  replaces?: Record<string, string>;
+  /** The feeds couldn't be loaded, so which hold what isn't known. */
+  feedsUnknown?: boolean;
+};
+
+const endedNow = (event: CotEvent) => {
+  const change = toChange(event);
+  const corridor = change?.kind === "upsert" ? change.item.corridor : undefined;
+  return !!corridor && stateAt(corridor, Math.floor(Date.now() / 1000)) === "ended";
+};
 
 /**
  * After writes sent another way, a group move, an undo or a published plan, adds each corridor TAK
  * confirmed to the feeds known to hold it again, as `sendCorridorChange` does; says which feeds it
  * didn't reach and which it skipped. `except` is a feed that has them already. A corridor in `replaces`
- * goes to the feeds of the one it replaced. Stops before writing to a feed once `stopped` says so.
+ * goes to the feeds of the one it replaced, after that one's end, and not to a feed the end didn't
+ * reach. Stops before writing to a feed once `stopped` says so.
  */
 export const readdCorridors = async (
   events: CotEvent[],
@@ -149,23 +161,32 @@ export const readdCorridors = async (
   { stopped = () => false, replaces = {} }: ReaddOptions = {},
 ) => {
   if (planActive) return;
-  await Promise.all(
-    events.map(async (event, i) => {
-      if (!confirmed[i] || event.type !== CORRIDOR_SHAPE || !CORRIDOR_UID.test(event.uid)) return;
-      const holder = replaces[event.uid] ?? event.uid;
-      const feeds = feedsHolding(missions, holder).filter((feed) => feed !== except);
-      if (feeds.length === 0) return;
-      const { writable, skipped, unchecked } = await feedsToAdd(feeds, clientUid);
-      if (stopped()) return;
-      const missingFeeds = await addToFeeds(event.uid, writable, {
-        addItem: timedAdd(addTo(clientUid)),
-      });
-      const change = toChange(event);
-      const name = change?.kind === "upsert" ? labelOf(change.item) : event.uid;
-      tellMissing(event.uid, name, missingFeeds, clientUid);
-      tellSkipped(name, skipped, unchecked);
-    }),
+  const corridors = events.filter(
+    (event, i) => confirmed[i] && event.type === CORRIDOR_SHAPE && CORRIDOR_UID.test(event.uid),
   );
+  const missed = new Map<string, string[]>();
+  const readd = async (event: CotEvent) => {
+    const holder = replaces[event.uid] ?? event.uid;
+    const feeds = feedsHolding(missions, holder).filter((feed) => feed !== except);
+    if (feeds.length === 0) return;
+    const { writable, skipped, unchecked } = await feedsToAdd(feeds, clientUid);
+    if (stopped()) return;
+    const endMissed = holder === event.uid ? [] : (missed.get(holder) ?? []);
+    const added = await addToFeeds(
+      event.uid,
+      writable.filter((feed) => !endMissed.includes(feed)),
+      { addItem: timedAdd(addTo(clientUid)) },
+    );
+    const missingFeeds = [...added, ...writable.filter((feed) => endMissed.includes(feed))];
+    missed.set(event.uid, missingFeeds);
+    const change = toChange(event);
+    const name = change?.kind === "upsert" ? labelOf(change.item) : event.uid;
+    tellMissing(event.uid, name, missingFeeds, clientUid);
+    tellSkipped(name, skipped, unchecked);
+  };
+  // Feed-only phones get a replacement only after the end, as the broadcast sent them.
+  await Promise.all(corridors.filter(endedNow).map(readd));
+  await Promise.all(corridors.filter((event) => !endedNow(event)).map(readd));
 };
 
 /**
@@ -179,6 +200,12 @@ export const readdPublished = (
   except?: string,
   options?: ReaddOptions,
 ) => {
+  if (options?.feedsUnknown && events.some((e) => CORRIDOR_UID.test(e.uid)))
+    notifications.show({
+      color: "warning",
+      message:
+        "The feeds weren't loaded, so the broadcast corridors weren't added to any feed. Add them from Data Sync.",
+    });
   tellUnfiled(events, writes.missions, options?.replaces ?? {});
   return readdCorridors(
     events,

@@ -150,7 +150,13 @@ export const useSendCorridor = ({
       return "TAK didn't confirm the change. Try again.";
     }
     const { event, remember } = create();
-    const { stored, missingFeeds } = await sendCorridor(event, feeds, io(!endedOld && first()));
+    // An old corridor that had ended already, or that this form ended, is still the one replaced.
+    const replacedUid = endedOld || (replacing && previous === item) ? item?.uid : undefined;
+    const { stored, missingFeeds } = await sendCorridor(
+      event,
+      feeds,
+      io(!endedOld && first(), replacedUid ? { by: event.uid, uid: replacedUid } : undefined),
+    );
     if (stored) return { uid: event.uid, missingFeeds, edited: false };
     remember();
     if (endedOld) return ENDED_ONLY;

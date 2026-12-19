@@ -5,6 +5,7 @@ import type { CotEvent } from "../cot.ts";
 import {
   bindPlanAccount,
   createPlan,
+  endsFirst,
   type PlanEntry,
   publishPlan,
   replacementProblem,
@@ -152,6 +153,28 @@ test("a broadcast replacement names the corridor it replaced, for that one's fee
     entries: [{ event: draft(corridorUid(2)), replaces: corridorUid(1) }, ended(corridorUid(1))],
   });
   expect(result.replaces).toEqual({ [corridorUid(2)]: corridorUid(1) });
+});
+
+test("a replacement whose old corridor is still open on TAK, with no end in the plan, never goes out", async () => {
+  mocks.publish.mockReset().mockResolvedValue(true);
+  const whole = {
+    ...createPlan("K"),
+    entries: [{ event: draft(corridorUid(2)), replaces: corridorUid(1) }],
+  };
+  expect(replacementProblem(whole)).toMatch(/hasn't ended on TAK/);
+  await publishPlan(whole);
+  expect(mocks.publish).not.toHaveBeenCalled();
+});
+
+test("a package for people carries corridor ends before anything else", () => {
+  const whole = {
+    ...createPlan("K"),
+    entries: [{ event: draft(corridorUid(2)) }, ended(corridorUid(1))],
+  };
+  expect(endsFirst(whole).entries.map((e) => e.event.uid)).toEqual([
+    corridorUid(1),
+    corridorUid(2),
+  ]);
 });
 
 // Last: an account change locks plans for the rest of the page.

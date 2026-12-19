@@ -5,6 +5,7 @@ import type { Sender } from "./identity.ts";
 import { labelOf } from "./items.ts";
 import {
   draftSendProblem,
+  endsFirst,
   exportPlan,
   type Plan,
   planAccountVerified,
@@ -84,7 +85,7 @@ export const sendItemWithFiles = async (
 export const sendPlan = async (plan: Plan, sender: Sender, callsigns: string[]) => {
   const clock = areaClockProblem(plan.entries.map((entry) => entry.event));
   if (clock) throw new Error(clock);
-  const zip = new Uint8Array(await exportPlan(reissuePlan(plan)).arrayBuffer());
+  const zip = new Uint8Array(await exportPlan(reissuePlan(endsFirst(plan))).arrayBuffer());
   if (!(await planAccountVerified(plan))) throw new Error("Plan account could not be verified");
   await sendDataPackage(zip, `${safeZipName(plan.name)}.zip`, plan.name, sender, callsigns);
 };
