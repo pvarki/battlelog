@@ -38,7 +38,8 @@ const descriptor: WidgetDescriptor<TabsConfig> = {
   type: TABS_TYPE,
   Icon: IconFolders,
   name: "Tabs",
-  description: "Several widgets in one slot, one tab each",
+  description: "Several widgets in one slot",
+  group: "tools",
   help: {
     summary: "Several widgets in one slot, one tab each.",
     uses: [
@@ -55,6 +56,7 @@ const descriptor: WidgetDescriptor<TabsConfig> = {
   defaultConfig: { tabs: [] },
   defaultSize: { w: 16, h: 12 },
   minSize: { w: 8, h: 6 },
+  needsSetup: (c) => c.tabs.length === 0,
   childWidgets: (config) => config.tabs,
   withChildWidgets: (config, tabs) => ({ ...config, tabs }),
   View: lazy(() => import("./View.tsx")),

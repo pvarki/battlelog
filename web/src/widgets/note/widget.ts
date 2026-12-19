@@ -38,7 +38,8 @@ export const descriptor: WidgetDescriptor<NoteConfig, NoteDoc> = {
   type: "note",
   Icon: IconNote,
   name: "Note",
-  description: "Free-text note, stored as a versioned event",
+  description: "Free text, with version history",
+  group: "events",
   help: {
     summary: "Free text, shared with everyone who sees this view.",
     uses: [
@@ -56,6 +57,7 @@ export const descriptor: WidgetDescriptor<NoteConfig, NoteDoc> = {
   defaultConfig: {},
   defaultSize: { w: 10, h: 6 },
   minSize: { w: 5, h: 3 },
+  needsSetup: false,
   document: widgetDocument,
   printable: true,
   View: lazy(() => import("./View.tsx")),
