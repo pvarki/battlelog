@@ -344,9 +344,34 @@ const step = async (
 const titleCard = async (page, composer, name, title) =>
   save(name, await compose(composer, await page.screenshot({ type: "png" }), { title }));
 
+// The RSS guide's feed, with a few headlines of its own so its pictures show
+// events even if the real feed cannot be reached from where this runs.
+const DEMO_FEED = { url: "https://yle.fi/rss/uutiset/tuoreimmat", name: "Yle Uutiset" };
+
+const seedRss = async () => {
+  const feeds = await api("GET", "/rss-feeds");
+  if (feeds.some((f) => f.url === DEMO_FEED.url)) return;
+  const feed = await api("POST", "/rss-feeds", DEMO_FEED);
+  const headlines = [
+    ["Myrskyvaroitus annettu Pohjanlahdelle", 25],
+    ["Junaliikenteessä häiriöitä pääradalla", 70],
+    ["Sähkökatkoja Itä-Suomessa", 140],
+  ];
+  for (const [header, ago] of headlines) {
+    await api("POST", "/events", {
+      header,
+      type: "rss-news",
+      tags: [`rss-feed:${feed.id}`],
+      eventTime: minutesAgo(ago),
+      data: { feedId: feed.id, feedTitle: DEMO_FEED.name, feedUrl: DEMO_FEED.url },
+    });
+  }
+};
+
 const main = async () => {
   mkdirSync(OUT, { recursive: true });
   const viewId = await seed();
+  await seedRss();
   const browser = await chromium.launch(
     process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" },
   );
@@ -507,6 +532,58 @@ const main = async () => {
   await step(page, composer, "events-4", {
     box: await boxOf([page.locator("table").first()], 2),
     pointer: { x: 0.3, y: 0.75 },
+  });
+
+  console.log("rss");
+  await page.goto(`${BASE}/settings/rss-feeds`, { waitUntil: "load" });
+  const feedCard = page.getByRole("article").first();
+  await feedCard.waitFor();
+  await settle(page, 1200);
+  const feedMenu = feedCard.getByRole("button", { name: /^Actions for/ });
+  await titleCard(page, composer, "rss-0", "RSS feeds");
+  await step(page, composer, "rss-1", {
+    prepare: async () => {
+      await page.getByRole("button", { name: "Add feed" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.waitFor();
+      await settle(page, 300);
+      return boxOf([dialog], 2);
+    },
+    reset: escape,
+    pointer: { x: 0.3, y: 0.45 },
+  });
+  await step(page, composer, "rss-2", {
+    box: await boxOf([page.getByText("Enabled feeds are checked every five minutes.")]),
+    pointer: { x: 0.5, y: 0.6 },
+  });
+  await step(page, composer, "rss-3", {
+    box: await boxOf([feedCard], 4),
+    // On Pull now.
+    pointer: { x: 0.86, y: 0.35 },
+  });
+  await step(page, composer, "rss-4", {
+    prepare: async () => {
+      await feedMenu.click();
+      const menu = page.locator(".mantine-Menu-dropdown");
+      await menu.waitFor();
+      await settle(page, 300);
+      return boxOf([feedMenu, menu], 4);
+    },
+    reset: escape,
+    pointer: { x: 0.8, y: 0.12 },
+  });
+  await step(page, composer, "rss-6", {
+    box: await boxOf([page.getByRole("button", { name: "Guide: RSS feeds" })]),
+    pointer: { x: 0.5, y: 0.55 },
+  });
+  // View events: the feed's own headlines in Event Explorer.
+  await feedMenu.click();
+  await page.getByRole("menuitem", { name: "View events" }).click();
+  await page.getByRole("cell", { name: "Myrskyvaroitus annettu Pohjanlahdelle" }).waitFor();
+  await settle(page, 1200);
+  await step(page, composer, "rss-5", {
+    box: await boxOf([page.locator("table").first()], 2),
+    pointer: { x: 0.3, y: 0.12 },
   });
 
   await browser.close();
