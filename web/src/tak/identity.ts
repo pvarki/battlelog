@@ -1,6 +1,7 @@
 import type { MeApi } from "@server/routes/me/me.routes.ts";
 import { hc } from "hono/client";
 import { useEffect, useState } from "react";
+import { noteServerDate } from "../server-clock.ts";
 
 const meApi = hc<MeApi>("/api/v1");
 
@@ -10,6 +11,7 @@ const fetchCallsign = async (): Promise<string | null> => {
   // Local dev has no mTLS proxy in front of the server to say who we are.
   if (import.meta.env.VITE_TAK_CALLSIGN) return import.meta.env.VITE_TAK_CALLSIGN;
   const res = await meApi.me.$get();
+  noteServerDate(res);
   if (!res.ok) throw new Error(`Failed to load identity (${res.status})`);
   return (await res.json()).callsign;
 };

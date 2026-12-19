@@ -1,4 +1,4 @@
-import { editEvent, ensureChild } from "./commands.ts";
+import { areaClockProblem, editEvent, ensureChild } from "./commands.ts";
 import type { CotEvent, TakItem } from "./cot.ts";
 import { sendDataPackage } from "./datapackage.ts";
 import type { Sender } from "./identity.ts";
@@ -29,12 +29,17 @@ export const addressedEvent = (item: TakItem, callsigns: string[], now = Date.no
 
 /** The addressed copy isn't applied here: it would carry its recipients into the next ordinary edit. */
 export const sendItem = (item: TakItem, callsigns: string[]) => {
+  // Before the re-stamp: an area refused here must not use up a `mod`.
+  const clock = areaClockProblem([item.event]);
+  if (clock) throw new Error(clock);
   if (!sendCot(addressedEvent(item, callsigns), { local: false }))
     throw new Error("Not connected to TAK");
 };
 
 /** The plan as a data package for `callsigns`; ATAK imports its items on receipt. */
 export const sendPlan = async (plan: Plan, sender: Sender, callsigns: string[]) => {
+  const clock = areaClockProblem(plan.entries.map((entry) => entry.event));
+  if (clock) throw new Error(clock);
   const zip = new Uint8Array(await exportPlan(reissuePlan(plan)).arrayBuffer());
   await sendDataPackage(zip, `${safeZipName(plan.name)}.zip`, plan.name, sender, callsigns);
 };
