@@ -34,6 +34,7 @@ import { DEFAULT_BASEMAP, type MapSource } from "../map/basemaps.ts";
 import { blockedAsHttp } from "../map/custom-sources.ts";
 import { canSaveArea } from "../map/offline-area.ts";
 import { removeOfflineMap } from "../map/offline-maps.ts";
+import { overlayFits } from "../map/rasters.ts";
 import { type RefusedMap, useRefusedTakMaps } from "../map/tak-sources.ts";
 import { PanelActions, PanelFooter, PanelMenu, ToggleRow, ViewOption } from "../panel.tsx";
 import type { MapSettings } from "../settings.ts";
@@ -52,6 +53,9 @@ type Props = {
   /** Layers that hit the fetch limit, so some events aren't drawn. */
   truncated: ReadonlySet<string>;
 };
+
+const NOT_OVER_THIS_BACKGROUND =
+  "Its tiles are cut in another projection than the background map's (the Finnish maps are drawn in ETRS-TM35FIN), so it can't be drawn over it";
 
 const ORIGIN_NOTE: Partial<Record<MapSource["origin"], string>> = {
   tak: "From TAK",
@@ -178,6 +182,7 @@ export const LayersDrawer = ({
                   source={source}
                   settings={settings}
                   isBasemap={source.id === basemap.id}
+                  fitsBasemap={overlayFits(basemap, source)}
                   canSave={!!map && canSaveArea(source) && source.origin !== "offline"}
                   onSave={() => void saving.start(source)}
                   onRemove={() => setRemoving(source)}
@@ -273,6 +278,7 @@ const MapRow = ({
   source,
   settings,
   isBasemap,
+  fitsBasemap,
   canSave,
   onSave,
   onRemove,
@@ -280,15 +286,19 @@ const MapRow = ({
   source: MapSource;
   settings: MapSettings;
   isBasemap: boolean;
+  /** Cut in the background map's projection, so it can be drawn over it. */
+  fitsBasemap: boolean;
   canSave: boolean;
   onSave: () => void;
   onRemove: () => void;
 }) => {
   const isOverlay = settings.overlay === source.id && !isBasemap;
   const removable = source.origin === "custom" || source.origin === "offline";
-  const note = isOverlay
-    ? `Overlay ${Math.round(settings.overlayOpacity * 100)} %`
-    : ORIGIN_NOTE[source.origin];
+  const note = !isOverlay
+    ? ORIGIN_NOTE[source.origin]
+    : fitsBasemap
+      ? `Overlay ${Math.round(settings.overlayOpacity * 100)} %`
+      : "Overlay hidden";
   const blocked = blockedAsHttp(source.spec.tiles);
   return (
     <>
@@ -337,9 +347,13 @@ const MapRow = ({
           <Menu.Dropdown>
             <Menu.Item
               leftSection={<IconStack2 size={14} />}
-              disabled={isBasemap}
+              disabled={isBasemap || (!fitsBasemap && !isOverlay)}
               title={
-                isBasemap ? "It's the background map" : "Drawn see-through over the background"
+                isBasemap
+                  ? "It's the background map"
+                  : fitsBasemap
+                    ? "Drawn see-through over the background"
+                    : NOT_OVER_THIS_BACKGROUND
               }
               onClick={() => settings.setOverlay(isOverlay ? null : source.id)}
             >
@@ -365,7 +379,7 @@ const MapRow = ({
           </Menu.Dropdown>
         </Menu>
       </Group>
-      {isOverlay && (
+      {isOverlay && fitsBasemap && (
         <Box pl={12} pr={36} py={6}>
           <Slider
             size="sm"

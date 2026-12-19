@@ -1,4 +1,4 @@
-import type { Map as MapLibreMap } from "maplibre-gl";
+import type { Map as MapLibreMap, ProjectionSpecification } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import type { TakItem } from "../cot.ts";
 import type { NorthRef } from "../north.ts";
@@ -17,6 +17,8 @@ export const usePictureLayer = (
   hidden: ReadonlySet<string>,
   now: number,
   bearing: number,
+  /** Directions are drawn from grid north in TM35FIN, so a switch redraws them. */
+  projection: ProjectionSpecification["type"],
 ) => {
   const [northRef] = useNorthRef();
   // What the picture was last drawn from. Every upload makes MapLibre's worker re-tile the
@@ -27,6 +29,7 @@ export const usePictureLayer = (
     now: number;
     bearing: number;
     northRef: NorthRef;
+    projection: ProjectionSpecification["type"];
   }>(undefined);
   const awaitingGraphics = useRef(false);
 
@@ -42,7 +45,7 @@ export const usePictureLayer = (
         bearing,
         northRef,
       );
-      drawnFrom.current = { items, hidden, now, bearing, northRef };
+      drawnFrom.current = { items, hidden, now, bearing, northRef, projection };
       awaitingGraphics.current = graphicsPending;
     };
     const last = drawnFrom.current;
@@ -51,6 +54,7 @@ export const usePictureLayer = (
       last.now === now &&
       last.bearing === bearing &&
       last.northRef === northRef &&
+      last.projection === projection &&
       sameMembers(last.items, items) &&
       sameMembers([...last.hidden], [...hidden]);
     // A redraw re-tiles the whole picture; mid-drag that costs frames, so it waits for the map to stop.
@@ -75,5 +79,5 @@ export const usePictureLayer = (
       offTactical();
       offIconsets();
     };
-  }, [map, items, hidden, now, bearing, northRef]);
+  }, [map, items, hidden, now, bearing, northRef, projection]);
 };

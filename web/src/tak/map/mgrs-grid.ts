@@ -145,8 +145,13 @@ const label = (coordinates: Position, text: string, anchor: LabelAnchor): GridFe
 const inside = ([lon, lat]: Position, r: Bounds) =>
   lon >= r.west && lon <= r.east && lat >= r.south && lat <= r.north;
 
-/** Grid lines and labels of one grid zone, within `r`, the part of it in view. */
-const zoneGrid = (cell: Cell, r: Bounds, shown: Level[]): GridFeature[] => {
+/** Grid lines of one grid zone within `r`, the part of it in view, labelled where they enter `labelR`. */
+const zoneGrid = (
+  cell: Cell,
+  r: Bounds,
+  labelR: Bounds | undefined,
+  shown: Level[],
+): GridFeature[] => {
   const finest = shown.at(-1) as Level;
   const projection = utm(cell.zone, cell.north <= 0);
   const toLonLat = (e: number, n: number) => projection.inverse([e, n]);
@@ -172,7 +177,7 @@ const zoneGrid = (cell: Cell, r: Bounds, shown: Level[]): GridFeature[] => {
   const addLine = (points: Position[], value: number, anchor: LabelAnchor) => {
     const pieces = clipPolyline(points, r);
     features.push(...pieces.map((piece) => line(piece, levelOf(value))));
-    const start = pieces[0]?.[0];
+    const start = labelR && clipPolyline(points, labelR)[0]?.[0];
     if (labelLines && start) features.push(label(start, digits(value, finest.metres), anchor));
   };
   const eastingLine = (e: number) => steps(nMin, nMax).map((n) => toLonLat(e, n));
@@ -205,14 +210,16 @@ const outline = (c: Bounds): Position[] => [
 /**
  * The MGRS grid over a viewport at a zoom, ATAK style: grid zone boundaries always,
  * finer square lines as zooming in, each zone's lines clipped to that zone.
+ * Line labels go where the lines enter `labelView`, the part of the view that is on screen.
  */
-export const mgrsGrid = (view: Bounds, zoom: number): FeatureCollection => {
+export const mgrsGrid = (view: Bounds, zoom: number, labelView = view): FeatureCollection => {
   const shown = LEVELS.filter((l) => zoom >= l.minZoom);
   const features = GRID_ZONES.flatMap((cell): GridFeature[] => {
     const r = intersect(cell, view);
     if (!r) return [];
     const zoneFeatures = [line(outline(cell), "gzd")];
-    if (shown.length > 0) zoneFeatures.push(...zoneGrid(cell, r, shown));
+    if (shown.length > 0)
+      zoneFeatures.push(...zoneGrid(cell, r, intersect(cell, labelView), shown));
     else if (zoom >= GZD_LABEL_MIN_ZOOM) {
       const centre: Position = [(r.west + r.east) / 2, (r.south + r.north) / 2];
       zoneFeatures.push(label(centre, `${cell.zone}${cell.band}`, "center"));
