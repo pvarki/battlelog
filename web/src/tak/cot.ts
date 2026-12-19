@@ -6,8 +6,8 @@ import {
   MAX_NAME,
   MIN_CORNERS,
   parseCorridor,
-} from "./corridors/card.ts";
-import { isText } from "./corridors/text.ts";
+} from "./protocol/corridor-card.ts";
+import { isText } from "./protocol/corridor-text.ts";
 import { childNamed, type CotEvent } from "./protocol/cot-event.ts";
 
 export type { CotEvent };

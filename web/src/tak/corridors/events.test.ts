@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { type Position, type TakItem, toChange } from "../cot.ts";
+import { CORRIDOR_UID } from "../protocol/corridor-card.ts";
 import type { CotEvent } from "../protocol/cot-event.ts";
-import { CORRIDOR_UID } from "./card.ts";
 import {
   areaProblem,
   changesVersion,

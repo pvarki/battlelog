@@ -1,6 +1,6 @@
+import { CORRIDOR_SHAPE, CORRIDOR_UID, parseCorridor } from "../protocol/corridor-card.ts";
 import { childNamed, type CotEvent } from "../protocol/cot-event.ts";
 import { takStore } from "../session.ts";
-import { CORRIDOR_SHAPE, CORRIDOR_UID, parseCorridor } from "./card.ts";
 
 const DAY_MS = 86_400_000;
 

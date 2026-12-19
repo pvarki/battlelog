@@ -2,7 +2,6 @@ import { editEvent, ensureChild, setCallsign, setRemarks } from "../commands.ts"
 import type { Position, TakItem } from "../cot.ts";
 import { newShapeEvent, type ShapeStyle, toArgb } from "../drawing/new-items.ts";
 import type { Sender } from "../identity.ts";
-import type { CotEvent } from "../protocol/cot-event.ts";
 import {
   type Corridor,
   type CorridorType,
@@ -13,8 +12,9 @@ import {
   MAX_CORNERS,
   MIN_CORNERS,
   versionOf,
-} from "./card.ts";
-import { isText } from "./text.ts";
+} from "../protocol/corridor-card.ts";
+import { isText } from "../protocol/corridor-text.ts";
+import type { CotEvent } from "../protocol/cot-event.ts";
 
 /** What the form decides; times are epoch seconds. */
 export type CorridorFields = {
