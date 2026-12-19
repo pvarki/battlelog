@@ -1537,3 +1537,13 @@ body:has(.tak-workspace[data-mobile]) .mantine-Notifications-root[data-position=
     opacity: 1;
   }
 }
+
+/* The own alert is taller than SOS: toasts rise clear of its hold to cancel. */
+body:has(.tak-sos-own) .mantine-Notifications-root[data-position="bottom-right"] {
+  bottom: 150px;
+}
+
+body:has(.tak-workspace[data-mobile] .tak-sos-own)
+  .mantine-Notifications-root[data-position="bottom-right"] {
+  bottom: 240px;
+}
