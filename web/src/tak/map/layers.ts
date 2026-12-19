@@ -1,8 +1,8 @@
 import type { Feature, FeatureCollection } from "geojson";
 import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
 import type { Position, Sensor, TakItem } from "../cot.ts";
-import { destination, distance, formatDistance } from "../geo.ts";
-import { hasPosition, labelOf, statusOf } from "../items.ts";
+import { bearing as bearingOf, destination, distance, formatDistance } from "../geo.ts";
+import { anchorOf, hasPosition, labelOf, statusOf } from "../items.ts";
 import { formatDegrees, type NorthRef } from "../north.ts";
 import { groupOf, isHidden } from "../overlays.ts";
 import { iconsetsVersion } from "./iconsets.ts";
@@ -121,6 +121,32 @@ export const rangeBearingText = (
   from: Position,
 ) =>
   `${bearing >= 180 ? "←" : "→"} ${formatDegrees(bearing, northRef, from)}   ${formatDistance(range)}`;
+
+const samePosition = (a: Position, b: Position) => a[0] === b[0] && a[1] === b[1];
+
+/**
+ * An R&B line drawn where its ends are now: ATAK keeps a dynamic line on the
+ * items it names (anchorUID, rangeUID) and only re-sends it when edited. The
+ * same item comes back while its ends are where it was sent, so its drawing stays cached.
+ */
+export const followingEnds = (item: TakItem, byUid: ReadonlyMap<string, TakItem>): TakItem => {
+  const rb = item.rangeBearing;
+  if (!rb || item.geometry.type !== "LineString") return item;
+  const [start, end] = item.geometry.coordinates;
+  if (!start || !end) return item;
+  const at = (uid: string | undefined) => {
+    const followed = uid ? byUid.get(uid) : undefined;
+    return followed && hasPosition(followed) ? anchorOf(followed) : undefined;
+  };
+  const from = at(rb.anchorUid) ?? start;
+  const to = at(rb.rangeUid) ?? end;
+  if (samePosition(from, start) && samePosition(to, end)) return item;
+  return {
+    ...item,
+    geometry: { type: "LineString", coordinates: [from, to] },
+    rangeBearing: { ...rb, range: distance(from, to), bearing: bearingOf(from, to) },
+  };
+};
 
 /** ATAK's sensor field of view: a wedge from the sensor out to its range, centred on its azimuth. */
 export const sensorCone = (origin: Position, { azimuth, fov, range }: Sensor): Position[] => {
@@ -486,7 +512,8 @@ const pictureOf = (
   const byUid = new Map(shown.map(({ item }) => [item.uid, item]));
   const context: DrawContext = { now, bearing, northRef, tm35fin: inTm35fin(map), byUid };
   const drawn = new Map<string, ItemFeatures>();
-  for (const { item, group } of shown) {
+  for (const { item: sent, group } of shown) {
+    const item = followingEnds(sent, byUid);
     drawn.set(
       item.uid,
       cached ? cachedFeaturesOf(map, item, group, context) : featuresOf(map, item, group, context),

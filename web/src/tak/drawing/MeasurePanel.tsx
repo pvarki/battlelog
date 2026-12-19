@@ -13,10 +13,8 @@ type Props = {
   onClosedChange: (closed: boolean) => void;
   cursor: Cursor;
   onClear: () => void;
-  /** Publishes the measurement as an ATAK range-and-bearing line; needs exactly two points. */
-  onSave: () => void;
-  /** Why saving is unavailable, or undefined when it is. */
-  saveDisabledReason: string | undefined;
+  /** Hands two points to the R&B line card, which keeps or sends it. */
+  onRab: () => void;
 };
 
 /** Each leg's distance and bearing, the total or the enclosed area, and the leg to the cursor. */
@@ -26,16 +24,13 @@ export const MeasurePanel = ({
   onClosedChange,
   cursor: pointer,
   onClear,
-  onSave,
-  saveDisabledReason,
+  onRab,
 }: Props) => {
   const cursor = useCursor(pointer);
   const [northRef] = useNorthRef();
   const legs = legsOf(points);
   const [next] = cursor && points.length ? legsOf([points.at(-1) as Position, cursor]) : [];
-  const saveReason =
-    saveDisabledReason ??
-    (points.length === 2 ? undefined : "A range-and-bearing line has two points");
+  const rabReason = points.length === 2 ? undefined : "An R&B line has two points";
 
   const areaSwitch = (
     <Switch
@@ -102,9 +97,9 @@ export const MeasurePanel = ({
         <Button size="compact-xs" variant="subtle" color="gray" onClick={onClear}>
           Clear
         </Button>
-        <Tooltip label={saveReason} disabled={!saveReason} withArrow>
-          <Button size="compact-xs" variant="light" disabled={!!saveReason} onClick={onSave}>
-            Save as R&amp;B line
+        <Tooltip label={rabReason} disabled={!rabReason} withArrow>
+          <Button size="compact-xs" variant="light" disabled={!!rabReason} onClick={onRab}>
+            R&amp;B line
           </Button>
         </Tooltip>
       </Group>

@@ -68,9 +68,12 @@ export type TakItem = {
   rangeRings?: number[];
   /** ATAK's bullseye: a bearing circle around the point that positions are called from. */
   bullseye?: Bullseye;
-  /** Range-and-bearing line from the item's point; the geometry runs to its end. */
-  /** ATAK writes the bearing true whatever north its user reads it against. */
-  rangeBearing?: { range: number; bearing: number };
+  /**
+   * Range-and-bearing line from the item's point; the geometry runs to its end.
+   * ATAK writes the bearing true whatever north its user reads it against.
+   * `anchorUid` and `rangeUid` name the items its start and end follow (ATAK's dynamic R&B).
+   */
+  rangeBearing?: { range: number; bearing: number; anchorUid?: string; rangeUid?: string };
   /** ATAK's `__geofence`: the shape is a fence that alerts when watched items cross it. */
   geofence?: Geofence;
   /** An ATAK emergency alert (b-a-*): what kind, and the callsign of who raised it. */
@@ -377,7 +380,7 @@ export const toChange = (event: CotEvent): TakChange | null => {
   const bearing = num(value("bearing"));
   const rangeBearing =
     type.startsWith("u-rb-a") && range !== undefined && bearing !== undefined
-      ? { range, bearing }
+      ? { range, bearing, anchorUid: value("anchorUID"), rangeUid: value("rangeUID") }
       : undefined;
   const footprint = Array.from(child("shape")?.getElementsByTagName("vertex") ?? []).flatMap(
     (v) => {
