@@ -2598,6 +2598,139 @@ body:has(.tak-workspace[data-mobile] .tak-sos-own)
   background: rgb(0 0 0 / 0.65);
   color: var(--mantine-color-accent-2);
   font-size: var(--mantine-font-size-xs);
+}
+
+/* Slice 8: item action ring and the map's own menu */
+.tak-ring-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+
+.tak-ring {
+  position: absolute;
+  z-index: 4;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.tak-ring::before {
+  content: "";
+  position: absolute;
+  left: -126px;
+  top: -126px;
+  width: 252px;
+  height: 252px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    transparent 28px,
+    rgb(0 0 0 / 0.35) 30px,
+    rgb(0 0 0 / 0.35) 122px,
+    transparent 124px
+  );
+}
+
+.tak-ring[data-touch]::before {
+  left: -150px;
+  top: -150px;
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(
+    circle,
+    transparent 32px,
+    rgb(0 0 0 / 0.35) 34px,
+    rgb(0 0 0 / 0.35) 146px,
+    transparent 148px
+  );
+}
+
+.tak-ring-button {
+  --size: 40px;
+  position: absolute;
+  left: calc(var(--size) / -2);
+  top: calc(var(--size) / -2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: var(--size);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mantine-color-text);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.tak-ring[data-touch] .tak-ring-button {
+  --size: 52px;
+}
+
+.tak-ring-icon {
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--tak-chrome-bg);
+  border: 1px solid var(--tak-chrome-bd);
+  box-shadow: var(--tak-chrome-shadow);
+}
+
+.tak-ring-label {
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.2;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.6);
+}
+
+.tak-ring-button[data-danger] .tak-ring-icon {
+  color: var(--mantine-color-danger-5);
+}
+
+.tak-ring-button:hover .tak-ring-icon,
+.tak-ring-button:focus-visible .tak-ring-icon {
+  border-color: var(--mantine-color-accent-5);
+  background: var(--mantine-color-accent-9);
+}
+
+.tak-ring-button:focus-visible {
+  outline: none;
+}
+
+.tak-ring-callout {
+  position: absolute;
+  top: 138px;
+  left: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-xs);
+  padding: 2px 8px;
+  border-radius: var(--tak-chrome-radius);
+  background: var(--tak-chrome-bg);
+  border: 1px solid var(--tak-chrome-bd);
+}
+
+.tak-ring[data-touch] .tak-ring-callout {
+  top: 158px;
+}
+
+.tak-ring-hint {
+  position: absolute;
+  z-index: 4;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+  background: var(--tak-chrome-bg);
+  border: 1px solid var(--tak-chrome-bd);
+  border-radius: var(--tak-chrome-radius);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -2720,4 +2853,23 @@ body:has(.tak-workspace[data-mobile] .tak-own-card)
   width: 16px;
   height: 4px;
   border-radius: 2px;
+}
+
+.tak-map-menu {
+  z-index: 4;
+}
+
+.tak-map-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tak-map-menu-row:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tak-map {
+  -webkit-touch-callout: none;
 }

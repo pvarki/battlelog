@@ -53,6 +53,7 @@ export const itemSlots = (item: TakItem): [ItemSlot, ItemSlot, ItemSlot] =>
 export type MoreAction =
   | "follow"
   | "move"
+  | "rangeBearing"
   | "bloodhound"
   | "rings"
   | "bullseye"
@@ -63,16 +64,28 @@ export type MoreAction =
   | "markDestroyed"
   | "delete";
 
-/** What the More menu lists, in order, Delete last; anything already a button is left out. */
-export const moreActions = (
+/** What the workspace can do for an item beyond its own flags; tools not offered are left out. */
+export type ActionExtra = {
+  canMove: boolean;
+  bloodhound: boolean;
+  /** An R&B line measured from the item. */
+  rangeBearing?: boolean;
+  /** Range rings or a bullseye on it, as a card beside it. */
+  rings?: boolean;
+  /** Its track can be switched on and off. */
+  track?: boolean;
+};
+
+const offeredActions = (
   item: TakItem,
   actions: ItemActions,
-  extra: { canMove: boolean; bloodhound: boolean; rings?: boolean },
-): MoreAction[] => {
-  const slots: readonly string[] = itemSlots(item);
-  const offered: Record<MoreAction, boolean> = {
-    follow: hasPosition(item),
+  extra: ActionExtra,
+): Record<MoreAction, boolean> => {
+  const positioned = hasPosition(item);
+  return {
+    follow: positioned,
     move: extra.canMove && actions.edit,
+    rangeBearing: positioned && !!extra.rangeBearing,
     bloodhound: extra.bloodhound,
     rings: !!extra.rings,
     bullseye: !!extra.rings,
@@ -83,5 +96,44 @@ export const moreActions = (
     markDestroyed: actions.markDestroyed,
     delete: actions.delete,
   };
+};
+
+/** What the More menu lists, in order, Delete last; anything already a button is left out. */
+export const moreActions = (
+  item: TakItem,
+  actions: ItemActions,
+  extra: ActionExtra,
+): MoreAction[] => {
+  const slots: readonly string[] = itemSlots(item);
+  const offered = offeredActions(item, actions, extra);
   return (Object.keys(offered) as MoreAction[]).filter((a) => offered[a] && !slots.includes(a));
+};
+
+export type RingAction = "details" | "chat" | "track" | MoreAction;
+
+/**
+ * ATAK's radial menu, one level, eight places clockwise from the top. Each
+ * action keeps its place across item types, so the hand learns it; an action
+ * that doesn't apply leaves its place empty rather than letting others move up.
+ */
+const RING: Record<"marker" | "user" | "shape", readonly (RingAction | null)[]> = {
+  marker: ["details", "send", "move", "rangeBearing", "rings", "bloodhound", "follow", "delete"],
+  user: ["details", "chat", null, "rangeBearing", "track", "bloodhound", "follow", null],
+  shape: ["details", "send", "move", "rangeBearing", null, null, null, "delete"],
+};
+
+/** The ring's eight places for an item: an action, or undefined where none applies. */
+export const ringActions = (
+  item: TakItem,
+  actions: ItemActions,
+  extra: ActionExtra,
+): (RingAction | undefined)[] => {
+  const offered: Record<RingAction, boolean> = {
+    ...offeredActions(item, actions, extra),
+    details: true,
+    chat: isTakUser(item) && !!item.callsign,
+    track: isPointItem(item) && !!extra.track,
+  };
+  const layout = isTakUser(item) ? RING.user : isPointItem(item) ? RING.marker : RING.shape;
+  return layout.map((action) => (action && offered[action] ? action : undefined));
 };
