@@ -6,10 +6,8 @@ const meApi = hc<MeApi>("/api/v1");
 
 let cached: Promise<string | null> | undefined;
 
-const fetchCallsign = async (): Promise<string | null> => {
-  // Local dev has no mTLS proxy in front of the server to say who we are.
-  if (import.meta.env.VITE_TAK_CALLSIGN) return import.meta.env.VITE_TAK_CALLSIGN;
-  const res = await meApi.me.$get();
+export const verifiedCallsign = async (): Promise<string | null> => {
+  const res = await meApi.me.$get({}, { init: { cache: "no-store" } });
   if (!res.ok) throw new Error(`Failed to load identity (${res.status})`);
   return (await res.json()).callsign;
 };
@@ -27,7 +25,8 @@ export const takSender = (callsign: string | null | undefined): Sender => ({
 
 /** The callsign, fetched once per page; a failed fetch is retried on the next call. */
 export const loadCallsign = (): Promise<string | null> => {
-  cached ??= fetchCallsign().catch((err) => {
+  if (import.meta.env.VITE_TAK_CALLSIGN) return Promise.resolve(import.meta.env.VITE_TAK_CALLSIGN);
+  cached ??= verifiedCallsign().catch((err) => {
     cached = undefined;
     throw err;
   });

@@ -3,7 +3,17 @@ import { unzipSync, zipSync } from "fflate";
 import { expect, test } from "vitest";
 import type { CotEvent } from "../cot.ts";
 import { parseCotXml, serializeCot } from "../protocol/cot-xml.ts";
-import { addToPlan, createPlan, draftOf, editPlan, exportPlan, importPlan } from "./plans.ts";
+import {
+  addToPlan,
+  bindPlanAccount,
+  createPlan,
+  draftOf,
+  editPlan,
+  exportPlan,
+  importPlan,
+} from "./plans.ts";
+
+bindPlanAccount("Fixture");
 
 const sender = { uid: "BattleLog-Eversti", callsign: "Eversti" };
 

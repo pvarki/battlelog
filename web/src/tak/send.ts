@@ -3,7 +3,13 @@ import type { CotEvent, TakItem } from "./cot.ts";
 import { itemPackage, sendDataPackage } from "./datapackage.ts";
 import type { Sender } from "./identity.ts";
 import { labelOf } from "./items.ts";
-import { exportPlan, type Plan, reissuePlan, safeZipName } from "./plans/plans.ts";
+import {
+  exportPlan,
+  type Plan,
+  planAccountVerified,
+  reissuePlan,
+  safeZipName,
+} from "./plans/plans.ts";
 import { childNamed } from "./protocol/cot-event.ts";
 import { sendCot } from "./session.ts";
 
@@ -66,5 +72,6 @@ export const sendItemWithFiles = async (
 /** The plan as a data package for `callsigns`; ATAK imports its items on receipt. */
 export const sendPlan = async (plan: Plan, sender: Sender, callsigns: string[]) => {
   const zip = new Uint8Array(await exportPlan(reissuePlan(plan)).arrayBuffer());
+  if (!(await planAccountVerified(plan))) throw new Error("Plan account could not be verified");
   await sendDataPackage(zip, `${safeZipName(plan.name)}.zip`, plan.name, sender, callsigns);
 };
