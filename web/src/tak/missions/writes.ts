@@ -1,4 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
+import type { TakItem } from "../cot.ts";
+import { deletable } from "../items/item-actions.ts";
 import { takGetText, TakRequestError, takSend, type TakWrite, uploadFile } from "../rest.ts";
 import { fetchParent, knowParent } from "./hierarchy.ts";
 import {
@@ -368,9 +370,21 @@ export const addItem = async (name: string, uid: string, clientUid: string) => {
   if ((await addItems(name, [uid], clientUid)).length) throw unconfirmed("the added item");
 };
 
-export const removeItem = async (name: string, uid: string, clientUid: string) => {
-  await writeAsSubscriber(name, clientUid, removeContentRequest(name, { uid }, clientUid));
-  if ((await readBack(name)).itemUids.includes(uid)) throw unconfirmed("the removal");
+/** An area is never taken out of a feed: phones that follow only the feed would lose it. */
+export const AREA_STAYS = "An area stays in its feed. End it instead.";
+
+export const removeItem = async (
+  name: string,
+  item: Pick<TakItem, "uid" | "corridor">,
+  clientUid: string,
+) => {
+  if (!deletable(item)) throw new Error(AREA_STAYS);
+  await writeAsSubscriber(
+    name,
+    clientUid,
+    removeContentRequest(name, { uid: item.uid }, clientUid),
+  );
+  if ((await readBack(name)).itemUids.includes(item.uid)) throw unconfirmed("the removal");
 };
 
 /**

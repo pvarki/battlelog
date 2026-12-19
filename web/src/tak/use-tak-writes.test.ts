@@ -2,7 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { corridorDetail, corridorUid, nowS } from "./corridors/test-corridor.ts";
+import { corridorAttr, corridorDetail, corridorUid, nowS } from "./corridors/test-corridor.ts";
 import { type CotEvent, type TakItem, toChange } from "./cot.ts";
 import type { Plan } from "./plans/plans.ts";
 import { useTakWrites } from "./use-tak-writes.ts";
@@ -16,6 +16,10 @@ vi.mock("@mantine/notifications", () => ({ notifications: { show: mocks.notify }
 vi.mock("./commands.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./commands.ts")>()),
   publish: mocks.publish,
+}));
+vi.mock("./identity.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./identity.ts")>()),
+  currentSender: () => ({ uid: "BattleLog-me", callsign: "me-BL" }),
 }));
 vi.mock("./plans/plans.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./plans/plans.ts")>()),
@@ -203,4 +207,17 @@ test("undo hands on what it sent and TAK's answers, so feeds can be told", async
   const [events, answers] = afterUndo.mock.calls[0] as [CotEvent[], boolean[]];
   expect(events.map((e) => e.uid)).toEqual(["c", "other"]);
   expect(answers).toEqual([true, false]);
+});
+
+test("undoing a corridor's creation ends it, and sends no delete", async () => {
+  const uid = corridorUid(21);
+  mount();
+  await submit([{ ...marker(uid, 60), type: "u-d-f", time: Date.now(), detail: corridorDetail() }]);
+  mocks.publish.mockClear();
+  await undo();
+  const [end] = mocks.publish.mock.calls.map(([e]) => e);
+  expect(mocks.publish).toHaveBeenCalledOnce();
+  expect(end).toMatchObject({ uid, type: "u-d-f" });
+  expect(end?.detail).not.toContain("__forcedelete");
+  expect(Number(corridorAttr(end as CotEvent, "t1"))).toBeLessThan(nowS());
 });

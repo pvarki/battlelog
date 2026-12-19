@@ -45,6 +45,7 @@ import { useGeofenceAlerts } from "./geofence/useGeofenceAlerts.ts";
 import { takSender, useCallsign } from "./identity.ts";
 import { useInbox } from "./inbox/store.ts";
 import { labelOf } from "./items.ts";
+import { deletable } from "./items/item-actions.ts";
 import { ItemDetails } from "./items/ItemDetails.tsx";
 import { ItemsDrawer } from "./items/ItemsDrawer.tsx";
 import { useKeymap } from "./keys/useKeymap.ts";
@@ -314,7 +315,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const { grouped, toggleGrouped, addToGroup, clearGroup, setDrawOpen } = tools;
   const groupItems = items.filter((i) => grouped.has(i.uid));
   const movableItems = groupItems.filter((i) => canChange(i) && editTarget(i));
-  const deletableItems = groupItems.filter(canChange);
+  // An area is never deleted: ending it is the only way to finish one.
+  const deletableItems = groupItems.filter((i) => canChange(i) && deletable(i));
+  const areas = groupItems.filter((i) => i.corridor).length;
   const moveGroupTo = (target: Position) => {
     const by = offsetBetween(centreOfItems(movableItems), target);
     const events = movableItems.map((item) => movedEvent(item, by));
@@ -693,6 +696,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       onOpenEvent={selectEvent}
       items={items}
       onSelectItem={setSelectedUid}
+      areaTool={corridorTool}
       corridorEdits={
         selected.corridor && {
           onEdit: () => setCorridorForm({ item: selected, reopen: false }),
@@ -906,6 +910,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                     count={groupItems.length}
                     movable={movableItems.length}
                     deletable={deletableItems.length}
+                    areas={areas}
                     moving={tools.movingGroup}
                     onMove={tools.startMove}
                     onCancelMove={tools.stopMode}

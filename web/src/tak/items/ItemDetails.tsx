@@ -59,6 +59,8 @@ type Props = {
   onSelectItem: (uid: string) => void;
   /** For a corridor: its form and ending it. */
   corridorEdits?: CorridorEdits;
+  /** Whether the area tool is on: without it a corridor has no edits of its own here. */
+  areaTool: boolean;
   onCenter: () => void;
   onClose: () => void;
 };
@@ -93,6 +95,7 @@ export const ItemDetails = ({
   items,
   onSelectItem,
   corridorEdits,
+  areaTool,
   onCenter,
   onClose,
 }: Props) => {
@@ -107,6 +110,7 @@ export const ItemDetails = ({
     planActive,
     clientUid,
     missionCount: allMissions.length,
+    areaTool,
   });
 
   return (
