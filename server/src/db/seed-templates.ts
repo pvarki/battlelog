@@ -116,6 +116,19 @@ export const seedTemplates = async (
           updatedBy: "system",
         },
       });
+    // The rename above is skipped when the new name already exists (an earlier boot seeded
+    // it): drop the old copy, so the template is not listed twice.
+    if (previousName && previousName !== name) {
+      await db
+        .delete(dashboards)
+        .where(
+          and(
+            eq(dashboards.isTemplate, true),
+            eq(dashboards.createdBy, "system"),
+            eq(dashboards.name, previousName),
+          ),
+        );
+    }
     count++;
   }
   if (count > 0) logger.info({ count }, "templates seeded");
