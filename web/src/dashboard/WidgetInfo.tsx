@@ -2,7 +2,7 @@ import { ActionIcon, List, Popover, Stack, Text, Tooltip } from "@mantine/core";
 import { useWindowEvent } from "@mantine/hooks";
 import { IconInfoCircle } from "@tabler/icons-react";
 import { useState } from "react";
-import type { WidgetDescriptor } from "./registry.ts";
+import type { WidgetDescriptor, WidgetHelp } from "./registry.ts";
 
 const Section = ({ title, items }: { title: string; items: string[] }) => (
   <div>
@@ -18,10 +18,10 @@ const Section = ({ title, items }: { title: string; items: string[] }) => (
 );
 
 /**
- * The (i) on a widget's edge: hovering gives the few-word summary, clicking
- * opens what the widget is for and what it does underneath.
+ * An (i) button: hovering gives the few-word summary, clicking opens what the
+ * thing is for and what it does underneath.
  */
-export const WidgetInfo = ({ descriptor }: { descriptor: WidgetDescriptor }) => {
+export const InfoButton = ({ name, help }: { name: string; help: WidgetHelp }) => {
   const [opened, setOpened] = useState(false);
   // The Tooltip wrapping the target swallows Popover's own Escape handling.
   // Capture phase: something on the way stops the event from bubbling to window.
@@ -32,7 +32,6 @@ export const WidgetInfo = ({ descriptor }: { descriptor: WidgetDescriptor }) => 
     },
     { capture: true },
   );
-  const { help } = descriptor;
   return (
     <Popover
       opened={opened}
@@ -50,7 +49,7 @@ export const WidgetInfo = ({ descriptor }: { descriptor: WidgetDescriptor }) => 
             variant="subtle"
             color="gray"
             size="sm"
-            aria-label={`About ${descriptor.name}`}
+            aria-label={`About ${name}`}
             onClick={() => setOpened((v) => !v)}
           >
             <IconInfoCircle size={16} stroke={1.5} />
@@ -60,7 +59,7 @@ export const WidgetInfo = ({ descriptor }: { descriptor: WidgetDescriptor }) => 
       <Popover.Dropdown>
         <Stack gap="sm">
           <div>
-            <Text fw={600}>{descriptor.name}</Text>
+            <Text fw={600}>{name}</Text>
             <Text fz="sm" c="dimmed">
               {help.summary}
             </Text>
@@ -72,3 +71,8 @@ export const WidgetInfo = ({ descriptor }: { descriptor: WidgetDescriptor }) => 
     </Popover>
   );
 };
+
+/** The (i) on a widget's edge. */
+export const WidgetInfo = ({ descriptor }: { descriptor: WidgetDescriptor }) => (
+  <InfoButton name={descriptor.name} help={descriptor.help} />
+);
