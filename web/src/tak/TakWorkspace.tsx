@@ -576,7 +576,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     keymap,
     actions: keyActions,
     onEscape: () => {
-      if (raiseEmergency.picking) raiseEmergency.stopPicking();
+      if (markOpen) setMarkOpen(false);
+      else if (raiseEmergency.picking) raiseEmergency.stopPicking();
       else if (placingSelf) setPlacingSelf(false);
       else if (chooser) setChooser(undefined);
       else if (goToPin.current) clearGoToPin();
