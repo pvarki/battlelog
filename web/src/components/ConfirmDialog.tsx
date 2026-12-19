@@ -21,25 +21,35 @@ export const ConfirmDialog = ({
   confirmLabel,
   onConfirm,
   onClose,
-}: Props) => (
-  <Modal opened={opened} onClose={onClose} title={title} centered>
-    <Stack gap="sm">
-      <Text fz="sm">{children}</Text>
-      <Group justify="flex-end" gap="xs">
-        <Button size="xs" variant="default" onClick={onClose} data-autofocus>
-          Cancel
-        </Button>
-        <Button
-          size="xs"
-          color="danger"
-          onClick={() => {
-            onClose();
-            onConfirm();
-          }}
-        >
-          {confirmLabel}
-        </Button>
-      </Group>
-    </Stack>
-  </Modal>
-);
+}: Props) => {
+  // Escape on a button closes this dialog only, not a drawer it was opened from.
+  const escape = {
+    "data-mantine-stop-propagation": "true",
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    },
+  };
+  return (
+    <Modal opened={opened} onClose={onClose} title={title} centered>
+      <Stack gap="sm">
+        <Text fz="sm">{children}</Text>
+        <Group justify="flex-end" gap="xs">
+          <Button size="xs" variant="default" onClick={onClose} data-autofocus {...escape}>
+            Cancel
+          </Button>
+          <Button
+            size="xs"
+            color="danger"
+            {...escape}
+            onClick={() => {
+              onClose();
+              onConfirm();
+            }}
+          >
+            {confirmLabel}
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  );
+};
