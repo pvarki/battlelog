@@ -45,11 +45,12 @@ const CSV_HEADER =
   "UID, CallSign, TimeStamp (unix epoch), Latitude (dec deg), Longitude (dec deg), HAE Altitude (m), " +
   "Circular Error (m), Linear Error (m), Bearing, Speed (m/s), Pt Source, Alt Source, AsText(Point_Geom)";
 
-// Callsigns come from other TAK users: one line each, and one starting like a formula stays text.
+// Callsigns come from other TAK users. Quoted, a field stays one cell where spreadsheets split on
+// ";" too (as Finnish Excel does); on one line and apostrophed, it can't start a row or a formula.
 const csvField = (value: string) => {
   const line = value.replace(/[\r\n]+/g, " ");
   const text = /^[=+\-@\t]/.test(line) ? `'${line}` : line;
-  return /[",]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  return `"${text.replaceAll('"', '""')}"`;
 };
 
 /** One row per point, as ATAK's Track History exports CSV. */
