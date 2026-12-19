@@ -97,7 +97,14 @@ type Props = {
   /** The measurement readout, shown while measuring. */
   children?: ReactNode;
   /** While an existing item's shape is being edited: its name and how to end the edit. */
-  editing?: { name: string; saveLabel: string; onSave: () => void; onCancel: () => void };
+  editing?: {
+    name: string;
+    saveLabel: string;
+    onSave: () => void;
+    onCancel: () => void;
+    /** What stands in the way of saving, with its choices. */
+    notice?: ReactNode;
+  };
   /** Several items picked together: shown in place of the drawing tools. */
   selection?: ReactNode;
   undo?: ReactNode;
@@ -185,6 +192,7 @@ export const DrawToolbar = ({
         <Text fz="xs" c="dimmed" px={6} pt={2}>
           {EDIT_HINT}
         </Text>
+        {editing.notice}
       </>
     ) : (
       (selection ?? (

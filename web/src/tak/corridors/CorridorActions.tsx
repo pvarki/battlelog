@@ -13,6 +13,7 @@ import { addItem, canWriteAs, loadSubscription } from "../missions/writes.ts";
 import { CORRIDOR_SHAPE, CORRIDOR_UID, stateAt } from "../protocol/corridor-card.ts";
 import type { useTakWrites } from "../use-tak-writes.ts";
 import { endCorridorEvent } from "./events.ts";
+import { changedSince } from "./held.ts";
 import { notifyMissingFeeds } from "./MissingFeeds.tsx";
 import {
   addToFeeds,
@@ -212,9 +213,13 @@ export const CorridorActions = ({
   editAreaLoading,
 }: Props) => {
   const now = useNow(15_000);
-  const [confirming, setConfirming] = useState(false);
+  // The corridor as it was when End now was pressed: what the user decided on.
+  const [confirming, setConfirming] = useState<TakItem>();
   if (!item.corridor) return null;
   const ended = stateAt(item.corridor, Math.floor(now / 1000)) === "ended";
+  // Someone ended it meanwhile: there is nothing left to confirm, and a reopening must not bring the question back.
+  if (confirming && ended) setConfirming(undefined);
+  const changed = confirming && changedSince(confirming, item);
   const disabled = !!readOnlyReason;
   const name = labelOf(item);
   return (
@@ -256,18 +261,20 @@ export const CorridorActions = ({
           size="xs"
           leftSection={<IconClockStop size={14} />}
           disabled={disabled}
-          onClick={() => setConfirming(true)}
+          onClick={() => setConfirming(item)}
         >
           End now
         </Button>
       )}
       <ConfirmDialog
-        opened={confirming}
-        onClose={() => setConfirming(false)}
+        opened={!!confirming}
+        onClose={() => setConfirming(undefined)}
         title={`End ${name} now?`}
-        confirmLabel="End now"
+        confirmLabel={changed ? "End anyway" : "End now"}
         onConfirm={onEnd}
       >
+        {changed &&
+          `Changed on TAK by ${changed.corridor?.by ?? "someone else"} since you chose End now. `}
         Drones in it keep flying, but no new flights can be planned in it.
       </ConfirmDialog>
     </>
