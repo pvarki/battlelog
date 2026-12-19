@@ -3,6 +3,7 @@ import {
   addProtocol,
   importScriptInWorkers,
   type Map as MapLibreMap,
+  type ProjectionSpecification,
   type TileMatrixSet,
 } from "maplibre-gl";
 import type { Position } from "../cot.ts";
@@ -19,6 +20,10 @@ export const TM35FIN = "EPSG:3067";
 export const TM35FIN_DEFINITION = "+proj=utm +zone=35 +ellps=GRS80 +units=m +no_defs";
 
 export type MapProjection = typeof TM35FIN | "mercator";
+
+// Globe is a display projection over Web Mercator tiles.
+export const tileProjection = (type: ProjectionSpecification["type"] | undefined): MapProjection =>
+  type === TM35FIN ? TM35FIN : "mercator";
 
 const JHS180_ORIGIN: [number, number] = [-548_576, 8_388_608];
 const JHS180_EXTENT = 2_097_152;

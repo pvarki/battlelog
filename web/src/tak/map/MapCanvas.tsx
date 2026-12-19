@@ -203,7 +203,14 @@ export const MapCanvas = ({
     if (remember.current) m.on("moveend", () => saveView(m));
     m.on("rotateend", () => setBearing(m.getBearing()));
     m.on("projectiontransition", () => setProjection(m.getProjection()?.type));
+    // Off the globe, unproject snaps to the horizon. Never place a TAK item there.
+    const offGlobe = (point: { x: number; y: number }, position: Position) => {
+      if (m.getProjection()?.type !== "globe") return false;
+      const p = m.project(position);
+      return Math.hypot(p.x - point.x, p.y - point.y) > 2;
+    };
     m.on("click", (e) => {
+      if (offGlobe(e.point, e.lngLat.toArray())) return;
       if (callbacks.current.passive || cameraDragged.current) return;
       callbacks.current.onPick({
         uids: uidsAt(m, e.point),
@@ -215,7 +222,8 @@ export const MapCanvas = ({
     });
     const stopMenuPress = followMenuPress(m, (at, position) => {
       const { onMenu, passive } = callbacks.current;
-      if (!passive && !cameraDragged.current) onMenu?.({ uids: uidsAt(m, at), at, position });
+      if (!passive && !cameraDragged.current && !offGlobe(at, position))
+        onMenu?.({ uids: uidsAt(m, at), at, position });
     });
     m.on("mousedown", (e) => {
       if (e.originalEvent.ctrlKey && !e.originalEvent.shiftKey && e.originalEvent.button === 0)
@@ -228,6 +236,12 @@ export const MapCanvas = ({
       dragSelectBox(m, e.point, onBoxSelect);
     });
     m.on("mousemove", (e) => {
+      if (offGlobe(e.point, e.lngLat.toArray())) {
+        callbacks.current.cursor.set(undefined);
+        m.getCanvas().style.cursor = "";
+        hover.remove();
+        return;
+      }
       callbacks.current.cursor.set([e.lngLat.lng, e.lngLat.lat]);
       const uid = callbacks.current.passive ? undefined : uidsAt(m, e.point)[0];
       const item = uid ? itemsByUid.current.get(uid) : undefined;

@@ -9,6 +9,7 @@ import { use3D } from "./camera.ts";
 import { contours, loadPixels } from "./elevation.ts";
 import { templateOf, tileUrl } from "./offline-area.ts";
 import { type Dem, demMap, type TerrainSettings } from "./terrain.ts";
+import { tileProjection } from "./tm35fin.ts";
 
 const ground = "tak-ground",
   relief = "tak-relief",
@@ -143,7 +144,7 @@ export const useTerrain = (
     const sync = () => {
       dispose?.();
       dispose = undefined;
-      if ((map.getProjection()?.type ?? "mercator") === dem.projection)
+      if (tileProjection(map.getProjection()?.type) === dem.projection)
         try {
           dispose = drawTerrain(map, dem, settings);
         } catch {
