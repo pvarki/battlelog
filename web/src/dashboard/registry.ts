@@ -77,6 +77,8 @@ export interface WidgetDescriptor<TConfig = unknown, TDoc = unknown> {
   /** Input typed unknown so schemas may apply defaults (input ≠ output). */
   configSchema: z.ZodType<TConfig, z.ZodTypeDef, unknown>;
   defaultConfig: TConfig;
+  /** The settings form draws "Show on mobile" itself, so the drawer doesn't add it on top. */
+  ownsShowOnMobile?: boolean;
   defaultSize: { w: number; h: number };
   minSize: { w: number; h: number };
   /**
