@@ -102,7 +102,7 @@ export const ItemActionBar = ({
           >
             Centre
           </Button>
-          {item.corridor && corridor && (
+          {actions.areaEdits && corridor && (
             <CorridorActions
               item={item}
               {...corridor}

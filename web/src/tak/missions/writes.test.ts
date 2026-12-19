@@ -1,7 +1,8 @@
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import type { Mission } from "./missions.ts";
 import {
   addContentsRequest,
+  AREA_STAYS,
   canDelete,
   canWriteAs,
   copyMissionRequest,
@@ -12,6 +13,7 @@ import {
   type NewMission,
   parseSubscription,
   removeContentRequest,
+  removeItem,
   removePasswordRequest,
   sameKeywords,
   setKeywordsRequest,
@@ -21,6 +23,10 @@ import {
   subscriptionPath,
   uninviteRequest,
 } from "./writes.ts";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 // Shapes verified against the dev TAK (5.8).
 const me = "BattleLog-Eversti";
@@ -171,4 +177,14 @@ test("a refused subscribe says what's missing", () => {
   expect(subscribeDeniedMessage(locked, true)).toBe("TAK refused the password.");
   expect(subscribeDeniedMessage(locked, false)).toBe("The feed needs a password.");
   expect(subscribeDeniedMessage(undefined, false)).toMatch(/invite-only/);
+});
+
+test("an area is never taken out of a feed, whoever asks: nothing is sent", async () => {
+  const fetchMock = vi.fn();
+  vi.stubGlobal("fetch", fetchMock);
+  const corridor = { unit: "k", t0: 0, t1: 10, by: "HQ", mod: 1, type: "air" } as const;
+  await expect(removeItem("UAV", { uid: "uavops.cor.x", corridor }, me)).rejects.toThrow(
+    AREA_STAYS,
+  );
+  expect(fetchMock).not.toHaveBeenCalled();
 });
