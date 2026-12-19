@@ -181,12 +181,15 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
           TerraDrawRectangleMode,
           TerraDrawAngledRectangleMode,
           TerraDrawSelectMode,
+          TerraDrawModeUndoRedo,
         },
         { TerraDrawMapLibreGLAdapter },
       ] = await Promise.all([import("terra-draw"), import("terra-draw-maplibre-gl-adapter")]);
       if (stopped) return;
       const loaded = new TerraDraw({
         adapter: new TerraDrawMapLibreGLAdapter({ map }),
+        // Only Undo point uses it: the user's own Ctrl+Z undoes whole changes sent to TAK.
+        undoRedo: { modeLevel: new TerraDrawModeUndoRedo() },
         modes: [
           new TerraDrawPointMode({ styles: { pointColor: ACCENT } }),
           // Thin guides only: the preview layer shows the shape as it will look.
@@ -332,6 +335,12 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
     terra.selectFeature(editing.featureId);
   };
 
+  /** Takes back the last point of the line or area being drawn. */
+  const undoPoint = () => draw.current?.undo();
+
+  /** Ends the line or area being drawn, as Enter on the map does. */
+  const finish = () => map?.getCanvas().dispatchEvent(new KeyboardEvent("keyup", { key: "Enter" }));
+
   /** Where the edited item's geometry is now; undefined when not editing. */
   const edited = (): Drawn | undefined => {
     const feature = editing && draw.current?.getSnapshotFeature(editing.featureId);
@@ -339,6 +348,7 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
   };
 
   return {
+    map,
     /** The drawing engine has loaded; until then `edit` can't start. */
     ready,
     tool,
@@ -353,5 +363,7 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
     rotate: editing?.tool === "rectangle" ? rotate : undefined,
     edit,
     edited,
+    undoPoint,
+    finish,
   };
 };
