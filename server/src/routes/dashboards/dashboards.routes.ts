@@ -2,7 +2,9 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { userIdentity } from "../../middleware/user-identity.ts";
 import {
   createDashboardRequestSchema,
+  createDashboardsBatchRequestSchema,
   dashboardResponseSchema,
+  dashboardsBatchResponseSchema,
   updateDashboardRequestSchema,
 } from "./dashboards.apiSchema.ts";
 import {
@@ -11,6 +13,7 @@ import {
   listDashboardsHandler,
   patchDashboardHandler,
   postDashboardHandler,
+  postDashboardsBatchHandler,
 } from "./dashboards.handlers.ts";
 
 const errorResponseSchema = z.object({ error: z.string() }).openapi("ErrorResponse");
@@ -57,6 +60,22 @@ export const postDashboardRoute = createRoute({
   },
 });
 
+// Static path registered ahead of `/dashboards/{dashboardId}` so "batch" is
+// never read as an id. Creates many views from templates in one transaction.
+export const postDashboardsBatchRoute = createRoute({
+  method: "post",
+  path: "/dashboards/batch",
+  middleware: [userIdentity()] as const,
+  request: { body: jsonContent(createDashboardsBatchRequestSchema, "Dashboards to create") },
+  responses: {
+    201: jsonContent(dashboardsBatchResponseSchema, "Created dashboards"),
+    400: jsonContent(errorResponseSchema, "Invalid input"),
+    401: jsonContent(errorResponseSchema, "Client certificate identity required"),
+    409: jsonContent(errorResponseSchema, "A template with that name already exists"),
+    500: jsonContent(errorResponseSchema, "Server error"),
+  },
+});
+
 export const patchDashboardRoute = createRoute({
   method: "patch",
   path: "/dashboards/{dashboardId}",
@@ -96,6 +115,7 @@ export const dashboardRoutes = new OpenAPIHono({
   },
 })
   .openapi(listDashboardsRoute, listDashboardsHandler)
+  .openapi(postDashboardsBatchRoute, postDashboardsBatchHandler)
   .openapi(postDashboardRoute, postDashboardHandler)
   .openapi(getDashboardRoute, getDashboardHandler)
   .openapi(patchDashboardRoute, patchDashboardHandler)

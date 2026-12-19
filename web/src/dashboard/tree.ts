@@ -23,6 +23,10 @@ export const splitPath = (name: string) => {
   return { leaf: segments.pop() ?? name, folder: segments.join(" / ") };
 };
 
+/** Every leaf id under a node, recursing into subfolders. */
+export const collectItemIds = (node: TreeNode): string[] =>
+  node.kind === "item" ? [node.id] : node.children.flatMap(collectItemIds);
+
 /** Folders come from the name itself: "Ops/Medical/Triage" is Triage in Ops › Medical. */
 export const buildTree = (items: { id: string; name: string }[]): TreeNode[] => {
   const root: TreeNode[] = [];

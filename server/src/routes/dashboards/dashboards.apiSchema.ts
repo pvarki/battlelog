@@ -66,6 +66,21 @@ export const createDashboardRequestSchema = z
   })
   .openapi("CreateDashboardRequest");
 
+/** One import can select every template; the cap just bounds a pathological request. */
+const MAX_BATCH_DASHBOARDS = 100;
+
+export const createDashboardsBatchRequestSchema = z
+  .object({
+    items: z.array(createDashboardRequestSchema).min(1).max(MAX_BATCH_DASHBOARDS),
+  })
+  .openapi("CreateDashboardsBatchRequest");
+
+export const dashboardsBatchResponseSchema = z
+  .object({
+    created: z.array(dashboardResponseSchema),
+  })
+  .openapi("CreateDashboardsBatchResponse");
+
 export const updateDashboardRequestSchema = z
   .object({
     /** Version the client last saw; mismatch → 409 (edited elsewhere). */
