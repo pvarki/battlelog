@@ -195,6 +195,12 @@ export const useRabLine = (
       setTo(undefined);
       setPicking(true);
     },
+    /** The line starts at `end`; the next map click sets the other end. */
+    startFrom: (end: RabEnd) => {
+      setFrom(end);
+      setTo(undefined);
+      setPicking(true);
+    },
     /** A line already measured, e.g. from Measure's two points. */
     open: (line: RabLine) => {
       setFrom(line.from);

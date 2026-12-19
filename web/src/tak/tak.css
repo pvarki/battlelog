@@ -1996,3 +1996,128 @@ body:has(.tak-workspace[data-mobile] .tak-sos-own)
   overflow-x: auto;
   scrollbar-width: none;
 }
+
+/* Slice 9: Red X, Go to, centre designator, off-screen indicators */
+
+/* Over the edge indicators and centre designator, under the search row and banners. */
+.tak-redx {
+  z-index: 2;
+}
+
+.tak-redx-mark {
+  display: block;
+  line-height: 0;
+}
+
+.tak-redx-label,
+.tak-centre-label,
+.tak-offscreen {
+  padding: 2px 6px;
+  border-radius: var(--mantine-radius-xs);
+  background: rgba(0, 0, 0, 0.75);
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.tak-redx-label {
+  position: absolute;
+  top: -6px;
+  left: 30px;
+}
+
+.tak-redx-menu {
+  position: absolute;
+  top: 18px;
+  left: 30px;
+  width: 230px;
+  padding: 4px;
+  border: 1px solid var(--mantine-color-dark-4);
+  background: var(--mantine-color-dark-7);
+}
+
+.tak-redx-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.tak-redx-item:hover,
+.tak-redx-item:focus-visible {
+  background: var(--mantine-color-dark-5);
+}
+
+.tak-goto {
+  width: min(360px, 100%);
+  padding: var(--mantine-spacing-sm);
+  border: 1px solid var(--mantine-color-dark-4);
+  background: var(--mantine-color-dark-7);
+  pointer-events: auto;
+}
+
+.tak-centre {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  pointer-events: none;
+}
+
+.tak-centre-label {
+  position: absolute;
+  top: 10px;
+  left: 44px;
+}
+
+.tak-offscreen {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 200px;
+  translate: -50% -50%;
+  border: 1px solid var(--mantine-color-dark-4);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+}
+
+.tak-offscreen[data-side="right"] {
+  translate: -100% -50%;
+}
+
+.tak-offscreen[data-side="left"] {
+  translate: 0 -50%;
+}
+
+.tak-offscreen[data-alert] {
+  border-color: var(--mantine-color-danger-6);
+  color: var(--mantine-color-danger-2);
+}
+
+.tak-offscreen-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tak-redx[data-flip] .tak-redx-label,
+.tak-redx[data-flip] .tak-redx-menu {
+  right: 30px;
+  left: auto;
+}
+
+.tak-workspace[data-mobile] .tak-redx .tak-redx-label {
+  top: 30px;
+  right: auto;
+  left: 14px;
+  translate: -50% 0;
+}
+
+.tak-workspace[data-mobile] .tak-redx .tak-redx-menu {
+  top: 56px;
+}

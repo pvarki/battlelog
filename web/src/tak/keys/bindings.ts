@@ -48,6 +48,8 @@ export const ACTIONS: KeyAction[] = [
   { id: "dim", label: "Map brightness: Day, Dim, Night", group: "Map", defaults: ["n"] },
   { id: "replay", label: "Replay history", group: "Map", defaults: ["h"] },
   { id: "locate", label: "Locate me", group: "Map", defaults: ["shift+l"] },
+  { id: "goTo", label: "Go to coordinates", group: "Map", defaults: ["mod+g"] },
+  { id: "redX", label: "Red X", group: "Map", defaults: ["x"] },
 ];
 
 /** The viewer's changes: an action's keys, or [] to leave it without one. */

@@ -44,3 +44,18 @@ test("rejects text that isn't a coordinate", () => {
   expect(parseCoord("")).toBeUndefined();
   expect(parseCoord("95, 24")).toBeUndefined();
 });
+
+test("UTM formats with MGRS's zone and band and parses back", () => {
+  expect(formatCoord(helsinki, "utm")).toMatch(/^35V 385\d{3}E 667\d{4}N$/);
+  near(parseCoord(formatCoord(helsinki, "utm")), helsinki, 2e-5);
+  near(parseCoord("35V 385700 6672500"), parseCoord("N 6672500 E 385700") as Position);
+  near(parseCoord("19H 358000E 6320000N"), parseCoord("19H 358000 6320000") as Position);
+  expect((parseCoord("19H 358000 6320000") as Position)[1]).toBeLessThan(0);
+});
+
+test("an MGRS reference without its grid zone is read in the zone of the map", () => {
+  const full = parseCoord("35V LH 607 693") as Position;
+  near(parseCoord("LH 607 693", helsinki), full);
+  near(parseCoord("lh607693", helsinki), full);
+  expect(parseCoord("LH 607 693")).toBeUndefined();
+});
