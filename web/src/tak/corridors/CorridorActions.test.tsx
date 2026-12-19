@@ -8,6 +8,7 @@ import { noteServerDate } from "../../server-clock.ts";
 import { theme } from "../../theme.ts";
 import { type CotEvent, type TakItem, toChange } from "../cot.ts";
 import type { Mission } from "../missions/missions.ts";
+import type { Subscription } from "../missions/writes.ts";
 import { takBaseUrl } from "../rest.ts";
 import {
   CorridorActions,
@@ -16,15 +17,23 @@ import {
   readdCorridors,
 } from "./CorridorActions.tsx";
 import { type CorridorFields, newCorridorEvent } from "./events.ts";
+import { SEND_WAIT_MS } from "./send.ts";
 import { corridorAttr } from "./test-corridor.ts";
 import type { Unit } from "./units.ts";
 
 const mocks = vi.hoisted(() => ({
   addItem: vi.fn<(feed: string, uid: string, clientUid: string) => Promise<void>>(),
+  subscriptions: new Map<string, Subscription | null>(),
+  /** Feeds TAK never answers about. */
+  silent: new Set<string>(),
 }));
 vi.mock("../missions/writes.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../missions/writes.ts")>()),
   addItem: mocks.addItem,
+  loadSubscription: (feed: string) =>
+    mocks.silent.has(feed)
+      ? new Promise(() => {})
+      : Promise.resolve(mocks.subscriptions.get(feed) ?? null),
 }));
 
 const NOW = Date.parse("2026-12-17T12:07:42.500Z");
@@ -104,6 +113,13 @@ beforeEach(() => {
   vi.setSystemTime(NOW);
   serverAhead(0);
   mocks.addItem.mockReset().mockResolvedValue();
+  mocks.subscriptions = new Map([
+    ["UAV", { token: "t", role: "MISSION_SUBSCRIBER" }],
+    ["Other", { token: "t", role: "MISSION_SUBSCRIBER" }],
+    ["Read", { token: "t", role: "MISSION_READONLY_SUBSCRIBER" }],
+    ["Away", null],
+  ]);
+  mocks.silent.clear();
   for (const fn of Object.values(handlers)) fn.mockReset();
   const host = document.createElement("div");
   document.body.append(host);
@@ -277,4 +293,148 @@ test("a plan takes the change whatever the clock says: nothing reaches phones ye
     submitAll,
   });
   expect(submitAll).toHaveBeenCalledOnce();
+});
+
+describe("a change goes only to the feeds this user may add to", () => {
+  const writes = (item: TakItem, feeds: string[], submitAll: CorridorWrites["submitAll"]) => ({
+    sender,
+    clientUid: sender.uid,
+    missions: feeds.map((name) => feed(name, [item.uid])),
+    planActive: false,
+    units: LOADED,
+    submitAll,
+  });
+  const confirm = () =>
+    vi.fn<CorridorWrites["submitAll"]>(async (events) => events.map(() => true));
+
+  test("a reader's feed and one it isn't subscribed to are skipped, and named", async () => {
+    const item = corridorItem();
+    await render(item);
+    await act(async () => {
+      await endCorridor(item, writes(item, ["UAV", "Read", "Away"], confirm()));
+    });
+    expect(mocks.addItem.mock.calls).toEqual([["UAV", item.uid, sender.uid]]);
+    expect(text()).toContain("not added to Read, Away: you can't add to them.");
+    expect(text()).toContain("K1 ended");
+  });
+
+  test("a move or an undo skips them the same way", async () => {
+    const item = corridorItem();
+    await render(item);
+    await act(async () => {
+      await readdCorridors([item.event], [true], writes(item, ["UAV", "Read"], confirm()));
+    });
+    expect(mocks.addItem.mock.calls).toEqual([["UAV", item.uid, sender.uid]]);
+    expect(text()).toContain("not added to Read: you can't add to it.");
+  });
+
+  test("a feed the plan was just published into is left out, its item is in it already", async () => {
+    const item = corridorItem();
+    await readdCorridors([item.event], [true], writes(item, ["UAV", "Other"], confirm()), "UAV");
+    expect(mocks.addItem.mock.calls).toEqual([["Other", item.uid, sender.uid]]);
+  });
+});
+
+describe("a change never waits on TAK for long", () => {
+  const stalled = async (run: () => Promise<unknown>) => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    vi.setSystemTime(NOW);
+    await render(corridorItem());
+    let done: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      done = run();
+      await vi.advanceTimersByTimeAsync(SEND_WAIT_MS);
+    });
+    await act(async () => {
+      await done;
+    });
+  };
+  const base = (item: TakItem, submitAll: CorridorWrites["submitAll"]) => ({
+    sender,
+    clientUid: sender.uid,
+    missions: [feed("UAV", [item.uid])],
+    planActive: false,
+    units: LOADED,
+    submitAll,
+  });
+
+  test("an end TAK doesn't confirm in time counts as unconfirmed, and no feed is touched", async () => {
+    const item = corridorItem();
+    const submitAll = vi.fn<CorridorWrites["submitAll"]>(() => new Promise(() => {}));
+    await stalled(() => endCorridor(item, base(item, submitAll)));
+    expect(text()).toContain("TAK didn't confirm the change to K1");
+    expect(text()).not.toContain("K1 ended");
+    expect(mocks.addItem).not.toHaveBeenCalled();
+  });
+
+  test("a feed write that hangs is reported as missing, with its Retry", async () => {
+    const item = corridorItem();
+    mocks.addItem.mockReturnValue(new Promise(() => {}));
+    const submitAll = vi.fn<CorridorWrites["submitAll"]>(async (events) => events.map(() => true));
+    await stalled(() => endCorridor(item, base(item, submitAll)));
+    expect(text()).toContain("Change to K1 not added to UAV");
+    expect(text()).toContain("K1 ended");
+  });
+
+  test("a feed TAK never answers about is not added to, said apart, and the end goes out all the same", async () => {
+    const item = corridorItem();
+    mocks.silent.add("UAV");
+    const submitAll = vi.fn<CorridorWrites["submitAll"]>(async (events) => events.map(() => true));
+    await stalled(() => endCorridor(item, base(item, submitAll)));
+    expect(submitAll).toHaveBeenCalledOnce();
+    expect(mocks.addItem).not.toHaveBeenCalled();
+    expect(text()).toContain("couldn't check UAV, so it was not added.");
+    // Not "you can't add": nothing says so, and a later try may work.
+    expect(text()).not.toContain("you can't add");
+  });
+
+  test("a feed it can't check and one it may not write are said in two lines", async () => {
+    const item = corridorItem();
+    mocks.silent.add("Other");
+    const submitAll = vi.fn<CorridorWrites["submitAll"]>(async (events) => events.map(() => true));
+    await stalled(() =>
+      endCorridor(item, {
+        ...base(item, submitAll),
+        missions: ["UAV", "Read", "Other"].map((name) => feed(name, [item.uid])),
+      }),
+    );
+    expect(mocks.addItem.mock.calls).toEqual([["UAV", item.uid, sender.uid]]);
+    expect(text()).toContain("not added to Read: you can't add to it.");
+    expect(text()).toContain("couldn't check Other, so it was not added.");
+  });
+
+  test("a move or an undo says an unchecked feed apart, too", async () => {
+    const item = corridorItem();
+    mocks.silent.add("UAV");
+    await stalled(() =>
+      readdCorridors([item.event], [true], base(item, vi.fn<CorridorWrites["submitAll"]>())),
+    );
+    expect(text()).toContain("couldn't check UAV, so it was not added.");
+  });
+
+  test("a move or an undo gives up on a feed that hangs, as well", async () => {
+    const item = corridorItem();
+    mocks.addItem.mockReturnValue(new Promise(() => {}));
+    const submitAll = vi.fn<CorridorWrites["submitAll"]>();
+    await stalled(() => readdCorridors([item.event], [true], base(item, submitAll)));
+    expect(text()).toContain("Change to K1 not added to UAV");
+  });
+});
+
+test("ending in a plan says it was added to the plan, not that it ended", async () => {
+  const item = corridorItem();
+  await render(item);
+  await act(async () => {
+    await endCorridor(item, {
+      sender,
+      clientUid: sender.uid,
+      missions: [feed("UAV", [item.uid])],
+      planActive: true,
+      planName: "Alpha",
+      submitAll: vi.fn<CorridorWrites["submitAll"]>(async (events) => events.map(() => true)),
+    });
+  });
+  expect(text()).toContain("K1 end added to Alpha");
+  expect(text()).not.toContain("K1 ended");
+  expect(mocks.addItem).not.toHaveBeenCalled();
 });

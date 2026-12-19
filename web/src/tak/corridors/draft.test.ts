@@ -83,6 +83,14 @@ test("the last feed is preselected, else UAV, and only when it can be written", 
   expect(defaultFeed(["A"], "gone")).toBeUndefined();
 });
 
+test("a feed Data Sync lower-cased is the UAV feed, unless two could be it", () => {
+  expect(defaultFeed(["fires", "uav", "recon"])).toBe("uav");
+  expect(defaultFeed(["fires", "uav", "recon"], "gone")).toBe("uav");
+  expect(defaultFeed(["fires", "uav", "recon"], "fires")).toBe("fires");
+  expect(defaultFeed(["uav", "Uav"])).toBeUndefined();
+  expect(defaultFeed(["uav", "UAV"])).toBe("UAV");
+});
+
 test("a new draft leaves the feed to the form, which knows when roles have arrived", () => {
   expect(fresh().feed).toBeUndefined();
 });

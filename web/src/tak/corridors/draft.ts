@@ -8,6 +8,7 @@ import {
   periodsProblem,
 } from "../protocol/corridor-card.ts";
 import { isText } from "../protocol/corridor-text.ts";
+import { droneFeed } from "./drone-feed.ts";
 import { areaProblem, type CorridorFields } from "./events.ts";
 import type { Unit } from "./units.ts";
 
@@ -37,8 +38,6 @@ const DAY_MS = 86_400_000;
 const MAX_VALIDITY_MS = 7 * DAY_MS;
 // Phones drop a corridor with a time further than this from when it was sent.
 const MAX_AHEAD_MS = 30 * DAY_MS;
-/** The plugin's own default feed. */
-const DEFAULT_FEED = "UAV";
 
 /** This browser's zone, or UTC when it is one the plugin would refuse. */
 export const browserZone = (zone = Intl.DateTimeFormat().resolvedOptions().timeZone): string =>
@@ -56,9 +55,9 @@ const freeName = (names: string[]) => {
   return `Corridor ${n}`;
 };
 
-/** The feed to preselect from those that can be written. */
+/** The feed to preselect from those that can be written: the last one used, else the drone feed. */
 export const defaultFeed = (feeds: string[], lastFeed?: string): string | undefined =>
-  [lastFeed, DEFAULT_FEED].find((feed) => feed !== undefined && feeds.includes(feed));
+  lastFeed !== undefined && feeds.includes(lastFeed) ? lastFeed : droneFeed(feeds);
 
 /** A new corridor's defaults; the feed is left to the form, which knows when roles have arrived. */
 export const newDraft = ({
