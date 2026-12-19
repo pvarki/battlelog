@@ -27,6 +27,12 @@ export const ACTIONS: KeyAction[] = [
   { id: "centre", label: "Centre on the selection", group: "General", defaults: ["c"] },
   { id: "panel", label: "Collapse or open the side panel", group: "General", defaults: ["["] },
   { id: "laser", label: "Laser pointer", group: "General", defaults: ["l"] },
+  {
+    id: "itemMenu",
+    label: "Action ring for the selection",
+    group: "General",
+    defaults: ["ContextMenu", "shift+F10"],
+  },
   drawer("items", "Overlays", "1"),
   drawer("missions", "Data Sync", "2"),
   drawer("plans", "Plans", "3"),

@@ -140,12 +140,11 @@ export const useMapTools = ({
       drawing.choose(undefined);
       setMode("redx");
     },
-    /** An R&B line from `from`, its other end picked on the map. */
-    rabFrom: (from: Position) => {
+    /** An R&B line measured from `from`, its far end following the pointer. */
+    measureFrom: (from: Position) => {
       stopMode();
-      measure.stop();
       drawing.choose(undefined);
-      rab.startFrom({ at: from });
+      measure.start(from);
     },
     startMove: () => {
       chooseTool(undefined);

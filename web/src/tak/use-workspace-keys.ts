@@ -17,10 +17,11 @@ export const useWorkspaceKeys = ({
 }) => {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // A dialog owns its keys, Esc included: closing one mustn't also clear the map.
+      // A dialog or open menu owns its keys, Esc included: closing one mustn't also clear the map.
       if (
         e.defaultPrevented ||
-        (e.target instanceof Element && e.target.closest('[role="dialog"]'))
+        (e.target instanceof Element &&
+          e.target.closest('[role="dialog"], [role="menu"], [aria-expanded="true"]'))
       )
         return;
       if (e.key === "Escape") return onEscape();
