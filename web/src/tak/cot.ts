@@ -1,3 +1,4 @@
+import { type Medevac, medevacOf } from "./casevac.ts";
 import { destination } from "./geo.ts";
 import { childNamed, type CotEvent } from "./protocol/cot-event.ts";
 
@@ -74,6 +75,8 @@ export type TakItem = {
   geofence?: Geofence;
   /** An ATAK emergency alert (b-a-*): what kind, and the callsign of who raised it. */
   emergency?: { kind: string; from: string };
+  /** ATAK's CASEVAC 9-line (`b-r-f-h-c` with `_medevac_`). */
+  medevac?: Medevac;
   /** The user disconnected from TAK; ATAK keeps them, greyed out. */
   offline?: true;
   /** A change in a plan in this browser, not (yet) on TAK. */
@@ -133,7 +136,17 @@ export type TakChange =
   | { kind: "delete"; uid: string; time: number }
   | { kind: "offline"; uid: string; time: number };
 
-const MAP_TYPE_PREFIXES = ["a-", "b-a-", "b-m-p", "b-m-r", "u-d-", "u-rb-a", "u-r-b-"];
+export const CASEVAC_TYPE = "b-r-f-h-c";
+const MAP_TYPE_PREFIXES = [
+  "a-",
+  "b-a-",
+  CASEVAC_TYPE,
+  "b-m-p",
+  "b-m-r",
+  "u-d-",
+  "u-rb-a",
+  "u-r-b-",
+];
 export const RANGE_RINGS_TYPE = "u-r-b-c-c";
 export const BULLSEYE_TYPE = "u-r-b-bullseye";
 const EMERGENCY_CANCEL = "b-a-o-can";
@@ -387,6 +400,7 @@ export const toChange = (event: CotEvent): TakChange | null => {
   const device = [attr("takv", "platform"), attr("takv", "version")].filter(Boolean).join(" ");
   const ellipse = child("shape") && childNamed(child("shape") as Element, "ellipse");
   const callsign = attr("contact", "callsign");
+  const medevac = type.startsWith(CASEVAC_TYPE) ? medevacOf(child("_medevac_")) : undefined;
 
   const item: TakItem = {
     uid,
@@ -406,7 +420,7 @@ export const toChange = (event: CotEvent): TakChange | null => {
     callsign,
     team: attr("__group", "name"),
     role: attr("__group", "role"),
-    remarks: child("remarks")?.textContent || undefined,
+    remarks: child("remarks")?.textContent || medevac?.fields.medline_remarks || undefined,
     battery: num(attr("status", "battery")),
     device: device || undefined,
     // ATAK writes single-point symbols to __milicon, multi-point graphics to __milsym.
@@ -445,6 +459,7 @@ export const toChange = (event: CotEvent): TakChange | null => {
           from: child("emergency")?.textContent?.trim() || callsign || uid,
         }
       : undefined,
+    medevac,
     event,
   };
   for (const key of Object.keys(item) as (keyof TakItem)[]) {
