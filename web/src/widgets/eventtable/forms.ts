@@ -23,6 +23,7 @@ const KIND_NAME: Record<TableColumn["kind"], string> = {
   text: "Text",
   count: "Number",
   choice: "Choice",
+  multi: "Multiple choice",
   boolean: "Yes / No",
   images: "Images",
 };
@@ -79,7 +80,10 @@ const candidate = (f: FormField): Candidate | undefined => {
     case "number":
       return data(label, key, "count");
     case "select":
+    case "radio":
       return data(label, key, "choice", f.options);
+    case "multiselect":
+      return data(label, key, "multi", f.options);
     case "checkbox":
       return data(label, key, "boolean");
     case "images":

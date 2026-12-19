@@ -3,20 +3,22 @@ import { EMPTY_EVENT_SELECT, EVENT_FIELDS, type EventFieldName, type FormField }
 export type DataInput = Extract<FormField, { kind: "data" }>["input"];
 
 /** What each custom input is called in settings. Stored values don't change with these. */
-export const INPUT_LABELS: Record<DataInput, { name: string; help: string; choice?: string }> = {
+export const INPUT_LABELS: Record<DataInput, { name: string; help: string }> = {
   text: { name: "Short text", help: "One line" },
   textarea: { name: "Long text", help: "Several lines" },
   number: { name: "Number", help: "Counts and measures" },
-  select: { name: "Radio", help: "Pick one from your own list", choice: "Radio (pick one)" },
+  select: { name: "Dropdown", help: "Pick one from a list" },
+  radio: { name: "Radio buttons", help: "Pick one of the visible options" },
+  multiselect: { name: "Multiple choice", help: "Pick several using checkboxes or a dropdown" },
   checkbox: { name: "Yes / No", help: "A single switch" },
   images: { name: "Photos", help: "Images from the device" },
   event: { name: "Event from a list", help: "Pick an event that matches a query" },
   tak: { name: "TAK item", help: "Pick a unit or marker from TAK" },
 };
 
-export const INPUT_OPTIONS = Object.entries(INPUT_LABELS).map(([value, { name, choice }]) => ({
+export const INPUT_OPTIONS = Object.entries(INPUT_LABELS).map(([value, { name }]) => ({
   value,
-  label: choice ?? name,
+  label: name,
 }));
 
 /** Built-in fields no field of the form uses yet. A second one would overwrite the first. */
@@ -52,6 +54,8 @@ export const FIELD_TYPES: FieldType[] = [
   custom("textarea"),
   custom("number"),
   custom("select"),
+  custom("radio"),
+  custom("multiselect"),
   custom("checkbox"),
   custom("images"),
   {

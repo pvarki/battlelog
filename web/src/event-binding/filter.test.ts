@@ -108,3 +108,15 @@ test("data filters apply only with a type and skip half-typed rows", () => {
   expect(matchesEventFilter(inside, typed)).toBe(true);
   expect(matchesEventFilter(left, typed)).toBe(false);
 });
+
+test("a data filter matches a list that contains its value", () => {
+  const filter: EventFilter = {
+    types: ["form-report"],
+    dataFilters: [{ id: "d1", path: "crew", value: "Pekka" }],
+  };
+  const row = (crew: unknown) =>
+    ({ type: "form-report", header: "x", data: { crew } }) as unknown as EventResponse;
+  expect(matchesEventFilter(row(["Aino", "Pekka"]), filter)).toBe(true);
+  expect(matchesEventFilter(row(["Aino"]), filter)).toBe(false);
+  expect(dataValue({ crew: ["Aino", "Pekka"] }, "crew")).toBe("Aino, Pekka");
+});

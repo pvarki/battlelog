@@ -89,6 +89,7 @@ const KIND_OPTIONS = [
   { label: "Text", value: "text" },
   { label: "Count", value: "count" },
   { label: "Choice", value: "choice" },
+  { label: "Multi", value: "multi" },
   { label: "Boolean", value: "boolean" },
   { label: "Images", value: "images" },
 ];
@@ -269,7 +270,7 @@ const EventTableConfigForm = ({ config, onChange }: WidgetConfigProps<EventTable
                 />
               </>
             )}
-            {col.source === "data" && col.kind === "choice" && (
+            {col.source === "data" && (col.kind === "choice" || col.kind === "multi") && (
               <OptionsEditor
                 options={col.options}
                 onChange={(options) => setColumn(col.id, { options })}
@@ -290,7 +291,7 @@ const EventTableConfigForm = ({ config, onChange }: WidgetConfigProps<EventTable
   };
   /** A choice column's values: what the form offers now, then the column's and the filter's own. */
   const choicesOf = (col: TableColumn): string[] => {
-    if (col.source !== "data" || col.kind !== "choice") return [];
+    if (col.source !== "data" || (col.kind !== "choice" && col.kind !== "multi")) return [];
     const offered = source?.fields.find((f) => f.source === "data" && f.field === col.field);
     return [
       ...new Set([

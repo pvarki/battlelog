@@ -37,7 +37,10 @@ const fromSuggestion = (
 ) => ({
   field: s.path,
   ...(current.label.trim() ? {} : { label: s.path.split(".").at(-1) ?? s.path }),
-  ...(current.kind === "choice" && current.options.length === 0 && s.kind !== "boolean"
+  ...(current.kind === "choice" &&
+  current.options.length === 0 &&
+  s.kind !== "boolean" &&
+  s.kind !== "multi"
     ? {
         kind: s.kind,
         options: s.options.map((value) => ({ value, color: "gray" as const })),

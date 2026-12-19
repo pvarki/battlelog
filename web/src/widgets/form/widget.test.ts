@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import type { EventResponse } from "../../api.ts";
 import descriptor, {
   buildEvent,
@@ -73,7 +73,7 @@ test("bad field kinds and inputs are rejected", () => {
   expect(
     descriptor.configSchema.safeParse({
       reportType: "x",
-      fields: [{ id: "f1", kind: "data", label: "a", input: "radio", options: [] }],
+      fields: [{ id: "f1", kind: "data", label: "a", input: "slider", options: [] }],
     }).success,
   ).toBe(false);
 });
@@ -417,4 +417,37 @@ test("a TAK item without a position clears the last item's Coordinates; clearing
   const values = takPickValues(takForm, takField, link, undefined);
   expect(values).toHaveProperty("p", undefined);
   expect(takPickValues(takForm, takField, undefined, undefined)).not.toHaveProperty("p");
+});
+
+describe("multiple choice", () => {
+  const config = (input: "multiselect" | "radio"): FormConfig => ({
+    ...descriptor.defaultConfig,
+    fields: [
+      {
+        id: "crew",
+        kind: "data",
+        label: "Crew",
+        input,
+        options: ["Aino", "Pekka"],
+        required: true,
+      },
+    ],
+  });
+  const event = (crew: unknown) => ({ header: "x", data: { crew } }) as unknown as EventResponse;
+
+  test("stores a list, leaves an empty one out and asks for it when required", () => {
+    const multi = config("multiselect");
+    expect(descriptor.configSchema.safeParse(multi).success).toBe(true);
+    expect(buildEvent(multi, { crew: ["Aino", "Pekka"] }).data).toEqual({
+      crew: ["Aino", "Pekka"],
+    });
+    expect(buildEvent(multi, { crew: [] }).data).toBeUndefined();
+    expect(buildPatch(multi, { crew: [] }, event(["Aino"])).data).toBeNull();
+    expect(missingRequired(multi, { crew: [] })).toEqual([{ id: "crew", label: "Crew" }]);
+  });
+
+  test("loads an older single value as a list, and a radio pick as it is", () => {
+    expect(eventToValues(config("multiselect"), event("Aino"))).toEqual({ crew: ["Aino"] });
+    expect(eventToValues(config("radio"), event("Aino"))).toEqual({ crew: "Aino" });
+  });
 });

@@ -7,7 +7,9 @@ import {
   Input,
   Loader,
   Modal,
+  MultiSelect,
   NumberInput,
+  Radio,
   Select,
   Stack,
   TagsInput,
@@ -575,10 +577,49 @@ const FieldInput = ({
             onChange={(v) => onChange(v ?? undefined)}
           />
         );
+      case "radio": {
+        const picked = typeof value === "string" ? value : "";
+        return (
+          <Radio.Group {...common} value={picked} onChange={onChange}>
+            <Stack gap={6} mt={4}>
+              {field.options.map((option) => (
+                <Radio key={option} size="xs" value={option} label={option} />
+              ))}
+              {!field.required && picked && (
+                <Button
+                  size="compact-xs"
+                  variant="default"
+                  style={{ alignSelf: "flex-start" }}
+                  onClick={() => onChange(undefined)}
+                >
+                  Clear
+                </Button>
+              )}
+            </Stack>
+          </Radio.Group>
+        );
+      }
+      case "multiselect": {
+        const picked = Array.isArray(value) ? (value as string[]) : [];
+        // A stored value whose option is gone stays visible, and removable.
+        const choices = [...new Set([...field.options, ...picked])];
+        return field.display === "dropdown" ? (
+          <MultiSelect {...common} clearable data={choices} value={picked} onChange={onChange} />
+        ) : (
+          <Checkbox.Group {...common} value={picked} onChange={onChange}>
+            <Stack gap={6} mt={4}>
+              {choices.map((option) => (
+                <Checkbox key={option} size="xs" radius="xs" value={option} label={option} />
+              ))}
+            </Stack>
+          </Checkbox.Group>
+        );
+      }
       case "checkbox":
         return (
           <Checkbox
             {...common}
+            radius="xs"
             checked={value === true}
             onChange={(e) => onChange(e.currentTarget.checked)}
           />

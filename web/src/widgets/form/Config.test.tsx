@@ -296,25 +296,40 @@ const choice: FormConfig = {
   ],
 };
 
-test("a select field shows as Radio and stays a select", () => {
+test("a saved dropdown stays a dropdown until the user changes it", () => {
   const settings = openSettings(choice);
-  expect(settings.input("Answer type").value).toBe("Radio (pick one)");
+  expect(settings.input("Answer type").value).toBe("Dropdown");
   expect(settings.stored()).toBe(choice);
+  settings.chooseInput("Radio buttons");
+  expect(settings.stored().fields[0]).toMatchObject({ input: "radio", options: ["a", "b"] });
+  settings.chooseInput("Multiple choice");
+  expect(settings.input("Shown as").value).toBe("Checkboxes");
+  expect(settings.close().fields[0]).toMatchObject({
+    key: "tila",
+    input: "multiselect",
+    options: ["a", "b"],
+  });
 });
 
-test("options are added by Enter and by pasted list, without empty or repeated ones", () => {
-  const settings = openSettings(choice);
-  settings.open(0);
-  settings.click((b) => b.textContent === "a, b");
-  const input = document.querySelector<HTMLInputElement>('input[aria-label="New option"]')!;
-  settings.type(input, "c, a, ,d");
-  flushSync(() =>
-    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })),
-  );
-  expect(settings.stored().fields[0]).toMatchObject({ options: ["a", "b", "c", "d"] });
-  settings.click(settings.byName("Remove b"));
-  expect(settings.stored().fields[0]).toMatchObject({ options: ["a", "c", "d"] });
-});
+test.each(["select", "radio", "multiselect"] as const)(
+  "%s options accept Enter and pasted lists without empty or repeated ones",
+  (inputType) => {
+    const settings = openSettings({
+      ...choice,
+      fields: choice.fields.map((f) => (f.kind === "data" ? { ...f, input: inputType } : f)),
+    });
+    settings.open(0);
+    settings.click((b) => b.textContent === "a, b");
+    const input = document.querySelector<HTMLInputElement>('input[aria-label="New option"]')!;
+    settings.type(input, "c, a, ,d");
+    flushSync(() =>
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })),
+    );
+    expect(settings.stored().fields[0]).toMatchObject({ options: ["a", "b", "c", "d"] });
+    settings.click(settings.byName("Remove b"));
+    expect(settings.stored().fields[0]).toMatchObject({ options: ["a", "c", "d"] });
+  },
+);
 
 test("a removed field comes back in its place with Undo", () => {
   const settings = openSettings(choice);

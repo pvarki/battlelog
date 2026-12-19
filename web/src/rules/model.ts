@@ -58,10 +58,12 @@ const ruleField = (f: FormField): RuleField | undefined => {
   if (f.kind === "fixed") {
     return f.target === "data" && f.key ? { path: f.key, label: f.key } : undefined;
   }
-  if (f.kind !== "data" || f.input === "images" || f.input === "tak") return;
+  if (f.kind !== "data" || ["images", "tak", "multiselect"].includes(f.input)) return;
   const path = dataKey(f);
   const field: RuleField = { path, label: f.label || path };
-  if (f.input === "select") field.values = plain(Array.isArray(f.options) ? f.options : []);
+  if (f.input === "select" || f.input === "radio") {
+    field.values = plain(Array.isArray(f.options) ? f.options : []);
+  }
   if (f.input === "checkbox") Object.assign(field, { values: YES_NO, valueType: "boolean" });
   if (f.input === "number") field.valueType = "number";
   if (f.input === "event") field.refTypes = csv(f.eventSelect?.types);

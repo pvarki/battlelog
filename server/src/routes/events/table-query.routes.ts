@@ -22,7 +22,7 @@ function cell(column: TableQuery["columns"][number], zone: string): SQL {
       const value = sql`(${events.data} #> string_to_array(${column.field}, '.'))`;
       if (column.kind === "images")
         return sql`(SELECT string_agg(item->>'caption', ' ') FROM jsonb_array_elements(CASE WHEN jsonb_typeof(${value})='array' THEN ${value} ELSE '[]'::jsonb END) item WHERE item->>'kind'='battlelog-image')`;
-      return sql`(CASE jsonb_typeof(${value}) WHEN 'object' THEN CASE WHEN ${value} ? 'eventId' THEN ${value}->>'label' END WHEN 'array' THEN null ELSE ${value} #>> '{}' END)`;
+      return sql`(CASE jsonb_typeof(${value}) WHEN 'object' THEN CASE WHEN ${value} ? 'eventId' THEN ${value}->>'label' END WHEN 'array' THEN (SELECT CASE WHEN bool_and(jsonb_typeof(item)='string') THEN string_agg(item #>> '{}', ', ') END FROM jsonb_array_elements(${value}) item) ELSE ${value} #>> '{}' END)`;
     }
   }
 }
@@ -46,8 +46,19 @@ export async function tableRows(query: TableQuery) {
     if (!f) return;
     const field = cells[i]!;
     const kind = column.source === "data" ? column.kind : "text";
-    if (kind === "choice" && f.values?.length) {
-      conditions.push(inArray(field, f.values));
+    if ((kind === "choice" || kind === "multi") && f.values?.length) {
+      const raw = sql`(${events.data} #> string_to_array(${column.field}, '.'))`;
+      const picks = sql.join(
+        f.values.map((v) => sql`${v}`),
+        sql`, `,
+      );
+      // A list matches when it has any of the picked values.
+      conditions.push(
+        or(
+          sql`(jsonb_typeof(${raw}) = 'array' AND ${raw} ?| ARRAY[${picks}]::text[])`,
+          inArray(field, f.values),
+        ),
+      );
       return;
     }
     if (kind === "boolean" && f.bool) {
