@@ -1,8 +1,9 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { takenFromArchive } from "./archive-filter.ts";
 import { type CotEvent, toChange } from "./cot.ts";
+import { loadCallsign, takSender } from "./identity.ts";
 import {
   currentScope,
-  forgetPicture,
   forgetSavedPictures,
   loadPicture,
   savePicture,
@@ -128,6 +129,16 @@ const applyEvent = (event: CotEvent) => {
   if (change) takStore.apply(change);
 };
 
+/** Our callsign on TAK, for telling our own items in the archive; "" without one. */
+export const ownTakCallsign = async () =>
+  takSender(await loadCallsign().catch(() => null)).callsign;
+
+/** History from TAK's archive: only what ATAK would have on connect (`archive-filter.ts`). */
+const archivedChange = (event: CotEvent, ownCallsign: string) => {
+  const change = toChange(event);
+  return change && takenFromArchive(change, ownCallsign) ? change : undefined;
+};
+
 /** Saves what changed, and with `through` how far the history now reaches. Saves run one at a time. */
 const save = (through?: number): Promise<void> => {
   saving = saving.then(async () => {
@@ -175,15 +186,13 @@ const restore = async () => {
   restoredScope = true;
   for (const receiver of receivers) receiver.restore?.();
   const saved = await loadPicture(scope).catch(() => undefined);
-  // Older than the history TAK can replay, deletes made since could be missed: start over.
-  const catchable = (saved?.syncedThrough ?? 0) > Date.now() - BACKFILL_DAYS * DAY_MS;
-  if (saved?.records.length && catchable) {
+  // Kept however old, as ATAK keeps what it received: TAK's archive won't hand
+  // other people's items back. Deletes from before the backfill window are missed.
+  if (saved?.records.length) {
     takStore.restore(saved.records);
     takStore.flush();
     syncedThrough = saved.syncedThrough;
     setStatus({ savedThrough: saved.syncedThrough });
-  } else if (saved?.records.length) {
-    await forgetPicture(scope).catch(() => undefined);
   }
   claimWriter(scope);
 };
@@ -210,13 +219,22 @@ const backfill = async (signal: AbortSignal) => {
   const now = Date.now();
   let from = Math.max(now - BACKFILL_DAYS * DAY_MS, (syncedThrough ?? 0) - SYNC_OVERLAP_MS);
   setStatus({ historyFailed: false });
+  const ownCallsign = await ownTakCallsign();
   while (from < now && !signal.aborted) {
     const to = Math.min(from + DAY_MS, now);
     setStatus({ backfillDaysLeft: Math.ceil((now - from) / DAY_MS) });
     try {
       const events = await fetchArchive(new Date(from), new Date(to), signal);
       if (signal.aborted) return;
-      await inSlices(events, (slice) => slice.forEach(applyEvent), signal);
+      await inSlices(
+        events,
+        (slice) =>
+          slice.forEach((event) => {
+            const change = archivedChange(event, ownCallsign);
+            if (change) takStore.apply(change);
+          }),
+        signal,
+      );
       if (signal.aborted) return;
       syncedThrough = to;
       await save(to);
