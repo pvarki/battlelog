@@ -1,19 +1,18 @@
-import type { CotEvent, TakItem } from "../cot.ts";
+import type { TakItem } from "../cot.ts";
 import type { Crossing } from "../geofence/geofence.ts";
 import type { FileShare } from "../inbox/fileshare.ts";
 import { labelOf } from "../items.ts";
 import type { MissionChange } from "../missions/changes.ts";
-import { childNamed } from "../protocol/cot-event.ts";
 
 /**
  * What the Updates inbox lists, worked through like a command post's review
- * queue (unread → read → handled): items sent to me, new content in a
- * subscribed Data Sync feed, received data packages, feed invitations and
- * geofence crossings.
+ * queue (unread → read → handled): map items new to this browser, new
+ * content in a subscribed Data Sync feed, received data packages, feed
+ * invitations and geofence crossings.
  */
-export type NoticeSource = "direct" | "feed" | "package" | "invite" | "geofence";
+export type NoticeSource = "received" | "feed" | "package" | "invite" | "geofence";
 
-export const NOTICE_SOURCES: NoticeSource[] = ["direct", "feed", "package", "invite", "geofence"];
+export const NOTICE_SOURCES: NoticeSource[] = ["received", "feed", "package", "invite", "geofence"];
 
 export type Notice = {
   /** One per source and subject: a newer notice about the same thing replaces the older one. */
@@ -68,43 +67,31 @@ export const noticeOf = (
   };
 };
 
-/** Who a CoT event is addressed to with `<marti><dest>`; empty when it went to everyone. */
-export const destsOf = (event: CotEvent): { callsigns: string[]; uids: string[] } => {
-  const doc = new DOMParser().parseFromString(
-    `<detail>${event.detail}</detail>`,
-    "application/xml",
-  );
-  const marti = childNamed(doc.documentElement, "marti");
-  const dests = marti ? Array.from(marti.children).filter((el) => el.tagName === "dest") : [];
-  const values = (name: string) => dests.flatMap((d) => d.getAttribute(name) || []);
-  return { callsigns: values("callsign"), uids: values("uid") };
-};
-
-// Chat, tasking and package announcements have their own inboxes or none.
-const NOT_ITEMS = ["b-t-f", "t-", "b-f-t-r"];
+// Chat, tasking, package announcements and emergencies have their own inboxes or banners.
+const NOT_ITEMS = ["b-t-f", "t-", "b-f-t-r", "b-a-"];
 
 /**
- * ATAK's "Send" delivers a map item addressed to chosen contacts: TAK Server
- * routes it by `<marti><dest>`, which the copy we receive still carries.
- * Undefined unless it names this browser and is someone else's map item.
+ * ATAK's rule for "New event": a map item someone else made, the first time
+ * this device sees its uid. TAK Server strips `<marti><dest>` before routing,
+ * so a copy sent to us reads exactly like a broadcast; only its arrival tells.
+ * Undefined for TAK users, non-items, our own items and uids already known.
  */
-export const directNoticeOf = (
-  event: CotEvent,
+export const newItemNoticeOf = (
   item: TakItem,
-  self: { uid: string; callsign: string },
+  type: string,
+  known: boolean,
+  selfCallsign: string | undefined,
 ): Notice | undefined => {
-  if (item.team || NOT_ITEMS.some((prefix) => event.type.startsWith(prefix))) return undefined;
-  if (item.creator === self.callsign) return undefined;
-  const { callsigns, uids } = destsOf(event);
-  if (!callsigns.includes(self.callsign) && !uids.includes(self.uid)) return undefined;
+  if (known || item.team || NOT_ITEMS.some((prefix) => type.startsWith(prefix))) return undefined;
+  if (selfCallsign !== undefined && item.creator === selfCallsign) return undefined;
   return {
-    id: `direct:${item.uid}`,
-    source: "direct",
+    id: `received:${item.uid}`,
+    source: "received",
     uid: item.uid,
     name: labelOf(item),
     itemType: item.type,
     by: item.creator,
-    time: event.time,
+    time: item.time,
   };
 };
 
@@ -147,7 +134,10 @@ export const addNotices = (notices: Notice[], added: Notice[], now = Date.now())
     const known = byId.get(notice.id);
     if (!known || notice.time > known.time) byId.set(notice.id, notice);
   }
+  // A new item that is also feed content is told once, as the feed's.
+  const inFeeds = new Set([...byId.values()].flatMap((n) => (n.source === "feed" && n.uid) || []));
   return [...byId.values()]
+    .filter((n) => n.source !== "received" || !n.uid || !inFeeds.has(n.uid))
     .filter((n) => n.handled === undefined || now - n.handled < HANDLED_KEPT_MS)
     .sort((a, b) => b.time - a.time)
     .slice(0, MAX_NOTICES);
@@ -184,7 +174,7 @@ export const clearHandled = (notices: Notice[]): Notice[] =>
 
 export const isUnreadNotice = (n: Notice) => !n.read && n.handled === undefined;
 
-/** A source chip in Updates: everything, items sent to me, one feed, or one other kind. */
+/** A source chip in Updates: everything, new map items, one feed, or one other kind. */
 export type NoticeChip =
   | { kind: "all" }
   | { kind: "source"; source: Exclude<NoticeSource, "feed"> }
@@ -203,13 +193,13 @@ export const noticeChips = (notices: Notice[]): { chip: NoticeChip; count: numbe
   const feeds = [...new Set(notices.flatMap((n) => (n.source === "feed" && n.feed) || []))].sort();
   const chips: NoticeChip[] = [
     { kind: "all" },
-    ...(notices.some((n) => n.source === "direct")
-      ? [{ kind: "source", source: "direct" } as const]
+    ...(notices.some((n) => n.source === "received")
+      ? [{ kind: "source", source: "received" } as const]
       : []),
     ...feeds.map((feed) => ({ kind: "feed", feed }) as const),
     ...NOTICE_SOURCES.filter(
-      (s): s is Exclude<NoticeSource, "feed" | "direct"> =>
-        s !== "feed" && s !== "direct" && notices.some((n) => n.source === s),
+      (s): s is Exclude<NoticeSource, "feed" | "received"> =>
+        s !== "feed" && s !== "received" && notices.some((n) => n.source === s),
     ).map((source) => ({ kind: "source", source }) as const),
   ];
   return chips.map((chip) => ({ chip, count: queue.filter((n) => inChip(chip, n)).length }));
@@ -230,7 +220,7 @@ const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
 const partOf = (source: NoticeSource, list: Notice[]): string => {
   const n = list.length;
-  if (source === "direct") return `${n} sent to you`;
+  if (source === "received") return `${n} new on the map`;
   if (source === "package") return plural(n, "package");
   if (source === "invite") return plural(n, "invitation");
   if (source === "geofence") return plural(n, "geofence crossing");
@@ -245,8 +235,8 @@ export const describeBurst = (burst: Notice[]): { title: string; message: string
   if (burst.length === 1) {
     const by = first.by ?? "Someone";
     switch (first.source) {
-      case "direct":
-        return { title: `${by} sent you ${first.name}`, message: "To you" };
+      case "received":
+        return { title: `New: ${first.name}`, message: `From ${by}` };
       case "package":
         return { title: `Package from ${first.by ?? "a TAK user"}`, message: first.name };
       case "invite":

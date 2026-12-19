@@ -1,18 +1,16 @@
-// @vitest-environment happy-dom
 import { expect, test } from "vitest";
-import { type CotEvent, toChange } from "../cot.ts";
+import type { TakItem } from "../cot.ts";
 import type { MissionChange } from "../missions/changes.ts";
 import {
   addNotices,
   chipKey,
   clearHandled,
   describeBurst,
-  destsOf,
-  directNoticeOf,
   inChip,
   inviteNoticeOf,
   isUnreadNotice,
   markRead,
+  newItemNoticeOf,
   newNotices,
   noticeChips,
   noticeOf,
@@ -95,47 +93,58 @@ test("a repeated or older delivery keeps the review state", () => {
   expect(again[0]).toMatchObject({ handled: 3000 });
 });
 
-const self = { uid: "BattleLog-KOTKA-1", callsign: "KOTKA-1-BL" };
-
-const sent = (detail: string, type = "a-u-G"): CotEvent => ({
+const item = (over: Partial<TakItem> = {}): TakItem => ({
   uid: "m-unk-1",
-  type,
-  how: "h-g-i-g-o",
+  type: "a-u-G",
   time: 5000,
-  start: 5000,
-  stale: Date.now() + 60_000,
-  lat: 61,
-  lon: 24.4,
-  hae: 0,
-  ce: 9,
-  le: 9,
-  detail: `<contact callsign="Tuntematon ajoneuvo"/><link uid="ANDROID-kettu2" relation="p-p" type="a-f-G-U-C" parent_callsign="KETTU-2"/>${detail}`,
+  stale: 9000,
+  geometry: { type: "Point", coordinates: [24.4, 61] },
+  callsign: "Tuntematon ajoneuvo",
+  creator: "KETTU-2",
+  event: {
+    uid: "m-unk-1",
+    type: "a-u-G",
+    how: "h-g-i-g-o",
+    time: 5000,
+    start: 5000,
+    stale: 9000,
+    lat: 61,
+    lon: 24.4,
+    hae: 0,
+    ce: 9,
+    le: 9,
+    detail: "",
+  },
+  ...over,
 });
 
-const directOf = (event: CotEvent) => {
-  const change = toChange(event);
-  return change?.kind === "upsert" ? directNoticeOf(event, change.item, self) : undefined;
-};
-
-test("an item addressed to this browser is sent to me, by the sender's callsign", () => {
-  const event = sent('<marti><dest callsign="KARHU-HQ"/><dest callsign="KOTKA-1-BL"/></marti>');
-  expect(destsOf(event)).toEqual({ callsigns: ["KARHU-HQ", "KOTKA-1-BL"], uids: [] });
-  expect(directOf(event)).toMatchObject({
-    id: "direct:m-unk-1",
-    source: "direct",
+test("a map item someone else made is news the first time its uid arrives", () => {
+  expect(newItemNoticeOf(item(), "a-u-G", false, "KOTKA-1-BL")).toEqual({
+    id: "received:m-unk-1",
+    source: "received",
     uid: "m-unk-1",
     name: "Tuntematon ajoneuvo",
+    itemType: "a-u-G",
     by: "KETTU-2",
     time: 5000,
   });
-  expect(directOf(sent('<marti><dest uid="BattleLog-KOTKA-1"/></marti>'))).toBeDefined();
+  expect(newItemNoticeOf(item(), "a-u-G", true, "KOTKA-1-BL")).toBeUndefined();
 });
 
-test("broadcasts, others' sends and chat are not sent to me", () => {
-  expect(directOf(sent(""))).toBeUndefined();
-  expect(directOf(sent('<marti><dest callsign="KARHU-HQ"/></marti>'))).toBeUndefined();
-  expect(directOf(sent('<marti><dest mission="RECON"/></marti>'))).toBeUndefined();
-  expect(directOf(sent('<marti><dest callsign="KOTKA-1-BL"/></marti>', "b-t-f"))).toBeUndefined();
+test("a new item that is also feed content is listed once, as the feed's", () => {
+  const received = newItemNoticeOf(item({ uid: "m1" }), "a-u-G", false, undefined)!;
+  const feed = noticeOf(add(), undefined)!;
+  expect(addNotices([received], [feed]).map((n) => n.id)).toEqual([feed.id]);
+  expect(addNotices([feed], [received]).map((n) => n.id)).toEqual([feed.id]);
+});
+
+test("TAK users, own items, emergencies and non-items are not new map items", () => {
+  expect(newItemNoticeOf(item({ team: "Cyan" }), "a-f-G-U-C", false, undefined)).toBeUndefined();
+  expect(
+    newItemNoticeOf(item({ creator: "KOTKA-1-BL" }), "a-u-G", false, "KOTKA-1-BL"),
+  ).toBeUndefined();
+  for (const type of ["b-a-o-tbl", "b-t-f", "t-x-m-c", "b-f-t-r"])
+    expect(newItemNoticeOf(item({ type }), type, false, undefined)).toBeUndefined();
 });
 
 test("a received package is one notice per hash", () => {
@@ -167,13 +176,13 @@ test("only what is unknown or newer is news", () => {
 test("chips: all, to me, one per feed, then the other kinds, counting what is left to handle", () => {
   const recon = noticeOf(add(), undefined)!;
   const huolto = noticeOf(add({ mission: "HUOLTO", uid: "m9" }), undefined)!;
-  const direct = { ...recon, id: "direct:x", source: "direct" as const, feed: undefined };
+  const received = { ...recon, id: "received:x", source: "received" as const, feed: undefined };
   const invite = inviteNoticeOf("KOMENTO", 1);
-  const notices = setHandled([recon, huolto, direct, invite], huolto.id, true);
+  const notices = setHandled([recon, huolto, received, invite], huolto.id, true);
   const chips = noticeChips(notices);
   expect(chips.map((c) => [chipKey(c.chip), c.count])).toEqual([
     ["all", 3],
-    ["direct", 1],
+    ["received", 1],
     ["feed:HUOLTO", 0],
     ["feed:RECON", 1],
     ["invite", 1],
@@ -192,13 +201,13 @@ test("J and K step through the list and stop at its ends", () => {
 });
 
 test("a toast tells one notice in full and counts a burst by kind", () => {
-  const direct = { id: "d", source: "direct" as const, name: "BTR", by: "KETTU-2", time: 1 };
-  expect(describeBurst([direct]).title).toBe("KETTU-2 sent you BTR");
+  const received = { id: "d", source: "received" as const, name: "BTR", by: "KETTU-2", time: 1 };
+  expect(describeBurst([received])).toEqual({ title: "New: BTR", message: "From KETTU-2" });
   const recon = noticeOf(add(), undefined)!;
   const recon2 = noticeOf(add({ uid: "m2" }), undefined)!;
   expect(describeBurst([recon])).toEqual({ title: "RECON", message: "New: Obs 1" });
-  expect(describeBurst([direct, recon, recon2, inviteNoticeOf("X")])).toEqual({
+  expect(describeBurst([received, recon, recon2, inviteNoticeOf("X")])).toEqual({
     title: "4 updates",
-    message: "1 sent to you, 2 new in RECON, 1 invitation",
+    message: "1 new on the map, 2 new in RECON, 1 invitation",
   });
 });
