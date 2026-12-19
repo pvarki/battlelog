@@ -45,7 +45,7 @@ export const ACTIONS: KeyAction[] = [
   { id: "lasso", label: "Lasso select", group: "Draw", defaults: [] },
   { id: "mgrsGrid", label: "MGRS grid on or off", group: "Map", defaults: ["g"] },
   { id: "tracks", label: "Tracks on or off", group: "Map", defaults: ["t"] },
-  { id: "dim", label: "Dim the background map", group: "Map", defaults: ["n"] },
+  { id: "dim", label: "Map brightness: Day, Dim, Night", group: "Map", defaults: ["n"] },
   { id: "replay", label: "Replay history", group: "Map", defaults: ["h"] },
   { id: "locate", label: "Locate me", group: "Map", defaults: ["shift+l"] },
 ];

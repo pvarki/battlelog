@@ -19,6 +19,7 @@ import { SectionHeading } from "../components/SectionHeading.tsx";
 import { applySettings, readSettingsFile, settingsFile } from "../settings-file.ts";
 import { clearAllTakData } from "./clear-content.ts";
 import { COORD_FORMATS, type CoordFormat } from "./coords.ts";
+import { BrightnessControl, DensityControl } from "./DisplayControls.tsx";
 import { download } from "./download.ts";
 import { ShortcutsSection } from "./keys/ShortcutsSection.tsx";
 import { useKeymap } from "./keys/useKeymap.ts";
@@ -50,7 +51,7 @@ const PAGES: Record<
 > = {
   general: {
     title: "General",
-    detail: "Coordinates, north and the saved picture",
+    detail: "Coordinates, north, brightness, control size",
     Icon: IconAdjustments,
   },
   notifications: {
@@ -96,6 +97,17 @@ const General = ({ settings }: { settings: MapSettings }) => (
         allowDeselect={false}
         comboboxProps={{ withinPortal: true }}
       />
+    </SettingRow>
+    <SettingRow label="Map brightness" hint="Dim darkens any map; Night also lowers colour">
+      <div style={{ width: 190 }}>
+        <BrightnessControl value={settings.brightness} onChange={settings.setBrightness} />
+      </div>
+    </SettingRow>
+    <SettingRow
+      label="Control size"
+      hint="Touch: 44 px controls for a finger or glove. Automatic picks it on a touch screen."
+    >
+      <DensityControl value={settings.density} onChange={settings.setDensity} />
     </SettingRow>
     <ToggleRow
       label="Keep the TAK picture in this browser"

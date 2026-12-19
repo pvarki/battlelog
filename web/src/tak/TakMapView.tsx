@@ -13,6 +13,7 @@ import { answerPick, cancelPick, usePickRequest } from "../map-pick.ts";
 import { useNow } from "../use-now.ts";
 import { useTakSession } from "./connect.ts";
 import type { Position, TakItem } from "./cot.ts";
+import type { Brightness } from "./display.ts";
 import { EmergencyBanner } from "./emergency/EmergencyBanner.tsx";
 import { EventLayerFeeds } from "./event-layers/EventLayerFeeds.tsx";
 import { useShownEventLayers } from "./event-layers/useShownEventLayers.ts";
@@ -47,7 +48,7 @@ type Props = {
   basemap?: string;
   /** Absent = this browser's overlay map. */
   overlay?: { source: string; opacity: number };
-  dim?: boolean;
+  brightness?: Brightness;
   mgrsGrid?: boolean;
   /** Every moving item's track; absent = as this browser has it. */
   tracks?: boolean;
@@ -82,7 +83,7 @@ export const TakMapView = ({
   view,
   basemap: basemapId,
   overlay: overlayConfig,
-  dim,
+  brightness,
   mgrsGrid,
   tracks: allTracks,
   hiddenGroups,
@@ -265,7 +266,7 @@ export const TakMapView = ({
         hidden={hidden}
         basemap={basemap}
         overlay={overlaySource && { source: overlaySource, opacity: overlayOpacity }}
-        dim={dim ?? settings.dim}
+        brightness={brightness ?? settings.brightness}
         mgrsGrid={mgrsGrid ?? settings.mgrsGrid}
         selectedUids={selectedUid ? [selectedUid] : []}
         onPick={({ uids, eventIds, at, position }) => {

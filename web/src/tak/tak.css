@@ -1234,3 +1234,41 @@ body:has(.tak-workspace[data-mobile]) .mantine-Notifications-root[data-position=
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* Density and map brightness. Touch: 44 px controls; SOS is 52 px at any density. */
+:root[data-tak-density="touch"] .tak-workspace {
+  --tak-chrome-size: 44px;
+}
+
+:root[data-tak-density="touch"]
+  :is(
+    .mantine-Button-root,
+    .mantine-Input-input,
+    .mantine-Menu-item,
+    .mantine-Combobox-option,
+    .mantine-SegmentedControl-control,
+    .tak-row,
+    .tak-rail-button
+  ) {
+  min-height: 44px;
+}
+
+:root[data-tak-density="touch"] .mantine-SegmentedControl-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+}
+
+:root[data-tak-density="touch"] .mantine-ActionIcon-root {
+  min-height: 44px;
+}
+
+/* An input's section has a set width; its buttons get the height only. */
+:root[data-tak-density="touch"] .mantine-ActionIcon-root:not(.mantine-Input-section *) {
+  min-width: 44px;
+}
+
+.tak-statusbar-brightness:hover {
+  text-decoration: underline;
+}
