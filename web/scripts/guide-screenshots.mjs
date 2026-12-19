@@ -466,7 +466,8 @@ const main = async () => {
   const doneEditingViews = page.getByRole("button", { name: "Done editing views" });
   await step(page, composer, "basics-5", {
     prepare: async () => {
-      await panel.getByRole("button", { name: "Edit views" }).click();
+      await viewsMenu.click();
+      await page.getByRole("menuitem", { name: "Edit view list" }).click();
       await doneEditingViews.waitFor();
       await panel.getByRole("button", { name: "Add to favorites" }).last().click();
       const star = panel.getByRole("button", { name: "Remove from favorites" });
