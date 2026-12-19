@@ -183,11 +183,18 @@ const Shell = ({
     >
       <AppShell.Header>
         <Group h="100%" px="md" gap={isMobile ? "sm" : "lg"} wrap="nowrap">
-          {!(hasNav && navOpen) && (
-            <Text fw={700} style={{ letterSpacing: "0.04em" }}>
-              BATTLELOG
-            </Text>
-          )}
+          {/* Keep the former wordmark's space as the header scales with the viewport. */}
+          <img
+            src="/battlelog.svg"
+            alt="BattleLog"
+            style={{
+              width: "6.01rem",
+              flexShrink: 0,
+              height: "2.5rem",
+              objectFit: "contain",
+              objectPosition: "left",
+            }}
+          />
           {/* Coming back from Events or Map, Views returns to the view with the panel
               as it was left. With a view already open there is nowhere to go (following
               the link would only reload it), so asking again brings the list up: the
