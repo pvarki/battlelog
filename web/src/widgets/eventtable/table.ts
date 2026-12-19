@@ -66,3 +66,23 @@ export const defaultFilters = (columns: TableColumn[]): Record<string, ColumnFil
       isFilterActive(c.defaultFilter) ? [[c.id, c.defaultFilter ?? {}]] : [],
     ),
   );
+
+/** Width of a column the user has not resized: wide enough for its header, 96 px at least. */
+export const DEFAULT_COLUMN_WIDTH = 96;
+
+/**
+ * The width a header needs: its label, the sort arrow and filter button beside it, and the
+ * cell padding. `measure` gives the label's text width in px.
+ */
+export const headerWidth = (
+  label: string,
+  measure: (text: string) => number,
+  { sortable, filterable }: { sortable: boolean; filterable: boolean },
+): number => {
+  const PADDING = 2 * 10 + 4; // Table's horizontal spacing on both sides, plus slack for rounding
+  const SORT_ARROW = 2 + 12;
+  const FILTER_BUTTON = 4 + 18;
+  const needed =
+    measure(label) + PADDING + (sortable ? SORT_ARROW : 0) + (filterable ? FILTER_BUTTON : 0);
+  return Math.max(DEFAULT_COLUMN_WIDTH, Math.ceil(needed));
+};

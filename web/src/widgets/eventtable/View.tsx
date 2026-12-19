@@ -15,7 +15,7 @@ import {
 import { useDebouncedValue } from "@mantine/hooks";
 import { IconChevronDown, IconChevronUp, IconFilter, IconFilterOff } from "@tabler/icons-react";
 import { getRouteApi } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { EventResponse } from "../../api.ts";
 import { Placeholder } from "../../components/Placeholder.tsx";
 import { StaleNotice } from "../../components/StaleNotice.tsx";
@@ -42,6 +42,7 @@ import {
   builtinValue,
   compareCells,
   defaultFilters,
+  headerWidth,
   isFilterActive,
   matchesFilter,
   type SortDir,
@@ -54,6 +55,17 @@ import {
 } from "./widget.ts";
 
 const dashboardRoute = getRouteApi("/d/$dashboardId");
+
+let measureCanvas: HTMLCanvasElement | undefined;
+/** The header label's width in px, in the header's font (xs, semibold). */
+const measureHeaderText = (text: string): number => {
+  const ctx = (measureCanvas ??= document.createElement("canvas")).getContext("2d");
+  if (!ctx) return text.length * 7;
+  const root = getComputedStyle(document.documentElement);
+  const size = 0.75 * (parseFloat(root.fontSize) || 16);
+  ctx.font = `600 ${size}px ${getComputedStyle(document.body).fontFamily}`;
+  return ctx.measureText(text).width;
+};
 
 const EventTableView = ({
   config,
@@ -139,6 +151,16 @@ const EventTable = ({
   const [query, setQuery] = useState("");
   const [debounced] = useDebouncedValue(query.trim(), 180);
   const [preview, setPreview] = useState<{ id: string; width: number } | null>(null);
+  const defaultWidths = useMemo(
+    () =>
+      config.columns.map((c) =>
+        headerWidth(columnLabel(c), measureHeaderText, {
+          sortable: config.allowSorting,
+          filterable: config.allowFiltering,
+        }),
+      ),
+    [config.columns, config.allowSorting, config.allowFiltering],
+  );
   const [sessionFilters, setFilters] = useState<Record<string, ColumnFilter> | null>(null);
   const filters = (config.allowFiltering && sessionFilters) || defaultFilters(config.columns);
   const search = config.allowFiltering ? debounced : "";
@@ -236,7 +258,9 @@ const EventTable = ({
 
   const widths = config.columns.map((c) => (preview?.id === c.id ? preview.width : c.width));
   const fixed = widths.some((w) => w !== undefined);
-  const minWidth = widths.reduce<number>((sum, w) => sum + (w ?? 96), 0);
+  // Columns nobody resized start as wide as their header, so the header never wraps.
+  const colWidths = widths.map((w, i) => w ?? defaultWidths[i]);
+  const minWidth = colWidths.reduce<number>((sum, w) => sum + (w ?? 0), 0);
   return (
     <Box h="100%" style={{ position: "relative", display: "flex", flexDirection: "column" }}>
       {pill && (
@@ -291,7 +315,7 @@ const EventTable = ({
           {fixed && (
             <colgroup>
               {config.columns.map((c, i) => (
-                <col key={c.id} style={{ width: widths[i] }} />
+                <col key={c.id} style={{ width: colWidths[i] }} />
               ))}
             </colgroup>
           )}
