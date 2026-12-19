@@ -8,10 +8,14 @@ import {
   groupTree,
   hiddenExcept,
   isHidden,
+  isItemHidden,
   toggleEye,
 } from "./overlays.ts";
 
-const item = (type: string, extra: { team?: string; callsign?: string } = {}): TakItem => ({
+const item = (
+  type: string,
+  extra: { team?: string; callsign?: string; remarks?: string } = {},
+): TakItem => ({
   uid: `${type}-${extra.callsign ?? ""}`,
   type,
   time: 1000,
@@ -133,4 +137,12 @@ test("a section's eye sums its switches", () => {
   expect(eyeOfAll([true, true])).toBe("on");
   expect(eyeOfAll([true, false])).toBe("partial");
   expect(eyeOfAll([false, false])).toBe("off");
+});
+
+test("a tag's eye hides the items carrying it, whatever their group", () => {
+  const tagged = item("a-h-G", { remarks: "Seen at the #Silta" });
+  expect(isItemHidden(tagged, new Set(["#silta"]))).toBe(true);
+  expect(isItemHidden(tagged, new Set(["#kohde"]))).toBe(false);
+  expect(isItemHidden(tagged, new Set(["markers/hostile"]))).toBe(true);
+  expect(isItemHidden(item("a-h-G"), new Set(["#silta"]))).toBe(false);
 });

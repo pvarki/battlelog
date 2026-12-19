@@ -1,4 +1,5 @@
 import type { TakItem } from "./cot.ts";
+import { hashtagsOf, tagKey } from "./items/hashtags.ts";
 
 /**
  * ATAK's Overlay Manager groups, in display order (after ATAK-CIV
@@ -65,6 +66,14 @@ export const groupOf = (item: TakItem): string[] => {
 /** Hidden when the item's group or any group above it is. */
 export const isHidden = (path: string[], hidden: ReadonlySet<string>): boolean =>
   path.some((_, i) => hidden.has(path.slice(0, i + 1).join("/")));
+
+/**
+ * Hidden by its group's eye or by the eye of one of its hashtags. A tag's eye
+ * is kept in the same set under its lower-case tag, which no group key starts
+ * with, so Show all turns tags back on too.
+ */
+export const isItemHidden = (item: TakItem, hidden: ReadonlySet<string>): boolean =>
+  isHidden(groupOf(item), hidden) || hashtagsOf(item.remarks).some((t) => hidden.has(tagKey(t)));
 
 /** The hidden set that leaves only the `shown` groups (and what's in them) on the map. */
 export const hiddenExcept = (shown: readonly string[]): Set<string> =>

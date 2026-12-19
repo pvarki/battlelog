@@ -2126,3 +2126,50 @@ body:has(.tak-workspace[data-mobile] .tak-sos-own)
 .tak-workspace[data-mobile] .tak-redx .tak-redx-menu {
   top: 56px;
 }
+
+/* Hashtags group and sticky tags (slice 17) */
+.tak-hashtags {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 4px 8px 18px;
+}
+
+.tak-hashtag[data-hidden] .tak-group-toggle {
+  opacity: 0.55;
+}
+
+.tak-hashtag-label {
+  margin-left: 4px;
+  text-transform: none;
+  letter-spacing: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tak-hashtag-items {
+  padding-left: 14px;
+}
+
+.tak-hashtags-lasso {
+  align-self: flex-start;
+}
+
+.tak-sticky-tag {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tak-sticky-tag > :first-child {
+  flex: 1;
+}
+
+/* With Tag, the selection's actions outgrow a phone: they wrap instead of widening the page. */
+.tak-draw-toolbar .tak-selection-actions {
+  flex-wrap: wrap;
+  flex-shrink: 1;
+  justify-content: flex-end;
+  min-width: 0;
+}

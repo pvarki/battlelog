@@ -1,8 +1,9 @@
-import { Button, Group, Menu, Text } from "@mantine/core";
+import { Button, Group, Menu, Popover, Text, TextInput } from "@mantine/core";
 import {
   IconArrowsMove,
   IconChevronDown,
   IconDownload,
+  IconHash,
   IconTrash,
   IconX,
 } from "@tabler/icons-react";
@@ -11,6 +12,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { type RecipientGroup, SendTo } from "../contacts/SendTo.tsx";
 import type { TakItem } from "../cot.ts";
 import { download } from "../download.ts";
+import { validateTag } from "../items/hashtags.ts";
 import type { Mission } from "../missions/missions.ts";
 import { onTak, selectionPackage, sendItems } from "./selection-actions.ts";
 
@@ -24,6 +26,8 @@ type Props = {
   onCancelMove: () => void;
   onDelete: () => void;
   onClear: () => void;
+  /** Adds the tag to the remarks of the items this user may change, and re-sends them. */
+  onTag: (tag: string) => void;
   /** The plan changes go into; undefined = straight to TAK. */
   planName: string | undefined;
   contacts: RecipientGroup[];
@@ -41,6 +45,53 @@ const hintFor = ({ items, movable, deletable, moving }: Props) => {
   const locked = count - Math.min(movable, deletable);
   const lockedNote = locked > 0 ? ` ${locked} of them can't be changed from here.` : "";
   return `Shift-click, Shift-drag or the lasso (Tools) adds or removes items.${lockedNote}`;
+};
+
+/** ATAK's "+" on the Hashtags list: one tag added to every picked item. */
+const TagButton = ({ count, onTag }: { count: number; onTag: (tag: string) => void }) => {
+  const [opened, setOpened] = useState(false);
+  const [draft, setDraft] = useState("");
+  const tag = validateTag(draft);
+  return (
+    <Popover opened={opened} onChange={setOpened} position="top" withinPortal trapFocus>
+      <Popover.Target>
+        <Button
+          size="compact-xs"
+          variant="subtle"
+          leftSection={<IconHash size={14} />}
+          disabled={count === 0}
+          onClick={() => setOpened((o) => !o)}
+        >
+          Tag {count}
+        </Button>
+      </Popover.Target>
+      <Popover.Dropdown>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!tag) return;
+            onTag(tag);
+            setDraft("");
+            setOpened(false);
+          }}
+        >
+          <Group gap={4} wrap="nowrap" align="end">
+            <TextInput
+              size="xs"
+              label={`Add a tag to ${count} items`}
+              placeholder="#tag"
+              value={draft}
+              onChange={(e) => setDraft(e.currentTarget.value)}
+              data-autofocus
+            />
+            <Button size="xs" type="submit" disabled={!tag}>
+              Add {tag}
+            </Button>
+          </Group>
+        </form>
+      </Popover.Dropdown>
+    </Popover>
+  );
 };
 
 const packageName = () => `Selection ${new Date().toISOString().slice(0, 16).replace("T", " ")}`;
@@ -62,7 +113,7 @@ export const SelectionPanel = (props: Props) => {
         <Text fz="xs" fw={600} px={6}>
           {items.length} selected
         </Text>
-        <Group gap={4} wrap="nowrap">
+        <Group gap={4} wrap="nowrap" className="tak-selection-actions">
           {moving ? (
             <Button size="compact-xs" variant="subtle" color="gray" onClick={onCancelMove}>
               Cancel move (Esc)
@@ -90,6 +141,7 @@ export const SelectionPanel = (props: Props) => {
                     : undefined
                 }
               />
+              <TagButton count={deletable} onTag={props.onTag} />
               <Menu position="bottom-end" withinPortal>
                 <Menu.Target>
                   <Button
