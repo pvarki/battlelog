@@ -142,6 +142,11 @@
   inset: 0;
 }
 
+/* Where no map tile covers it, the map shows the UI's own background, not white. */
+.tak-map {
+  background: var(--mantine-color-dark-7);
+}
+
 /*
  * Search, banners and the draw toolbar stack in one column, so a toolbar that
  * wraps on a narrow map pushes the rest down instead of hiding under it. The

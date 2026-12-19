@@ -1,5 +1,6 @@
 {
-  "name": "Päivystäjän taulukot",
+  "name": "Päivystäjä/Taulukot",
+  "previousName": "Päivystäjän taulukot",
   "description": "Sisältää neljä kirjattavaa taulukkoa: Tilanneilmoitus, Hälytystaulukko, Toimivaltuustaulukko ja Heti ilmoitettavat asiat. Taulukoiden nimiä ja sarakkeita voi muokata.",
   "widgets": [
     {
