@@ -479,7 +479,7 @@
 
 /* ATAK's self marker: an arrow unlike any team member's dot. */
 .tak-self-marker svg {
-  fill: var(--mantine-color-accent-4);
+  fill: #44b2dd;
   stroke: #ffffff;
   stroke-width: 1.5;
   stroke-linejoin: round;
@@ -775,12 +775,6 @@
   width: auto;
   height: 2px;
   border-radius: 0 0 2px 2px;
-}
-
-.tak-self-marker[data-manual] svg {
-  fill: var(--mantine-color-dark-7);
-  stroke: var(--mantine-color-accent-4);
-  stroke-width: 2;
 }
 
 .tak-lock-name {
