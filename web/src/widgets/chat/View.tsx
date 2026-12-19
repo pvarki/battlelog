@@ -73,10 +73,12 @@ const LOAD_OLDER_WITHIN_PX = 40;
 const textScaleVars = (scale: number) =>
   ({
     ...Object.fromEntries(
-      Object.entries({ xs: 0.75, sm: 0.875, md: 1, lg: 1.125, xl: 1.25 }).map(([size, rem]) => [
-        `--mantine-font-size-${size}`,
-        `calc(${rem * scale}rem * var(--mantine-scale))`,
-      ]),
+      Object.entries({ xs: 0.825, sm: 0.9625, md: 1.1, lg: 1.2375, xl: 1.375 }).map(
+        ([size, rem]) => [
+          `--mantine-font-size-${size}`,
+          `calc(${rem * scale}rem * var(--mantine-scale))`,
+        ],
+      ),
     ),
     ...(scale > 1 ? { "--mantine-color-dimmed": "var(--mantine-color-dark-1)" } : {}),
   }) as CSSProperties;
