@@ -6,10 +6,17 @@ import {
   chatRooms,
   directRoom,
   EVERYONE,
+  laterStatus,
   newChatEvent,
+  newReceiptEvent,
   parseChat,
+  parseReceipt,
+  positionIn,
+  positionText,
+  roleRoom,
   roomOf,
   teamRoom,
+  wantsReceipt,
 } from "./chat.ts";
 
 const sender = { uid: "BattleLog-Eversti", callsign: "Eversti" };
@@ -178,4 +185,101 @@ test("chat is not a map item, and other events are not chat", () => {
   expect(toChange(event)).toBeNull();
   expect(parseChat({ ...event, type: "b-t-f-d" })).toBeUndefined();
   expect(parseChat({ ...event, detail: "<remarks>no chat</remarks>" })).toBeUndefined();
+});
+
+test("ATAK's role rooms hang off the root but aren't direct messages", () => {
+  const hq = parseChat(
+    atakChat(
+      '<__chat parent="RootContactGroup" chatroom="HQ" id="HQ" senderCallsign="KARHU"><chatgrp uid0="ANDROID-1" uid1="BattleLog-Eversti" id="HQ"/></__chat>',
+    ),
+  );
+  expect(hq && roomOf(hq, sender.uid)).toEqual(roleRoom("HQ"));
+  const event = newChatEvent(
+    "hi",
+    { ...roleRoom("HQ"), members: [{ uid: "ANDROID-1", callsign: "KARHU" }] },
+    sender,
+    NOW,
+    "m5",
+  );
+  expect(event.detail).toContain(
+    '<__chat parent="RootContactGroup" groupOwner="false" messageId="m5" chatroom="HQ" id="HQ"',
+  );
+  expect(event.detail).toContain('<marti><dest callsign="KARHU"/></marti>');
+});
+
+test("our role's room is listed as ATAK lists it, none for a Team Member", () => {
+  const contacts = [
+    { uid: "ANDROID-1", callsign: "KARHU", team: "Red", role: "HQ" },
+    { uid: "ANDROID-2", callsign: "SUSI", team: "Cyan", role: "Team Member" },
+  ];
+  const base = { messages: [], selfUid: sender.uid, team: "Cyan", contacts, groups: [] };
+  const hq = chatRooms({ ...base, role: "HQ" });
+  expect(hq.map((r) => `${r.kind}:${r.name}`).slice(0, 3)).toEqual([
+    "all:All Chat Rooms",
+    "role:HQ",
+    "team:Cyan",
+  ]);
+  expect(hq[1]?.members).toEqual([{ uid: "ANDROID-1", callsign: "KARHU" }]);
+  expect(chatRooms({ ...base, role: "Team Member" }).some((r) => r.kind === "role")).toBe(false);
+});
+
+test("a message carries map items as ATAK's chat links", () => {
+  const event = newChatEvent("katso", EVERYONE, sender, NOW, "m6", [
+    { uid: "u-1", name: "Vihollisryhmä <2>" },
+  ]);
+  expect(event.detail).toContain(
+    '<__chatlinks><item uid="u-1" name="Vihollisryhmä &lt;2&gt;"/></__chatlinks>',
+  );
+  expect(parseChat(event)?.links).toEqual([{ uid: "u-1", name: "Vihollisryhmä <2>" }]);
+});
+
+test("a direct message to us is answered with ATAK's receipts, addressed back to its sender", () => {
+  const message = parseChat(
+    newChatEvent(
+      "hi",
+      directRoom(sender.uid, sender.callsign),
+      { uid: "ANDROID-1", callsign: "KETTU" },
+      NOW,
+      "m7",
+    ),
+  );
+  if (!message) throw new Error("expected a message");
+  expect(wantsReceipt(message, sender.uid)).toBe(true);
+  const receipt = newReceiptEvent(message, "read", NOW);
+  expect(receipt).toMatchObject({ uid: "m7", type: "b-t-f-r", how: "m-g" });
+  expect(receipt.detail).toContain(
+    '<chatgrp uid0="BattleLog-Eversti" uid1="ANDROID-1" id="ANDROID-1"/>',
+  );
+  expect(receipt.detail).toContain('<marti><dest callsign="KETTU"/></marti>');
+  expect(parseReceipt(receipt)).toEqual({ messageId: "m7", status: "read" });
+  expect(parseReceipt({ ...receipt, type: "b-t-f-d" })).toEqual({
+    messageId: "m7",
+    status: "delivered",
+  });
+  expect(parseReceipt({ ...receipt, type: "b-t-f" })).toBeUndefined();
+});
+
+test("receipts are only for direct messages from someone else", () => {
+  const ours = parseChat(newChatEvent("hi", directRoom("ANDROID-1", "KETTU"), sender, NOW));
+  const room = parseChat(
+    newChatEvent("hi", EVERYONE, { uid: "ANDROID-1", callsign: "KETTU" }, NOW),
+  );
+  if (!ours || !room) throw new Error("expected messages");
+  expect(wantsReceipt(ours, sender.uid)).toBe(false);
+  expect(wantsReceipt(room, sender.uid)).toBe(false);
+});
+
+test("a late delivered receipt doesn't undo read", () => {
+  expect(laterStatus(undefined, "delivered")).toBe("delivered");
+  expect(laterStatus("delivered", "read")).toBe("read");
+  expect(laterStatus("read", "delivered")).toBe("read");
+});
+
+test("a position message ends with a coordinate to centre on", () => {
+  expect(positionIn(positionText("My position", "60.17, 24.94"))).toEqual({
+    label: "My position",
+    position: [24.94, 60.17],
+  });
+  expect(positionIn("Roger · moving")).toBeUndefined();
+  expect(positionIn("no coordinate")).toBeUndefined();
 });

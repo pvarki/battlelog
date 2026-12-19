@@ -20,7 +20,7 @@ export const DRAWERS = {
   notifications: { label: "Updates", Icon: IconBell },
   plans: { label: "Plans", Icon: IconClipboardList },
   layers: { label: "Maps", Icon: IconMap },
-  chat: { label: "Chat", Icon: IconMessage },
+  chat: { label: "Chat", title: "GeoChat", Icon: IconMessage },
   contacts: { label: "Contacts", Icon: IconAddressBook },
   checklists: { label: "Checklists", Icon: IconChecklist },
   settings: { label: "Settings", Icon: IconSettings },

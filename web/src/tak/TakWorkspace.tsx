@@ -641,8 +641,20 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         contacts={chatContacts}
         sendReason={sendReason}
         team={settings.team}
-        onSend={(text, room) => sendCot(newChatEvent(text, room, sender))}
+        role={settings.role}
+        onSend={(text, room, links) =>
+          sendCot(newChatEvent(text, room, sender, undefined, undefined, links))
+        }
         initialRoom={chatWith}
+        items={items}
+        onShowItem={isMobile ? pick : centreOn}
+        onShowPosition={(position) => {
+          goTo(position);
+          if (isMobile) setDrawer(null);
+        }}
+        ownPosition={ownPosition.fix?.position}
+        map={map}
+        coordFormat={settings.coordFormat}
       />
     ) : id === "contacts" ? (
       <ContactsDrawer
