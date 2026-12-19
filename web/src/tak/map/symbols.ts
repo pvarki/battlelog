@@ -1,6 +1,6 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import ms from "milsymbol";
-import type { TakItem } from "../cot.ts";
+import { CASEVAC_TYPE, type TakItem } from "../cot.ts";
 import { isEmergency, sidcOf, teamColor } from "../items.ts";
 import { type IconsetImage, iconsetImage } from "./iconsets.ts";
 import { oldestUnused, remember, touch } from "./lru.ts";
@@ -48,7 +48,7 @@ type Art = {
   paint: (ctx: CanvasRenderingContext2D) => void;
 };
 
-type Kind = "label" | "user" | "iconset" | "sidc" | "dot" | "arrow" | "emergency";
+type Kind = "label" | "user" | "iconset" | "sidc" | "dot" | "arrow" | "emergency" | "casevac";
 
 const ID_PREFIX = "tak-img:";
 
@@ -363,6 +363,30 @@ const emergencyArt = (): Art => {
   };
 };
 
+/** ATAK's CASEVAC marker (`icons/damaged.png`): a white cross on a red disc. */
+const casevacArt = (): Art => {
+  const size = 24;
+  const c = size / 2;
+  return {
+    width: size,
+    height: size,
+    ax: c,
+    ay: c,
+    paint: (ctx) => {
+      ctx.beginPath();
+      ctx.arc(c, c, c - 1.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#e03131";
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(c - 2, 6, 4, size - 12);
+      ctx.fillRect(6, c - 2, size - 12, 4);
+    },
+  };
+};
+
 const ART: Record<Kind, (...args: string[]) => Art | undefined> = {
   label: (style, text) => labelArt(text ?? "", style as LabelStyle),
   user: (color, role) => roleArt(color ?? WHITE, role ?? ""),
@@ -375,6 +399,7 @@ const ART: Record<Kind, (...args: string[]) => Art | undefined> = {
   dot: (color, radius) => dotArt(color ?? WHITE, Number(radius)),
   arrow: (color) => arrowArt(color ?? WHITE),
   emergency: emergencyArt,
+  casevac: casevacArt,
 };
 
 // ponytail: SPOTMAP "…/LABEL" (text only, no icon) draws a dot; handle it if senders use it.
@@ -387,6 +412,7 @@ const SPOT_MAP = "COT_MAPPING_SPOTMAP";
  */
 export const iconFor = (item: TakItem, stale: boolean): MapImage => {
   if (isEmergency(item)) return sized(imageId("emergency"));
+  if (item.type.startsWith(CASEVAC_TYPE)) return sized(imageId("casevac"));
   if (item.team) {
     const color = stale ? STALE_TEAM_COLOR : teamColor(item.team);
     const role = item.role && MARKED_ROLES.has(item.role) ? item.role : "";

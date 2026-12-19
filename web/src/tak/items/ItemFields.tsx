@@ -10,6 +10,7 @@ import { isImage, useAttachments } from "../inbox/import.ts";
 import { anchorOf, hasPosition, labelOf, shortDevice, UNIT_STATUSES } from "../items.ts";
 import { type LocationErrorCat, locationErrorCat } from "../location-error.ts";
 import { contentLinks } from "../rest.ts";
+import { CasevacFields } from "./CasevacFields.tsx";
 import { remarksParts } from "./hashtags.ts";
 import { unitStatusOfItem } from "./item-actions.ts";
 import { ItemLogEntries } from "./ItemLog.tsx";
@@ -155,6 +156,13 @@ export const ItemFields = ({
             {errorCat}
           </Text>
         </Field>
+      )}
+      {item.medevac && (
+        <CasevacFields
+          medevac={item.medevac}
+          location={hasPosition(item) ? coordinate : "–"}
+          callsign={item.callsign}
+        />
       )}
       {status2525 && status2525 !== "present" && (
         <Field label="Status">{UNIT_STATUSES[status2525].label}</Field>
