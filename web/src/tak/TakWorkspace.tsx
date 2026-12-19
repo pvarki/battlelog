@@ -23,10 +23,12 @@ import { useTakSession } from "./connect.ts";
 import { ContactsDrawer } from "./contacts/ContactsDrawer.tsx";
 import { recipientGroups } from "./contacts/SendTo.tsx";
 import { formatCoord } from "./coords.ts";
-import { endCorridor, sendCorridorChange } from "./corridors/CorridorActions.tsx";
+import { AreaConflict } from "./corridors/AreaConflict.tsx";
+import { endCorridor, readdCorridors, sendCorridorChange } from "./corridors/CorridorActions.tsx";
 import { type CorridorContext, CorridorForm, LAST_FEED_KEY } from "./corridors/CorridorForm.tsx";
 import { droneFeed } from "./corridors/drone-feed.ts";
 import { areaProblem } from "./corridors/events.ts";
+import { areaChangedSince } from "./corridors/held.ts";
 import { useUnits } from "./corridors/units.ts";
 import { type Position, type TakItem, toChange } from "./cot.ts";
 import { sendTestMarker } from "./dev-test-write.ts";
@@ -394,6 +396,9 @@ const AccountWorkspace = ({
   const nameFor = (label: string) =>
     `${label} ${liveItems.filter((i) => i.callsign?.startsWith(`${label} `)).length + 1}`;
   const [corridorForm, setCorridorForm] = useState<{ item: TakItem; reopen: boolean }>();
+  // The corridor as it was when "Edit area" began, and the later copy Save found over it.
+  const [areaStart, setAreaStart] = useState<TakItem>();
+  const [areaMoved, setAreaMoved] = useState<TakItem>();
   const corridorWrites = {
     sender,
     clientUid: writerUid,
@@ -627,10 +632,42 @@ const AccountWorkspace = ({
     setChatWith(directRoom(item.uid, item.callsign ?? item.uid));
     openDrawer("chat");
   };
-  const editShape = (item: TakItem) => {
+  const editShape = (picked: TakItem) => {
     if (tools.laser) tools.stopMode();
+    // A corridor is reshaped from its latest copy, whichever list the pick came from.
+    const item = currentItem(picked.uid) ?? picked;
+    if (!drawing.edit(item)) return;
+    setAreaStart(item.corridor ? item : undefined);
+    setAreaMoved(undefined);
     // The details sheet would cover the map being edited.
-    if (drawing.edit(item) && isMobile) setSelectedUid(undefined);
+    if (isMobile) setSelectedUid(undefined);
+  };
+  /**
+   * Saves the reshaped outline. A corridor's latest copy is the base, so what others changed besides the
+   * outline stays; when they changed the outline too, the user chooses first, as in the corridor's form.
+   */
+  const saveEdit = (overrule = false) => {
+    const uid = drawing.editing?.uid;
+    const edited = drawing.edited();
+    // From the item as it is now: what others changed while this was reshaped stays.
+    const current = uid ? currentItem(uid) : undefined;
+    // Phones refuse a corridor outline like this: the edit stays open to fix it.
+    const problem =
+      current?.corridor && edited?.kind === "polygon" ? areaProblem(edited.points) : undefined;
+    if (problem) return notifications.show({ color: "warning", message: problem });
+    const moved =
+      !overrule && current && areaStart ? areaChangedSince(areaStart, current) : undefined;
+    if (moved) return setAreaMoved(moved);
+    drawing.clear();
+    if (!uid || !edited) return;
+    if (current?.corridor)
+      void sendCorridorChange(editGeometryEvent(current, edited), labelOf(current), corridorWrites);
+    else if (current) submit(editGeometryEvent(current, edited));
+    else
+      notifications.show({
+        color: "warning",
+        message: "The item was deleted while you reshaped it; nothing was sent.",
+      });
   };
 
   // ATAK's radial menu: a tap, right-click or long press on an item opens it.
@@ -1509,32 +1546,14 @@ const AccountWorkspace = ({
                   saveLabel: submitLabel,
                   onCancel: drawing.clear,
                   onRotate: drawing.rotate,
-                  onSave: () => {
-                    const uid = drawing.editing?.uid;
-                    const edited = drawing.edited();
-                    // From the item as it is now: what others changed while this was reshaped stays.
-                    const current = drawnItems.find((i) => i.uid === uid);
-                    // Phones refuse a corridor outline like this: the edit stays open to fix it.
-                    const problem =
-                      current?.corridor && edited?.kind === "polygon"
-                        ? areaProblem(edited.points)
-                        : undefined;
-                    if (problem) return notifications.show({ color: "warning", message: problem });
-                    drawing.clear();
-                    if (!uid || !edited) return;
-                    if (current?.corridor)
-                      void sendCorridorChange(
-                        editGeometryEvent(current, edited),
-                        labelOf(current),
-                        corridorWrites,
-                      );
-                    else if (current) submit(editGeometryEvent(current, edited));
-                    else
-                      notifications.show({
-                        color: "warning",
-                        message: "The item was deleted while you reshaped it; nothing was sent.",
-                      });
-                  },
+                  onSave: () => saveEdit(),
+                  notice: areaMoved && (
+                    <AreaConflict
+                      by={areaMoved.corridor?.by ?? "someone else"}
+                      onLoad={() => editShape(areaMoved)}
+                      onKeep={() => saveEdit(true)}
+                    />
+                  ),
                 }
               }
               selection={

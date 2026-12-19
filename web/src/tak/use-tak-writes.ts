@@ -1,6 +1,6 @@
 import { notifications } from "@mantine/notifications";
-import { notifications } from "@mantine/notifications";
 import { useState } from "react";
+import { newerCopy } from "./corridors/held.ts";
 import { type CotEvent, type TakItem, toChange } from "./cot.ts";
 import { labelOf } from "./items.ts";
 import {
@@ -67,10 +67,10 @@ export const useTakWrites = ({
     const changes = events.map((after) => {
       const draft = draftOf(plan, after.uid) ?? null;
       const drafted = draft && toChange(draft.event);
+      // A corridor's later copy, live or in a feed: undo puts back the one phones hold, not an older one.
       const before =
         (drafted?.kind === "upsert" ? drafted.item : undefined) ??
-        takStore.get(after.uid) ??
-        missionItem(after.uid);
+        newerCopy(takStore.get(after.uid), missionItem(after.uid));
       return { before, after, draft };
     });
     if (undo) setUndoSteps((steps) => withStep(steps, { planId: plan.id, changes }));
@@ -115,13 +115,7 @@ export const useTakWrites = ({
     const plan = target();
     setUndoSteps(undoSteps.slice(0, -1));
     // The live copy or a feed's, whichever is later: either may carry someone else's change.
-    const held = (uid: string) => {
-      const live = takStore.get(uid);
-      const inFeed = missionItem(uid);
-      return (inFeed?.corridor?.mod ?? -1) > (live?.corridor?.mod ?? -1)
-        ? inFeed
-        : (live ?? inFeed);
-    };
+    const held = (uid: string) => newerCopy(takStore.get(uid), missionItem(uid));
     const changedSince = new Set<string>();
     for (const item of overtaken(latestStep, held)) {
       changedSince.add(item.uid);

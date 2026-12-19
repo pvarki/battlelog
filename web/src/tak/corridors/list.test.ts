@@ -117,6 +117,16 @@ test("the same corridor from the live picture and a feed is listed once, the lat
   expect(names(corridorRows([feed, live], NOW).open)).toEqual(["Feed copy"]);
 });
 
+test("one change at the same moment goes by the area data, as the selected item does", () => {
+  const low = corridor("Low", { mod: 5, by: "AAA" }, "same");
+  const high = corridor("High", { mod: 5, by: "TOC2" }, "same");
+  expect(names(corridorRows([low, high], NOW).open)).toEqual(["High"]);
+  expect(names(corridorRows([high, low], NOW).open)).toEqual(["High"]);
+  // The same area data twice: the copy listed first, which is the live one.
+  const [live, feed] = [corridor("Live", { mod: 5 }, "tie"), corridor("Feed", { mod: 5 }, "tie")];
+  expect(names(corridorRows([live, feed], NOW).open)).toEqual(["Live"]);
+});
+
 test("filters keep only the chosen type and unit", () => {
   const items = [
     corridor("K1"),

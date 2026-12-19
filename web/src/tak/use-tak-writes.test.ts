@@ -2,7 +2,13 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { corridorAttr, corridorDetail, corridorUid, nowS } from "./corridors/test-corridor.ts";
+import {
+  corridorAttr,
+  corridorDetail,
+  corridorUid,
+  hold,
+  nowS,
+} from "./corridors/test-corridor.ts";
 import { type CotEvent, type TakItem, toChange } from "./cot.ts";
 import type { Plan } from "./plans/plans.ts";
 import { useTakWrites } from "./use-tak-writes.ts";
@@ -220,4 +226,20 @@ test("undoing a corridor's creation ends it, and sends no delete", async () => {
   expect(end).toMatchObject({ uid, type: "u-d-f" });
   expect(end?.detail).not.toContain("__forcedelete");
   expect(Number(corridorAttr(end as CotEvent, "t1"))).toBeLessThan(nowS());
+});
+
+test("the step's earlier version of a corridor is the later copy, live or in a feed", async () => {
+  const uid = corridorUid(22);
+  const corridor = (mod: number): CotEvent => ({
+    ...marker(uid, 60),
+    type: "u-d-f",
+    time: Date.now(),
+    detail: corridorDetail(mod),
+  });
+  // A phone's change reached this browser only through a feed: the live copy is older.
+  hold(corridor(nowS() - 60));
+  held[uid] = itemOf(corridor(nowS() - 30));
+  mount();
+  await submit([corridor(nowS() - 10)]);
+  expect(writes.latestStep?.changes[0]?.before?.corridor?.mod).toBe(nowS() - 30);
 });

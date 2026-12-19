@@ -70,6 +70,8 @@ type Props = {
     onCancel: () => void;
     /** Turns the edited item clockwise by `degrees`; undefined when it can't be turned. */
     onRotate?: (degrees: number) => void;
+    /** What stands in the way of saving, with its choices. */
+    notice?: ReactNode;
   };
   /** Several items picked together: shown in place of the armed hint. */
   selection?: ReactNode;
@@ -183,6 +185,7 @@ export const DrawToolbar = ({
         <Text fz="xs" c="dimmed" px={6} pt={2}>
           {EDIT_HINT}
         </Text>
+        {editing.notice}
       </>
     ) : (
       (selection ??
