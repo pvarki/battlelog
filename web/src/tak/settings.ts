@@ -162,6 +162,10 @@ export const useMapSettings = () => {
     key: "battlelog.tak.sharePosition",
     defaultValue: false,
   });
+  const [hidePosition, setHidePosition] = useStoredSetting({
+    key: "battlelog.tak.hidePosition",
+    defaultValue: false,
+  });
   const [team, setTeam] = useStoredSetting(TEAM_SETTING);
   const [role, setRole] = useStoredSetting({
     key: "battlelog.tak.role",
@@ -210,6 +214,8 @@ export const useMapSettings = () => {
     toggleEventLayer,
     sharePosition,
     setSharePosition,
+    hidePosition,
+    setHidePosition,
     team,
     setTeam,
     role,

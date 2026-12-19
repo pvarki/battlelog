@@ -21,6 +21,8 @@ export type Fix = {
   course?: number;
   /** Placed on the map by the user, for a device without GPS (ATAK's `SpecifySelfLocationTool`). */
   manual?: boolean;
+  /** When the fix was taken (or set by hand), in ms. */
+  time?: number;
 };
 
 export type SelfIdentity = Sender & { team: string; role: string };
@@ -52,8 +54,9 @@ const geopointSource = (fix: Fix) =>
   fix.manual ? "USER" : fix.accuracy >= UNKNOWN ? "???" : "GPS";
 
 /** A position the user set by hand: its accuracy is unknown, as ATAK sends a map tap. */
-export const manualFix = (position: Position): Fix => ({
+export const manualFix = (position: Position, now = Date.now()): Fix => ({
   position,
+  time: now,
   accuracy: UNKNOWN,
   manual: true,
 });
