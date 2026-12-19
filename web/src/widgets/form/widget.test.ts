@@ -288,6 +288,21 @@ test("eventToValues round-trips through buildEvent", () => {
   expect(eventToValues(config, stored(buildEvent(config, values)))).toEqual(values);
 });
 
+test.each(["radio", "select"] as const)("a list on an old event, now a %s field", (input) => {
+  const one = descriptor.configSchema.parse({
+    fields: [
+      { id: "a", kind: "data", label: "Activity", input, options: ["x", "y"], required: true },
+    ],
+  });
+  const single = { data: { activity: ["x"] } } as unknown as EventResponse;
+  expect(eventToValues(one, single)).toEqual({ a: "x" });
+  const several = { data: { activity: ["x", "y"] } } as unknown as EventResponse;
+  expect(eventToValues(one, several)).toEqual({});
+  expect(missingRequired(one, {})).toHaveLength(1);
+  expect(buildPatch(one, {}, several).data).toEqual({ activity: ["x", "y"] });
+  expect(buildPatch(one, { a: "y" }, several).data).toEqual({ activity: "y" });
+});
+
 test("eventToValues hides fixed tags from the tags input", () => {
   const values = eventToValues(config, stored({ tags: ["recon", "urgent"] }));
   expect(values.g).toEqual(["urgent"]);
