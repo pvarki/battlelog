@@ -264,4 +264,64 @@ describe.runIf(dbUp)("dashboards HTTP contract", () => {
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "Invalid input format" });
   });
+
+  test("POST /dashboards/batch creates every item and forks their documents", async () => {
+    const note = { id: "note", type: "note", config: {}, layout: { x: 0, y: 0, w: 6, h: 4 } };
+    const res = await app.request("/api/v1/dashboards/batch", {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({
+        items: [
+          {
+            // Multi-import keeps each template's own name, folder path included.
+            name: "Pack/Alpha",
+            widgets: [note],
+            templateEvents: [
+              { widgetId: "note", header: "Brief", type: "note", data: { text: "ready" } },
+            ],
+          },
+          { name: "Pack/Bravo", widgets: [clockWidget] },
+        ],
+      }),
+    });
+    expect(res.status).toBe(201);
+    const { created } = (await res.json()) as { created: unknown[] };
+    const rows = created.map((d) => dashboardResponseSchema.parse(d));
+    expect(rows.map((d) => d.name)).toEqual(["Pack/Alpha", "Pack/Bravo"]);
+    expect(rows.every((d) => d.createdBy === runId)).toBe(true);
+
+    // Each item forks its template events into a fresh chain, as single create does.
+    const eventId = rows[0]?.widgets[0]?.config.eventId;
+    expect(eventId).toEqual(expect.any(String));
+    const event = await app.request(`/api/v1/events/${eventId}`);
+    expect(await event.json()).toMatchObject({ header: "Brief", data: { text: "ready" } });
+  });
+
+  test("a mid-batch failure rolls the whole transaction back", async () => {
+    // Two templates share a name: the second trips the unique index, which must
+    // undo the first rather than leave the list half-imported.
+    const name = `Batch rollback ${runId}`;
+    const res = await app.request("/api/v1/dashboards/batch", {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({
+        items: [
+          { name, isTemplate: true, widgets: [] },
+          { name, isTemplate: true, widgets: [] },
+        ],
+      }),
+    });
+    expect(res.status).toBe(409);
+    const list = (await (await app.request("/api/v1/dashboards")).json()) as { name: string }[];
+    expect(list.filter((d) => d.name === name)).toHaveLength(0);
+  });
+
+  test("an empty batch is rejected", async () => {
+    const res = await app.request("/api/v1/dashboards/batch", {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({ items: [] }),
+    });
+    expect(res.status).toBe(400);
+  });
 });

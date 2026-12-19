@@ -1,6 +1,7 @@
 import type { RouteHandler } from "@hono/zod-openapi";
 import {
   createDashboard,
+  createDashboards,
   deleteDashboard,
   DuplicateTemplateNameError,
   getDashboard,
@@ -15,6 +16,7 @@ import type {
   listDashboardsRoute,
   patchDashboardRoute,
   postDashboardRoute,
+  postDashboardsBatchRoute,
 } from "./dashboards.routes.ts";
 
 export const listDashboardsHandler: RouteHandler<typeof listDashboardsRoute> = async (c) => {
@@ -36,6 +38,20 @@ export const postDashboardHandler: RouteHandler<typeof postDashboardRoute> = asy
   try {
     const row = await createDashboard({ ...body, createdBy: user });
     return c.json(toApiDashboard(row), 201);
+  } catch (err) {
+    if (err instanceof DuplicateTemplateNameError) return c.json({ error: err.message }, 409);
+    throw err;
+  }
+};
+
+export const postDashboardsBatchHandler: RouteHandler<typeof postDashboardsBatchRoute> = async (
+  c,
+) => {
+  const user = c.get("userCn") ?? "anonymous";
+  const { items } = c.req.valid("json");
+  try {
+    const rows = await createDashboards(items.map((item) => ({ ...item, createdBy: user })));
+    return c.json({ created: rows.map(toApiDashboard) }, 201);
   } catch (err) {
     if (err instanceof DuplicateTemplateNameError) return c.json({ error: err.message }, 409);
     throw err;
