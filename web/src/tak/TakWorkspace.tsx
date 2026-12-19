@@ -1,12 +1,15 @@
 import "./tak.css";
 import { Button, Drawer, Group, Text, UnstyledButton } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconMapPin, IconPencil } from "@tabler/icons-react";
+import { IconMapPin, IconPencil, IconRoute } from "@tabler/icons-react";
 import { type Map as MapLibreMap, Marker } from "maplibre-gl";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { useStoredSetting } from "../stored-setting.ts";
 import { ACCENT } from "../theme.ts";
 import { useIsMobile } from "../viewport.ts";
+import { NEEDS_POSITION } from "./bloodhound/bloodhound.ts";
+import { BloodhoundChip } from "./bloodhound/BloodhoundChip.tsx";
+import { useBloodhound } from "./bloodhound/useBloodhound.ts";
 import { type ChatRoom, directRoom, isUnread, newChatEvent, READ_AT_KEY } from "./chat/chat.ts";
 import { ChatDrawer } from "./chat/ChatDrawer.tsx";
 import { useChatMessages } from "./chat/store.ts";
@@ -43,9 +46,10 @@ import { GeofenceBanner } from "./geofence/GeofenceBanner.tsx";
 import { useGeofenceAlerts } from "./geofence/useGeofenceAlerts.ts";
 import { takSender, useCallsign } from "./identity.ts";
 import { useInbox } from "./inbox/store.ts";
-import { labelOf } from "./items.ts";
+import { hasPosition, labelOf } from "./items.ts";
 import { useItemListSettings } from "./items/FilterControls.tsx";
 import { tagKey } from "./items/hashtags.ts";
+import { isPointItem } from "./items/item-actions.ts";
 import { ItemDetails } from "./items/ItemDetails.tsx";
 import { ItemsDrawer } from "./items/ItemsDrawer.tsx";
 import { useKeymap } from "./keys/useKeymap.ts";
@@ -242,6 +246,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       : undefined,
   );
   const raiseEmergency = useRaiseEmergency(map, sender, ownPosition.fix);
+  const hound = useBloodhound(map, ownPosition.fix, items);
   const ownEmergency = callsign ? ownEmergencyUid(sender) : undefined;
   const receivedPackages = useInbox().length;
   const notices = useNotices();
@@ -320,6 +325,30 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   );
   const lockOnSelf = () => lockOn({ uid: sender.uid, name: "my position" });
   const lockOnItem = (item: TakItem) => lockOn({ uid: item.uid, name: labelOf(item) });
+  /** ATAK's Bloodhound tracks from the user's own position, so it needs one first. */
+  const needsPosition = () => {
+    if (ownPosition.fix) return false;
+    notifications.show({ color: "warning", message: NEEDS_POSITION });
+    return true;
+  };
+  const houndOf = (item: TakItem) => {
+    if (!isPointItem(item) || !hasPosition(item) || item.uid === sender.uid) return undefined;
+    const active = hound.item?.uid === item.uid;
+    return {
+      active,
+      onToggle: () => {
+        if (active) return hound.stop();
+        if (!needsPosition()) hound.houndItem(item.uid);
+      },
+    };
+  };
+  const toggleHound = () => {
+    if (hound.target) return hound.stop();
+    if (tools.pickingHoundTarget) return tools.stopMode();
+    if (needsPosition()) return;
+    tools.pickHoundTarget();
+    if (isMobile) setDrawer(null);
+  };
   const [placingSelf, setPlacingSelf] = useState(false);
   const placeSelf = () => {
     // One click, one meaning: no tool may take the placing click too.
@@ -524,6 +553,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     lockOnSelf,
     unlock: () => unlock(false),
     placeSelf,
+    bloodhound: houndOf,
+    houndActive: !!hound.target || tools.pickingHoundTarget,
+    toggleHound,
     showShortcuts: () => setShowShortcuts(true),
     settings,
     sources: mapSources,
@@ -727,6 +759,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       onCenter={() => centreOn(selected)}
       following={lock?.uid === selected.uid}
       onFollow={() => (lock?.uid === selected.uid ? unlock(false) : lockOnItem(selected))}
+      bloodhound={houndOf(selected)}
       onClose={() => setSelectedUid(undefined)}
     />
   );
@@ -762,7 +795,10 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         <MapCanvas
           cursor={cursor}
           preview={{ sketch: drawing.sketch, build: previewOf }}
-          items={items.filter((i) => i.uid !== drawing.editing?.uid)}
+          items={[
+            ...items.filter((i) => i.uid !== drawing.editing?.uid),
+            ...(hound.waypoint ? [hound.waypoint] : []),
+          ]}
           tracks={trackFeatures(
             settings.showAllTracks ? items : items.filter((i) => trackedUids.has(i.uid)),
             replayFrame?.tracks ?? tracks,
@@ -779,6 +815,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
             if (placingSelf) {
               setPlacingSelf(false);
               return ownPosition.placeManually(position);
+            }
+            if (tools.pickingHoundTarget) {
+              tools.stopMode();
+              const target = uids.map(currentItem).find((i) => i && houndOf(i));
+              return target ? hound.houndItem(target.uid) : hound.houndPoint(position);
             }
             if (tools.movingGroup) return moveGroupTo(position);
             if (tools.busy) return;
@@ -861,6 +902,16 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                 Cancel
               </Button>
             </Group>
+          ) : tools.pickingHoundTarget ? (
+            <Group className="tak-map-prompt" gap="xs" wrap="nowrap">
+              <IconRoute size={14} color="var(--mantine-color-accent-4)" />
+              <Text fz="sm" role="status">
+                {isMobile ? "Tap" : "Click"} an item or the map to set the Bloodhound target
+              </Text>
+              <Button size="compact-sm" variant="default" onClick={tools.stopMode}>
+                Cancel
+              </Button>
+            </Group>
           ) : (
             (lock ?? relock) && (
               <LockChip
@@ -871,6 +922,13 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                 onDismiss={() => setRelock(undefined)}
               />
             )
+          )}
+          {hound.target && (
+            <BloodhoundChip
+              hound={hound}
+              coordFormat={settings.coordFormat}
+              hasPosition={!!ownPosition.fix}
+            />
           )}
           <div className="tak-banners">
             <EmergencyBanner
