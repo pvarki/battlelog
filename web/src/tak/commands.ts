@@ -1,7 +1,9 @@
 import { notifications } from "@mantine/notifications";
 import { useSyncExternalStore } from "react";
+import { clockProblem } from "../server-clock.ts";
 import { reissueHeld } from "./corridors/reissue.ts";
 import { type CotEvent, type Geofence, type TakItem } from "./cot.ts";
+import { CORRIDOR_SHAPE, CORRIDOR_UID } from "./protocol/corridor-card.ts";
 import { childNamed } from "./protocol/cot-event.ts";
 import { escapeXml } from "./protocol/cot-xml.ts";
 import { fetchLatestCot } from "./rest.ts";
@@ -144,8 +146,29 @@ export const setSymbol = (detail: Element, sidc: string) => {
   ensureChild(detail, "__milsym").setAttribute("id", sidc);
 };
 
+/**
+ * Why none of `events` may go to phones with this computer's clock as it is, or undefined when they may.
+ * An area is stamped with this computer's clock, which phones order changes by: not with one that is off
+ * or that nothing has checked. Anything else cares nothing for the clock.
+ */
+export const areaClockProblem = (events: CotEvent[]): string | undefined =>
+  events.some((e) => e.type === CORRIDOR_SHAPE && CORRIDOR_UID.test(e.uid))
+    ? clockProblem()
+    : undefined;
+
 /** Sends the item and confirms with TAK that it stored it; true once confirmed. */
 export const publish = async (event: CotEvent): Promise<boolean> => {
+  const clock = areaClockProblem([event]);
+  if (clock) {
+    setWrite(event.uid, "failed");
+    notifications.show({
+      color: "danger",
+      id: "tak-clock",
+      title: "Not sent to TAK",
+      message: clock,
+    });
+    return false;
+  }
   setWrite(event.uid, "sending");
   if (!sendCot(event)) {
     setWrite(event.uid, "failed");

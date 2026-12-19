@@ -1,6 +1,7 @@
 import type { MeApi } from "@server/routes/me/me.routes.ts";
 import { hc } from "hono/client";
 import { useEffect, useState } from "react";
+import { noteServerDate } from "../server-clock.ts";
 
 const meApi = hc<MeApi>("/api/v1");
 
@@ -8,6 +9,7 @@ let cached: Promise<string | null> | undefined;
 
 export const verifiedCallsign = async (): Promise<string | null> => {
   const res = await meApi.me.$get({}, { init: { cache: "no-store" } });
+  noteServerDate(res);
   if (!res.ok) throw new Error(`Failed to load identity (${res.status})`);
   return (await res.json()).callsign;
 };
