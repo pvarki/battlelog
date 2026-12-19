@@ -6,15 +6,15 @@ import { parseFileShare } from "../inbox/fileshare.ts";
 import { MISSION_CHANGE_TYPE, parseMissionChanges } from "../missions/changes.ts";
 import { currentScope, savingEnabled } from "../picture-cache.ts";
 import type { CotEvent } from "../protocol/cot-event.ts";
-import { addTakReceiver } from "../session.ts";
+import { addTakReceiver, takStore } from "../session.ts";
 import { loadNoticeKinds } from "./kinds.ts";
 import {
   addNotices,
   clearHandled,
   describeBurst,
-  directNoticeOf,
   inviteNoticeOf,
   markRead,
+  newItemNoticeOf,
   newNotices,
   type Notice,
   NOTICE_SOURCES,
@@ -153,11 +153,7 @@ const toast = () => {
   notifications.show({
     id: TOAST_ID,
     autoClose: TOAST_CLOSE_MS,
-    color: shown.some((n) => n.source === "direct")
-      ? "accent"
-      : shown.every((n) => n.source === "geofence")
-        ? "warning"
-        : undefined,
+    color: shown.every((n) => n.source === "geofence") ? "warning" : undefined,
     title,
     message,
     className: "tak-notice-toast",
@@ -173,8 +169,10 @@ export const addNoticesReceived = (added: Notice[]) => {
   if (added.length === 0) return;
   let fresh: Notice[] = [];
   update((current) => {
-    fresh = newNotices(current, added);
-    return addNotices(current, added);
+    const next = addNotices(current, added);
+    const kept = new Set(next.map((n) => n.id));
+    fresh = newNotices(current, added).filter((n) => kept.has(n.id));
+    return next;
   });
   if (fresh.length === 0) return;
   pending.push(...fresh);
@@ -186,10 +184,12 @@ const receiveFeedChanges = (event: CotEvent) => {
   addNoticesReceived(parseMissionChanges(event).flatMap((c) => noticeOf(c, self?.uid) ?? []));
 };
 
-const receiveDirect = (event: CotEvent) => {
-  if (!self || !event.detail.includes("<marti")) return;
+/** Runs before the picture takes the event, so a uid not yet in the store is new. */
+const receiveNewItem = (event: CotEvent) => {
   const change = toChange(event);
-  const notice = change?.kind === "upsert" && directNoticeOf(event, change.item, self);
+  if (change?.kind !== "upsert") return;
+  const known = takStore.recordOf(event.uid) !== undefined;
+  const notice = newItemNoticeOf(change.item, event.type, known, self?.callsign);
   if (notice) addNoticesReceived([notice]);
 };
 
@@ -204,8 +204,8 @@ const receiveFileShare = (event: CotEvent): boolean => {
 export const receiveNotices = (event: CotEvent): boolean => {
   if (receiveFileShare(event)) return true;
   receiveFeedChanges(event);
-  receiveDirect(event);
-  // The feed store files the same change notice, and the picture the item sent to us.
+  receiveNewItem(event);
+  // The feed store files the same change notice, and the picture the new item.
   return false;
 };
 
