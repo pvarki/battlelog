@@ -78,6 +78,7 @@ test("formats say what a browser can play", () => {
 test("a received alias can't take over one added here or sent by someone else", () => {
   const received = { ...alias, url: "https://evil.example/x.m3u8", from: "X", time: 9000 };
   expect(receiveAlias([alias], received, 10_000)).toEqual([alias]);
+  expect(receiveAlias([alias], { ...received, from: undefined }, 10_000)).toEqual([alias]);
   expect(receiveAlias([{ ...alias, from: "Y" }], received, 10_000)).toEqual([
     { ...alias, from: "Y" },
   ]);
