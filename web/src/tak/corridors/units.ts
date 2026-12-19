@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { takSender, useCallsign } from "../identity.ts";
 import { takBaseUrl, takGetBytes, TakRequestError } from "../rest.ts";
+import { clockOrDate } from "./list.ts";
 import { labelled, MAX_ZIP_BYTES, type Setup, setupFrom, type Unit } from "./setup.ts";
 
 export type { Unit } from "./setup.ts";
@@ -167,6 +168,8 @@ export type Loaded = {
   areasOn: boolean;
   /** TAK's last answer was 401 or 403, whether or not a stored list stands in. */
   refused: boolean;
+  /** TAK answered with a setup that does not read, so a stored list stands in; false when none does. */
+  damaged: boolean;
   /** When the stored list that stands in was read, in ms; undefined when TAK's own list is in use. */
   storedAt?: number;
   /** TAK says no setup is published (204): the built-in company is in use. */
@@ -178,6 +181,7 @@ export const loadUnits = async (clientUid: string, signal?: AbortSignal): Promis
   const path = `${PROFILE}?${new URLSearchParams({ clientUid })}`;
   let failure: Error;
   let refused = false;
+  let damaged = false;
   // A wait that runs out is a failure like any other; the caller's abort is not.
   const waited = new AbortController();
   const onAbort = () => waited.abort(signal?.reason);
@@ -192,14 +196,32 @@ export const loadUnits = async (clientUid: string, signal?: AbortSignal): Promis
     // Only a 204 says nothing is published. The plugin takes any other answer than a setup as
     // "keep what you have", and a 404 may as well be a proxy that lost the path.
     if (status === 204)
-      return { units: [...BUILT_IN_UNITS], areasOn: true, refused: false, builtIn: true };
+      return {
+        units: [...BUILT_IN_UNITS],
+        areasOn: true,
+        refused: false,
+        damaged: false,
+        builtIn: true,
+      };
     if (status < 200 || status >= 300) {
       refused = status === 401 || status === 403;
       failure = new TakRequestError(path, status);
     } else {
-      const setup = setupFrom(bytes);
+      let setup: Setup;
+      try {
+        setup = setupFrom(bytes);
+      } catch (err) {
+        damaged = true;
+        throw err;
+      }
       store(setup);
-      return { units: setup.units, areasOn: setup.areasOn, refused: false, builtIn: false };
+      return {
+        units: setup.units,
+        areasOn: setup.areasOn,
+        refused: false,
+        damaged: false,
+        builtIn: false,
+      };
     }
   } catch (err) {
     if (signal?.aborted) throw err;
@@ -214,6 +236,7 @@ export const loadUnits = async (clientUid: string, signal?: AbortSignal): Promis
     units: kept.units,
     areasOn: kept.areasOn,
     refused,
+    damaged,
     storedAt: kept.at,
     builtIn: false,
   };
@@ -227,7 +250,36 @@ export type UnitsState = Omit<Loaded, "units"> & {
   failed: boolean;
 };
 
-const NOTHING: UnitsState = { failed: false, refused: false, areasOn: true, builtIn: false };
+/**
+ * What to say where the unit list does not come from TAK's own setup: this browser's last copy standing in,
+ * dated like the area rows date a time (just the time today), and why TAK's own was not used, or the built-in
+ * company while no setup is published. Undefined otherwise.
+ */
+export const unitsNote = (
+  {
+    storedAt,
+    builtIn,
+    refused,
+    damaged,
+  }: Pick<UnitsState, "storedAt" | "builtIn" | "refused" | "damaged">,
+  now: number,
+): string | undefined => {
+  if (storedAt !== undefined) {
+    const at = clockOrDate(Math.floor(storedAt / 1000), Math.floor(now / 1000));
+    // TAK answered with a refusal or a setup that doesn't read: it did answer.
+    const why = refused || damaged ? "TAK's unit list could not be used." : "TAK did not answer.";
+    return `Units from ${at}. ${why}`;
+  }
+  return builtIn ? "No unit list published. Built-in units in use." : undefined;
+};
+
+const NOTHING: UnitsState = {
+  failed: false,
+  refused: false,
+  damaged: false,
+  areasOn: true,
+  builtIn: false,
+};
 
 // One list for the whole page: every part that names a unit names it from the same one, and TAK is
 // asked once, not once for each form, drawer and button.
@@ -269,6 +321,7 @@ const ask = (clientUid: string, again: boolean) => {
       settle({
         failed: true,
         refused: status === 401 || status === 403,
+        damaged: false,
         areasOn: true,
         builtIn: false,
       });

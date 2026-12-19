@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { formatShortDateHhmm } from "../../time.ts";
 import { type Position, type TakItem, toChange } from "../cot.ts";
 import { CORRIDOR_UID } from "../protocol/corridor-card.ts";
 import type { CotEvent } from "../protocol/cot-event.ts";
@@ -249,6 +250,18 @@ test("remarks start with the date-time group and hold unit, type and hours", () 
     expect(text).toContain(part);
   }
   expect(remarksOf(fields, "1K", NOW)).toContain("Air");
+});
+
+test("remarks give the window in the zone it is kept in, as day.month. then four digits", () => {
+  // 2027-01-15 08:00:00Z to 20:00:00Z, which is 1000 to 2200 in Helsinki (UTC+2).
+  const t0 = Date.UTC(2027, 0, 15, 8) / 1000;
+  const window = { ...fields, t0, t1: t0 + 43_200 };
+  const there = remarksOf({ ...window, daily: daily.daily }, "1K", Date.UTC(2027, 0, 15, 7));
+  expect(there).toContain("Valid 15.01. 1000 to 15.01. 2200 (Europe/Helsinki)");
+  // Without daily hours the window is read in this browser's zone, in the form time.ts writes.
+  const here = remarksOf(window, "1K", Date.UTC(2027, 0, 15, 7));
+  const written = (atS: number) => formatShortDateHhmm(atS * 1000);
+  expect(here).toContain(`Valid ${written(t0)} to ${written(t0 + 43_200)} (`);
 });
 
 const withAttributes = (event: CotEvent, extra: string): CotEvent => ({

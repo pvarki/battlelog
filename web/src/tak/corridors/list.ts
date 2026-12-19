@@ -1,3 +1,4 @@
+import { formatClockHhmm, formatDate, formatShortDateHhmm } from "../../time.ts";
 import type { TakItem } from "../cot.ts";
 import {
   type Corridor,
@@ -19,41 +20,51 @@ export const CORRIDOR_STATES: CorridorState[] = ["open", "closed", "upcoming", "
 // As the plugin: an ended corridor stays listed this long after it ended.
 const KEEP_ENDED_S = 7 * 86_400;
 
-const pad = (n: number) => String(n).padStart(2, "0");
+const sameDay = (aS: number, bS: number) => formatDate(aS * 1000) === formatDate(bS * 1000);
 
-/** "1800" today, "18.12. 0600" on any other day, in this browser's zone: the form's own way of writing times. */
-const whenOf = (atS: number, nowS: number) => {
-  const d = new Date(atS * 1000);
-  const today = new Date(nowS * 1000).toDateString() === d.toDateString();
-  const time = `${pad(d.getHours())}${pad(d.getMinutes())}`;
-  return today ? time : `${pad(d.getDate())}.${pad(d.getMonth() + 1)}. ${time}`;
+/** "1405" on today's date, "30.10. 1405" on any other, in this browser's zone: as the phones write a time. */
+export const clockOrDate = (atS: number, nowS: number) =>
+  sameDay(atS, nowS) ? formatClockHhmm(atS * 1000) : formatShortDateHhmm(atS * 1000);
+
+/**
+ * A validity window as the phones write it: "1400 to 1800" once it has begun today, with the date when it
+ * begins on another day or has not begun, and with both dates when it ends on another day than it begins.
+ */
+const windowText = (c: Corridor, nowS: number) => {
+  const [from, to] = [c.t0 * 1000, c.t1 * 1000];
+  if (!sameDay(c.t0, c.t1)) return `${formatShortDateHhmm(from)} to ${formatShortDateHhmm(to)}`;
+  if (c.t0 <= nowS && sameDay(c.t0, nowS))
+    return `${formatClockHhmm(from)} to ${formatClockHhmm(to)}`;
+  return `${formatShortDateHhmm(from)} to ${formatClockHhmm(to)}`;
 };
 
-/** When the row's state next changes, which is what it is sorted by. */
-const sortKey = (c: Corridor, state: CorridorState, nowS: number) =>
-  state === "ended" ? -c.t1 : (nextChange(c, nowS) ?? c.t1);
-
+/** The phone's state line for a corridor (UAVOps's Words.corridorState), in this browser's times. */
 const noteOf = (c: Corridor, state: CorridorState, nowS: number, zone: string) => {
   // Times are this browser's; daily hours in another zone would read as if they were in it.
   const suffix = c.daily && c.daily.zone !== zone ? ` (${zone})` : "";
-  const when = (atS: number) => `${whenOf(atS, nowS)}${suffix}`;
-  const next = nextChange(c, nowS) ?? c.t1;
   switch (state) {
-    case "open":
-      return `until ${when(Math.min(next, c.t1))}`;
-    case "closed":
-      // No opening left before it ends.
-      return next > c.t1 ? `ends ${when(c.t1)}` : `opens ${when(next)}`;
-    case "upcoming":
-      return `from ${when(c.t0)}`;
     case "ended":
-      return `ended ${when(c.t1)}`;
+      return `Ended ${clockOrDate(c.t1, nowS)}${suffix}`;
+    case "closed": {
+      const next = nextChange(c, nowS) ?? c.t1 + 1;
+      // The next change of a closed corridor is its opening, or the end of it when no opening is left.
+      return next > c.t1
+        ? "Closed, does not open again"
+        : `Closed, opens ${clockOrDate(next, nowS)}${suffix}`;
+    }
+    case "open": {
+      if (!c.daily) return `${windowText(c, nowS)}${suffix}`;
+      const until = Math.min(nextChange(c, nowS) ?? c.t1, c.t1);
+      return `Open until ${clockOrDate(until, nowS)}${suffix}`;
+    }
+    case "upcoming":
+      return `${windowText(c, nowS)}${suffix}`;
   }
 };
 
 /**
- * The corridors among `items` by their state now, each group sorted by what happens next
- * (ended ones newest first). A corridor held twice, live and in a feed, is listed once: the later change.
+ * The corridors among `items` by their state now, each group the newest change first, as the phones list them.
+ * A corridor held twice, live and in a feed, is listed once: the later change.
  */
 export const corridorRows = (
   items: TakItem[],
@@ -68,7 +79,7 @@ export const corridorRows = (
     const copy = newerCopy(latest.get(item.uid), item as TakItem & { corridor: Corridor });
     if (copy) latest.set(item.uid, copy);
   }
-  const groups: Record<CorridorState, { key: number; row: CorridorRow }[]> = {
+  const groups: Record<CorridorState, CorridorRow[]> = {
     open: [],
     closed: [],
     upcoming: [],
@@ -80,16 +91,11 @@ export const corridorRows = (
     if (filter.unit && corridor.unit !== filter.unit) continue;
     if (nowS - corridor.t1 > KEEP_ENDED_S) continue;
     const state = stateAt(corridor, nowS);
-    groups[state].push({
-      key: sortKey(corridor, state, nowS),
-      row: { item, corridor, state, note: noteOf(corridor, state, nowS, zone) },
-    });
+    groups[state].push({ item, corridor, state, note: noteOf(corridor, state, nowS, zone) });
   }
   const name = (row: CorridorRow) => row.item.callsign ?? row.item.uid;
-  const sorted = (rows: { key: number; row: CorridorRow }[]) =>
-    rows
-      .sort((a, b) => a.key - b.key || name(a.row).localeCompare(name(b.row)))
-      .map(({ row }) => row);
+  const sorted = (rows: CorridorRow[]) =>
+    rows.sort((a, b) => b.corridor.mod - a.corridor.mod || name(a).localeCompare(name(b)));
   return {
     open: sorted(groups.open),
     closed: sorted(groups.closed),

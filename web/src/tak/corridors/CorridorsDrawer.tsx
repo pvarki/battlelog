@@ -22,9 +22,6 @@ const STATE_HEADING: Record<CorridorState, string> = {
   ended: "Ended",
 };
 
-// Short enough for a row; the form and the details say "Underground".
-const SHORT_TYPE: Record<CorridorType, string> = { ...CORRIDOR_TYPE_LABEL, under: "Under" };
-
 type Props = {
   /** The live picture, shown feeds and the feed last used for corridors; a uid may come twice. */
   items: TakItem[];
@@ -45,6 +42,12 @@ const Row = ({
   onPick: () => void;
 }) => {
   const { item, corridor, state, note } = row;
+  // The phones' line under the name: the unit, the type when it is not for the air, then where it stands.
+  const caption = [
+    unit,
+    ...(corridor.type === "air" ? [] : [CORRIDOR_TYPE_LABEL[corridor.type]]),
+    note,
+  ];
   return (
     <UnstyledButton
       className="tak-row"
@@ -53,31 +56,28 @@ const Row = ({
       aria-current={selected || undefined}
       onClick={onPick}
     >
-      <Group gap="xs" wrap="nowrap">
-        {/* Filled while open; the type is also written out, so colour isn't the only sign. */}
+      <Group gap="xs" wrap="nowrap" align="flex-start">
+        {/* Filled while open; the line under the name says it in words, so colour isn't the only sign. */}
         <span
           aria-hidden
           style={{
             width: 10,
             height: 10,
+            marginTop: 5,
             flexShrink: 0,
             borderRadius: "50%",
             border: `2px solid ${CORRIDOR_COLOR[corridor.type]}`,
             background: state === "open" ? CORRIDOR_COLOR[corridor.type] : "transparent",
           }}
         />
-        <Text fz="sm" fw={500} truncate style={{ flex: 1, minWidth: 0 }}>
-          {labelOf(item)}
-        </Text>
-        <Text fz="xs" c="dimmed" style={{ flexShrink: 0 }}>
-          {SHORT_TYPE[corridor.type]}
-        </Text>
-        <Text fz="xs" c="dimmed" truncate style={{ maxWidth: "30%" }}>
-          {unit}
-        </Text>
-        <Text fz="xs" c="dimmed" className="tak-mono" style={{ flexShrink: 0 }}>
-          {note}
-        </Text>
+        <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
+          <Text fz="sm" fw={500} truncate>
+            {labelOf(item)}
+          </Text>
+          <Text fz="xs" c="dimmed">
+            {caption.join(", ")}
+          </Text>
+        </Stack>
       </Group>
     </UnstyledButton>
   );
@@ -88,7 +88,7 @@ export const CorridorsDrawer = ({ items, selectedUid, onPick }: Props) => {
   const [filter, onFilter] = useState<CorridorFilter>({});
   // Corridors open and close by the clock, so the list moves on its own.
   const now = useNow(15_000);
-  const { units, failed, areasOn, storedAt, builtIn } = useUnits();
+  const { units, failed, areasOn, storedAt, builtIn, refused, damaged } = useUnits();
   // While the list loads there is nothing to call a unit by yet.
   const nameOf = (id: string) => (!units && !failed ? "…" : unitLabel(units, id));
   const rows = corridorRows(items, Math.floor(now / 1000), filter);
@@ -138,7 +138,7 @@ export const CorridorsDrawer = ({ items, selectedUid, onPick }: Props) => {
           comboboxProps={{ withinPortal: true }}
         />
       </Group>
-      <UnitsNote storedAt={storedAt} builtIn={builtIn} />
+      <UnitsNote storedAt={storedAt} builtIn={builtIn} refused={refused} damaged={damaged} />
       {!any &&
         (filtered ? (
           <Placeholder
