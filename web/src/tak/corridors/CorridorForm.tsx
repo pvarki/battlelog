@@ -21,6 +21,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { useStoredSetting } from "../../stored-setting.ts";
 import { useNow } from "../../use-now.ts";
+import { writtenMod } from "../corridor-stamp.ts";
 import type { Position, TakItem } from "../cot.ts";
 import type { Sender } from "../identity.ts";
 import { labelOf } from "../items.ts";
@@ -47,7 +48,6 @@ import {
 } from "./events.ts";
 import { cornersOf } from "./held.ts";
 import { notifyMissingFeeds } from "./MissingFeeds.tsx";
-import { writtenMod } from "./reissue.ts";
 import { feedsHolding } from "./send.ts";
 import { unitLabel, useUnits } from "./units.ts";
 import { UnitsNote } from "./UnitsNote.tsx";

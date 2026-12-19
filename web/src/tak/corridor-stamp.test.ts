@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
-import type { CotEvent } from "../protocol/cot-event.ts";
-import { reissueCorridor } from "./reissue.ts";
+import { reissueCorridor } from "./corridor-stamp.ts";
+import type { CotEvent } from "./protocol/cot-event.ts";
 
 const NOW = 1_800_000_000_000;
 let counter = 0;

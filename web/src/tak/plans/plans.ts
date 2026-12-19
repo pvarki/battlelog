@@ -2,7 +2,7 @@ import { notifications } from "@mantine/notifications";
 import { strFromU8, strToU8, zipSync } from "fflate";
 import { useSyncExternalStore } from "react";
 import { publish } from "../commands.ts";
-import { reissueHeld } from "../corridors/reissue.ts";
+import { reissueHeld } from "../corridor-stamp.ts";
 import { type CotEvent, type TakChange, toChange } from "../cot.ts";
 import type { Sender } from "../identity.ts";
 import type { Mission } from "../missions/missions.ts";
