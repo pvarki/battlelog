@@ -724,8 +724,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         onPick={pick}
         grouped={grouped}
         onToggleGrouped={tools.busy ? undefined : (item) => toggleGrouped(item.uid)}
-        hidden={settings.hidden}
-        onToggleGroup={settings.toggleGroup}
+        settings={settings}
+        eventLayers={eventLayers ?? []}
+        selfUid={writerUid}
+        lassoing={tools.lassoing}
+        onToggleLasso={tools.busy ? undefined : tools.toggleLasso}
         map={map}
         ownPosition={ownPosition.fix?.position}
         feeds={feedItemUids(missions)}

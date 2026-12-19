@@ -66,8 +66,7 @@ export const useMapSettings = () => {
     defaultValue: [],
   });
   const hidden = new Set(hiddenList);
-  const toggleGroup = (key: string) =>
-    setHiddenList((list) => (list.includes(key) ? list.filter((k) => k !== key) : [...list, key]));
+  const setHidden = (next: ReadonlySet<string>) => setHiddenList([...next]);
   const [shownMissionList, setShownMissionList] = useStoredSetting<string[]>({
     key: "battlelog.tak.shownMissions",
     defaultValue: [],
@@ -122,10 +121,11 @@ export const useMapSettings = () => {
     showAllTracks,
     setShowAllTracks,
     hidden,
-    toggleGroup,
+    setHidden,
     shownMissions,
     toggleMission,
     shownEventLayers,
+    setShownEventLayers: (ids: Iterable<string>) => setShownEventLayerList([...ids]),
     toggleEventLayer,
     sharePosition,
     setSharePosition,
