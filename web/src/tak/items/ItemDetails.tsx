@@ -57,6 +57,8 @@ type Props = {
   /** The picture, for naming and selecting a drone's operator and its sensor point. */
   items: TakItem[];
   onSelectItem: (uid: string) => void;
+  /** Lists the items carrying a hashtag. */
+  onTag: (tag: string) => void;
   onCenter: () => void;
   /** Whether the map is locked on this item. */
   following: boolean;
@@ -94,6 +96,7 @@ export const ItemDetails = ({
   onOpenEvent,
   items,
   onSelectItem,
+  onTag,
   onCenter,
   following,
   onFollow,
@@ -201,6 +204,7 @@ export const ItemDetails = ({
             coordFormat={coordFormat}
             items={items}
             onSelectItem={onSelectItem}
+            onTag={onTag}
             missions={missions}
             onOpenEvent={onOpenEvent}
             geofence={

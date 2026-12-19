@@ -47,6 +47,8 @@ import { useGeofenceAlerts } from "./geofence/useGeofenceAlerts.ts";
 import { takSender, useCallsign } from "./identity.ts";
 import { useInbox } from "./inbox/store.ts";
 import { hasPosition, labelOf } from "./items.ts";
+import { useItemListSettings } from "./items/FilterControls.tsx";
+import { tagKey } from "./items/hashtags.ts";
 import { isPointItem } from "./items/item-actions.ts";
 import { ItemDetails } from "./items/ItemDetails.tsx";
 import { ItemsDrawer } from "./items/ItemsDrawer.tsx";
@@ -437,6 +439,12 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     setOpenMission(notice.feed);
     setDrawer("missions");
   };
+  const { setFilters: setItemFilters } = useItemListSettings();
+  const showTagged = (tag: string) => {
+    setItemFilters({ tags: [tagKey(tag)] });
+    setChatWith(undefined);
+    setDrawer("items");
+  };
   const openChatWith = (item: TakItem) => {
     setChatWith(directRoom(item.uid, item.callsign ?? item.uid));
     setDrawer("chat");
@@ -750,6 +758,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       onOpenEvent={selectEvent}
       items={items}
       onSelectItem={setSelectedUid}
+      onTag={showTagged}
       onCenter={() => centreOn(selected)}
       following={lock?.uid === selected.uid}
       onFollow={() => (lock?.uid === selected.uid ? unlock(false) : lockOnItem(selected))}

@@ -6,6 +6,7 @@ import {
   Menu,
   Pill,
   Popover,
+  ScrollArea,
   SegmentedControl,
   Stack,
   Switch,
@@ -131,11 +132,20 @@ export const FiltersMenu = ({
   filters,
   setFilters,
   sources,
+  tags,
 }: {
   filters: ItemFilters;
   setFilters: (update: Partial<ItemFilters>) => void;
   sources: Option<string>[];
+  tags: Option<string>[];
 }) => {
+  // A chosen tag no item carries any more stays listed, so it can be turned off.
+  const tagOptions = [
+    ...tags,
+    ...filters.tags
+      .filter((t) => !tags.some((o) => o.value === t))
+      .map((t) => ({ value: t, label: t })),
+  ];
   const count = activeFilters(filters);
   return (
     <Popover position="bottom-end" width={280} shadow="md" withinPortal>
@@ -194,6 +204,16 @@ export const FiltersMenu = ({
               onChange={(chosen) => setFilters({ sources: chosen })}
             />
           )}
+          {tagOptions.length > 0 && (
+            <ScrollArea.Autosize mah={120} type="auto">
+              <FilterChips
+                label="Tags"
+                options={tagOptions}
+                value={filters.tags}
+                onChange={(chosen) => setFilters({ tags: chosen })}
+              />
+            </ScrollArea.Autosize>
+          )}
           <Button
             size="xs"
             variant="default"
@@ -215,6 +235,7 @@ export const FilterPills = ({
   sort,
   setSort,
   sources,
+  tags,
   fromOwnPosition,
   searching,
   listedCount,
@@ -225,6 +246,7 @@ export const FilterPills = ({
   sort: ItemSort;
   setSort: (sort: ItemSort) => void;
   sources: Option<string>[];
+  tags: Option<string>[];
   /** Nearest is measured from the user rather than the map centre. */
   fromOwnPosition: boolean;
   searching: boolean;
@@ -264,6 +286,11 @@ export const FilterPills = ({
       key: `source ${v}`,
       label: sources.find((o) => o.value === v)?.label ?? v,
       onRemove: () => setFilters({ sources: without(filters.sources, v) }),
+    })),
+    ...filters.tags.map((v) => ({
+      key: `tag ${v}`,
+      label: tags.find((o) => o.value === v)?.label ?? v,
+      onRemove: () => setFilters({ tags: without(filters.tags, v) }),
     })),
     ...(sort === "name"
       ? []

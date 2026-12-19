@@ -33,6 +33,14 @@ test("the query matches name, team, type or uid, ignoring case and spaces", () =
   expect(matchesQuery(cyan, "hostile")).toBe(false);
 });
 
+test("the query matches remarks; a #tag query matches tags only", () => {
+  const tagged = item("u-2", "a-h-G", { remarks: "Seen at #Bridge-3 by recon" });
+  expect(matchesQuery(tagged, "recon")).toBe(true);
+  expect(matchesQuery(tagged, "#bridge")).toBe(true);
+  expect(matchesQuery(tagged, "#recon")).toBe(false);
+  expect(matchesQuery(item("u-3", "a-h-G"), "#bridge")).toBe(false);
+});
+
 test("sorted by name, rows are the group tree with items after subgroups, by name", () => {
   const rows = listRows(
     [
