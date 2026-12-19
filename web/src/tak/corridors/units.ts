@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { takSender, useCallsign } from "../identity.ts";
-import { TakRequestError, takGetBytes } from "../rest.ts";
+import { takGetBytes, TakRequestError } from "../rest.ts";
 import { unzipCapped } from "../zip.ts";
 
 /**

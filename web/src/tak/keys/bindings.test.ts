@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import {
-  ACTIONS,
   actionFor,
+  ACTIONS,
   assign,
   bindingOf,
   formatBinding,

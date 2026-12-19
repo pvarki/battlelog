@@ -19,7 +19,10 @@ const event = (uid: string): CotEvent => ({
 });
 
 /** A fake TAK: records what it was asked, confirms what `confirm` allows, fails the feeds in `bad`. */
-const fakeIo = ({ confirm = (_uid: string): boolean => true, bad = [] as string[] } = {}) => {
+const fakeIo = ({
+  confirm = () => true,
+  bad = [],
+}: { confirm?: (uid: string) => boolean; bad?: string[] } = {}) => {
   const calls: string[] = [];
   return {
     calls,

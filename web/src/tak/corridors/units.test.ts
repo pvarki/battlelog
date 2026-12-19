@@ -8,8 +8,8 @@ import {
   BUILT_IN_UNITS,
   loadUnits,
   parseSetup,
-  UNITS_WAIT_MS,
   unitLabel,
+  UNITS_WAIT_MS,
   useUnits,
 } from "./units.ts";
 
@@ -39,7 +39,7 @@ const zipOf = (text: string) =>
   zipSync({ "file0/odmain-setup.txt": strToU8(text) }) as Uint8Array<ArrayBuffer>;
 
 const answer = (status: number, body?: Uint8Array<ArrayBuffer>) =>
-  vi.fn(async (_url: string) => new Response(body ?? null, { status }));
+  vi.fn<(url: string) => Promise<Response>>(async () => new Response(body ?? null, { status }));
 
 const STORED = "battlelog.tak.units";
 const UID = "BattleLog-Alpha 1";

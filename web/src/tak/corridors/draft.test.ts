@@ -2,8 +2,8 @@
 import { expect, test } from "vitest";
 import { type Position, type TakItem, toChange } from "../cot.ts";
 import {
-  type CorridorDraft,
   checkDraft,
+  type CorridorDraft,
   defaultFeed,
   draftOfCorridor,
   newDraft,

@@ -5,9 +5,9 @@ import type { CotEvent } from "../protocol/cot-event.ts";
 import { CORRIDOR_UID } from "./card.ts";
 import {
   areaProblem,
+  changesVersion,
   CORRIDOR_COLOR,
   type CorridorFields,
-  changesVersion,
   editCorridorEvent,
   endCorridorEvent,
   needsReplacing,
