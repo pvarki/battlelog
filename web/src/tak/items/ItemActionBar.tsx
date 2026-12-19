@@ -9,6 +9,7 @@ import {
   IconNotes,
   IconPencil,
   IconPhoto,
+  IconRoute,
   IconShape,
   IconTrash,
   IconX,
@@ -47,6 +48,8 @@ type Props = {
   following: boolean;
   /** Locks the map on the item, or lets go of it. */
   onFollow: () => void;
+  /** ATAK's Bloodhound on this item; undefined where it can't be a target. */
+  bloodhound?: { active: boolean; onToggle: () => void };
   onEdit: () => void;
   onMarkDestroyed: () => void;
   /** Starts moving or reshaping the item on the map; undefined when its geometry can't be edited. */
@@ -72,6 +75,7 @@ export const ItemActionBar = ({
   onCenter,
   following,
   onFollow,
+  bloodhound,
   onEdit,
   onMarkDestroyed,
   onEditShape,
@@ -156,7 +160,7 @@ export const ItemActionBar = ({
               }
             />
           )}
-          {actions.more && (
+          {(actions.more || bloodhound) && (
             <Menu position="bottom-end" withinPortal>
               <Menu.Target>
                 <Button variant="default" size="xs" rightSection={<IconChevronDown size={14} />}>
@@ -164,6 +168,11 @@ export const ItemActionBar = ({
                 </Button>
               </Menu.Target>
               <Menu.Dropdown>
+                {bloodhound && (
+                  <Menu.Item leftSection={<IconRoute size={14} />} onClick={bloodhound.onToggle}>
+                    {bloodhound.active ? "Stop Bloodhound" : "Bloodhound"}
+                  </Menu.Item>
+                )}
                 {actions.attachPhoto && (
                   <Menu.Item
                     leftSection={<IconPhoto size={14} />}

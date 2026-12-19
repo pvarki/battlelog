@@ -5,7 +5,7 @@ import { type Tool, TOOLS, type useDrawing } from "./drawing/useDrawing.ts";
 import type { useMeasure } from "./drawing/useMeasure.ts";
 
 /** What a map click does besides selecting, apart from drawing and measuring, which own their state. */
-type Mode = "lasso" | "laser" | "move";
+type Mode = "lasso" | "laser" | "move" | "bloodhound";
 
 /**
  * The map's interaction tools and the switches between them: one at a time,
@@ -72,6 +72,8 @@ export const useMapTools = ({
     lassoing: mode === "lasso",
     laser: mode === "laser",
     movingGroup: mode === "move",
+    /** The next map click picks a Bloodhound target: an item, or a point for a GOTO waypoint. */
+    pickingHoundTarget: mode === "bloodhound",
     stopMode,
     /** A tool is in the middle of something: map clicks belong to it. */
     busy: !!(drawing.tool || drawing.editing || measure.active || mode === "laser"),
@@ -104,6 +106,11 @@ export const useMapTools = ({
       drawing.choose(undefined);
       setDrawOpen(true);
       toggleMode("laser");
+    },
+    pickHoundTarget: () => {
+      measure.stop();
+      drawing.choose(undefined);
+      setMode("bloodhound");
     },
     startMove: () => {
       chooseTool(undefined);
