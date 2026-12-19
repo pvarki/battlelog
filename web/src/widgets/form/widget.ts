@@ -83,9 +83,22 @@ const dataFieldSchema = z.object({
    */
   key: z.string().max(60).optional(),
   description: z.string().max(200).optional(),
-  input: z.enum(["text", "textarea", "number", "select", "checkbox", "event", "images", "tak"]),
-  /** Choices for input:"select". */
+  input: z.enum([
+    "text",
+    "textarea",
+    "number",
+    "select",
+    "radio",
+    "multiselect",
+    "checkbox",
+    "event",
+    "images",
+    "tak",
+  ]),
+  /** Choices for input:"select", "radio" and "multiselect". */
   options: z.array(z.string().min(1).max(60)).max(24).default([]),
+  /** How input:"multiselect" shows its choices; checkboxes when unset. */
+  display: z.enum(["checkboxes", "dropdown"]).optional(),
   /** Query and write-back for input:"event", which stores a reference to the picked event. */
   eventSelect: eventSelectSchema.optional(),
   /** For input:"tak": a pick also fills the form's Coordinates field with where the item was. */
@@ -289,7 +302,8 @@ export const buildEvent = (config: FormConfig, values: FormValues): FormEventPay
     }
     const v = values[f.id];
     if (f.kind === "data") {
-      if (v !== undefined && v !== null && v !== "") data[dataKey(f)] = v;
+      const empty = v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length);
+      if (!empty) data[dataKey(f)] = v;
       continue;
     }
     switch (f.field) {
@@ -405,7 +419,9 @@ export const eventToValues = (config: FormConfig, event: EventResponse): FormVal
           : f.field === "tags"
             ? event.tags?.filter((t) => !fixedTags(config).includes(t))
             : event[f.field];
-    if (v != null) values[f.id] = v;
+    // A field switched to multiple choice still has single values on old events.
+    const list = f.kind === "data" && f.input === "multiselect" && typeof v === "string";
+    if (v != null) values[f.id] = list ? [v] : v;
   }
   return values;
 };

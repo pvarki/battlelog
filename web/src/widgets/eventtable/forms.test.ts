@@ -79,8 +79,12 @@ test("shown columns aren't offered, and event fields follow the form's", () => {
   ]);
 });
 
-test("every offered column makes a valid table", () => {
-  const long = data("l", "a".repeat(70), "select", {
+test.each([
+  ["select", "choice"],
+  ["radio", "choice"],
+  ["multiselect", "multi"],
+] as const)("%s fields keep all their options in a valid table", (input, expectedKind) => {
+  const long = data("l", "a".repeat(70), input, {
     options: Array.from({ length: 24 }, (_, i) => `${i}`.padEnd(60, "x")),
   });
   const [source] = formSources([widget("x", { reportType: "x", fields: [long] })]);
@@ -96,6 +100,8 @@ test("every offered column makes a valid table", () => {
   );
   const parsed = descriptor.configSchema.safeParse({ ...descriptor.defaultConfig, columns });
   expect(parsed.success).toBe(true);
+  expect(columns[0]!.kind).toBe(expectedKind);
+  expect(columns[0]!.options).toHaveLength(24);
 });
 
 test("a column of a removed field is told apart", () => {

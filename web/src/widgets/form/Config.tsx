@@ -362,7 +362,22 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                 })
               }
             />
-            {field.input === "select" && (
+            {field.input === "multiselect" && (
+              <Select
+                label="Shown as"
+                size="xs"
+                allowDeselect={false}
+                data={[
+                  { value: "checkboxes", label: "Checkboxes" },
+                  { value: "dropdown", label: "Dropdown" },
+                ]}
+                value={field.display ?? "checkboxes"}
+                onChange={(v) =>
+                  setField(field.id, { display: v === "dropdown" ? "dropdown" : "checkboxes" })
+                }
+              />
+            )}
+            {["select", "radio", "multiselect"].includes(field.input) && (
               <InputBase
                 component="button"
                 type="button"

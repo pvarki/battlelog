@@ -22,7 +22,7 @@ export const tableQuerySchema = z.object({
       z.object({
         source: z.enum(["header", "data", "type", "time", "tags", "createdBy"]),
         field: text,
-        kind: z.enum(["text", "choice", "count", "boolean", "images"]),
+        kind: z.enum(["text", "choice", "multi", "count", "boolean", "images"]),
         filter: z
           .object({
             text: text.optional(),

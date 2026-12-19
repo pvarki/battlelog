@@ -85,7 +85,11 @@ export const buildEventsWhere = (filter: EventsFilter): SQL | undefined => {
     conditions.push(eq(events.createdBy, filter.createdBy));
   }
   for (const [path, value] of Object.entries(filter.data ?? {})) {
-    conditions.push(sql`${events.data} #>> string_to_array(${path}, '.') = ${value}`);
+    const at = sql`(${events.data} #> string_to_array(${path}, '.'))`;
+    // The value itself, or a list that contains it.
+    conditions.push(
+      sql`(${events.data} #>> string_to_array(${path}, '.') = ${value} OR (jsonb_typeof(${at}) = 'array' AND ${at} ? ${value}))`,
+    );
   }
   if (filter.located) {
     conditions.push(isNotNull(events.locationPoint));
@@ -142,14 +146,25 @@ const haversineMeters = (a: [number, number], b: [number, number]): number => {
   return 2 * R * Math.atan2(Math.sqrt(aa), Math.sqrt(1 - aa));
 };
 
-/** Text of the scalar at a dot path, as Postgres `#>>` renders it; undefined for objects/arrays/missing. */
-const dataText = (data: unknown, path: string): string | undefined => {
+const dataAt = (data: unknown, path: string): unknown => {
   let v = data;
   for (const key of path.split(".")) {
     if (v === null || typeof v !== "object") return undefined;
     v = (v as Record<string, unknown>)[key];
   }
+  return v;
+};
+
+/** Text of the scalar at a dot path, as Postgres `#>>` renders it; undefined for objects/arrays/missing. */
+const dataText = (data: unknown, path: string): string | undefined => {
+  const v = dataAt(data, path);
   return v == null || typeof v === "object" ? undefined : String(v);
+};
+
+/** A data filter matches the value itself, or a list that contains it. */
+const dataMatches = (data: unknown, path: string, value: string): boolean => {
+  const v = dataAt(data, path);
+  return Array.isArray(v) ? v.includes(value) : dataText(data, path) === value;
 };
 
 const overlaps = <T>(arr: T[] | null, want: T[]): boolean =>
@@ -181,7 +196,7 @@ export const matchesEventsFilter = (row: EventRow, filter: EventsFilter): boolea
   }
   if (filter.createdBy && row.createdBy !== filter.createdBy) return false;
   for (const [path, value] of Object.entries(filter.data ?? {})) {
-    if (dataText(row.data, path) !== value) return false;
+    if (!dataMatches(row.data, path, value)) return false;
   }
   if (filter.located && !row.locationPoint) return false;
   if (filter.takUid && dataText(row.data, "tak.uid") !== filter.takUid) return false;

@@ -19,11 +19,22 @@ const forms = ruleForms([
       fields: [
         { id: "a", kind: "data", label: "Count", input: "number", options: [] },
         { id: "b", kind: "data", label: "Ready", input: "checkbox", options: [] },
+        { id: "c", kind: "data", label: "State", input: "radio", options: ["Free", "Busy"] },
+        { id: "d", kind: "data", label: "Items", input: "multiselect", options: ["A", "B"] },
       ],
     },
   },
 ]);
 const rule = { ...blankRule(), sourceType: "form-task", field: "state", active: "go" };
+
+test("rules offer radio values and omit fields that store lists", () => {
+  const { fields } = forms[0]!;
+  expect(fields.find((f) => f.path === "state")?.values?.map((v) => v.value)).toEqual([
+    "Free",
+    "Busy",
+  ]);
+  expect(fields.some((f) => f.path === "items")).toBe(false);
+});
 
 test("a target field's type decides how its values are written", () => {
   const referred = pickReference(rule, 0, "kit", "form-kit", forms);

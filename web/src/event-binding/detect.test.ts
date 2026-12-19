@@ -11,6 +11,7 @@ test("guesses kinds from the values seen across events", () => {
   expect(fields).toEqual([
     { path: "armed", kind: "boolean", options: [], sample: "false" },
     { path: "battery", kind: "count", options: [], sample: "92" },
+    { path: "crew", kind: "multi", options: ["a"], sample: "a" },
     { path: "mission", kind: "text", options: [], sample: "Recon Alpha" },
     { path: "note", kind: "count", options: [], sample: "5" },
     { path: "pos.lat", kind: "count", options: [], sample: "60" },
