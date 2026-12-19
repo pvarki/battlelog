@@ -1,6 +1,7 @@
 import type { InferRequestType } from "hono/client";
 import { z } from "zod";
 import type { api, EventResponse } from "../api.ts";
+import { getPath, isStringList } from "./paths.ts";
 
 type EventsQuery = InferRequestType<typeof api.events.$get>["query"];
 
@@ -46,14 +47,17 @@ export type FilterExtras = {
   createdAtTo?: string;
 };
 
-/** Scalar at a dot path in the event's `data` jsonb; "" when missing or non-scalar. */
+/** Text at a dot path in the event's `data` jsonb, a list joined; "" when missing or an object. */
 export const dataValue = (data: unknown, path: string): string => {
-  let v: unknown = data;
-  for (const key of path.split(".")) {
-    if (v === null || typeof v !== "object") return "";
-    v = (v as Record<string, unknown>)[key];
-  }
+  const v = getPath(data, path);
+  if (isStringList(v)) return v.join(", ");
   return v == null || typeof v === "object" ? "" : String(v);
+};
+
+/** A data filter matches the value itself, or a list that contains it. */
+const dataMatches = (data: unknown, path: string, value: string): boolean => {
+  const v = getPath(data, path);
+  return isStringList(v) ? v.includes(value) : dataValue(data, path) === value;
 };
 
 /** Path → value of the data filters in effect: none without types, and half-typed rows skipped. */
@@ -109,7 +113,7 @@ export const matchesEventFilter = (
     return false;
   if (filter.createdBy && row.createdBy !== filter.createdBy) return false;
   for (const [path, value] of Object.entries(activeDataFilters(filter) ?? {})) {
-    if (dataValue(row.data, path) !== value) return false;
+    if (!dataMatches(row.data, path, value)) return false;
   }
   if (!extras) return true;
   if (extras.types?.length && (row.type === null || !extras.types.includes(row.type))) return false;

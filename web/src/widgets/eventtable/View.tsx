@@ -27,7 +27,7 @@ import {
   matchesEventFilter,
   queryFor,
 } from "../../event-binding/filter.ts";
-import { type BoundState, getPath } from "../../event-binding/paths.ts";
+import { type BoundState, getPath, isStringList } from "../../event-binding/paths.ts";
 import { type EventQuery, queryFilter } from "../../event-binding/query.ts";
 import { HEADER_FIELD, useBoundEvents } from "../../event-binding/useBoundEvents.ts";
 import { useLiveEvents } from "../../events/live-events.ts";
@@ -92,7 +92,11 @@ const cellState = (bound: Bound, event: EventResponse, col: TableColumn): BoundS
     const raw = getPath((bound.heads[event.eventId] ?? event).data, col.field);
     if (col.kind === "images" || (raw && typeof raw === "object" && "eventId" in raw))
       return rawCell(bound.heads[event.eventId] ?? event, col);
-    return bound.resolve(event.eventId, col.field);
+    const state = bound.resolve(event.eventId, col.field);
+    // A list nobody has picked from yet is not stored: show it empty, so it can be filled.
+    return col.kind === "multi" && raw === undefined && state.state === "missing-field"
+      ? { state: "ok", value: [] }
+      : state;
   }
   if (col.source === "header") return bound.resolve(event.eventId, HEADER_FIELD);
   return { state: "ok", value: builtinValue(event, col.source) };
@@ -119,12 +123,14 @@ const rawCell = (event: EventResponse, col: TableColumn): BoundState => {
   return raw === null ||
     typeof raw === "string" ||
     typeof raw === "number" ||
-    typeof raw === "boolean"
+    typeof raw === "boolean" ||
+    isStringList(raw)
     ? { state: "ok", value: raw }
     : { state: "missing-field" };
 };
 const displayText = (col: TableColumn, cell: BoundState): string => {
   if (cell.state !== "ok" || cell.value === null) return "";
+  if (Array.isArray(cell.value)) return cell.value.join(", ");
   return col.source === "time" ? formatShortDateTime(String(cell.value)) : String(cell.value);
 };
 
@@ -323,7 +329,12 @@ const EventTable = ({
                     {config.allowFiltering && (
                       <ColumnFilterButton
                         column={col}
-                        seen={events.map((e) => displayText(col, cellState(bound, e, col)))}
+                        seen={events.flatMap((e) => {
+                          const cell = cellState(bound, e, col);
+                          return cell.state === "ok" && Array.isArray(cell.value)
+                            ? cell.value
+                            : [displayText(col, cell)];
+                        })}
                         filter={filters[col.id] ?? {}}
                         onChange={(next) => setFilter(col.id, next)}
                       />

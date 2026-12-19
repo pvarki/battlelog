@@ -57,4 +57,36 @@ describe.runIf(await checkDbUp("table cell search"))("table cell search", () => 
     );
     expect(await (await query("hidden-only")).json()).toEqual([]);
   });
+  test("shows a list joined, and filters it by any of the picked values", async () => {
+    const insert = async (header: string, crew: unknown) => {
+      const id = v7();
+      await db
+        .insert(events)
+        .values({ id, eventId: id, type, createdBy: type, header, data: { crew } });
+      return id;
+    };
+    const both = await insert("both", ["Aino", "Pekka"]);
+    const single = await insert("single", "Pekka");
+    await insert("other", ["Liisa"]);
+    await insert("objects", [{ name: "Pekka" }]);
+    const query = async (search: string, values?: string[]) => {
+      const res = await app.request("/api/v1/event-table/query", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          types: [type],
+          limit: 10,
+          timeZone: "Europe/Helsinki",
+          search,
+          columns: [{ source: "data", field: "crew", kind: "multi", filter: { values } }],
+        }),
+      });
+      return eventResponseSchema
+        .array()
+        .parse(await res.json())
+        .map((row) => row.id);
+    };
+    expect(await query("", ["Pekka", "Nobody"])).toEqual([single, both]);
+    expect(await query("aino, pek")).toEqual([both]);
+  });
 });

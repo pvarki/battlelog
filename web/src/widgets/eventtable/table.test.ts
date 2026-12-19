@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import type { BoundState } from "../../event-binding/paths.ts";
 import { compareCells, defaultFilters, matchesFilter } from "./table.ts";
 import type { TableColumn } from "./widget.ts";
@@ -45,4 +45,21 @@ test("only active default filters are applied on open", () => {
       { ...col, id: "c" },
     ]),
   ).toEqual({ a: { text: "x" } });
+});
+
+describe("list cells", () => {
+  const cell = (value: string[] | string) => ({ state: "ok" as const, value });
+
+  test("a multi filter matches a list, or an older single value, holding any pick", () => {
+    const filter = { values: ["Pekka", "Liisa"] };
+    expect(matchesFilter(cell(["Aino", "Pekka"]), "multi", filter, "Aino, Pekka")).toBe(true);
+    expect(matchesFilter(cell("Liisa"), "multi", filter, "Liisa")).toBe(true);
+    expect(matchesFilter(cell(["Aino"]), "multi", filter, "Aino")).toBe(false);
+    expect(matchesFilter(cell([]), "multi", filter, "")).toBe(false);
+  });
+
+  test("an empty list sorts last in both directions", () => {
+    expect(compareCells(cell([]), cell(["Aino"]), "asc")).toBeGreaterThan(0);
+    expect(compareCells(cell([]), cell(["Aino"]), "desc")).toBeGreaterThan(0);
+  });
 });

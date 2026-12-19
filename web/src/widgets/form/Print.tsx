@@ -91,6 +91,8 @@ const blank = (field: VisibleField): { surface: ReactNode; wide: boolean } => {
       case "number":
         return { surface: <div className="print-line" />, wide: false };
       case "select":
+      case "radio":
+      case "multiselect":
         return field.options.length
           ? { surface: <Choices options={field.options.map((o) => [o])} />, wide: true }
           : { surface: <div className="print-line" />, wide: true };
