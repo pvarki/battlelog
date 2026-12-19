@@ -46,7 +46,9 @@ afterEach(() => {
   expect(egress).not.toHaveBeenCalled();
 });
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+/** Until the stored copy holds `uid`: a reload reads only what reached disk. */
+const stored = (uid: string) =>
+  vi.waitFor(() => expect(JSON.stringify([...disk.rows.values()])).toContain(uid));
 
 /** A fresh page signed in as `cn`, its stored plans read. */
 const page = async (who?: string, { load = true } = {}) => {
@@ -63,10 +65,7 @@ const page = async (who?: string, { load = true } = {}) => {
     renderToStaticMarkup(<Probe />);
     return result;
   };
-  if (load) {
-    state();
-    await settle();
-  }
+  if (load) await vi.waitFor(() => expect(state().status).toBe("loaded"));
   type Options = {
     blockedReason?: string;
     shared?: TakItem;
@@ -116,7 +115,7 @@ test("placing without any plan keeps a persistent draft in My drafts and sends n
   expect(w.writeReason).toBeUndefined();
   w.submit(marker());
   expect(local()?.entries.map((e) => e.event.uid)).toEqual(["fixture"]);
-  await settle();
+  await stored("fixture");
 
   vi.resetModules();
   const reloaded = await page();
@@ -126,7 +125,7 @@ test("placing without any plan keeps a persistent draft in My drafts and sends n
 test("edits wait until stored drafts are read, so an empty copy never replaces them", async () => {
   const first = await page();
   first.writes().submit(marker("stored"));
-  await settle();
+  await stored("stored");
 
   vi.resetModules();
   const reloaded = await page(undefined, { load: false });
@@ -136,8 +135,7 @@ test("edits wait until stored drafts are read, so an empty copy never replaces t
   expect(loading.writeReason).toMatch(/opening/i);
   loading.submit(marker("early"));
   expect(() => reloaded.plans.ensureLocalPlan()).toThrow();
-  reloaded.state();
-  await settle();
+  await vi.waitFor(() => expect(reloaded.state().status).toBe("loaded"));
   expect(reloaded.local()?.entries.map((e) => e.event.uid)).toEqual(["stored"]);
 });
 
@@ -175,7 +173,7 @@ test("a blocked edit preserves the last draft", async () => {
 test("another account in the same browser never sees My drafts", async () => {
   const alice = await page("Alice");
   alice.writes().submit(marker("alice-secret"));
-  await settle();
+  await stored("alice-secret");
 
   vi.resetModules();
   const bob = await page("Bob");
