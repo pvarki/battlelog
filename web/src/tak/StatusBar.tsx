@@ -1,9 +1,18 @@
 import { Group, Text, UnstyledButton } from "@mantine/core";
-import { IconMapPin, IconMapPinOff } from "@tabler/icons-react";
+import {
+  IconBroadcast,
+  IconClipboardList,
+  IconLoader2,
+  IconMapPin,
+  IconMapPinOff,
+  IconPlugConnectedX,
+  IconPointFilled,
+} from "@tabler/icons-react";
 import { formatAge } from "../time.ts";
 import { useNow } from "../use-now.ts";
 import { type CoordFormat, formatCoord } from "./coords.ts";
 import { type Cursor, useCursor } from "./map/cursor.ts";
+import { writeTargetLabel } from "./MapChrome.tsx";
 import type { TakStatus } from "./session.ts";
 
 type Props = {
@@ -16,6 +25,8 @@ type Props = {
   planName?: string;
   /** Whether TAK gets this user's position, and from where. */
   sharing: PositionSharing;
+  /** The GPS fix's accuracy in metres, while sharing one. */
+  accuracy?: number;
   /** Why sharing is unavailable, or undefined when it is. */
   shareReason?: string;
   onOpenSharing: () => void;
@@ -25,10 +36,19 @@ export type PositionSharing = "off" | "gps" | "manual" | "none";
 
 const SHARING = {
   off: { text: "Position not shared", Icon: IconMapPinOff, c: "dimmed", keep: true },
-  gps: { text: "Sharing position", Icon: IconMapPin, c: undefined, keep: false },
-  manual: { text: "Sharing manual position", Icon: IconMapPin, c: undefined, keep: true },
+  gps: { text: "Position shared", Icon: IconMapPin, c: "success.4", keep: false },
+  manual: { text: "Manual position shared", Icon: IconMapPin, c: "success.4", keep: true },
   none: { text: "Sharing on · no position", Icon: IconMapPinOff, c: "warning.4", keep: true },
 } as const;
+
+const CONNECTION_LOOK = {
+  idle: { Icon: IconPointFilled, c: "dimmed" },
+  connecting: { Icon: IconLoader2, c: "warning.4" },
+  live: { Icon: IconPointFilled, c: "success.4" },
+  down: { Icon: IconPlugConnectedX, c: "warning.4" },
+} as const;
+
+const chipIcon = { size: 14, style: { verticalAlign: "-2px", marginRight: 4 } } as const;
 
 export const CONNECTION_TEXT = {
   idle: "TAK idle",
@@ -46,19 +66,22 @@ export const StatusBar = ({
   itemCount,
   planName,
   sharing,
+  accuracy,
   shareReason,
   onOpenSharing,
 }: Props) => {
   const share = SHARING[sharing];
+  const connection = CONNECTION_LOOK[status.connection];
   const now = useNow(1000);
   const cursor = useCursor(pointer);
 
   return (
     <Group className="tak-statusbar" gap="md" wrap="nowrap">
-      <Text fz="xs" c={status.connection === "live" ? undefined : "warning.4"}>
+      <Text fz="xs" fw={600} c={connection.c} className="tak-status-chip">
+        <connection.Icon {...chipIcon} />
         {/* Only the connection is announced: the ticking age and the pointer would never stop. */}
         <span role="status">{CONNECTION_TEXT[status.connection]}</span>
-        {status.lastMessageAt ? ` · last message ${formatAge(now - status.lastMessageAt)} ago` : ""}
+        {status.lastMessageAt ? ` · ${formatAge(now - status.lastMessageAt)}` : ""}
       </Text>
       {status.backfillDaysLeft > 0 && (
         <Text fz="xs" c="dimmed">
@@ -72,18 +95,6 @@ export const StatusBar = ({
           History incomplete · retried on reconnect
         </Text>
       )}
-      <Text fz="xs" c="dimmed">
-        {itemCount} items
-      </Text>
-      {/* Where a change goes, visible with the drawing tools closed too. */}
-      <Text
-        fz="xs"
-        c={planName ? "accent.4" : "dimmed"}
-        fw={planName ? 600 : undefined}
-        data-keep={planName ? true : undefined}
-      >
-        {planName ? `Changes go to plan ${planName}` : "Changes go to TAK"}
-      </Text>
       {/* Opens the switch rather than flipping it: a stray click must not broadcast where the user is. */}
       <UnstyledButton
         className="tak-statusbar-sharing"
@@ -91,11 +102,26 @@ export const StatusBar = ({
         title={shareReason ?? "Position sharing"}
         data-keep={share.keep || undefined}
       >
-        <Text fz="xs" c={share.c} span>
-          <share.Icon size={14} style={{ verticalAlign: "-2px", marginRight: 4 }} />
+        <Text fz="xs" fw={600} c={share.c} span className="tak-status-chip">
+          <share.Icon {...chipIcon} />
           {share.text}
+          {sharing === "gps" && accuracy !== undefined ? ` · ±${Math.round(accuracy)} m` : ""}
         </Text>
       </UnstyledButton>
+      {/* Where a change goes, visible with the drawing tools closed too. */}
+      <Text
+        fz="xs"
+        fw={600}
+        c={planName ? "accent.4" : "dark.0"}
+        className="tak-status-chip"
+        data-keep={planName ? true : undefined}
+      >
+        {planName ? <IconClipboardList {...chipIcon} /> : <IconBroadcast {...chipIcon} />}
+        {writeTargetLabel(planName)}
+      </Text>
+      <Text fz="xs" c="dimmed">
+        {itemCount} items
+      </Text>
       {/* The header names the signed-in callsign; only its absence needs saying here. */}
       {callsign === "" && (
         <Text fz="xs" c="warning.4" data-keep>
