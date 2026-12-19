@@ -3,26 +3,27 @@ import { notifications } from "@mantine/notifications";
 import { IconLoader2, IconPlugConnectedX, IconPointFilled } from "@tabler/icons-react";
 import { useEffect, useRef } from "react";
 import { useCallsign } from "./identity.ts";
-import { type TakConnection, useTakStatus } from "./session.ts";
+import { useTakStatus } from "./session.ts";
 
 const LOOK = {
   live: { Icon: IconPointFilled, c: "success.4", label: "TAK live" },
   connecting: { Icon: IconLoader2, c: "warning.4", label: "TAK connecting" },
-  down: { Icon: IconPlugConnectedX, c: "warning.4", label: "TAK disconnected" },
+  down: { Icon: IconPlugConnectedX, c: "danger.4", label: "TAK disconnected" },
 } as const;
 
 /** TAK health and the user's callsign in the header, while a TAK view is open. */
 export const TakIndicator = () => {
   const { connection, everConnected } = useTakStatus();
   const callsign = useCallsign();
-  const previous = useRef<TakConnection>(connection);
+  const disconnected = useRef(false);
 
   useEffect(() => {
     // A lost connection already shows on the map and in the status bar; only the return is news.
-    if (connection === "live" && previous.current === "down" && everConnected) {
+    if (connection === "connecting") return;
+    if (connection === "live" && disconnected.current) {
       notifications.show({ color: "success", message: "TAK reconnected" });
     }
-    previous.current = connection;
+    disconnected.current = connection === "down" && everConnected;
   }, [connection, everConnected]);
 
   if (connection === "idle") return null;
