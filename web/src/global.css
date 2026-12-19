@@ -133,9 +133,9 @@
 }
 
 /*
- * Side panel row: link and its actions share one hover surface. The actions
- * stay out of the way until the row is hovered or focused — except a set star
- * and a menu that is open.
+ * Side panel row: link and its actions share one hover surface. A group's
+ * chevron stays out of the way until the row is hovered or focused; the menus
+ * and stars exist only in edit mode, where they are always shown.
  */
 .nav-row {
   position: relative;
@@ -169,6 +169,65 @@
   }
 }
 
+/* The phone's views sheet: the open view's card is marked. */
+.mobile-view-card[data-active] {
+  border-color: var(--mantine-primary-color-filled);
+}
+
+/* The hidden panel's rail: two letters per view, a group's letters as a heading. */
+.nav-rail-view {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 26px;
+  border-radius: var(--mantine-radius-sm);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}
+
+.nav-rail-view:hover {
+  background-color: var(--mantine-color-dark-6);
+  color: var(--mantine-color-dark-0);
+}
+
+.nav-rail-view[data-active] {
+  background-color: var(--mantine-primary-color-light);
+  color: var(--mantine-primary-color-light-color);
+}
+
+.nav-rail-group {
+  margin-top: var(--mantine-spacing-xs);
+}
+
+.nav-rail-group:first-child {
+  margin-top: 0;
+}
+
+.nav-rail-group + .nav-rail-view {
+  margin-top: var(--mantine-spacing-xs);
+}
+
+/* Edit mode: rows can be picked up, and the group or list under the pointer is marked. */
+[data-editing] .nav-row {
+  cursor: grab;
+}
+
+[data-editing] .nav-row .nav-reveal {
+  opacity: 1;
+}
+
+.nav-grip {
+  flex: none;
+  color: var(--mantine-color-dimmed);
+}
+
+[data-drop-target] {
+  outline: 1px dashed var(--mantine-primary-color-filled);
+  outline-offset: -1px;
+  border-radius: var(--mantine-radius-sm);
+}
+
 /* Sections: breathing room above each top-level group, tighter when nested. */
 .nav-section {
   margin-top: var(--mantine-spacing-md);
@@ -182,9 +241,17 @@
   margin-top: var(--mantine-spacing-xs);
 }
 
+/* A view that follows a group is not in it: the same gap sets it apart. */
+.nav-section + .nav-row {
+  margin-top: var(--mantine-spacing-md);
+}
+
+.nav-section .nav-section + .nav-row {
+  margin-top: var(--mantine-spacing-xs);
+}
+
 .nav-row:hover .nav-reveal,
 .nav-row:focus-within .nav-reveal,
-.nav-reveal[data-favorite],
 .nav-reveal[data-expanded] {
   opacity: 1;
 }

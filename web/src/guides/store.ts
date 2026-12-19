@@ -9,7 +9,7 @@ const byOrder = (a: GuideId, b: GuideId) => GUIDE_ORDER.indexOf(a) - GUIDE_ORDER
 /**
  * Adds automatic requests. Guides already on screen or waiting are not added
  * twice, and the queue keeps the tour's order, so a first visit that lands
- * straight on Event Explorer still starts with the basics.
+ * straight on Events still starts with the basics.
  */
 export const enqueue = (state: GuideState, ids: GuideId[]): GuideState => {
   const fresh = ids.filter((id) => id !== state.open && !state.queue.includes(id));
@@ -63,7 +63,7 @@ const set = (next: GuideState) => {
 };
 
 // Requests made in one render pass are batched, so effects that run child
-// before parent can't put Event Explorer's guide ahead of the basics.
+// before parent can't put the Events guide ahead of the basics.
 const pending = new Set<GuideId>();
 let flushTimer: ReturnType<typeof setTimeout> | undefined;
 const flush = () => {
