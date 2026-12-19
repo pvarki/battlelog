@@ -99,15 +99,13 @@
 }
 
 /*
- * Wall displays: Mantine sizes everything in rem, so scaling the root font
- * scales the whole UI. Past FullHD, text tracks the viewport width — 14px at
- * 1920, 28px at 3840 — so 4K at 100% OS scaling reads exactly like FullHD
- * physically instead of shrinking. Capped there so 5K/8K stops growing.
+ * Scale wall displays from 14px at Full HD to 28px at 4K. On ultrawide
+ * displays, available height limits the scale.
  */
 @media (min-width: 1921px) and (min-height: 480px) {
   /* min-height keeps a short-wide strip window on the mobile rule above. */
   :root {
-    font-size: min(calc(100vw * 14 / 1920), 28px);
+    font-size: clamp(14px, min(calc(100vw * 14 / 1920), calc(100vh * 14 / 1080)), 28px);
   }
 }
 
