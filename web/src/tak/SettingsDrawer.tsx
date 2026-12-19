@@ -1,4 +1,13 @@
-import { ActionIcon, Group, Menu, Select, Stack, Text, UnstyledButton } from "@mantine/core";
+import {
+  ActionIcon,
+  Group,
+  Menu,
+  SegmentedControl,
+  Select,
+  Stack,
+  Text,
+  UnstyledButton,
+} from "@mantine/core";
 import { useFileDialog } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import {
@@ -31,6 +40,7 @@ import { NoticeKindsSection } from "./notifications/NoticeKindsSection.tsx";
 import { PanelActions, PanelMenu, SettingRow, ToggleRow } from "./panel.tsx";
 import { setPictureSaving } from "./session.ts";
 import type { MapSettings } from "./settings.ts";
+import { ANGLE_UNITS, DISTANCE_UNITS, isAngleUnit, isDistanceUnit } from "./units.ts";
 
 type Props = {
   settings: MapSettings;
@@ -51,7 +61,7 @@ const PAGES: Record<
 > = {
   general: {
     title: "General",
-    detail: "Coordinates, north, brightness, control size",
+    detail: "Coordinates, units, brightness, control size",
     Icon: IconAdjustments,
   },
   notifications: {
@@ -109,6 +119,26 @@ const General = ({ settings }: { settings: MapSettings }) => (
     >
       <DensityControl value={settings.density} onChange={settings.setDensity} />
     </SettingRow>
+    <SettingRow label="Bearings" hint="Degrees, or mils (6000 to a turn)">
+      <SegmentedControl
+        size="xs"
+        w={190}
+        aria-label="Bearings"
+        data={Object.entries(ANGLE_UNITS).map(([value, label]) => ({ value, label }))}
+        value={settings.angleUnit}
+        onChange={(value) => isAngleUnit(value) && settings.setAngleUnit(value)}
+      />
+    </SettingRow>
+    <SettingRow label="Distances" hint="Ranges, rings and measurements everywhere">
+      <SegmentedControl
+        size="xs"
+        w={190}
+        aria-label="Distances"
+        data={Object.entries(DISTANCE_UNITS).map(([value, label]) => ({ value, label }))}
+        value={settings.distanceUnit}
+        onChange={(value) => isDistanceUnit(value) && settings.setDistanceUnit(value)}
+      />
+    </SettingRow>
     <ToggleRow
       label="Keep the TAK picture in this browser"
       hint="The map opens with it and fetches only what's new. Off deletes the saved copy."
@@ -130,7 +160,12 @@ export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: se
   const { sets } = useIconsets();
   const changedKeys = Object.keys(overrides).length;
   const summary: Record<SettingsPage, string> = {
-    general: `${COORD_FORMATS[settings.coordFormat]} · ${NORTH_REFS[settings.northRef].name}`,
+    general: [
+      COORD_FORMATS[settings.coordFormat],
+      NORTH_REFS[settings.northRef].name,
+      ANGLE_UNITS[settings.angleUnit],
+      DISTANCE_UNITS[settings.distanceUnit],
+    ].join(" · "),
     notifications: "",
     groups: "",
     iconsets: sets.length ? `${sets.length} imported` : "None",

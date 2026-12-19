@@ -15,7 +15,8 @@ import {
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useState } from "react";
 import type { StrokeStyle } from "../cot.ts";
-import { formatDistance } from "../geo.ts";
+import { useUnits } from "../settings.ts";
+import { formatRange } from "../units.ts";
 import { BuildingSidesField } from "./BuildingSidesField.tsx";
 import { DEFAULT_LAST_STYLE, useLastStyle } from "./last-style.ts";
 import { LocationErrorSelect } from "./LocationErrorSelect.tsx";
@@ -120,6 +121,7 @@ export const NewItemDialog = ({
   initialMark,
   map,
 }: Props) => {
+  const units = useUnits();
   const isMarker = drawn.kind === "marker";
   const isRoute = drawn.kind === "route";
   const isShape = !isMarker && !isRoute;
@@ -207,7 +209,7 @@ export const NewItemDialog = ({
         >
           {drawn.kind === "circle" && (
             <Text fz="xs" c="dimmed">
-              Radius {formatDistance(drawn.radius)}
+              Radius {formatRange(drawn.radius, units.distance)}
             </Text>
           )}
           <TextInput

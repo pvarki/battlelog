@@ -12,7 +12,7 @@ import { formatAge } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
 import type { Position, TakItem } from "../cot.ts";
 import { activeEmergencies, anchorOf } from "../items.ts";
-import { useNorthRef } from "../settings.ts";
+import { useUnits } from "../settings.ts";
 import { awayFrom, titleOf } from "./emergency.ts";
 import { useEmergencyPulse } from "./useEmergencyPulse.ts";
 
@@ -47,7 +47,7 @@ export const EmergencyBanner = ({
   ownPosition?: Position;
 }) => {
   const now = useNow(AGE_REFRESH_MS);
-  const [northRef] = useNorthRef();
+  const units = useUnits();
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
   const emergencies = activeEmergencies(items, now);
   useEmergencyPulse(map, emergencies);
@@ -83,7 +83,7 @@ export const EmergencyBanner = ({
                 {whoAndWhat(item)}
               </Text>
               <Text fz="xs" className="tak-mono" truncate>
-                {ownPosition && `${awayFrom(ownPosition, anchorOf(item), northRef)} · `}
+                {ownPosition && `${awayFrom(ownPosition, anchorOf(item), units)} · `}
                 {formatAge(now - item.time)} ago
               </Text>
             </div>

@@ -14,11 +14,12 @@ import { SectionHeading } from "../../components/SectionHeading.tsx";
 import { formatAge, formatDateTime } from "../../time.ts";
 import { type CoordFormat, formatCoord } from "../coords.ts";
 import type { TakItem } from "../cot.ts";
-import { formatDistance } from "../geo.ts";
 import { isImage, useAttachments } from "../inbox/import.ts";
 import { anchorOf, hasPosition, labelOf, shortDevice, UNIT_STATUSES } from "../items.ts";
 import { type LocationErrorCat, locationErrorCat } from "../location-error.ts";
 import { contentLinks } from "../rest.ts";
+import { useUnits } from "../settings.ts";
+import { formatRange } from "../units.ts";
 import { CasevacFields } from "./CasevacFields.tsx";
 import { remarksParts } from "./hashtags.ts";
 import { isTakUser, unitStatusOfItem } from "./item-actions.ts";
@@ -173,6 +174,7 @@ export const ItemFields = ({
   track,
   onAddPhoto,
 }: Props) => {
+  const units = useUnits();
   const received = useAttachments(item.uid);
   const photos = [
     ...contentLinks(item.remarks),
@@ -327,7 +329,7 @@ export const ItemFields = ({
           <Field wide label={item.vehicle ? "Camera" : "Sensor"}>
             {item.sensor.model ? `${item.sensor.model} · ` : ""}
             {Math.round(item.sensor.azimuth)}° · {Math.round(item.sensor.fov)}° wide ·{" "}
-            {formatDistance(item.sensor.range)}
+            {formatRange(item.sensor.range, units.distance)}
           </Field>
         )}
         {item.vehicle?.operatorUid && (

@@ -86,11 +86,6 @@ const inverse = (from: Position, to: Position) => {
 /** Ground distance in metres on the WGS84 ellipsoid. */
 export const distance = (from: Position, to: Position): number => inverse(from, to).distance;
 
-export const formatDistance = (metres: number): string =>
-  metres < 1000
-    ? `${Math.round(metres)} m`
-    : `${(metres / 1000).toFixed(metres < 10_000 ? 2 : 1)} km`;
-
 /** Initial geodesic bearing from `from` to `to`, degrees true in [0, 360). */
 export const bearing = (from: Position, to: Position): number =>
   (((inverse(from, to).azimuth / RAD) % 360) + 360) % 360;

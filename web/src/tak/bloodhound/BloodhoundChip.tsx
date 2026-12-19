@@ -1,9 +1,8 @@
 import { CloseButton, Group, Text } from "@mantine/core";
 import { IconRoute } from "@tabler/icons-react";
 import { type CoordFormat, formatCoord } from "../coords.ts";
-import { formatDistance } from "../geo.ts";
-import { formatBearing } from "../north.ts";
-import { useNorthRef } from "../settings.ts";
+import { useUnits } from "../settings.ts";
+import { formatBearingIn, formatRange } from "../units.ts";
 import { etaBand, fitName, formatEta, formatRelative, NEEDS_POSITION } from "./bloodhound.ts";
 import type { Bloodhound } from "./useBloodhound.ts";
 
@@ -21,7 +20,7 @@ export const BloodhoundChip = ({
   hasPosition: boolean;
 }) => {
   const { name, position, readout } = hound;
-  const [northRef] = useNorthRef();
+  const units = useUnits();
   const color = BAND_COLOR[etaBand(readout?.eta)];
   return (
     <div
@@ -45,8 +44,8 @@ export const BloodhoundChip = ({
         )}
         {readout ? (
           <Group gap="xs" fz="xs" wrap="wrap">
-            <span>{formatDistance(readout.range)}</span>
-            <span>{formatBearing(readout.bearing, northRef, readout.from)}</span>
+            <span>{formatRange(readout.range, units.distance)}</span>
+            <span>{formatBearingIn(readout.bearing, units, readout.from)}</span>
             {readout.relative !== undefined && <span>{formatRelative(readout.relative)}</span>}
             <Text span fz="xs" fw={600} c={color}>
               ETA {formatEta(readout.eta)}

@@ -1,10 +1,10 @@
 import type { Feature, FeatureCollection } from "geojson";
 import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
 import type { Position, Sensor, TakItem } from "../cot.ts";
-import { bearing as bearingOf, destination, distance, formatDistance } from "../geo.ts";
+import { bearing as bearingOf, destination, distance } from "../geo.ts";
 import { anchorOf, hasPosition, labelOf, statusOf } from "../items.ts";
-import { formatDegrees, type NorthRef } from "../north.ts";
 import { groupOf, isHidden } from "../overlays.ts";
+import { formatBearingIn, formatRange, type Units } from "../units.ts";
 import { iconsetsVersion } from "./iconsets.ts";
 import { BETWEEN_SPOKES, bullseyeMarks, bullseyeRadii, circleLine, ellipseLine } from "./rings.ts";
 import { geoJsonSource, SOURCE_NAMES, type SourceName } from "./sources.ts";
@@ -117,10 +117,10 @@ const midpoint = ([lon1, lat1]: Position, [lon2, lat2]: Position): Position => [
 /** An R&B line's label from `from`, e.g. "→ 45°M   1.20 km"; the arrow is which way it runs on the map. */
 export const rangeBearingText = (
   { range, bearing }: NonNullable<TakItem["rangeBearing"]>,
-  northRef: NorthRef,
+  units: Units,
   from: Position,
 ) =>
-  `${bearing >= 180 ? "←" : "→"} ${formatDegrees(bearing, northRef, from)}   ${formatDistance(range)}`;
+  `${bearing >= 180 ? "←" : "→"} ${formatBearingIn(bearing, units, from)}   ${formatRange(range, units.distance)}`;
 
 const samePosition = (a: Position, b: Position) => a[0] === b[0] && a[1] === b[1];
 
@@ -170,6 +170,12 @@ const point = (coordinates: Position, properties: Record<string, unknown>): Feat
   properties,
 });
 
+/** Where an item's rings are centred now: on the point of the item they follow, while it's shown. */
+const followedCentre = (item: TakItem, byUid: ReadonlyMap<string, TakItem>) => {
+  const anchor = item.anchorUid ? byUid.get(item.anchorUid) : undefined;
+  return anchor?.geometry.type === "Point" ? anchor.geometry.coordinates : undefined;
+};
+
 /** One item's share of each source; `pending` while its tactical graphic is still rendering. */
 type ItemFeatures = Record<SourceName, Feature[]> & { pending: boolean };
 
@@ -177,7 +183,7 @@ type ItemFeatures = Record<SourceName, Feature[]> & { pending: boolean };
 type DrawContext = {
   now: number;
   bearing: number;
-  northRef: NorthRef;
+  units: Units;
   tm35fin: boolean;
   byUid: ReadonlyMap<string, TakItem>;
 };
@@ -186,7 +192,7 @@ const featuresOf = (
   map: MapLibreMap,
   item: TakItem,
   group: string[],
-  { now, bearing, northRef, tm35fin, byUid }: DrawContext,
+  { now, bearing, units, tm35fin, byUid }: DrawContext,
 ): ItemFeatures => {
   const out: ItemFeatures = {
     points: [],
@@ -256,7 +262,7 @@ const featuresOf = (
 
   const radii = item.rangeRings ?? (item.bullseye ? bullseyeRadii(item.bullseye) : undefined);
   if (g.type === "Point" && radii) {
-    const centre = g.coordinates;
+    const centre = followedCentre(item, byUid) ?? g.coordinates;
     const strokeLine = (coordinates: Position[], strokeWidth: number) =>
       shapes.push({
         type: "Feature",
@@ -279,13 +285,15 @@ const featuresOf = (
     const ringLabelBearing = item.bullseye ? BETWEEN_SPOKES : 0;
     for (const radius of radii) {
       strokeLine(circleLine(centre, radius), item.strokeWidth ?? 2);
-      label(destination(centre, radius, ringLabelBearing), formatDistance(radius));
+      label(destination(centre, radius, ringLabelBearing), formatRange(radius, units.distance));
     }
     if (item.bullseye) {
-      const marks = bullseyeMarks(centre, item.bullseye, northRef);
+      const marks = bullseyeMarks(centre, item.bullseye, units.northRef);
       for (const spoke of marks.lines) strokeLine(spoke, 1);
       for (const bearingLabel of marks.labels) label(bearingLabel.at, bearingLabel.text);
     }
+    // On an item, the item is the centre: its own icon and name stand for the rings'.
+    if (item.anchorUid) return out;
     const dot = referenceDot(stroke);
     icon(uid, centre, dot, -1);
     nameUnder(uid, centre, name, dot, labelsFrom);
@@ -409,8 +417,8 @@ const featuresOf = (
       const { major, minor } = item.ellipse;
       const text =
         major === minor
-          ? formatDistance(major)
-          : `W: ${formatDistance(minor * 2)}  L: ${formatDistance(major * 2)}`;
+          ? formatRange(major, units.distance)
+          : `W: ${formatRange(minor * 2, units.distance)}  L: ${formatRange(major * 2, units.distance)}`;
       const top = ring.reduce((a, b) => (b[1] > a[1] ? b : a));
       lineLabels.push(
         point(top, { uid, icon: labelImage(text).id, rotate: 0, minZoom: labelsFrom }),
@@ -419,7 +427,7 @@ const featuresOf = (
     if (item.labelsOn && item.type === "u-d-r") {
       for (let i = 0; i + 1 < ring.length; i++) {
         const [a, b] = [ring[i] as Position, ring[i + 1] as Position];
-        alongLine(uid, a, b, formatDistance(distance(a, b)), "marker", labelsFrom);
+        alongLine(uid, a, b, formatRange(distance(a, b), units.distance), "marker", labelsFrom);
       }
     }
     return out;
@@ -428,7 +436,7 @@ const featuresOf = (
   if (!line || line.length < 2) return out;
   if (item.rangeBearing) {
     const [from, to] = [line[0] as Position, line[1] as Position];
-    alongLine(uid, from, to, rangeBearingText(item.rangeBearing, northRef, from), "emphasis");
+    alongLine(uid, from, to, rangeBearingText(item.rangeBearing, units, from), "emphasis");
     decorations.push(
       point(to, {
         uid,
@@ -457,15 +465,18 @@ type Cached = ItemFeatures & { context: string };
 const drawings = new WeakMap<MapLibreMap, WeakMap<TakItem, Cached>>();
 
 /** The inputs besides the item that change its drawing: when they're the same, so is the drawing. */
-const contextOf = (item: TakItem, { now, bearing, northRef, tm35fin, byUid }: DrawContext) => {
+const contextOf = (item: TakItem, { now, bearing, units, tm35fin, byUid }: DrawContext) => {
   const sensor = item.sensorUid ? byUid.get(item.sensorUid) : undefined;
   return [
     statusOf(item, now),
     bearing,
-    northRef,
+    units.northRef,
+    units.angle,
+    units.distance,
     tm35fin,
     iconsetsVersion(),
     sensor ? `${statusOf(sensor, now)}${JSON.stringify(sensor.geometry.coordinates)}` : "",
+    JSON.stringify(followedCentre(item, byUid) ?? ""),
   ].join("|");
 };
 
@@ -501,7 +512,7 @@ const pictureOf = (
   hidden: ReadonlySet<string>,
   now: number,
   bearing: number,
-  northRef: NorthRef,
+  units: Units,
   cached: boolean,
 ) => {
   const shown = items.flatMap((item) => {
@@ -510,7 +521,7 @@ const pictureOf = (
   });
   // Only shown items, so a hidden drone takes its SPI line with it.
   const byUid = new Map(shown.map(({ item }) => [item.uid, item]));
-  const context: DrawContext = { now, bearing, northRef, tm35fin: inTm35fin(map), byUid };
+  const context: DrawContext = { now, bearing, units, tm35fin: inTm35fin(map), byUid };
   const drawn = new Map<string, ItemFeatures>();
   for (const { item: sent, group } of shown) {
     const item = followingEnds(sent, byUid);
@@ -542,8 +553,8 @@ export const toSources = (
   now: number,
   /** The map's rotation, so line labels stay readable when it turns. */
   bearing: number,
-  northRef: NorthRef,
-): Sources => sourcesOf(pictureOf(map, items, hidden, now, bearing, northRef, false));
+  units: Units,
+): Sources => sourcesOf(pictureOf(map, items, hidden, now, bearing, units, false));
 
 /** A feature's id in its source: the item's uid and its place among that item's features there. */
 const featureId = (uid: string, index: number) => `${uid}\u0000${index}`;
@@ -588,9 +599,9 @@ export const createPictureDrawer = (map: MapLibreMap, prefix: string) => {
     hidden: ReadonlySet<string>,
     now: number,
     bearing: number,
-    northRef: NorthRef,
+    units: Units,
   ): { graphicsPending: boolean } => {
-    const drawn = pictureOf(map, items, hidden, now, bearing, northRef, true);
+    const drawn = pictureOf(map, items, hidden, now, bearing, units, true);
     pruneTactical();
     const source = (name: SourceName) => geoJsonSource(map, `${prefix}-${name}`);
     if (!started) {

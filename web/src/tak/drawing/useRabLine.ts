@@ -6,10 +6,9 @@ import {
 } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import type { Position, TakItem } from "../cot.ts";
-import { formatDistance } from "../geo.ts";
 import type { Cursor } from "../map/cursor.ts";
 import { uidsAt } from "../map/selection.ts";
-import { formatDegrees, type NorthRef } from "../north.ts";
+import { formatBearingIn, formatRange, type Units } from "../units.ts";
 import {
   endAt,
   type PositionOf,
@@ -81,7 +80,7 @@ export const useRabLine = (
   items: TakItem[],
   self: { uid: string; position: Position | undefined },
   positionOf: PositionOf,
-  northRef: NorthRef,
+  units: Units,
 ) => {
   const [picking, setPicking] = useState(false);
   const [from, setFrom] = useState<RabEnd>();
@@ -166,7 +165,7 @@ export const useRabLine = (
       // A tap sets the pointer on the start: nothing to read until it moves away.
       if (!a || !b || !reading || reading.range < 1) return void label.remove();
       const { range, bearing } = reading;
-      label.getElement().textContent = `${formatDegrees(bearing, northRef, a)} · ${formatDistance(range)}`;
+      label.getElement().textContent = `${formatBearingIn(bearing, units, a)} · ${formatRange(range, units.distance)}`;
       label.setLngLat([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]).addTo(map);
     };
     draw();
@@ -175,7 +174,7 @@ export const useRabLine = (
       unsubscribe?.();
       label.remove();
     };
-  }, [map, shown, picking, cursor, startLon, startLat, endLon, endLat, northRef]);
+  }, [map, shown, picking, cursor, startLon, startLat, endLon, endLat, units]);
 
   const close = () => {
     setPicking(false);

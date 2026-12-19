@@ -2,7 +2,7 @@ import { Badge, Group, Stack, Text, UnstyledButton } from "@mantine/core";
 import type { MouseEvent } from "react";
 import { formatAge } from "../../time.ts";
 import type { Position, TakItem } from "../cot.ts";
-import { bearing, distance, formatDistance } from "../geo.ts";
+import { bearing, distance } from "../geo.ts";
 import {
   anchorOf,
   describeType,
@@ -13,8 +13,8 @@ import {
   statusOf,
   teamColor,
 } from "../items.ts";
-import { formatDegrees } from "../north.ts";
-import { useNorthRef } from "../settings.ts";
+import { useUnits } from "../settings.ts";
+import { formatBearingIn, formatRange } from "../units.ts";
 
 /** Stale or disconnected; nothing while online. */
 export const StatusBadge = ({ status }: { status: ItemStatus }) =>
@@ -51,7 +51,7 @@ export const ItemRow = ({
   onPick: (event: MouseEvent) => void;
 }) => {
   const status = statusOf(item, now);
-  const [northRef] = useNorthRef();
+  const units = useUnits();
   const at = from && hasPosition(item) ? anchorOf(item) : undefined;
   if (compact)
     return (
@@ -69,7 +69,7 @@ export const ItemRow = ({
             {labelOf(item)}
           </Text>
           <Text fz="xs" c="dimmed" className="tak-mono" style={{ flexShrink: 0 }}>
-            {from && at ? `${formatDistance(distance(from, at))} · ` : ""}
+            {from && at ? `${formatRange(distance(from, at), units.distance)} · ` : ""}
             {formatAge(now - item.time)}
           </Text>
           <StatusBadge status={status} />
@@ -105,8 +105,8 @@ export const ItemRow = ({
         <Stack gap={2} align="flex-end" style={{ flexShrink: 0 }}>
           {from && at && (
             <Text fz="xs" c="dimmed" className="tak-mono">
-              {formatDistance(distance(from, at))} ·{" "}
-              {formatDegrees(bearing(from, at), northRef, from)}
+              {formatRange(distance(from, at), units.distance)} ·{" "}
+              {formatBearingIn(bearing(from, at), units, from)}
             </Text>
           )}
           <Group gap={4} wrap="nowrap">

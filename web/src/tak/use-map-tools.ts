@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { defaultRingsLook, type RingsLook } from "./drawing/RingsDialog.tsx";
+import { defaultRingsLook, type RingsLook } from "./drawing/rings-look.ts";
 import { type Tool, TOOLS, type useDrawing } from "./drawing/useDrawing.ts";
 import type { useMeasure } from "./drawing/useMeasure.ts";
 import type { RabTool } from "./drawing/useRabLine.ts";
@@ -71,7 +71,7 @@ export const useMapTools = ({
     stopMeasuring();
     drawing.choose(tool);
     if (tool === "rings" || tool === "bullseye")
-      setRingsLook(defaultRingsLook(nameFor(TOOLS[tool].label)));
+      setRingsLook(defaultRingsLook(nameFor(TOOLS[tool].label), tool));
   };
 
   return {
