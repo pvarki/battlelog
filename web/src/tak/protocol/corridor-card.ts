@@ -1,4 +1,4 @@
-import { isText } from "./text.ts";
+import { isText } from "./corridor-text.ts";
 
 // The `<__uavops k="cor">` element on a u-d-f drawing, shared with the UAVOps ATAK plugin
 // (UavopsDetail.kt). Unknown attributes are ignored; a malformed known one refuses the element.

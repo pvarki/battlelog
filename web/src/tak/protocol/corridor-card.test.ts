@@ -9,9 +9,9 @@ import {
   stateAt,
   versionOf,
   zoneCacheSize,
-} from "./card.ts";
+} from "./corridor-card.ts";
 import examples from "./corridor-format.txt?raw";
-import { isText } from "./text.ts";
+import { isText } from "./corridor-text.ts";
 
 const UID = "uavops.cor.0123456789abcdef0123456789abcdef";
 const lines = examples

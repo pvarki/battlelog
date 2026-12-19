@@ -5,7 +5,7 @@ import {
   type CorridorType,
   nextChange,
   stateAt,
-} from "./card.ts";
+} from "../protocol/corridor-card.ts";
 import { browserZone } from "./draft.ts";
 
 export type CorridorRow = { item: TakItem; corridor: Corridor; state: CorridorState; note: string };

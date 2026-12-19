@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { TakItem } from "../cot.ts";
-import type { Corridor } from "./card.ts";
+import type { Corridor } from "../protocol/corridor-card.ts";
 import { corridorRows } from "./list.ts";
 
 // Built from local clock times, so the notes read the same in any zone the tests run in.
