@@ -5,7 +5,7 @@ import { v7 } from "uuid";
 import { ENV } from "varlock/env";
 import type { Transaction } from "../../db/client.ts";
 import { db } from "../../db/client.ts";
-import { eventRules, events } from "../../db/schema.ts";
+import { eventRules, events, reservations } from "../../db/schema.ts";
 import { userIdentity } from "../../middleware/user-identity.ts";
 import {
   applyRules,
@@ -13,7 +13,7 @@ import {
   isHead,
   RuleConflict,
 } from "../../services/events/event-rules.ts";
-import { type RuleInput, ruleRequest, savedRule } from "./rules.apiSchema.ts";
+import { listedRule, type RuleInput, ruleRequest, savedRule } from "./rules.apiSchema.ts";
 
 function canManage(user: string | undefined) {
   if (user)
@@ -48,6 +48,25 @@ const activeHeads = (tx: Transaction, r: RuleInput) =>
       ),
     )
     .orderBy(events.eventId);
+/** Every rule, with how many reservations it holds and for how many events. */
+const listRules = async () => {
+  const rules = await db.select().from(eventRules).orderBy(eventRules.name);
+  const held = await db
+    .select({
+      ruleId: reservations.ruleId,
+      reservations: sql<number>`count(*)::int`,
+      events: sql<number>`count(DISTINCT ${reservations.sourceId})::int`,
+    })
+    .from(reservations)
+    .groupBy(reservations.ruleId);
+  return rules.map((rule) => {
+    const found = held.find((h) => h.ruleId === rule.id);
+    return {
+      ...rule,
+      held: { reservations: found?.reservations ?? 0, events: found?.events ?? 0 },
+    };
+  });
+};
 class Preview extends Error {
   constructor(readonly count: number) {
     super("Preview");
@@ -59,7 +78,7 @@ ruleRoutes
   .get("/event-rules", async (c) =>
     c.json({
       canManage: canManage(c.get("userCn")),
-      rules: await db.select().from(eventRules).orderBy(eventRules.name),
+      rules: await listRules(),
     }),
   )
   .post("/event-rules", async (c) => {
@@ -120,7 +139,7 @@ ruleRoutes.openAPIRegistry.registerPath({
       description: "Configured rules and editor access",
       content: {
         "application/json": {
-          schema: z.object({ canManage: z.boolean(), rules: savedRule.array() }),
+          schema: z.object({ canManage: z.boolean(), rules: listedRule.array() }),
         },
       },
     },
