@@ -75,7 +75,7 @@ const descriptor: WidgetDescriptor<StreamsConfig> = {
     technical: [
       "Plays WHEP (WebRTC), HLS, MJPEG and plain video URLs",
       "MediaMTX uses your OpenDefence login. The dashboard saves the camera ID.",
-      "External URLs are saved in the dashboard and played directly by your browser.",
+      "Choose Apply URL to save an external stream. Your browser plays it directly.",
       "The widget does not record video",
     ],
   },
