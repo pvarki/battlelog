@@ -18,8 +18,7 @@ export const matchesQuery = (item: TakItem, query: string) => {
 };
 
 export type Row = { key: string; depth: number; dimmed: boolean } & (
-  | { kind: "group"; group: OverlayGroup; open: boolean; ownHidden: boolean }
-  | { kind: "item"; item: TakItem }
+  { kind: "group"; group: OverlayGroup; open: boolean } | { kind: "item"; item: TakItem }
 );
 
 /** Open while searching; otherwise as the user left it, or by the BIG_GROUP rule. */
@@ -41,7 +40,7 @@ const flatten = (
     const ownHidden = hidden.has(group.key);
     const open = isOpen(group);
     const dimmed = ownHidden || parentHidden;
-    const header: Row = { kind: "group", key: group.key, group, open, ownHidden, depth, dimmed };
+    const header: Row = { kind: "group", key: group.key, group, open, depth, dimmed };
     if (!open) return [header];
     return [
       header,

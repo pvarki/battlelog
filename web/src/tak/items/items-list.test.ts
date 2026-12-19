@@ -86,8 +86,6 @@ test("a hidden group dims itself and everything under it", () => {
     shapes: false,
     s: false,
   });
-  expect(rows.find((r) => r.key === "markers")).toMatchObject({ ownHidden: true });
-  expect(rows.find((r) => r.key === "markers/hostile")).toMatchObject({ ownHidden: false });
 });
 
 test("other sorts list items flat, dimmed when their group is hidden", () => {

@@ -1,18 +1,29 @@
 import type { Position, TakItem } from "../cot.ts";
 import { type Bounds, distance } from "../geo.ts";
-import { anchorOf, extentOf, hasPosition, type ItemStatus, labelOf, statusOf } from "../items.ts";
+import {
+  anchorOf,
+  describeType,
+  extentOf,
+  hasPosition,
+  type ItemStatus,
+  labelOf,
+  statusOf,
+} from "../items.ts";
 import { groupOf } from "../overlays.ts";
 import { hashtagsOf, tagKey } from "./hashtags.ts";
 
 export type Affiliation = "friendly" | "hostile" | "neutral" | "unknown";
-export type ItemKind = "people" | "markers" | "shapes" | "routes";
-export type ItemSort = "name" | "newest" | "distance";
+/** ATAK's battle dimension, the third atom of an `a-` type. */
+export type Domain = "ground" | "air" | "sea" | "space" | "subsurface";
+export type ItemSort = "name" | "distance" | "newest" | "type";
 
 export type ItemFilters = {
   inView: boolean;
   statuses: ItemStatus[];
   affiliations: Affiliation[];
-  kinds: ItemKind[];
+  domains: Domain[];
+  /** ATAK's author filter: only what this client placed. */
+  selfAuthored: boolean;
   /** Minutes; null for any age. */
   updatedWithin: number | null;
   /** `feedSource(name)` per Data Sync feed, and `PLAN_SOURCE` for the active plan's drafts. */
@@ -29,7 +40,8 @@ export const NO_FILTERS: ItemFilters = {
   inView: false,
   statuses: [],
   affiliations: [],
-  kinds: [],
+  domains: [],
+  selfAuthored: false,
   updatedWithin: null,
   sources: [],
   tags: [],
@@ -41,7 +53,8 @@ export const activeFilters = (f: ItemFilters): number =>
     f.inView,
     f.statuses.length,
     f.affiliations.length,
-    f.kinds.length,
+    f.domains.length,
+    f.selfAuthored,
     f.updatedWithin,
     f.sources.length,
     f.tags.length,
@@ -57,12 +70,18 @@ export const affiliationOf = (item: TakItem): Affiliation | undefined => {
     : undefined;
 };
 
-export const kindOf = (item: TakItem): ItemKind => {
-  if (item.team) return "people";
-  const [top, sub] = groupOf(item);
-  if (top === "shapes") return "shapes";
-  if (top === "navigation" && sub === "routes") return "routes";
-  return "markers";
+const DIMENSION: Record<string, Domain> = {
+  G: "ground",
+  F: "ground",
+  A: "air",
+  S: "sea",
+  P: "space",
+  U: "subsurface",
+};
+
+export const domainOf = (item: TakItem): Domain | undefined => {
+  const [kind, , dimension] = item.type.split("-");
+  return kind === "a" && dimension ? DIMENSION[dimension] : undefined;
 };
 
 // A view panned across the antimeridian has longitudes past ±180; so can a shape.
@@ -84,6 +103,8 @@ export type FilterContext = {
   view: Bounds | undefined;
   /** Item uids per Data Sync feed. */
   feeds: ReadonlyMap<string, ReadonlySet<string>>;
+  /** This client's TAK uid; unknown without a callsign. */
+  selfUid?: string;
 };
 
 const fromSource = (item: TakItem, sources: string[], feeds: FilterContext["feeds"]) =>
@@ -100,7 +121,12 @@ export const matchesFilters = (item: TakItem, f: ItemFilters, ctx: FilterContext
     const affiliation = affiliationOf(item);
     if (!affiliation || !f.affiliations.includes(affiliation)) return false;
   }
-  if (f.kinds.length && !f.kinds.includes(kindOf(item))) return false;
+  if (f.domains.length) {
+    const domain = domainOf(item);
+    if (!domain || !f.domains.includes(domain)) return false;
+  }
+  if (f.selfAuthored && !item.draft && (!ctx.selfUid || item.creatorUid !== ctx.selfUid))
+    return false;
   if (f.updatedWithin !== null && item.time < ctx.now - f.updatedWithin * 60_000) return false;
   if (f.sources.length && !fromSource(item, f.sources, ctx.feeds)) return false;
   if (f.tags.length && !hashtagsOf(item.remarks).some((t) => f.tags.includes(tagKey(t))))
@@ -112,9 +138,13 @@ const collator = new Intl.Collator(undefined, { numeric: true });
 export const byName = (a: TakItem, b: TakItem) =>
   collator.compare(a.team ?? "", b.team ?? "") || collator.compare(labelOf(a), labelOf(b));
 
-/** Newest first, or nearest first from `from` with unplaced items last. */
+/** Newest first, by type, or nearest first from `from` with unplaced items last. */
 export const sortFlat = (items: TakItem[], sort: Exclude<ItemSort, "name">, from?: Position) => {
   if (sort === "newest") return items.toSorted((a, b) => b.time - a.time);
+  if (sort === "type")
+    return items.toSorted(
+      (a, b) => collator.compare(describeType(a), describeType(b)) || byName(a, b),
+    );
   if (!from) return items.toSorted(byName);
   const metres = new Map(
     items.map((i) => [i.uid, hasPosition(i) ? distance(from, anchorOf(i)) : Infinity]),

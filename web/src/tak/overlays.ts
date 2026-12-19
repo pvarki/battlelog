@@ -8,7 +8,7 @@ import type { TakItem } from "./cot.ts";
 export const GROUP_LABEL: Record<string, string> = {
   alerts: "Alerts",
   markers: "Markers",
-  "markers/team": "Team",
+  "markers/team": "Teams",
   "markers/hostile": "Hostile",
   "markers/friendly": "Friendly",
   "markers/friendly/troops": "Troops",
@@ -117,4 +117,49 @@ export const groupTree = (items: TakItem[]): Group[] => {
     group?.items.push(item);
   }
   return sortTree(roots);
+};
+
+/** ATAK's three-state eye: partly shown when a group under it is hidden. */
+export type Eye = "on" | "off" | "partial";
+
+/** All on, all off, or some: the eye over several switches. */
+export const eyeOfAll = (on: readonly boolean[]): Eye =>
+  on.every(Boolean) ? "on" : on.some(Boolean) ? "partial" : "off";
+
+const isUnder = (key: string, root: string) => key === root || key.startsWith(`${root}/`);
+
+export const eyeOf = (key: string, hidden: ReadonlySet<string>): Eye => {
+  if (isHidden(key.split("/"), hidden)) return "off";
+  return [...hidden].some((k) => k.startsWith(`${key}/`)) ? "partial" : "on";
+};
+
+/**
+ * Hidden groups after a tap on `key`'s eye. As in ATAK, partly shown counts as
+ * shown, so the tap hides all of it. Showing a group under a hidden parent
+ * opens the parent and keeps its other children (from `keys`) hidden.
+ */
+export const toggleEye = (
+  hidden: ReadonlySet<string>,
+  key: string,
+  keys: readonly string[],
+): Set<string> => {
+  const wasOff = eyeOf(key, hidden) === "off";
+  const next = new Set([...hidden].filter((k) => !isUnder(k, key)));
+  if (!wasOff) return next.add(key);
+  const path = key.split("/");
+  let aboveHidden = false;
+  for (let depth = 1; depth < path.length; depth++) {
+    const ancestor = path.slice(0, depth).join("/");
+    aboveHidden = next.delete(ancestor) || aboveHidden;
+    if (!aboveHidden) continue;
+    const onPath = path.slice(0, depth + 1).join("/");
+    for (const k of keys)
+      if (
+        k.startsWith(`${ancestor}/`) &&
+        !k.slice(ancestor.length + 1).includes("/") &&
+        k !== onPath
+      )
+        next.add(k);
+  }
+  return next;
 };

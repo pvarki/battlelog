@@ -1272,3 +1272,50 @@ body:has(.tak-workspace[data-mobile]) .mantine-Notifications-root[data-position=
 .tak-statusbar-brightness:hover {
   text-decoration: underline;
 }
+
+/* Overlay Manager (slice 16): three-state eye, map overlay switches, foot count. */
+.tak-om-eye[data-eye="off"] {
+  color: var(--mantine-color-dimmed);
+}
+
+.tak-om-eye[data-eye="partial"] {
+  color: var(--mantine-color-yellow-5);
+  border: 1px dotted var(--mantine-color-yellow-5);
+}
+
+.tak-om-section {
+  margin-top: 4px;
+}
+
+.tak-om-section-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-left: 4px;
+}
+
+.tak-om-section-detail {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--mantine-color-dimmed);
+}
+
+.tak-om-switches {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 4px 8px 22px;
+}
+
+.tak-om-switch {
+  justify-content: space-between;
+}
+
+.tak-om-count {
+  margin-left: auto;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+}
