@@ -120,7 +120,7 @@ export const descriptor: WidgetDescriptor<TableConfig, TableDoc> = {
     summary: "Spreadsheet-style table, shared through the event log.",
     uses: [
       "Type into cells like a spreadsheet",
-      "Use number and formula columns for totals",
+      "Use number and formula columns for totals; the function button beside (i) lists the formulas",
       "Print the table",
     ],
     technical: [

@@ -1,5 +1,6 @@
 {
-  "name": "Ajoneuvo suunnittelu",
+  "name": "Päivystäjä/Ajoneuvo suunnittelu",
+  "previousName": "Ajoneuvo suunnittelu",
   "widgets": [
     {
       "id": "fdedd9f6-688b-4029-b7b4-e211c4d0e0c0",

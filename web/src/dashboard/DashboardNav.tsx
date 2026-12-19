@@ -319,11 +319,100 @@ export const DashboardNav = ({
   const emptyText = q
     ? "No matches."
     : onlyFavorites && !editing
-      ? "No favorites yet. Choose Edit views in the menu below to star some."
+      ? "No favorites yet. Choose the pencil above to star some."
       : "No views yet.";
 
   return (
     <Stack gap="xs" h="100%" p="xs" data-editing={editing || undefined}>
+      <Group gap="xs" wrap="nowrap">
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          aria-label="Hide views panel"
+          title={`Hide views panel (${MOD}+B)`}
+          onClick={onCollapse}
+        >
+          <IconLayoutSidebarLeftCollapse size={16} />
+        </ActionIcon>
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          aria-label={editing ? "Done editing views" : "Edit views"}
+          title={editing ? "Done editing views" : "Edit views"}
+          aria-pressed={editing}
+          onClick={toggleEditing}
+        >
+          {editing ? <IconCheck size={16} /> : <IconPencil size={16} />}
+        </ActionIcon>
+        <RuleManager>
+          {(showRules) => (
+            // Choosing Search puts focus in the search field; the menu must not take it back.
+            <Menu position="bottom-start" shadow="md" returnFocus={!searching}>
+              <Menu.Target>
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  aria-label="Views menu"
+                  title="Views menu"
+                  loading={creating}
+                >
+                  <IconDots size={16} />
+                </ActionIcon>
+              </Menu.Target>
+              <Menu.Dropdown>
+                {newItems}
+                <Menu.Divider />
+                <Menu.Item
+                  leftSection={<IconSearch size={14} />}
+                  onClick={() => setSearching(true)}
+                >
+                  Search views
+                </Menu.Item>
+                <Menu.Item
+                  // Editing lists every view, so the filter has nothing to do there.
+                  disabled={editing}
+                  leftSection={
+                    onlyFavorites ? <IconStarFilled size={14} /> : <IconStar size={14} />
+                  }
+                  onClick={toggleFilter}
+                >
+                  {onlyFavorites ? "Show all views" : "Show only favorites"}
+                </Menu.Item>
+                <Menu.Item leftSection={<IconBolt size={14} />} onClick={showRules}>
+                  Event rules
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+          )}
+        </RuleManager>
+        {/* A mode the menu turned on stays visible, and one click away from off. */}
+        {!editing && onlyFavorites && (
+          <ActionIcon
+            ml="auto"
+            variant="subtle"
+            color="gray"
+            c="white"
+            aria-label="Showing favorites — show all views"
+            title="Showing favorites — show all views"
+            onClick={toggleFilter}
+          >
+            <IconStarFilled size={16} />
+          </ActionIcon>
+        )}
+      </Group>
+      {searching && (
+        <TextInput
+          autoFocus
+          size="xs"
+          placeholder="Search"
+          aria-label="Search views"
+          leftSection={<IconSearch size={14} />}
+          value={query}
+          onChange={(e) => setQuery(e.currentTarget.value)}
+          onKeyDown={(e) => e.key === "Escape" && closeSearch()}
+          rightSection={<CloseButton size="xs" aria-label="Close search" onClick={closeSearch} />}
+        />
+      )}
       {error && (
         <Text role="alert" c="red">
           {error}
@@ -363,103 +452,6 @@ export const DashboardNav = ({
           Star your favorites. Drag a view or group onto a group, or onto the list to move it out.
         </Text>
       )}
-      {searching && (
-        <TextInput
-          autoFocus
-          size="xs"
-          placeholder="Search"
-          aria-label="Search views"
-          leftSection={<IconSearch size={14} />}
-          value={query}
-          onChange={(e) => setQuery(e.currentTarget.value)}
-          onKeyDown={(e) => e.key === "Escape" && closeSearch()}
-          rightSection={<CloseButton size="xs" aria-label="Close search" onClick={closeSearch} />}
-        />
-      )}
-      <Group gap="xs" wrap="nowrap">
-        <ActionIcon
-          variant="subtle"
-          color="gray"
-          aria-label="Hide views panel"
-          title={`Hide views panel (${MOD}+B)`}
-          onClick={onCollapse}
-        >
-          <IconLayoutSidebarLeftCollapse size={16} />
-        </ActionIcon>
-        <RuleManager>
-          {(showRules) => (
-            // Choosing Search puts focus in the search field; the menu must not take it back.
-            <Menu position="top-start" shadow="md" returnFocus={!searching}>
-              <Menu.Target>
-                <ActionIcon
-                  variant="subtle"
-                  color="gray"
-                  aria-label="Views menu"
-                  title="Views menu"
-                  loading={creating}
-                >
-                  <IconDots size={16} />
-                </ActionIcon>
-              </Menu.Target>
-              <Menu.Dropdown>
-                {newItems}
-                <Menu.Divider />
-                <Menu.Item
-                  leftSection={<IconSearch size={14} />}
-                  onClick={() => setSearching(true)}
-                >
-                  Search views
-                </Menu.Item>
-                <Menu.Item
-                  leftSection={editing ? <IconCheck size={14} /> : <IconPencil size={14} />}
-                  onClick={toggleEditing}
-                >
-                  {editing ? "Done editing" : "Edit views"}
-                </Menu.Item>
-                <Menu.Item
-                  // Editing lists every view, so the filter has nothing to do there.
-                  disabled={editing}
-                  leftSection={
-                    onlyFavorites ? <IconStarFilled size={14} /> : <IconStar size={14} />
-                  }
-                  onClick={toggleFilter}
-                >
-                  {onlyFavorites ? "Show all views" : "Show only favorites"}
-                </Menu.Item>
-                <Menu.Item leftSection={<IconBolt size={14} />} onClick={showRules}>
-                  Event rules
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-          )}
-        </RuleManager>
-        {/* A mode the menu turned on stays visible, and one click away from off. */}
-        {editing ? (
-          <Button
-            ml="auto"
-            size="compact-xs"
-            variant="default"
-            aria-label="Done editing views"
-            onClick={toggleEditing}
-          >
-            Done
-          </Button>
-        ) : (
-          onlyFavorites && (
-            <ActionIcon
-              ml="auto"
-              variant="subtle"
-              color="gray"
-              c="white"
-              aria-label="Showing favorites — show all views"
-              title="Showing favorites — show all views"
-              onClick={toggleFilter}
-            >
-              <IconStarFilled size={16} />
-            </ActionIcon>
-          )
-        )}
-      </Group>
       <Modal opened={!!moving} onClose={() => setMoving(null)} title="Move to group">
         <Stack>
           <Autocomplete
@@ -529,11 +521,6 @@ export const DashboardRail = ({
     );
   return (
     <Stack h="100%" gap="xs" py="xs" align="center">
-      <ScrollArea flex={1} w="100%" scrollbarSize={4}>
-        <Stack gap={2} align="center">
-          {buildTree(views).map(renderNode)}
-        </Stack>
-      </ScrollArea>
       <ActionIcon
         variant="subtle"
         color="gray"
@@ -543,6 +530,11 @@ export const DashboardRail = ({
       >
         <IconLayoutSidebarLeftExpand size={16} />
       </ActionIcon>
+      <ScrollArea flex={1} w="100%" scrollbarSize={4}>
+        <Stack gap={2} align="center">
+          {buildTree(views).map(renderNode)}
+        </Stack>
+      </ScrollArea>
     </Stack>
   );
 };

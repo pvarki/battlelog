@@ -32,6 +32,14 @@ test("every format parses back to the same place", () => {
   }
 });
 
+test("ETRS-TM35FIN round-trips western Åland coordinates with 5-digit eastings", () => {
+  const eckero: Position = [19.55, 60.21];
+  const formatted = formatCoord(eckero, "tm35fin");
+  expect(formatted).toMatch(/^N 669\d{4} E \d{5}$/);
+  near(parseCoord(formatted), eckero, 2e-5);
+  near(parseCoord("N 6699249 E 080425"), parseCoord("N 6699249 E 80425") as Position, 1e-6);
+});
+
 test("parses common hand-typed forms", () => {
   near(parseCoord("60.1699, 24.9384"), helsinki);
   near(parseCoord("60,1699 24,9384"), helsinki);

@@ -17,6 +17,8 @@ import { IconDots, IconPlus, IconRefresh } from "@tabler/icons-react";
 import { getRouteApi, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { type FeedResponse, rssApi } from "../api.ts";
+import { HelpButton } from "../guides/GuideHost.tsx";
+import { useAutoGuide } from "../guides/store.ts";
 import { formatDateTime } from "../time.ts";
 
 const route = getRouteApi("/settings/rss-feeds");
@@ -25,6 +27,7 @@ const displayName = (feed: FeedResponse) =>
 type Editor = { kind: "add" } | { kind: "rename" | "remove"; feed: FeedResponse };
 
 export const RssFeedsPage = () => {
+  useAutoGuide("rss");
   const feeds = route.useLoaderData();
   const router = useRouter();
   const [editor, setEditor] = useState<Editor | null>(null);
@@ -272,6 +275,7 @@ export const RssFeedsPage = () => {
           </form>
         )}
       </Modal>
+      <HelpButton guide="rss" />
     </Container>
   );
 };
