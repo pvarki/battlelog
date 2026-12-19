@@ -78,8 +78,8 @@ export type TakItem = {
   rangeBearing?: { range: number; bearing: number; anchorUid?: string; rangeUid?: string };
   /** ATAK's `__geofence`: the shape is a fence that alerts when watched items cross it. */
   geofence?: Geofence;
-  /** An ATAK emergency alert (b-a-*): what kind, and the callsign of who raised it. */
-  emergency?: { kind: string; from: string };
+  /** An ATAK emergency alert (b-a-*): what kind, and the callsign and uid of who raised it. */
+  emergency?: { kind: string; from: string; senderUid?: string };
   /** ATAK's CASEVAC 9-line (`b-r-f-h-c` with `_medevac_`). */
   medevac?: Medevac;
   /** The user disconnected from TAK; ATAK keeps them, greyed out. */
@@ -461,6 +461,7 @@ export const toChange = (event: CotEvent): TakChange | null => {
           kind: attr("emergency", "type") || (EMERGENCY_KIND[type] ?? "Emergency"),
           // ATAK names the alert "<callsign>-Alert" and puts the plain callsign in <emergency>.
           from: child("emergency")?.textContent?.trim() || callsign || uid,
+          senderUid: parent?.getAttribute("uid") ?? undefined,
         }
       : undefined,
     medevac,

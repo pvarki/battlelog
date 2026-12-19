@@ -16,7 +16,7 @@ const FOCUS_ZOOM = 14;
 
 type BatteryNavigator = Navigator & { getBattery?: () => Promise<{ level: number }> };
 
-const fixOf = ({ coords }: GeolocationPosition): Fix => ({
+export const fixOf = ({ coords }: GeolocationPosition): Fix => ({
   position: [coords.longitude, coords.latitude],
   hae: coords.altitude ?? undefined,
   accuracy: coords.accuracy,
