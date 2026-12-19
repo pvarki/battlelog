@@ -20,13 +20,15 @@ import { formatAge } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
 import { useIsMobile } from "../../viewport.ts";
 import type { Position, TakItem } from "../cot.ts";
-import { distance, formatDistance } from "../geo.ts";
+import { distance } from "../geo.ts";
 import { isOnTak } from "../inbox/fileshare.ts";
 import { useImported } from "../inbox/import.ts";
 import { formatSize, importAndReport } from "../inbox/InboxSection.tsx";
 import { anchorOf, count, hasPosition, sidcOf } from "../items.ts";
 import { PanelActions, PanelFooter, PanelMenu } from "../panel.tsx";
 import { contentHashes, takBaseUrl, takPublicUrl } from "../rest.ts";
+import { useUnits } from "../settings.ts";
+import { type DistanceUnit, formatRange } from "../units.ts";
 import {
   chipKey,
   inChip,
@@ -85,6 +87,7 @@ const describe = (
   item: TakItem | undefined,
   by: string | undefined,
   from: Position | undefined,
+  distanceUnit: DistanceUnit,
 ): string => {
   if (notice.source === "package") {
     if (notice.senderUrl && !isOnTak(notice.senderUrl, KNOWN_TAK()))
@@ -100,7 +103,7 @@ const describe = (
     notice.source === "feed" ? notice.feed : notice.source === "geofence" ? "Geofence" : undefined,
     notice.hash && "file",
     by && `by ${by}`,
-    at && from && formatDistance(distance(from, at)),
+    at && from && formatRange(distance(from, at), distanceUnit),
     photos > 0 && count(photos, "photo"),
   ]
     .filter(Boolean)
@@ -121,6 +124,7 @@ const NoticeRow = ({ notice, item, now, by, from, selected, onOpen }: RowProps) 
   const unread = isUnreadNotice(notice);
   const handled = notice.handled !== undefined;
   const imported = useImported(notice.hash ?? "");
+  const units = useUnits();
   return (
     <Group
       className="tak-row tak-notice-row"
@@ -150,7 +154,7 @@ const NoticeRow = ({ notice, item, now, by, from, selected, onOpen }: RowProps) 
               )}
             </Group>
             <Text fz="xs" c="dimmed" truncate>
-              {describe(notice, item, by, from)}
+              {describe(notice, item, by, from, units.distance)}
             </Text>
           </Stack>
           <Text fz="xs" c="dimmed" className="tak-mono" style={{ flexShrink: 0 }}>

@@ -1740,3 +1740,35 @@ body:has(.tak-workspace[data-mobile] .tak-sos-own)
 .tak-contact[data-favourite] .tak-contact-favourite {
   color: var(--mantine-color-warning-4);
 }
+
+/* Slice 11: range rings and bullseye card, beside its centre on the map. */
+.tak-rings-card {
+  position: fixed;
+  z-index: 150;
+  width: 320px;
+  padding: 12px;
+  border: 1px solid var(--mantine-color-dark-4);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-dark-7);
+  box-shadow: var(--tak-chrome-shadow);
+}
+
+.tak-rings-switch .mantine-Switch-body {
+  justify-content: space-between;
+}
+
+.tak-rings-switch .mantine-Switch-labelWrapper {
+  flex: 1;
+  padding-inline-start: 0;
+}
+
+/* On a phone it is a sheet at the map's foot: the centre stays in view above it. */
+.tak-workspace[data-mobile] .tak-rings-card {
+  top: auto !important;
+  left: var(--tak-map-left) !important;
+  bottom: var(--tak-map-bottom);
+  width: var(--tak-map-width);
+  max-height: 60dvh;
+  overflow-y: auto;
+  border-radius: var(--mantine-radius-md) var(--mantine-radius-md) 0 0;
+}

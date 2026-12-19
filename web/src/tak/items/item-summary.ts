@@ -1,8 +1,8 @@
 import { formatAge } from "../../time.ts";
 import type { Position, TakItem } from "../cot.ts";
-import { bearing, distance, formatDistance } from "../geo.ts";
+import { bearing, distance } from "../geo.ts";
 import { anchorOf, describeType, hasPosition } from "../items.ts";
-import { formatDegrees, type NorthRef } from "../north.ts";
+import { formatBearingIn, formatRange, type Units } from "../units.ts";
 
 /** "TAK user · Cyan · Team Lead", or the type in words for anything else. */
 export const typeLine = (item: TakItem) =>
@@ -13,12 +13,12 @@ export const headerFacts = (
   item: TakItem,
   now: number,
   from: Position | undefined,
-  northRef: NorthRef,
+  units: Units,
 ) => {
   const age = `${formatAge(now - item.time)} ago`;
   if (!from || !hasPosition(item)) return age;
   const at = anchorOf(item);
-  return `${age} · ${formatDistance(distance(from, at))} · ${formatDegrees(bearing(from, at), northRef, from)}`;
+  return `${age} · ${formatRange(distance(from, at), units.distance)} · ${formatBearingIn(bearing(from, at), units, from)}`;
 };
 
 /** When the item goes stale, or how long it has been. */

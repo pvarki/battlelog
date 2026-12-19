@@ -8,6 +8,14 @@ import { legacyOverlays, type MapOverlay, validOverlays } from "./map/map-overla
 import { DEFAULT_NORTH_REF, isNorthRef, type NorthRef } from "./north.ts";
 import { SAVING_KEY } from "./picture-cache.ts";
 import { DEFAULT_ROLE, DEFAULT_TEAM } from "./position/self-sa.ts";
+import {
+  type AngleUnit,
+  DEFAULT_UNITS,
+  type DistanceUnit,
+  isAngleUnit,
+  isDistanceUnit,
+  type Units,
+} from "./units.ts";
 
 /** Which north bearings are shown from; every reader of it follows a change at once. */
 export const useNorthRef = () => {
@@ -32,9 +40,36 @@ const storedJson = (key: string): unknown => {
   }
 };
 
+const useAngleUnit = () => {
+  const [stored, set] = useStoredSetting<AngleUnit>({
+    key: "battlelog.tak.angleUnit",
+    defaultValue: DEFAULT_UNITS.angle,
+  });
+  return [isAngleUnit(stored) ? stored : DEFAULT_UNITS.angle, set] as const;
+};
+
+const useDistanceUnit = () => {
+  const [stored, set] = useStoredSetting<DistanceUnit>({
+    key: "battlelog.tak.distanceUnit",
+    defaultValue: DEFAULT_UNITS.distance,
+  });
+  return [isDistanceUnit(stored) ? stored : DEFAULT_UNITS.distance, set] as const;
+};
+
+/** The app-wide units every range and bearing is shown in. */
+export const useUnits = (): Units => {
+  const [northRef] = useNorthRef();
+  const [angle] = useAngleUnit();
+  const [distance] = useDistanceUnit();
+  return { northRef, angle, distance };
+};
+
 /** Per-viewer map preferences, remembered in this browser only. */
 export const useMapSettings = () => {
   const [northRef, setNorthRef] = useNorthRef();
+  const [angleUnit, setAngleUnit] = useAngleUnit();
+  const [distanceUnit, setDistanceUnit] = useDistanceUnit();
+  const units: Units = { northRef, angle: angleUnit, distance: distanceUnit };
   const [coordFormat, setCoordFormat] = useStoredSetting<CoordFormat>({
     key: "battlelog.tak.coordFormat",
     defaultValue: "mgrs",
@@ -117,6 +152,11 @@ export const useMapSettings = () => {
     setCoordFormat,
     northRef,
     setNorthRef,
+    angleUnit,
+    setAngleUnit,
+    distanceUnit,
+    setDistanceUnit,
+    units,
     basemap,
     setBasemap,
     overlays,

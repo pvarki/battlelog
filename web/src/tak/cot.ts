@@ -71,6 +71,11 @@ export type TakItem = {
   /** ATAK's bullseye: a bearing circle around the point that positions are called from. */
   bullseye?: Bullseye;
   /**
+   * The item range rings or a bullseye are centred on, which they follow as it
+   * moves: ATAK's `p-p-CenterAnchor` shape link, or a bullseye's `centerMarkerUID`.
+   */
+  anchorUid?: string;
+  /**
    * Range-and-bearing line from the item's point; the geometry runs to its end.
    * ATAK writes the bearing true whatever north its user reads it against.
    * `anchorUid` and `rangeUid` name the items its start and end follow (ATAK's dynamic R&B).
@@ -263,6 +268,19 @@ const bullseyeOf = (type: string, el: Element | undefined): Bullseye | undefined
   };
 };
 
+const centreAnchorOf = (
+  type: string,
+  shape: Element | undefined,
+  bullseye: Element | undefined,
+) => {
+  if (type === BULLSEYE_TYPE) return bullseye?.getAttribute("centerMarkerUID") || undefined;
+  if (type !== RANGE_RINGS_TYPE || !shape) return undefined;
+  const link = Array.from(shape.children).find(
+    (el) => el.tagName === "link" && el.getAttribute("relation") === "p-p-CenterAnchor",
+  );
+  return link?.getAttribute("uid") || undefined;
+};
+
 const geofenceOf = (el: Element | undefined): Geofence | undefined => {
   if (!el) return undefined;
   // CloudTAK writes "Enter" where ATAK writes "Entry".
@@ -442,6 +460,7 @@ export const toChange = (event: CotEvent): TakChange | null => {
     ellipse: ellipseOf(type, ellipse),
     rangeRings: rangeRingsOf(type, child("shape")),
     bullseye: bullseyeOf(type, child("bullseye")),
+    anchorUid: centreAnchorOf(type, child("shape"), child("bullseye")),
     // A bare <labels_on/> means on; circles label their radius unless told not to.
     labelsOn: labelsOnEl
       ? labelsOnEl.getAttribute("value") !== "false"

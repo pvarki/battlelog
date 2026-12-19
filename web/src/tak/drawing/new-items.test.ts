@@ -221,7 +221,15 @@ test("a measured leg reads back as the range-and-bearing line ATAK would send", 
 
 test("range rings read back as one ring per spacing, as ATAK's R&B circle", () => {
   const event = newRangeRingsEvent(
-    { centre: [25, 60], name: "Renkaat 1", color: "#ff0000", remarks: "", spacing: 500, count: 3 },
+    {
+      centre: [25, 60],
+      name: "Renkaat 1",
+      color: "#ff0000",
+      remarks: "",
+      spacing: 500,
+      count: 3,
+      labelsOn: true,
+    },
     sender,
     1_000,
     "rr",
@@ -236,6 +244,27 @@ test("range rings read back as one ring per spacing, as ATAK's R&B circle", () =
     geometry: { type: "Point", coordinates: [25, 60] },
   });
   expect(item.ellipse).toBeUndefined();
+  expect(item.anchorUid).toBeUndefined();
+});
+
+test("rings on an item carry ATAK's centre anchor link and their label switch", () => {
+  const event = newRangeRingsEvent(
+    {
+      centre: [25, 60],
+      name: "Renkaat 2",
+      color: "#ff0000",
+      remarks: "",
+      spacing: 500,
+      count: 2,
+      labelsOn: false,
+      anchor: { uid: "tank-1", type: "a-h-G-U-C-A" },
+    },
+    sender,
+  );
+  expect(event.detail).toContain(
+    '<link relation="p-p-CenterAnchor" type="a-h-G-U-C-A" uid="tank-1"/></shape>',
+  );
+  expect(parsed(event)).toMatchObject({ anchorUid: "tank-1", labelsOn: false });
 });
 
 test("a bullseye reads back with its radius, bearing style and rings", () => {
@@ -268,4 +297,8 @@ test("a bullseye reads back with its radius, bearing style and rings", () => {
     newBullseyeEvent({ ...bullseye, rings: { spacing: 400, count: 4 } }, sender).detail,
   ).toContain('ringNum="4"');
   expect(newBullseyeEvent(bullseye, sender).detail).toContain('bearingRef="M"');
+  expect(withRings.anchorUid).toBeUndefined();
+  const onItem = newBullseyeEvent({ ...bullseye, anchor: { uid: "silta", type: "a-f-G" } }, sender);
+  expect(onItem.detail).toContain('centerMarkerUID="silta"');
+  expect(parsed(onItem).anchorUid).toBe("silta");
 });

@@ -1,6 +1,9 @@
+import type { Map as MapLibreMap } from "maplibre-gl";
 import { useState } from "react";
+import { deleteEvent } from "../commands.ts";
 import { type CotEvent, type Position, type TakItem, toChange } from "../cot.ts";
 import type { takSender } from "../identity.ts";
+import { anchorOf, labelOf } from "../items.ts";
 import { useNorthRef } from "../settings.ts";
 import { useLastStyle } from "./last-style.ts";
 import { markerLook } from "./mark-palette.ts";
@@ -13,7 +16,15 @@ import {
   type ShapeStyle,
 } from "./new-items.ts";
 import { NewItemDialog } from "./NewItemDialog.tsx";
-import { RingsDialog, type RingsLook } from "./RingsDialog.tsx";
+import {
+  defaultRingsLook,
+  lookOf,
+  ringsInput,
+  type RingsKind,
+  type RingsLook,
+  typeOfKind,
+} from "./rings-look.ts";
+import { RingsCard } from "./RingsCard.tsx";
 import { newTacticalGraphicEvent, type TacticalLook } from "./tactical-graphics.ts";
 import { TacticalGraphicDialog } from "./TacticalGraphicDialog.tsx";
 import type { Drawn, useDrawing } from "./useDrawing.ts";
@@ -29,12 +40,14 @@ const KIND_NAME: Record<Drawn["kind"], string> = {
 
 /** What's being drawn as it will look once saved, and the dialog that saves it. */
 export const useDrawingWorkflow = ({
+  map,
   drawing,
   sender,
   nameFor,
   submit,
   submitLabel,
 }: {
+  map: MapLibreMap | undefined;
   drawing: ReturnType<typeof useDrawing>;
   sender: ReturnType<typeof takSender>;
   nameFor: (label: string) => string;
@@ -51,17 +64,39 @@ export const useDrawingWorkflow = ({
   const [chosenStyle, setChosenStyle] = useState<ShapeStyle>();
   const [lastStyle] = useLastStyle();
   const [northRef] = useNorthRef();
+  /** Rings or a bullseye started from an item, and the ones already on it being changed. */
+  const [onItem, setOnItem] = useState<{ kind: RingsKind; item: TakItem; existing?: TakItem }>();
   const ringsKind =
-    drawing.tool === "rings" || drawing.tool === "bullseye" ? drawing.tool : undefined;
-  const [ringsLook, setRingsLook] = useState<RingsLook>();
-  const ringsEvent = (uid?: string) => {
-    if (!ringsKind || !ringsLook || drawing.drawn?.kind !== "marker") return undefined;
-    const placed = { ...ringsLook, centre: drawing.drawn.position };
-    if (ringsKind === "rings") return newRangeRingsEvent(placed, sender, Date.now(), uid);
-    const rings = ringsLook.showRings
-      ? { spacing: ringsLook.spacing, count: ringsLook.count }
+    onItem?.kind ??
+    (drawing.tool === "rings" || drawing.tool === "bullseye" ? drawing.tool : undefined);
+  const ringsCentre = onItem
+    ? anchorOf(onItem.item)
+    : drawing.drawn?.kind === "marker"
+      ? drawing.drawn.position
       : undefined;
-    return newBullseyeEvent({ ...placed, rings, northRef }, sender, Date.now(), uid);
+  const [ringsLook, setRingsLook] = useState<RingsLook>();
+  const ringsEvent = (uid = onItem?.existing?.uid) => {
+    if (!ringsKind || !ringsLook || !ringsCentre) return undefined;
+    const anchor = onItem && { uid: onItem.item.uid, type: onItem.item.type };
+    const input = ringsInput(ringsKind, ringsLook, ringsCentre, northRef, anchor);
+    return input.kind === "rings"
+      ? newRangeRingsEvent(input, sender, Date.now(), uid)
+      : newBullseyeEvent(input, sender, Date.now(), uid);
+  };
+  const closeRings = () => {
+    setOnItem(undefined);
+    drawing.clear();
+  };
+  /** Opens the card on `item`: on the rings (or bullseye) already following it, if any. */
+  const startRingsOn = (kind: RingsKind, item: TakItem, items: TakItem[]) => {
+    drawing.clear();
+    const existing = items.find((i) => i.anchorUid === item.uid && i.type === typeOfKind(kind));
+    setOnItem({ kind, item, existing });
+    setRingsLook(
+      existing
+        ? lookOf(existing)
+        : defaultRingsLook(nameFor(kind === "rings" ? "Range rings" : "Bullseye"), kind),
+    );
   };
   /** The shape being drawn as it will look once saved. */
   const previewOf = (sketch: Drawn | undefined, cursor: Position | undefined): TakItem[] => {
@@ -141,20 +176,39 @@ export const useDrawingWorkflow = ({
       }}
     />
   );
-  const ringsDialog = ringsKind && ringsLook && drawing.drawn && (
-    <RingsDialog
+  const existing = onItem?.existing;
+  const ringsDialog = map && ringsKind && ringsLook && ringsCentre && (
+    <RingsCard
       kind={ringsKind}
+      map={map}
+      at={ringsCentre}
+      around={onItem && labelOf(onItem.item)}
       value={ringsLook}
       onChange={setRingsLook}
-      onCancel={drawing.clear}
+      onCancel={closeRings}
       saveLabel={submitLabel}
       onSave={() => {
         const event = ringsEvent();
         if (event) submit(event);
-        drawing.clear();
+        closeRings();
       }}
+      onRemove={
+        existing &&
+        (() => {
+          submit(deleteEvent(existing));
+          closeRings();
+        })
+      }
     />
   );
   const dialog = drawing.graphic ? tacticalDialog : ringsDialog || newItemDialog;
-  return { previewOf, dialog, setTacticalLook, setRingsLook };
+  return {
+    previewOf,
+    dialog,
+    setTacticalLook,
+    setRingsLook,
+    startRingsOn,
+    /** The rings being changed, which the preview stands in for. */
+    ringsEditedUid: existing?.uid,
+  };
 };

@@ -34,6 +34,7 @@ import { MeasurePanel } from "./drawing/MeasurePanel.tsx";
 import { centreOfItems, movedEvent, offsetBetween } from "./drawing/move-items.ts";
 import { positionsOf } from "./drawing/rab.ts";
 import { RabCard } from "./drawing/RabCard.tsx";
+import { canHaveRings } from "./drawing/rings-look.ts";
 import { SelectionPanel } from "./drawing/SelectionPanel.tsx";
 import type { TacticalGraphic } from "./drawing/tactical-graphics.ts";
 import { type Drawn, type Tool, useDrawing } from "./drawing/useDrawing.ts";
@@ -267,7 +268,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const hound = useBloodhound(map, ownPosition.fix, items);
   const self = { uid: sender.uid, position: ownPosition.fix?.position };
   const rabPositionOf = positionsOf(items, self);
-  const rab = useRabLine(map, cursor, items, self, rabPositionOf, settings.northRef);
+  const rab = useRabLine(map, cursor, items, self, rabPositionOf, settings.units);
   const ownEmergency = callsign ? ownEmergencyUid(sender) : undefined;
   const notices = useNotices();
   const badges: Partial<Record<DrawerId, number>> = {
@@ -288,7 +289,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     dialog: drawingDialog,
     setTacticalLook,
     setRingsLook,
-  } = useDrawingWorkflow({ drawing, sender, nameFor, submit, submitLabel });
+    startRingsOn,
+    ringsEditedUid,
+  } = useDrawingWorkflow({ map, drawing, sender, nameFor, submit, submitLabel });
   const tools = useMapTools({
     drawing,
     measure,
@@ -608,7 +611,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     items,
     currentItem,
     coordFormat: settings.coordFormat,
-    northRef: settings.northRef,
+    units: settings.units,
     ownPosition: ownPosition.fix?.position,
     selfCallsign: callsign ?? undefined,
     pick,
@@ -819,6 +822,15 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       following={lock?.uid === selected.uid}
       onFollow={() => (lock?.uid === selected.uid ? unlock(false) : lockOnItem(selected))}
       bloodhound={houndOf(selected)}
+      onRings={
+        !drawReason && canHaveRings(selected)
+          ? (kind) => {
+              startRingsOn(kind, selected, items);
+              // On a phone the details sheet would cover the card.
+              if (isMobile) setSelectedUid(undefined);
+            }
+          : undefined
+      }
       onChat={() => openChatWith(selected)}
       from={ownPosition.fix?.position}
       onClose={() => setSelectedUid(undefined)}
@@ -862,7 +874,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           preview={{ sketch: drawing.sketch, build: previewOf }}
           items={[
             ...(status.connection === "down" && !replaying ? withAges(items, now) : items).filter(
-              (i) => i.uid !== drawing.editing?.uid,
+              (i) => i.uid !== drawing.editing?.uid && i.uid !== ringsEditedUid,
             ),
             ...(hound.waypoint ? [hound.waypoint] : []),
           ]}

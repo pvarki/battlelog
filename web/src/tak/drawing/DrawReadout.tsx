@@ -4,7 +4,7 @@ import { type Map as MapLibreMap, Marker } from "maplibre-gl";
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { Position } from "../cot.ts";
-import { useNorthRef } from "../settings.ts";
+import { useUnits } from "../settings.ts";
 import { sketchReadout } from "./measure.ts";
 import type { Drawn, Sketch, Tool } from "./useDrawing.ts";
 
@@ -58,7 +58,7 @@ type Props = {
  */
 export const DrawReadout = ({ map, tool, sketch, onUndoPoint, onFinish, compact }: Props) => {
   const shape = useSyncExternalStore(sketch.subscribe, sketch.get);
-  const [northRef] = useNorthRef();
+  const units = useUnits();
   const pointByPoint = tool === "line" || tool === "route" || tool === "polygon";
   // A mouse drags a last point along under the pointer until the next click; a finger doesn't.
   const [hovering, setHovering] = useState(true);
@@ -87,7 +87,7 @@ export const DrawReadout = ({ map, tool, sketch, onUndoPoint, onFinish, compact 
   }, [map, pointByPoint, canFinish, onUndoPoint, onFinish]);
 
   if (!shape) return null;
-  const { leg, summary } = sketchReadout(shape, northRef);
+  const { leg, summary } = sketchReadout(shape, units);
   const last = points.at(pointByPoint && hovering ? -2 : -1);
   const buttons = (
     <Group className="tak-draw-finish" data-docked={compact || undefined} gap={4} wrap="nowrap">

@@ -66,13 +66,3 @@ export const formatMils = (degrees: number): string => {
   const digits = String(mils).padStart(4, "0");
   return `${digits.slice(0, 2)}-${digits.slice(2)}`;
 };
-
-/** "45°M": a true bearing from `at`, in `ref`. */
-export const formatDegrees = (trueBearing: number, ref: NorthRef, at: Position): string =>
-  `${Math.round(fromTrue(trueBearing, ref, at)) % 360}°${ref}`;
-
-/** "45°M · 07-50 mils": a true bearing from `at`, in `ref`. */
-export const formatBearing = (trueBearing: number, ref: NorthRef, at: Position): string => {
-  const shown = fromTrue(trueBearing, ref, at);
-  return `${Math.round(shown) % 360}°${ref} · ${formatMils(shown)} mils`;
-};

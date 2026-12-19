@@ -1,6 +1,7 @@
 import { ActionIcon, Button, Group, Menu, Tooltip } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import {
+  IconCircles,
   IconCurrentLocation,
   IconDots,
   IconDownload,
@@ -12,6 +13,7 @@ import {
   IconRoute,
   IconSend,
   IconShape,
+  IconTarget,
   IconTrash,
   IconX,
 } from "@tabler/icons-react";
@@ -19,6 +21,7 @@ import { Fragment, type ReactNode, useState } from "react";
 import type { WriteState } from "../commands.ts";
 import { type RecipientGroup, SendTo } from "../contacts/SendTo.tsx";
 import type { CotEvent, TakItem } from "../cot.ts";
+import type { RingsKind } from "../drawing/rings-look.ts";
 import { takSender } from "../identity.ts";
 import { hasPosition, labelOf } from "../items.ts";
 import type { Mission } from "../missions/missions.ts";
@@ -57,6 +60,8 @@ type Props = {
   onFollow: () => void;
   /** ATAK's Bloodhound on this item; undefined where it can't be a target. */
   bloodhound?: { active: boolean; onToggle: () => void };
+  /** Opens the range rings or bullseye card on the item; undefined where it can't have them. */
+  onRings?: (kind: RingsKind) => void;
   /** Opens a chat with a TAK user. */
   onChat: () => void;
   /** Why the item can't be edited, shown on the disabled Edit button. */
@@ -91,6 +96,7 @@ export const ItemActionBar = ({
   following,
   onFollow,
   bloodhound,
+  onRings,
   onChat,
   readOnlyReason,
   onAttachPhoto,
@@ -109,7 +115,11 @@ export const ItemActionBar = ({
     await sendItemWithFiles(item, files, takSender(callsign), callsigns);
   };
   const slots = itemSlots(item);
-  const more = moreActions(item, actions, { canMove: !!onEditShape, bloodhound: !!bloodhound });
+  const more = moreActions(item, actions, {
+    canMove: !!onEditShape,
+    bloodhound: !!bloodhound,
+    rings: !!onRings,
+  });
   const positioned = hasPosition(item);
   const sendTo = (primary: boolean, opened?: boolean) => (
     <SendTo
@@ -217,6 +227,24 @@ export const ItemActionBar = ({
           {bloodhound.active ? "Stop Bloodhound" : "Bloodhound"}
         </Menu.Item>
       ),
+    rings: () => (
+      <Menu.Item
+        key="rings"
+        leftSection={<IconCircles size={14} />}
+        onClick={() => onRings?.("rings")}
+      >
+        Range rings…
+      </Menu.Item>
+    ),
+    bullseye: () => (
+      <Menu.Item
+        key="bullseye"
+        leftSection={<IconTarget size={14} />}
+        onClick={() => onRings?.("bullseye")}
+      >
+        Bullseye…
+      </Menu.Item>
+    ),
     send: () => (
       <Menu.Item key="send" leftSection={<IconSend size={14} />} onClick={() => setDialog("send")}>
         Send to…
