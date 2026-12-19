@@ -65,6 +65,7 @@ import { ItemDetails } from "./items/ItemDetails.tsx";
 import { ItemsDrawer } from "./items/ItemsDrawer.tsx";
 import { tagEvents } from "./items/tagging.ts";
 import { useKeymap } from "./keys/useKeymap.ts";
+import { AreaSelection } from "./layers/AreaSelection.tsx";
 import { LayersDrawer } from "./layers/LayersDrawer.tsx";
 import { DEFAULT_BASEMAP, type MapSource, useMapSources } from "./map/basemaps.ts";
 import { centreOnItem, flyToPosition } from "./map/camera.ts";
@@ -1038,6 +1039,12 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           />
         )}
         <MapButtons map={map} locating={ownPosition.locating} onLocate={locate} />
+        <AreaSelection
+          map={map}
+          sources={mapSources}
+          basemap={basemap}
+          onOpen={() => isMobile && setDrawer(null)}
+        />
         <EmergencyCorner
           raise={raiseEmergency}
           own={liveItems.find((i) => i.uid === ownEmergency)}
