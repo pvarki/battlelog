@@ -184,9 +184,25 @@ export const createTakStore = ({
     for (const { uid, item, tombstone, disconnect, track } of records) {
       if (tombstone) tombstones.set(uid, Math.max(tombstone, tombstones.get(uid) ?? 0));
       if (disconnect) disconnects.set(uid, Math.max(disconnect, disconnects.get(uid) ?? 0));
-      if (item && !((items.get(uid)?.time ?? Number.NEGATIVE_INFINITY) >= item.time))
+      const tomb = tombstones.get(uid) ?? Number.NEGATIVE_INFINITY;
+      const existing = items.get(uid);
+      if (existing && tomb >= existing.time) {
+        items.delete(uid);
+        tracks.delete(uid);
+      }
+      if (
+        item &&
+        item.time > tomb &&
+        !((items.get(uid)?.time ?? Number.NEGATIVE_INFINITY) >= item.time)
+      ) {
         items.set(uid, item);
-      if (track && !tracks.has(uid)) tracks.set(uid, track);
+      }
+      const live = items.get(uid);
+      const disc = disconnects.get(uid) ?? Number.NEGATIVE_INFINITY;
+      if (live && !live.offline && disc >= live.time) {
+        items.set(uid, { ...live, offline: true });
+      }
+      if (track && items.has(uid) && !tracks.has(uid)) tracks.set(uid, track);
     }
     while (items.size > maxItems) evictOldest();
     trimMarks(tombstones);
