@@ -124,7 +124,6 @@ export type Bullseye = {
   radius: number;
   /** Bearings labelled in mils instead of degrees. */
   mils: boolean;
-  northRef: "T" | "M" | "G";
   /** Bearings read from the edge in to the centre, i.e. reversed. */
   edgeToCenter: boolean;
   /** Range rings inside the circle, when shown. */
@@ -247,11 +246,10 @@ const bullseyeOf = (type: string, el: Element | undefined): Bullseye | undefined
   // ATAK's is ringNum; ringNumber is what this app wrote before.
   const count = num(el.getAttribute("ringNum") ?? el.getAttribute("ringNumber"));
   const showRings = flag("hasRangeRings") && flag("rangeRingVisible");
-  const northRef = el.getAttribute("bearingRef");
+  // bearingRef is left out as ATAK does (BullseyeDetailHandler): spokes follow the viewer's north.
   return {
     radius,
     mils: flag("mils"),
-    northRef: northRef === "M" || northRef === "G" ? northRef : "T",
     edgeToCenter: flag("edgeToCenter"),
     rings:
       showRings && spacing && spacing > 0 && count && count >= 1

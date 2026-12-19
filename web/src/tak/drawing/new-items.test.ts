@@ -206,7 +206,10 @@ test("a measured leg reads back as the range-and-bearing line ATAK would send", 
     [25, 60],
     [25.018, 60],
   ];
-  const item = parsed(newRangeBearingEvent(leg, "R&B 1", 1_000, "rb"));
+  const event = newRangeBearingEvent(leg, "R&B 1", "G", 1_000, "rb");
+  // ATAK's NorthReference values: the bearing stays true, northRef is how the sender reads it.
+  expect(event.detail).toContain('<northRef value="2"/>');
+  const item = parsed(event);
   expect(item).toMatchObject({ type: "u-rb-a", callsign: "R&B 1", stroke: { color: "#ff0000" } });
   expect(item.rangeBearing?.range).toBeCloseTo(1000, -1);
   expect(item.rangeBearing?.bearing).toBeCloseTo(90, 0);
@@ -244,6 +247,7 @@ test("a bullseye reads back with its radius, bearing style and rings", () => {
     radius: 2000,
     mils: true,
     edgeToCenter: true,
+    northRef: "M" as const,
   };
   const withRings = parsed(
     newBullseyeEvent({ ...bullseye, rings: { spacing: 400, count: 4 } }, sender, 1_000, "be"),
@@ -254,7 +258,6 @@ test("a bullseye reads back with its radius, bearing style and rings", () => {
     bullseye: {
       radius: 2000,
       mils: true,
-      northRef: "T",
       edgeToCenter: true,
       rings: { spacing: 400, count: 4 },
     },
@@ -264,4 +267,5 @@ test("a bullseye reads back with its radius, bearing style and rings", () => {
   expect(
     newBullseyeEvent({ ...bullseye, rings: { spacing: 400, count: 4 } }, sender).detail,
   ).toContain('ringNum="4"');
+  expect(newBullseyeEvent(bullseye, sender).detail).toContain('bearingRef="M"');
 });

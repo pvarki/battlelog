@@ -9,7 +9,6 @@ import { useStoredSetting } from "../../stored-setting.ts";
 import { formatAge } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
 import type { Position, TakItem } from "../cot.ts";
-import { formatBearing } from "../drawing/measure.ts";
 import { bearing, distance, formatDistance } from "../geo.ts";
 import {
   anchorOf,
@@ -21,7 +20,9 @@ import {
 } from "../items.ts";
 import { StatusBadge } from "../items/ItemRow.tsx";
 import { useMapView } from "../map/camera.ts";
+import { formatBearing } from "../north.ts";
 import { PanelActions, PanelMenu, ViewOption } from "../panel.tsx";
+import { useNorthRef } from "../settings.ts";
 import { mergeContacts, useKnownClients } from "./known-clients.ts";
 
 type Props = {
@@ -63,6 +64,7 @@ const ContactRow = ({
   onChat: () => void;
 }) => {
   const status = statusOf(contact, now);
+  const [northRef] = useNorthRef();
   const at = hasPosition(contact) ? anchorOf(contact) : undefined;
   const details = [
     contact.role,
@@ -85,7 +87,8 @@ const ContactRow = ({
             {at && from && (
               <span className="tak-mono">
                 {" · "}
-                {formatDistance(distance(from, at))} · {formatBearing(bearing(from, at))}
+                {formatDistance(distance(from, at))} ·{" "}
+                {formatBearing(bearing(from, at), northRef, from)}
               </span>
             )}
           </Text>

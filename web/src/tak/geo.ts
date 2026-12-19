@@ -134,17 +134,35 @@ export const destination = ([lon, lat]: Position, range: number, bearing: number
 
 export const toMils = (degrees: number): number => (degrees / 360) * MILS_PER_TURN;
 
+const E2 = F * (2 - F);
+const E = Math.sqrt(E2);
+
+/** Snyder's q: the ellipsoid's area from the equator up to a latitude, per radian of longitude, over A²/2. */
+const authalicQ = (sinLat: number) =>
+  (1 - E2) *
+  (sinLat / (1 - E2 * sinLat ** 2) - Math.log((1 - E * sinLat) / (1 + E * sinLat)) / (2 * E));
+
+const POLE_Q = authalicQ(1);
+/** The radius of the sphere with the ellipsoid's surface area. */
+const AUTHALIC_RADIUS = A * Math.sqrt(POLE_Q / 2);
+
+/** The latitude on that sphere that keeps the area between it and the equator. */
+const authalicLatitude = (lat: number) =>
+  Math.asin(Math.max(-1, Math.min(1, authalicQ(Math.sin(lat * RAD)) / POLE_Q))) / RAD;
+
 /**
- * Area in square metres enclosed by `ring` (closed or not) with great-circle
- * edges: the sum of each edge's signed spherical excess against the equator.
+ * Area in square metres enclosed by `ring` (closed or not) on WGS84: each
+ * edge's signed spherical excess against the equator on the authalic sphere,
+ * which keeps the ellipsoid's areas. The sphere's 0.5 % at Finnish latitudes
+ * drops below 0.01 % for anything up to tens of kilometres across.
  */
 export const area = (ring: Position[]): number => {
   let excess = 0;
   for (const [i, [lon1, lat1]] of ring.entries()) {
     const [lon2, lat2] = ring[(i + 1) % ring.length] as Position;
-    const t1 = Math.tan((lat1 * RAD) / 2);
-    const t2 = Math.tan((lat2 * RAD) / 2);
+    const t1 = Math.tan((authalicLatitude(lat1) * RAD) / 2);
+    const t2 = Math.tan((authalicLatitude(lat2) * RAD) / 2);
     excess += 2 * Math.atan2(Math.tan(((lon2 - lon1) * RAD) / 2) * (t1 + t2), 1 + t1 * t2);
   }
-  return Math.abs(excess) * EARTH_RADIUS_M ** 2;
+  return Math.abs(excess) * AUTHALIC_RADIUS ** 2;
 };
