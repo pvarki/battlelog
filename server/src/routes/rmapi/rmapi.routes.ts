@@ -162,13 +162,14 @@ rmRoutes.get("/api/v2/admin/description/:language", rmOnly, (c) =>
 );
 
 rmRoutes.post("/api/v1/instructions/:language", rmOnly, rmUser, (c) => {
-  const description = descriptionFor(c.req.param("language"));
+  const language = c.req.param("language");
+  const description = descriptionFor(language);
   return c.json({
     callsign: c.get("rmCallsign"),
     language: description.language,
     instructions: [
       { type: "paragraph", body: description.description },
-      { type: "link", body: description.component.ref },
+      { type: "link", body: launchUrl(supportedLanguage(language)) },
     ],
   });
 });
