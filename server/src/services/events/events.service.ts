@@ -12,11 +12,25 @@ import { linkEventImages } from "./event-images.ts";
 import { applyRules, isHead, protectClaim, rulesForWrite } from "./event-rules.ts";
 import { buildEventsWhere, type EventsFilter } from "./events.filter.ts";
 
-export type CreateEventInput = Omit<EventInsert, "id" | "eventId" | "updateFor" | "createdAt">;
+export type CreateEventInput = Omit<
+  EventInsert,
+  "id" | "eventId" | "updateFor" | "createdAt" | "diaryNumber"
+> & {
+  /** Give the entry the diary's next number. */
+  diary?: boolean;
+};
 
 export type UpdateEventPatch = Partial<
-  Omit<EventInsert, "id" | "eventId" | "updateFor" | "createdAt" | "createdBy">
+  Omit<EventInsert, "id" | "eventId" | "updateFor" | "createdAt" | "createdBy" | "diaryNumber">
 >;
+
+// Held to the end of the transaction, so diary numbers are given one at a time and without gaps.
+const DIARY_LOCK = 0x6469_6172;
+
+const nextDiaryNumber = async (tx: Pick<typeof db, "execute">) => {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(${DIARY_LOCK})`);
+  return sql<number>`(SELECT COALESCE(MAX(${events.diaryNumber}), 0) + 1 FROM ${events})`;
+};
 
 /** Thrown when a concurrent update already superseded the head this update was based on. */
 export class ConcurrentUpdateError extends Error {
@@ -34,15 +48,16 @@ const isUpdateForConflict = (err: unknown): boolean => {
 };
 
 export const createEventWithRules = async (
-  input: CreateEventInput,
+  { diary, ...input }: CreateEventInput,
   connection: Pick<typeof db, "transaction"> = db,
   id = uuidv7(),
 ) =>
   connection.transaction(async (tx) => {
     const rules = await rulesForWrite(tx, input.type);
+    const diaryNumber = diary ? await nextDiaryNumber(tx) : null;
     const [row] = await tx
       .insert(events)
-      .values({ ...input, id, eventId: id, updateFor: null })
+      .values({ ...input, id, eventId: id, updateFor: null, diaryNumber })
       .returning();
     if (!row) throw new Error("createEvent: insert returned no row");
     await linkEventImages(tx, row);

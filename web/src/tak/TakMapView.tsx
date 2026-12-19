@@ -1,5 +1,5 @@
 import "./tak.css";
-import { ActionIcon, Alert, Button, Group, Text } from "@mantine/core";
+import { ActionIcon, Alert, Button, Group, Modal, Text } from "@mantine/core";
 import {
   IconCrosshair,
   IconCurrentLocation,
@@ -19,7 +19,7 @@ import { EventLayerFeeds } from "./event-layers/EventLayerFeeds.tsx";
 import { useShownEventLayers } from "./event-layers/useShownEventLayers.ts";
 import { takSender, useCallsign } from "./identity.ts";
 import { hasPosition } from "./items.ts";
-import { LogItemDialog } from "./items/ItemLog.tsx";
+import { LogThis } from "./items/LogThis.tsx";
 import { DEFAULT_BASEMAP, type MapSource, useMapSources } from "./map/basemaps.ts";
 import { centreOnItem, flyToPosition } from "./map/camera.ts";
 import { createCursor } from "./map/cursor.ts";
@@ -404,7 +404,22 @@ export const TakMapView = ({
       </div>
 
       {logging && (
-        <LogItemDialog item={logging.item} at={logging.at} onClose={() => setLogging(undefined)} />
+        <Modal
+          opened
+          onClose={() => setLogging(undefined)}
+          withCloseButton={false}
+          centered
+          size="md"
+          classNames={{ body: "tak-log-this-modal" }}
+        >
+          <LogThis
+            item={logging.item}
+            at={logging.at}
+            coordFormat={settings.coordFormat}
+            chat={undefined}
+            onClose={() => setLogging(undefined)}
+          />
+        </Modal>
       )}
     </div>
   );
