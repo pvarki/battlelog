@@ -281,7 +281,7 @@ export const sv: Messages = {
   "manager.editTemplate": "Redigera mall",
   "manager.emptyViewMenu": "Tom vy…",
   "manager.fromTemplateHint": "Du väljer själv — namnet behöver inte matcha mallen.",
-  "manager.fromTemplateMenu": "Utifrån mall…",
+  "manager.fromTemplateMenu": "Från mall…",
   "manager.importIntro":
     "Layout och kortinställningar återställs. Innehåll som finns i händelseloggen följer inte med filen — de korten kommer tomma och skapar en ny händelse vid första redigeringen.",
   "manager.importMenu": "Importera från JSON-fil…",
@@ -289,7 +289,7 @@ export const sv: Messages = {
   "manager.importTitle": "Importera vy",
   "manager.manageTemplates": "Hantera mallar…",
   "manager.nameAndDescription": "Namn och beskrivning",
-  "manager.newFromTemplate": "Ny vy utifrån mall",
+  "manager.newFromTemplate": "Ny vy från mall",
   "manager.newView": "Ny vy",
   "manager.noClipboard": "Urklipp är inte tillgängligt — använd Spara som JSON-fil i stället",
   "manager.noTemplateMatch": "Ingen mall matchar ”{query}”.",
@@ -461,10 +461,10 @@ export const sv: Messages = {
   "schedule.localTime": "Tolkas i den här enhetens lokala tid.",
   "schedule.minutes": "Minuter",
   "schedule.newTimer": "Ny timer",
-  "schedule.past": "Måltiden har redan passerat.",
+  "schedule.past": "Tidpunkten har redan passerat.",
   "schedule.preview": "→ {target}, om {delta}",
   "schedule.recurring": "Återkommande",
-  "schedule.targetTime": "Måltid",
+  "schedule.targetTime": "Måltidpunkt",
 
   // Status board
   "status.addProperty": "Lägg till egenskap",
@@ -478,7 +478,7 @@ export const sv: Messages = {
   "status.emptyDetail": "Lägg till de enheter eller uppgifter som tavlan ska följa.",
   "status.eventsByQuery": "Händelser som matchar sökningen",
   "status.fieldHint": "Visas för varje händelse; namnet ovan är gruppens rubrik",
-  "status.labelHint": "Gruppera med /, t.ex. 1.ryhmä/Pena (högst 3 nivåer)",
+  "status.labelHint": "Gruppera med /, t.ex. 1:a plutonen/Alfa (högst 3 nivåer)",
   "status.listLayout": "Ett värde per händelse",
   "status.needField": "Ange fältet som ska visas",
   "status.needProperty": "Lägg till minst en egenskap",
@@ -532,7 +532,7 @@ export const sv: Messages = {
   "common.addColumn": "Lägg till kolumn",
   "common.configure": "Konfigurera",
   "common.loadEventsFailedLive":
-    "Kunde inte läsa in händelser — nya händelser kommer ändå via direktströmmen.",
+    "Kunde inte läsa in händelser — nya händelser kommer ändå via liveströmmen.",
   "field.dataField": "Datafält",
   "filter.any": "alla",
   "filter.contains": "innehåller",
@@ -716,7 +716,7 @@ export const sv: Messages = {
   "form.reliabilityRange": "Tillförlitlighet (A–F)",
   "form.removeUpdate": "Ta bort uppdatering",
   "form.reportType": "Rapporttyp",
-  "form.reportTypeHint": 'Händelser skickas med typen "{type}"',
+  "form.reportTypeHint": "Händelser skickas med typen ”{type}”",
   "form.requiredList": "Obligatoriska: {fields}",
   "form.saveChanges": "Spara ändringar",
   "form.saveFailed": "Sparandet misslyckades",
@@ -729,7 +729,7 @@ export const sv: Messages = {
   "form.sourceUri": "Käll-URI",
   "form.submit": "Skicka",
   "form.submitLabel": "Text på skicka-knappen",
-  "form.thisSubmission": "Den här inskickningen",
+  "form.thisSubmission": "Den här rapporten",
   "form.updateFailedAgain": "Uppdateringen misslyckades igen",
   "form.writeBackTitle": "När formuläret skickas, uppdatera den valda händelsen",
 
@@ -985,11 +985,11 @@ export const sv: Messages = {
   "media.images.caption": "Bildtext",
   "media.images.addTag": "Lägg till tagg",
   "media.images.pictureTags": "Bildens taggar",
-  "media.images.moveImageEarlier": "Flytta bilden tidigare",
-  "media.images.moveImageLater": "Flytta bilden senare",
+  "media.images.moveImageEarlier": "Flytta bilden framåt",
+  "media.images.moveImageLater": "Flytta bilden bakåt",
   "media.images.replace": "Ersätt",
   "media.images.takePhoto": "Ta foto",
-  "media.images.thisPictureIsAlreadyIn": "Den här bilden finns redan i omgången.",
+  "media.images.thisPictureIsAlreadyIn": "Den här bilden finns redan i uppladdningen.",
   "pages.dashboardPage.aViewCanContainUp": "En vy kan innehålla högst 50 kort.",
   "pages.dashboardsPage.noMatches": "Inga träffar",
   "pages.dashboardsPage.tryADifferentSearch": "Prova en annan sökning.",
@@ -1068,7 +1068,7 @@ export const sv: Messages = {
   "tak.takWorkspace.itemDetails": "Objektinformation",
   "tak.takWorkspace.detailsWidth": "Detaljpanelens bredd",
   "tak.workspaceRail.items": "Objekt",
-  "tak.workspaceRail.dataSync": "Datasynk",
+  "tak.workspaceRail.dataSync": "Data Sync",
   "tak.workspaceRail.plans": "Planer",
   "tak.workspaceRail.layers": "Lager",
   "tak.workspaceRail.contacts": "Kontakter",
@@ -1134,7 +1134,7 @@ export const sv: Messages = {
   "tak.drawing.drawingsAndEditsGoStraight": "Ritningar och ändringar går direkt till TAK",
   "tak.drawing.tools": "Verktyg",
   "tak.drawing.pointThingsOutOnThis":
-    "Peka ut saker på den här skärmen; håll ned knappen för att rita streck som bleknar",
+    "Peka ut saker på den här skärmen; håll ned knappen för att rita streck som tonar ut",
   "tak.drawing.stopEsc": "Avsluta (Esc)",
   "tak.drawing.icon": "Ikon",
   "tak.drawing.searchIcons": "Sök ikoner",
@@ -1231,14 +1231,14 @@ export const sv: Messages = {
     "Ett datafält vars värde bestämmer färgen, t.ex. en status",
   "tak.eventlayers.savingFailedNoConnection": "Det gick inte att spara: ingen anslutning",
   "tak.geofence.show": "Visa",
-  "tak.geofence.geofence": "Geostaket",
+  "tak.geofence.geofence": "Geofence",
   "tak.geofence.alertTak": "Larma TAK",
-  "tak.geofence.makeThisShapeAnAtak": "Gör den här formen till ett ATAK-geostaket",
+  "tak.geofence.makeThisShapeAnAtak": "Gör den här formen till ett ATAK-geofence",
   "tak.geofence.alertOn": "Larma vid",
   "tak.geofence.watch": "Bevaka",
   "tak.geofence.monitor": "Övervaka",
   "tak.geofence.takClientsWatchingFencesAlert":
-    "TAK-klienter som bevakar staket larmar vid passage, även den här kartan",
+    "TAK-klienter som bevakar geofence larmar vid passage, även den här kartan",
   "tak.inbox.couldnTImport": "Det gick inte att importera",
   "tak.inbox.deleteFromTak": "Ta bort från TAK",
   "tak.inbox.openPlan": "Öppna planen",
@@ -1344,12 +1344,12 @@ export const sv: Messages = {
     "Den här strömmen kan inte spelas i en webbläsare. Öppna den i en videospelare som VLC.",
   "tak.items.copyVideoUrl": "Kopiera videons URL",
   "tak.items.planDrafts": "Planutkast",
-  "tak.items.present": "Närvarande",
+  "tak.items.present": "Befintlig",
   "tak.items.anticipatedPlanned": "Förväntad / planerad",
   "tak.items.fullyCapable": "Fullt kapabel",
   "tak.items.damaged": "Skadad",
   "tak.items.destroyed": "Förstörd",
-  "tak.items.fullToCapacity": "Fullt belagd",
+  "tak.items.fullToCapacity": "Full kapacitet",
   "tak.keys.backToTheDefault": "Tillbaka till standard",
   "tak.keys.clickThenPressTheNew":
     "Klicka och tryck de nya tangenterna · Backsteg lämnar den utan · Esc avbryter",
@@ -1375,7 +1375,7 @@ export const sv: Messages = {
   "tak.layers.thisBrowserCanTKeep":
     "Den här webbläsaren kan inte behålla kartfiler, så lägg till den igen efter omladdning.",
   "tak.layers.addAMap": "Lägg till en karta",
-  "tak.layers.tileAddress": "Plattornas adress",
+  "tak.layers.tileAddress": "Kartrutornas adress",
   "tak.layers.httpsZXYPng": "https://…/{z}/{x}/{y}.png",
   "tak.layers.fromTheAddress": "Från adressen",
   "tak.layers.orFromAFile": "Eller från en fil",
@@ -1503,7 +1503,7 @@ export const sv: Messages = {
     "Sparas bara i den här webbläsaren. Inget når TAK förrän du publicerar.",
   "tak.plans.emptyPlan": "Tom plan",
   "tak.plans.turnOnDrawAndEdit":
-    'Slå på "Rita och redigera i den här planen" och rita eller redigera objekt.',
+    "Slå på ”Rita och redigera i den här planen” och rita eller redigera objekt.",
   "tak.plans.changed": "Ändrat",
   "tak.plans.everyoneOnTakSeesThe": "Alla på TAK ser objekten nu, och de lämnar planen.",
   "tak.plans.publishesThemAndFilesThem":
@@ -1655,7 +1655,7 @@ export const sv: Messages = {
   "widgets.form.images": "Bilder",
   "widgets.form.takItem": "TAK-objekt",
   "widgets.form.readOnlyImagesShownOn":
-    "Skrivskyddade bilder som visas på formuläret och utelämnas från svaren",
+    "Referensbilder som visas i formuläret men inte följer med i svaren",
   "widgets.form.alsoSetCoordinatesFromThe": "Ange också koordinater från objektet",
   "widgets.form.whereTheItemIsWhen":
     "Där objektet är när det väljs; det följer inte objektet senare",
@@ -1709,7 +1709,7 @@ export const sv: Messages = {
   "widgets.gallery.filterByEventNameAnd":
     "Avgränsa händelserna med namn och taggar och bläddra bland bilderna i rutnät eller karusell",
   "widgets.gallery.curatedImagesBelongToA":
-    "Bilder du väljer själv sparas i en versionerad gallerihändelse",
+    "Bilder du väljer själv sparas i en versionshanterad gallerihändelse",
   "widgets.gallery.anEventBasedGalleryUpdates":
     "Ett galleri som bygger på händelser uppdateras när nya träffar kommer in",
   "widgets.iframe.pageNotShowing": "Visas inte sidan?",
@@ -1729,7 +1729,7 @@ export const sv: Messages = {
   "widgets.map.backgroundMap": "Bakgrundskarta",
   "widgets.map.onlyBuiltInMapsMaps":
     "Bara inbyggda kartor: kartor som lagts till i en webbläsare kan inte delas",
-  "widgets.map.viewerSOwnChoice": "Tittarens eget val",
+  "widgets.map.viewerSOwnChoice": "Användarens eget val",
   "widgets.map.overlayMap": "Överlagringskarta",
   "widgets.map.drawnSeeThroughOverThe": "Ritas genomskinligt över bakgrunden",
   "widgets.map.overlayOpacity": "Överlagringens opacitet",
@@ -1739,27 +1739,27 @@ export const sv: Messages = {
   "widgets.map.whereMovingUsersAndUnits":
     "Vart rörliga användare och enheter tog vägen de senaste 2 timmarna",
   "widgets.map.takOverlayGroups": "TAK-överlagringsgrupper",
-  "widgets.map.emptyTheViewerSOwn": "Tomt: tittarens egna lagerinställningar",
+  "widgets.map.emptyTheViewerSOwn": "Tomt: användarens egna lagerinställningar",
   "widgets.map.dataSyncFeeds": "Data Sync-flöden",
-  "widgets.map.shownBesidesTheFeedsThe": "Visas utöver flödena tittaren visar",
+  "widgets.map.shownBesidesTheFeedsThe": "Visas utöver de flöden användaren själv visar",
   "widgets.map.battlelogLayers": "BattleLog-lager",
   "widgets.map.emptyTheViewerSOwn2":
-    "Tomt: tittarens eget val. Skapa lager i kartsidans Lager-panel.",
+    "Tomt: användarens eget val. Skapa lager i kartsidans Lager-panel.",
   "widgets.map.deletedLayer": "(borttaget lager)",
   "widgets.map.whereItLooks": "Vart den tittar",
   "widgets.map.startingView": "Startvy",
   "widgets.map.opensWhereItWasPinned": "Öppnas där den fästes.",
   "widgets.map.unpin": "Lossa",
   "widgets.map.opensWhereTheViewerS":
-    'Öppnas där tittarens webbläsare senast lämnade en karta. Fäst en vy med "Öppna här" på kartan medan du redigerar vyn.',
+    "Öppnas där användarens webbläsare senast lämnade en karta. Fäst en vy med ”Öppna här” på kartan medan du redigerar vyn.",
   "widgets.map.follow": "Följ",
   "widgets.map.keepsTheseInViewAs":
-    "Håller dessa i vyn när de rör sig. En tittare som flyttar kartan pausar det tills hen fortsätter.",
+    "Håller dessa i vyn när de rör sig. Om användaren flyttar kartan pausas följningen tills hen återupptar den.",
   "widgets.map.takUsers": "TAK-användare",
   "widgets.map.aDataSyncFeedS": "Objekten i ett Data Sync-flöde",
   "widgets.map.overlayGroups": "Överlagringsgrupper",
   "widgets.map.symbolSize": "Symbolstorlek",
-  "widgets.map.whatViewersCanDo": "Vad tittare kan göra",
+  "widgets.map.whatViewersCanDo": "Vad användare kan göra",
   "widgets.map.controlsOnTheMap": "Kontroller på kartan",
   "widgets.map.moveAndZoomTheMap": "Flytta och zooma kartan",
   "widgets.map.offOnlyFollowingAndSelections": "Av: bara följning och markeringar flyttar den",
@@ -1769,13 +1769,13 @@ export const sv: Messages = {
   "widgets.map.withOtherWidgets": "Med andra kort",
   "widgets.map.shareSelectionsSoOtherWidgets": "Dela markeringar så att andra kort följer dem",
   "widgets.map.bringASelectionMadeIn": "Visa en markering som gjorts i ett annat kort",
-  "widgets.map.answerAFormSPick": 'Svara på ett formulärs "Välj på kartan"',
+  "widgets.map.answerAFormSPick": "Svara på ett formulärs ”Välj på kartan”",
   "widgets.map.offTheFormOpensIts": "Av: formuläret öppnar en egen karta i stället",
   "widgets.map.openHere": "Öppna här",
   "widgets.map.unknownOverlayGroup": "Okänd överlagringsgrupp",
   "widgets.map.map": "Karta",
   "widgets.map.theTakPictureAsA":
-    "TAK-lägesbilden som en vy du ställer in: vad den visar och vad tittare kan göra",
+    "TAK-lägesbilden som en vy du ställer in: vad den visar och vad användare kan göra",
   "widgets.map.liveTakPictureUnitsDrawings":
     "TAK-lägesbilden på en karta: enheter, ritningar, uppdrag och rutter i realtid.",
   "widgets.map.watchTheSharedSituationalPicture":
@@ -1798,15 +1798,15 @@ export const sv: Messages = {
   "widgets.note.savesOnItsOwnA": "Sparas automatiskt en stund efter att du slutat skriva",
   "widgets.note.aSaveNeverOverwritesA":
     "En sparning skriver aldrig över en nyare version som någon annan sparat",
-  "widgets.schedule.noTimers": "Inga timrar",
+  "widgets.schedule.noTimers": "Inga timers",
   "widgets.schedule.addATimerToCount":
     "Lägg till en timer som räknar ned till en tidsfrist eller en daglig tid.",
   "widgets.schedule.countdownsToSetTimes": "Nedräkningar till bestämda tider.",
-  "widgets.schedule.addTimersByClockTime": "Lägg till timrar efter klockslag eller tidslängd",
+  "widgets.schedule.addTimersByClockTime": "Lägg till timers efter klockslag eller varaktighet",
   "widgets.schedule.makeATimerRepeatEvery": "Låt en timer upprepas varje dag",
   "widgets.schedule.shareOneTimerListBetween": "Använd samma timerlista i flera kort",
   "widgets.schedule.timersAreStoredAsA":
-    "Timrarna sparas som en schemahändelse, och varje ändring ger en ny version",
+    "Timers sparas som en schemahändelse, och varje ändring ger en ny version",
   "widgets.schedule.countdownsRunOnThisDevice": "Nedräkningen följer enhetens klocka",
   "widgets.schedule.widgetsBoundToTheSame":
     "Kort som är kopplade till samma händelse visar samma lista",
@@ -1872,9 +1872,9 @@ export const sv: Messages = {
     "Filens {count} inställningar ersätter webbläsarens, och sidan laddas om för att använda dem.",
   "tak.statusBar.items": { one: "{count} objekt", other: "{count} objekt" },
   "tak.mapView.clickToSet": "Klicka på kartan för att ange: {label}",
-  "tak.checklists.doneBy": "Klar av {who}",
+  "tak.checklists.doneBy": "Avbockad av {who}",
   "tak.checklists.done": "Klar",
-  "tak.checklists.staleAsOf": "Det gick inte att uppdatera från TAK — visar den per {time}",
+  "tak.checklists.staleAsOf": "Det gick inte att uppdatera från TAK — visar läget från {time}",
   "tak.checklists.earlier": "tidigare",
   "tak.checklists.complete": "{done}/{total} klara",
   "tak.checklists.fromTemplate": " · från {name}",
@@ -1908,9 +1908,9 @@ export const sv: Messages = {
   "tak.eventLayers.logEntry": "Loggpost",
   "tak.eventLayers.logEntryType": "Loggpost · {type}",
   "tak.geofence.notWatched": {
-    one: "{count} staket bevakas inte helt: över {max} staket eller för många objekt att kontrollera",
+    one: "{count} geofence bevakas inte helt: över {max} geofence eller för många objekt att kontrollera",
     other:
-      "{count} staket bevakas inte helt: över {max} staket eller för många objekt att kontrollera",
+      "{count} geofence bevakas inte helt: över {max} geofence eller för många objekt att kontrollera",
   },
   "tak.inbox.saveFile": "Spara {name}",
   "tak.inbox.deleteNamedFromTak": "Ta bort {name} från TAK",
@@ -1918,8 +1918,8 @@ export const sv: Messages = {
   "tak.items.trackFormat": "Spår {format}",
   "tak.items.readOnlyReason": "Skrivskyddat: {reason}",
   "tak.items.sensorWide": "{azimuth}° · {fov}° brett · {range}",
-  "tak.items.asAtWithPosition": "Per {time}, med dess position då",
-  "tak.items.asAtWithoutPosition": "Per {time}, utan position",
+  "tak.items.asAtWithPosition": "Vid {time}, med dåvarande position",
+  "tak.items.asAtWithoutPosition": "Vid {time}, utan position",
   "tak.items.exportKml": "Exportera {count} som KML",
   "tak.items.photoOf": "Foto av {name}",
   "tak.items.attachPhotoTo": "Bifoga foto till {name}",
@@ -1984,7 +1984,7 @@ export const sv: Messages = {
   "widgets.gallery.onlyNamesContaining":
     "Bara händelser vars namn innehåller ”{search}” visas här.",
   "widgets.iframe.blockedHelp":
-    "Webbplatsen kan blockera inbäddning eller kräva inloggning. {link} eller använd Ladda om för att försöka igen.",
+    "Webbplatsen kan blockera inbäddning eller kräva inloggning. {link} eller använd Läs in igen för att försöka igen.",
   "widgets.iframe.openInNewTab": "Öppna {host} i en ny flik",
 
   // Strings inside expressions and guide bodies
@@ -1997,7 +1997,7 @@ export const sv: Messages = {
   "dashboard.ruleManager.targetEventType": "Målhändelsens typ",
   "dashboard.ruleManager.fieldToUpdateInTarget": "Fält att uppdatera i måldata",
   "dashboard.ruleManager.setOnTrigger": "Ange vid utlösning",
-  "dashboard.ruleManager.setOnRelease": "Ange vid frisläppning",
+  "dashboard.ruleManager.setOnRelease": "Ange vid frigörande",
   "dashboard.ruleManager.setOnCompletion": "Ange vid slutförande",
   "guides.guideHost.finish": "Klar",
   "guides.guideHost.next": "Nästa",
@@ -2056,7 +2056,7 @@ export const sv: Messages = {
     "Anslutningen till TAK bröts — återansluter. Kartan visar den senast kända bilden.",
   "tak.mapButtons.canTConnectToTak":
     "Det går inte att ansluta till TAK. Öppna BattleLog från Deploy App så att ditt enhetscertifikat används. TAK kan också vara onåbart.",
-  "tak.shortcutsDialog.drawers": "Lådor",
+  "tak.shortcutsDialog.drawers": "Paneler",
   "tak.statusBar.changesGoToTak": "Ändringar går till TAK",
   "tak.takWorkspace.noCallsignOpenBattlelogFrom":
     "Ingen anropssignal: öppna BattleLog från Deploy App för att dela",
@@ -2066,13 +2066,12 @@ export const sv: Messages = {
   "tak.drawing.nothingChangedInThisSession": "Inget har ändrats i den här sessionen än",
   "tak.drawing.shape": "Form",
   "tak.drawing.stopMeasuring": "Sluta mäta",
-  "tak.drawing.stopLasso": "Sluta lasso",
+  "tak.drawing.stopLasso": "Avsluta lassomarkering",
   "tak.drawing.stopLaserPointer": "Stäng av laserpekaren",
   "tak.drawing.clickTheCornersOfAn": "Klicka på ett områdes hörn för att mäta det.",
   "tak.drawing.clickPointsOnTheMap": "Klicka på punkter på kartan för att mäta avstånd och bäring.",
   "tak.eventlayers.deleteItForEveryone": "Ta bort för alla",
-  "tak.geofence.sendAGeofenceBreachAlert":
-    "Skicka ett larm om överträtt geostaket till alla på TAK",
+  "tak.geofence.sendAGeofenceBreachAlert": "Skicka ett geofence-intrångslarm till alla på TAK",
   "tak.inbox.offeredFromTheSenderS": "Erbjuden från avsändarens enhet, inte via TAK Server",
   "tak.items.shape": "Form",
   "tak.items.sentNowNotStagedIn": "Skickad nu, inte lagd i den aktiva planen.",
@@ -2102,7 +2101,7 @@ export const sv: Messages = {
   "tak.position.whileOnEveryoneOnTak":
     "När det är på ser alla på TAK var du är, som med en ATAK-enhet. Bara den här webbläsaren delar.",
   "widgets.feed.clearTheMapSelection": "Rensa kartvalet",
-  "widgets.map.viewerS": "Tittarens",
+  "widgets.map.viewerS": "Användarens",
   "guides.guides.editModeBody":
     "Slår på redigeringsläget, där du lägger till, flyttar och ändrar storlek på kort ({mod}+E). Första gången visar en kort guide hur.",
   "guides.guides.addWidgetBody":
