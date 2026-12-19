@@ -8,7 +8,7 @@ import type { EventResponse } from "../../api.ts";
 import { finalizedConfig } from "../../dashboard/registry.ts";
 import { getPath } from "../../event-binding/paths.ts";
 import FormConfigForm from "./Config.tsx";
-import { buildEvent, eventToValues, type FormConfig } from "./widget.ts";
+import descriptor, { buildEvent, eventToValues, type FormConfig } from "./widget.ts";
 
 const cleanups: (() => void)[] = [];
 afterEach(() => cleanups.splice(0).forEach((c) => c()));
@@ -53,6 +53,17 @@ const openSettings = (initial: FormConfig) => {
   };
   return {
     input,
+    addField: async () => {
+      const click = (text: string) =>
+        flushSync(() =>
+          [...document.querySelectorAll<HTMLElement>("button")]
+            .find((b) => b.textContent === text)!
+            .click(),
+        );
+      click("Add field");
+      await expect.poll(() => document.body.textContent).toContain("Custom field");
+      click("Custom field");
+    },
     /** Types `text` one character at a time over what the input holds. */
     type: (el: HTMLInputElement, text: string) => {
       const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
@@ -65,15 +76,13 @@ const openSettings = (initial: FormConfig) => {
       }
     },
     blur: (el: HTMLInputElement) => flushSync(() => el.blur()),
-    click: (text: string) => {
-      const el = [...document.querySelectorAll<HTMLElement>("button")].find(
-        (b) => b.textContent === text,
-      );
-      flushSync(() => el!.click());
-    },
     stored: () => stored,
     /** What closing the settings leaves stored. */
-    close: () => finalizedConfig({ id: "w", type: "form", config: stored }) as FormConfig,
+    close: () =>
+      finalizedConfig(
+        { id: "w", type: "form", config: stored },
+        { id: "w", type: "form", config: initial },
+      ) as FormConfig,
   };
 };
 
@@ -84,9 +93,7 @@ const keyOf = (config: FormConfig, index = 0) => {
 
 test("a new field is keyed by its finished label, not a half-typed one", async () => {
   const settings = openSettings({ reportType: "flight", fields: [] });
-  settings.click("Add field");
-  await expect.poll(() => document.body.textContent).toContain("Custom field");
-  settings.click("Custom field");
+  await settings.addField();
   settings.type(settings.input("Label"), "Pilot name");
   expect(keyOf(settings.stored())).toBeUndefined();
 
@@ -151,4 +158,54 @@ test("closing the settings keys fields inside tabs, and leaves keyed or TAK ones
     fields: [{ id: "i", kind: "data", label: "Item", input: "tak", options: [] }],
   });
   expect(finalizedConfig(done)).toBe(done.config);
+});
+
+test("a new field doesn't take the key a renamed field kept", async () => {
+  const settings = openSettings({
+    reportType: "flight",
+    fields: [
+      { id: "a", kind: "data", label: "Ohjaaja", key: "pilot", input: "text", options: [] },
+      { id: "f", kind: "fixed", target: "data", key: "pilot-2", value: "x" },
+    ],
+  });
+  await settings.addField();
+  settings.type(settings.input("Label", 1), "Pilot");
+  expect(settings.input("Data key", 1).placeholder).toBe("pilot-3");
+
+  const closed = settings.close();
+  expect(keyOf(closed, 2)).toBe("pilot-3");
+  const ids = closed.fields.map((f) => f.id);
+  expect(buildEvent(closed, { [ids[0]!]: "Virtanen", [ids[2]!]: "Korhonen" }).data).toEqual({
+    pilot: "Virtanen",
+    "pilot-2": "x",
+    "pilot-3": "Korhonen",
+  });
+});
+
+test("fields that already share a key keep sharing it", () => {
+  const settings = openSettings({
+    reportType: "x",
+    fields: [
+      { id: "a", kind: "data", label: "Note", input: "text", options: [] },
+      { id: "b", kind: "data", label: "Note", input: "text", options: [] },
+    ],
+  });
+  settings.type(settings.input("Label"), "Remark");
+  const closed = settings.close();
+  expect([keyOf(closed, 0), keyOf(closed, 1)]).toEqual(["note", "note"]);
+});
+
+test("an over-long label doesn't leave an over-long key behind", () => {
+  const long = { ...unkeyed.fields[0]!, label: "a".repeat(70) };
+  const settings = openSettings({ ...unkeyed, fields: [long] });
+  expect(settings.input("Label").maxLength).toBe(60);
+  settings.type(settings.input("Label"), "Short");
+  expect(descriptor.configSchema.safeParse(settings.close()).success).toBe(true);
+});
+
+test("a key that isn't text doesn't break the settings", () => {
+  const broken = { ...unkeyed.fields[0]!, key: 5 as unknown as string };
+  const settings = openSettings({ ...unkeyed, fields: [broken] });
+  settings.type(settings.input("Label"), "Ohjaaja");
+  expect(keyOf(settings.close())).toBe("lent-j");
 });

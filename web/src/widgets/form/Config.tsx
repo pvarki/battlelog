@@ -31,6 +31,7 @@ import {
   type FormConfig,
   type FormField,
   relabel,
+  storeDataKeys,
   type VisibleField,
 } from "./widget.ts";
 
@@ -179,6 +180,11 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
     setAdded((ids) => [...ids, field.id]);
     setFields([...config.fields, field]);
   };
+  /** The config as closing the settings would leave it, to show the key a new field gets. */
+  const closed = storeDataKeys(config, {
+    ...config,
+    fields: config.fields.filter((f) => !added.includes(f.id)),
+  });
   const hasCoordinates = config.fields.some(
     (f) => f.kind === "event" && f.field === "locationPoint",
   );
@@ -292,6 +298,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                     label="Label"
                     size="xs"
                     style={{ flex: 1 }}
+                    maxLength={60}
                     value={field.label}
                     onChange={(e) => {
                       const label = e.currentTarget.value;
@@ -305,7 +312,7 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                     label="Data key"
                     size="xs"
                     style={{ flex: 1 }}
-                    placeholder={dataKey(field)}
+                    placeholder={dataKey(closed.fields[index] as typeof field)}
                     value={keyEdit?.id === field.id ? keyEdit.text : (field.key ?? "")}
                     onChange={(e) => {
                       const text = e.currentTarget.value;

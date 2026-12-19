@@ -70,9 +70,10 @@ export interface WidgetDescriptor<TConfig = unknown, TDoc = unknown> {
   /**
    * Applied to the config when its settings close: for values that must not be
    * derived from half-typed input. Returns its argument when nothing changes.
-   * The config may not match the schema.
+   * `opened` is the config the settings opened with; absent when the widget was
+   * added in them. The configs may not match the schema.
    */
-  finalizeConfig?: (config: TConfig) => TConfig;
+  finalizeConfig?: (config: TConfig, opened?: TConfig) => TConfig;
   /** Input typed unknown so schemas may apply defaults (input ≠ output). */
   configSchema: z.ZodType<TConfig, z.ZodTypeDef, unknown>;
   defaultConfig: TConfig;
@@ -167,14 +168,21 @@ export const mapChildWidgets = (
 
 /**
  * The widget's config after `finalizeConfig`, its children's included; the
- * same object when nothing changes.
+ * same object when nothing changes. `opened` is the widget as its settings
+ * opened.
  */
-export const finalizedConfig = (widget: ChildWidget): unknown => {
+export const finalizedConfig = (widget: ChildWidget, opened?: ChildWidget): unknown => {
   const finalize = getWidget(widget.type)?.finalizeConfig;
-  if (finalize) return isRecord(widget.config) ? finalize(widget.config) : widget.config;
+  if (finalize) {
+    return isRecord(widget.config) ? finalize(widget.config, opened?.config) : widget.config;
+  }
+  const openedChildren = opened ? childWidgetsOf(opened) : [];
   let changed = false;
   const config = mapChildWidgets(widget, (child) => {
-    const next = finalizedConfig(child);
+    const next = finalizedConfig(
+      child,
+      openedChildren.find((c) => c.id === child.id),
+    );
     if (next === child.config) return child;
     changed = true;
     return { ...child, config: next };

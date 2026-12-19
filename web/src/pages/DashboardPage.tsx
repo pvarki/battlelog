@@ -120,6 +120,8 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const [configuringId, setConfiguringId] = useState<string | null>(null);
+  /** The widget as its settings opened. */
+  const openedSettings = useRef<Widget>(undefined);
   // The widget just added, so it can animate into the slot that was chosen
   // for it. Never cleared: the CSS animation is one-shot per mount, so a
   // stale id does nothing until the next add replaces it.
@@ -430,9 +432,15 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
     );
   };
 
+  const openSettings = (widget: Widget) => {
+    openedSettings.current = widget;
+    setConfiguringId(widget.id);
+  };
+
   const closeSettings = () => {
-    if (configuring) {
-      const config = finalizedConfig(configuring);
+    // Only after an edit: just looking must not save the view or drop redo.
+    if (configuring && configuring !== openedSettings.current) {
+      const config = finalizedConfig(configuring, openedSettings.current);
       if (config !== configuring.config) updateWidgetConfig(configuring.id, config);
     }
     setConfiguringId(null);
@@ -581,7 +589,7 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
                     instance={w}
                     editMode={editMode}
                     dashboardIsTemplate={dashboard.isTemplate}
-                    onConfigure={() => setConfiguringId(w.id)}
+                    onConfigure={() => openSettings(w)}
                     onRemove={() => removeWidget(w.id)}
                     onDuplicate={() => duplicateWidget(w)}
                     onResetSize={() => resetWidgetSize(w.id)}

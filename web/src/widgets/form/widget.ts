@@ -167,7 +167,13 @@ type DataField = Extract<FormField, { kind: "data" }>;
  * A TAK item defaults to `tak`, where the server's `takUid` filter looks.
  */
 export const dataKey = (f: DataField): string =>
-  f.key?.trim() || (f.input === "tak" ? "tak" : slugify(f.label));
+  storedKey(f) || (f.input === "tak" ? "tak" : slugify(f.label));
+
+// Imported and API-made configs are unchecked: the key may not be text.
+const storedKey = (f: DataField): string => (typeof f.key === "string" ? f.key.trim() : "");
+
+/** The schema's limit on a data key. */
+const KEY_MAX = 60;
 
 /**
  * A label edit that keeps the data key: a field without a stored one first
@@ -175,22 +181,43 @@ export const dataKey = (f: DataField): string =>
  */
 export const relabel = (f: DataField, label: string): Partial<DataField> =>
   // A TAK item's default key doesn't come from the label.
-  f.key?.trim() || f.input === "tak" ? { label } : { label, key: dataKey(f) };
+  storedKey(f) || f.input === "tak" ? { label } : { label, key: dataKey(f).slice(0, KEY_MAX) };
+
+/** `key`, numbered when another field has it, so two fields don't share one value. */
+const freeKey = (key: string, taken: ReadonlySet<string>): string => {
+  let free = key.slice(0, KEY_MAX);
+  for (let n = 2; taken.has(free); n++) free = `${key.slice(0, KEY_MAX - `-${n}`.length)}-${n}`;
+  return free;
+};
 
 /**
  * Stores every label-derived key that isn't stored yet; run when the settings
- * close, so a new field is keyed by its finished label. Returns `config` itself
- * when there is nothing to store.
+ * close, so a new field is keyed by its finished label. `opened` is the config
+ * the settings opened with: its fields keep the key their events already use,
+ * while a new field's key avoids the others'. Returns `config` itself when
+ * there is nothing to store.
  */
-export const storeDataKeys = (config: FormConfig): FormConfig => {
+export const storeDataKeys = (config: FormConfig, opened?: FormConfig): FormConfig => {
   // Settings can hold a config the schema rejects.
   if (!Array.isArray(config.fields)) return config;
+  const existing = new Set(Array.isArray(opened?.fields) ? opened.fields.map((f) => f?.id) : []);
+  const unkeyed = (f: FormField): f is DataField =>
+    f?.kind === "data" && f.input !== "tak" && !storedKey(f) && typeof f.label === "string";
+  const taken = new Set(
+    config.fields.flatMap((f) => {
+      if (f?.kind === "fixed") return f.target === "data" && f.key ? [f.key] : [];
+      if (f?.kind !== "data" || (unkeyed(f) && !existing.has(f.id))) return [];
+      return typeof f.label === "string" ? [dataKey(f)] : [];
+    }),
+  );
   let changed = false;
   const fields = config.fields.map((f) => {
-    if (f?.kind !== "data" || f.input === "tak" || f.key?.trim()) return f;
-    if (typeof f.label !== "string") return f;
+    if (!unkeyed(f)) return f;
     changed = true;
-    return { ...f, key: dataKey(f) };
+    if (existing.has(f.id)) return { ...f, key: dataKey(f).slice(0, KEY_MAX) };
+    const key = freeKey(dataKey(f), taken);
+    taken.add(key);
+    return { ...f, key };
   });
   return changed ? { ...config, fields } : config;
 };
