@@ -246,7 +246,7 @@ export const ItemFields = ({
       )}
       {item.video && (
         <Field label={item.video.alias ? `Video · ${item.video.alias}` : "Video"}>
-          <VideoFeed video={item.video} />
+          <VideoFeed item={{ ...item, video: item.video }} />
         </Field>
       )}
       {item.vehicle && (
