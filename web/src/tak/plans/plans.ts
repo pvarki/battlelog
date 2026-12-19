@@ -1,12 +1,12 @@
 import { notifications } from "@mantine/notifications";
 import { strFromU8, strToU8, zipSync } from "fflate";
 import { useSyncExternalStore } from "react";
+import { pvarkiDeployment } from "../../deployment.ts";
 import { publish } from "../commands.ts";
-import { type CotEvent, type TakChange, toChange } from "../cot.ts";
-import type { Sender } from "../identity.ts";
-import type { Mission } from "../missions/missions.ts";
-import { addItems, ensureSubscribed, removeItems } from "../missions/writes.ts";
+import { type CotEvent, toChange } from "../cot.ts";
+import { type Sender, verifiedCallsign } from "../identity.ts";
 import { escapeXml, parseCotXml, serializeCot } from "../protocol/cot-xml.ts";
+import { takBaseUrl } from "../rest.ts";
 import { unzipCapped } from "../zip.ts";
 import { geojsonToEvents, gpxToEvents, kmlToEvents } from "./overlay-files.ts";
 
@@ -21,6 +21,8 @@ export type PlanEntry = {
   event: CotEvent;
   /** For a changed existing item: its TAK version when the change was made. */
   basedOn?: number;
+  /** Photos kept with the draft in this browser; only an explicit send to people delivers them. */
+  photos?: File[];
 };
 
 export type Plan = { id: string; name: string; updated: number; entries: PlanEntry[] };
@@ -31,19 +33,30 @@ export type PlansState = {
   status: "loading" | "loaded" | "failed";
 };
 
-const DB_NAME = "battlelog-tak-plans";
+const DB_NAME = "battlelog-tak-owned-plans";
+let owner: string | undefined;
+let locked = false;
+const scopeOf = (cn: string) =>
+  JSON.stringify([location.origin, pvarkiDeployment(), takBaseUrl(), cn]);
+const scope = () => {
+  if (!owner || locked) throw new Error("Verify your account before opening plans");
+  return owner;
+};
 const STORE = "plans";
-const ACTIVE_KEY = "battlelog.tak.activePlan";
+/** Where map edits go when no named plan is active, like ATAK's placed markers: kept here, sent only on request. */
+export const LOCAL_PLAN_ID = "local";
+export const LOCAL_PLAN_NAME = "My drafts";
+const activeKey = () => "battlelog.tak.activePlan." + scope();
 
 const readActive = () => {
   try {
-    return localStorage.getItem(ACTIVE_KEY) ?? undefined;
+    return localStorage.getItem(activeKey()) ?? undefined;
   } catch {
     return undefined;
   }
 };
 
-let state: PlansState = { plans: [], activeId: readActive(), status: "loading" };
+let state: PlansState = { plans: [], activeId: undefined, status: "loading" };
 const listeners = new Set<() => void>();
 
 const set = (patch: Partial<PlansState>) => {
@@ -63,7 +76,10 @@ const openDb = (): Promise<IDBDatabase | undefined> => {
   dbPromise ??= new Promise((resolve) => {
     try {
       const open = indexedDB.open(DB_NAME, 1);
-      open.onupgradeneeded = () => open.result.createObjectStore(STORE, { keyPath: "id" });
+      open.onupgradeneeded = () =>
+        open.result
+          .createObjectStore(STORE, { keyPath: ["owner", "id"] })
+          .createIndex("owner", "owner");
       open.onsuccess = () => resolve(open.result);
       open.onerror = () => resolve(undefined);
     } catch {
@@ -74,12 +90,13 @@ const openDb = (): Promise<IDBDatabase | undefined> => {
 };
 
 const write = async (plan: Stored) => {
+  const account = scope();
   const db = await openDb();
   if (!db) throw new Error("this browser keeps no stored data here");
   const tx = db.transaction(STORE, "readwrite");
   const store = tx.objectStore(STORE);
-  if ("deleted" in plan) store.delete(plan.id);
-  else store.put(plan);
+  if ("deleted" in plan) store.delete([account, plan.id]);
+  else store.put({ owner: account, id: plan.id, plan });
   await new Promise<void>((resolve, reject) => {
     tx.oncomplete = () => resolve();
     tx.onerror = tx.onabort = () => reject(tx.error);
@@ -94,8 +111,28 @@ type Stored = Plan | { id: string; deleted: true };
  * to the other tabs of this browser, which take it if it's newer.
  * ponytail: two tabs saving the same plan within one write's time still race; last write wins.
  */
-const tabs = typeof BroadcastChannel === "undefined" ? undefined : new BroadcastChannel(DB_NAME);
-tabs?.addEventListener("message", ({ data }: MessageEvent<Stored>) => {
+let tabs: BroadcastChannel | undefined;
+
+// A document never rebinds its store: outstanding imports and writes belong to its first account.
+export const bindPlanAccount = (cn: string | null) => {
+  const next = cn ? scopeOf(cn) : undefined;
+  if (owner && owner !== next) {
+    locked = true;
+    tabs?.close();
+    set({ plans: [], activeId: undefined, status: "failed" });
+  }
+  if (!next || locked) return false;
+  if (owner) return true;
+  owner = next;
+  set({ activeId: readActive() });
+  if (typeof BroadcastChannel !== "undefined") {
+    tabs = new BroadcastChannel(DB_NAME + owner);
+    tabs.addEventListener("message", receive);
+  }
+  return true;
+};
+const receive = ({ data }: MessageEvent<Stored>) => {
+  if (locked) return;
   const own = state.plans.find((p) => p.id === data.id);
   if ("deleted" in data) {
     if (!own) return;
@@ -105,11 +142,13 @@ tabs?.addEventListener("message", ({ data }: MessageEvent<Stored>) => {
     const plans = [data, ...state.plans.filter((p) => p.id !== data.id)];
     set({ plans: plans.sort((a, b) => b.updated - a.updated) });
   }
-});
+};
 
 const persist = (plan: Stored) =>
   write(plan)
-    .then(() => tabs?.postMessage(plan))
+    .then(() => {
+      if (!locked) tabs?.postMessage(plan);
+    })
     .catch((err: unknown) =>
       notifications.show({
         id: "plan-not-saved",
@@ -126,9 +165,14 @@ const load = () => {
     const db = await openDb();
     // Not "no plans": the active plan may be stored and merely unreadable now.
     if (!db) throw new Error("browser storage unavailable");
-    const stored = await request(
-      db.transaction(STORE).objectStore(STORE).getAll() as IDBRequest<Plan[]>,
+    const account = scope();
+    const records = await request(
+      db.transaction(STORE).objectStore(STORE).index("owner").getAll(account) as IDBRequest<
+        { plan: Plan }[]
+      >,
     );
+    if (locked) return;
+    const stored = records.map((record) => record.plan);
     // Plans made before the read finished are newer than anything stored.
     const made = new Set(state.plans.map((p) => p.id));
     const plans = [...state.plans, ...stored.filter((p) => !made.has(p.id))];
@@ -142,6 +186,7 @@ const load = () => {
 };
 
 const save = (plan: Plan) => {
+  scope();
   const stored = state.plans.find((p) => p.id === plan.id)?.updated ?? 0;
   // Strictly increasing: other tabs take a plan only when it's newer than theirs.
   const next = { ...plan, updated: Math.max(Date.now(), stored + 1) };
@@ -150,28 +195,41 @@ const save = (plan: Plan) => {
   return next;
 };
 
-export const usePlans = (): PlansState => {
-  void load();
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    () => state,
-  );
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 };
 
-/** New items and changes go into this plan instead of straight to TAK; undefined = Live mode. */
+export const usePlanAccountLocked = () => useSyncExternalStore(subscribe, () => locked);
+
+export const usePlans = (): PlansState => {
+  void load();
+  const snapshot = () => state;
+  return useSyncExternalStore(subscribe, snapshot, snapshot);
+};
+
+/** New items and changes go into the active plan. Live mode disables map edits. */
 export const setActivePlan = (id: string | undefined) => {
+  scope();
   try {
-    if (id) localStorage.setItem(ACTIVE_KEY, id);
-    else localStorage.removeItem(ACTIVE_KEY);
+    if (id) localStorage.setItem(activeKey(), id);
+    else localStorage.removeItem(activeKey());
   } catch {
     // storage denied: the choice lasts until reload
   }
   set({ activeId: id });
+};
+
+/** The plan map edits go into without a named one; made on first use once stored plans are read, so it never shadows a stored copy. */
+export const ensureLocalPlan = (): Plan => {
+  scope();
+  if (state.status !== "loaded") throw new Error("Local drafts are still loading");
+  return (
+    state.plans.find((p) => p.id === LOCAL_PLAN_ID) ??
+    save({ id: LOCAL_PLAN_ID, name: LOCAL_PLAN_NAME, updated: 0, entries: [] })
+  );
 };
 
 export const createPlan = (name: string): Plan =>
@@ -180,6 +238,7 @@ export const createPlan = (name: string): Plan =>
 export const renamePlan = (plan: Plan, name: string) => save({ ...plan, name });
 
 export const deletePlan = (plan: Plan) => {
+  scope();
   set({ plans: state.plans.filter((p) => p.id !== plan.id) });
   if (state.activeId === plan.id) setActivePlan(undefined);
   void persist({ id: plan.id, deleted: true });
@@ -204,7 +263,11 @@ export const editPlan = (
     const previous = byUid.get(entry.event.uid);
     // Re-added at the end, as the newest draft.
     byUid.delete(entry.event.uid);
-    byUid.set(entry.event.uid, { ...entry, basedOn: previous?.basedOn ?? entry.basedOn });
+    byUid.set(entry.event.uid, {
+      ...entry,
+      basedOn: previous?.basedOn ?? entry.basedOn,
+      photos: entry.photos ?? previous?.photos,
+    });
   }
   save({ ...plan, entries: [...byUid.values()] });
 };
@@ -238,7 +301,8 @@ const sendDrafts = async (plan: Plan): Promise<PlanEntry[]> => {
 };
 
 // The whole draft: two tabs can make different edits of an item in the same millisecond.
-const draftKey = (entry: PlanEntry) => JSON.stringify(entry);
+const draftKey = ({ photos, ...entry }: PlanEntry) =>
+  JSON.stringify([entry, photos?.map((f) => [f.name, f.size, f.lastModified])]);
 
 const dropFromPlan = (plan: Plan, done: ReadonlySet<PlanEntry>) => {
   // Drafts added or changed while publishing aren't the ones that were done: keep them.
@@ -249,58 +313,37 @@ const dropFromPlan = (plan: Plan, done: ReadonlySet<PlanEntry>) => {
     save({ ...current, entries: current.entries.filter((e) => !doneKeys.has(draftKey(e))) });
 };
 
+/** Whether the server still names the account these drafts belong to; checked before anything leaves the browser. */
+export const accountVerified = async () => {
+  if (!owner || locked) return false;
+  try {
+    return bindPlanAccount(await verifiedCallsign());
+  } catch {
+    return false;
+  }
+};
+
+export const planAccountVerified = async (plan: Plan) =>
+  (await accountVerified()) && state.plans.some((p) => p.id === plan.id);
+
+/** The plan narrowed to the drafts of `uids`; every draft without them. */
+export const planSubset = (plan: Plan, uids?: ReadonlySet<string>): Plan =>
+  uids ? { ...plan, entries: plan.entries.filter((e) => uids.has(e.event.uid)) } : plan;
+
 /**
- * Sends every draft to TAK, re-issued now. Drafts TAK confirms leave the plan;
- * the rest stay so nothing is lost. Returns how many went out.
+ * Broadcasts the drafts of `uids` (all without) to TAK, re-issued now, CoT
+ * only: photos stay here. Drafts TAK confirms leave the plan; the rest stay so
+ * nothing is lost.
  */
-export const publishPlan = async (plan: Plan): Promise<{ sent: number; kept: number }> => {
+export const publishPlan = async (
+  whole: Plan,
+  uids?: ReadonlySet<string>,
+): Promise<{ sent: number; kept: number }> => {
+  const plan = planSubset(whole, uids);
+  if (!(await planAccountVerified(plan))) return { sent: 0, kept: plan.entries.length };
   const published = await sendDrafts(plan);
-  dropFromPlan(plan, new Set(published));
+  if (!locked) dropFromPlan(plan, new Set(published));
   return { sent: published.length, kept: plan.entries.length - published.length };
-};
-
-const targetUid = (change: TakChange) => (change.kind === "upsert" ? change.item.uid : change.uid);
-
-/** What the drafts change in a mission: items drawn or edited join it, deleted ones leave it. */
-export const missionChanges = (entries: PlanEntry[], itemUids: readonly string[]) => {
-  const changes = entries.flatMap(({ event }) => toChange(event) ?? []);
-  return {
-    add: changes.flatMap((c) => (c.kind === "upsert" ? [c.item.uid] : [])),
-    remove: changes.flatMap((c) =>
-      c.kind === "delete" && itemUids.includes(c.uid) ? [c.uid] : [],
-    ),
-  };
-};
-
-/**
- * Publishes the drafts as live CoT, then adds their items to the mission in
- * one change and takes staged deletes out of it. A draft leaves the plan only
- * once it is both on TAK and in (or out of) the mission; `notInMission`
- * names the uids that aren't.
- */
-export const publishPlanToMission = async (
-  plan: Plan,
-  mission: Pick<Mission, "name" | "itemUids">,
-  clientUid: string,
-): Promise<{ sent: number; kept: number; notInMission: string[] }> => {
-  // Before sending anything: TAK silently ignores mission changes from non-subscribers.
-  await ensureSubscribed(mission.name, clientUid);
-  const published = await sendDrafts(plan);
-  const { add, remove } = missionChanges(published, mission.itemUids);
-  const missed = new Set([
-    ...(add.length ? await addItems(mission.name, add, clientUid) : []),
-    ...(remove.length ? await removeItems(mission.name, remove, clientUid) : []),
-  ]);
-  const done = published.filter((entry) => {
-    const change = toChange(entry.event);
-    return !change || !missed.has(targetUid(change));
-  });
-  dropFromPlan(plan, new Set(done));
-  return {
-    sent: published.length,
-    kept: plan.entries.length - done.length,
-    notInMission: [...missed],
-  };
 };
 
 /**

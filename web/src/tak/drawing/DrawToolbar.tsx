@@ -86,7 +86,7 @@ export const UndoButton = ({
 }: {
   /** What the latest change was to; undefined when there is nothing to undo. */
   subject: string | undefined;
-  /** Where the undo goes: TAK, or the plan being prepared. */
+  /** The local plan the undo is kept in. */
   destination: string;
   disabledReason: string | undefined;
   onUndo: () => void;
@@ -95,7 +95,7 @@ export const UndoButton = ({
     label={
       disabledReason ??
       (subject
-        ? `Undo the latest change, to ${subject} (Ctrl+Z): sends the earlier version to ${destination} again, or deletes what was new.`
+        ? `Undo the latest change, to ${subject} (Ctrl+Z): restores the earlier version in ${destination}, or removes what was new. Nothing is sent.`
         : "Nothing changed in this session yet")
     }
     multiline

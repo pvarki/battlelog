@@ -26,6 +26,7 @@ import type { RingsKind } from "../drawing/rings-look.ts";
 import { takSender } from "../identity.ts";
 import { hasPosition, labelOf } from "../items.ts";
 import type { Mission } from "../missions/missions.ts";
+import { accountVerified } from "../plans/plans.ts";
 import { sendItem, sendItemWithFiles } from "../send.ts";
 import { loadAttachment, useItemAttachments } from "./attachments.ts";
 import { DeleteItem } from "./DeleteItem.tsx";
@@ -48,7 +49,8 @@ type Props = {
   contacts: RecipientGroup[];
   /** Why the item can't be sent to people, or undefined when it can. */
   sendReason: string | undefined;
-  planActive: boolean;
+  /** Photos kept with the item's local draft; sent only with the item, to chosen people. */
+  localPhotos: File[] | undefined;
   allMissions: Mission[];
   clientUid: string | undefined;
   /** The moment shown when replaying history; undefined when live. */
@@ -94,7 +96,7 @@ export const ItemActionBar = ({
   callsign,
   contacts,
   sendReason,
-  planActive,
+  localPhotos,
   allMissions,
   clientUid,
   replayAt,
@@ -118,8 +120,10 @@ export const ItemActionBar = ({
   hidden,
 }: Props) => {
   const [dialog, setDialog] = useState<"delete" | "send">();
-  const attachments = useItemAttachments(item);
+  const attachments = useItemAttachments(item, localPhotos);
   const send = async (callsigns: string[], withAttachments: boolean) => {
+    if (item.draft && !(await accountVerified()))
+      throw new Error("Your account couldn't be verified, so the draft wasn't sent");
     if (!withAttachments) return sendItem(item, callsigns);
     const files = await Promise.all(attachments.map(loadAttachment));
     await sendItemWithFiles(item, files, takSender(callsign), callsigns);
@@ -136,8 +140,15 @@ export const ItemActionBar = ({
     <SendTo
       what={labelOf(item)}
       contacts={contacts}
-      note={planActive ? "Sent now, not staged in the active plan." : undefined}
-      disabledReason={actions.send ? sendReason : "A plan draft stays in this browser."}
+      note={[
+        "Only the people you choose get it.",
+        item.draft && "The draft stays here; nothing is broadcast.",
+        localPhotos?.length &&
+          "Included photos are stored on TAK for them, like an ATAK data package.",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      disabledReason={sendReason}
       attachments={attachments}
       onSend={send}
       feeds={

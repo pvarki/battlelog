@@ -28,8 +28,8 @@ type Props = {
   onClear: () => void;
   /** Adds the tag to the remarks of the items this user may change, and re-sends them. */
   onTag: (tag: string) => void;
-  /** The plan changes go into; undefined = straight to TAK. */
-  planName: string | undefined;
+  /** The local plan changes are kept in until sent. */
+  planName: string;
   contacts: RecipientGroup[];
   /** Why the items can't be sent to people, or undefined when they can. */
   sendReason: string | undefined;
@@ -132,7 +132,7 @@ export const SelectionPanel = (props: Props) => {
               <SendTo
                 what={shared.length === 1 ? "1 item" : `${shared.length} items`}
                 contacts={contacts}
-                note={`${planName ? "Sent now, not staged in the active plan." : ""}${draftNote}`.trim()}
+                note={`Sent now to the chosen people only.${draftNote}`}
                 disabledReason={shared.length ? sendReason : "Only plan drafts are selected"}
                 onSend={(callsigns) => sendItems(shared, callsigns)}
                 feeds={
@@ -192,10 +192,8 @@ export const SelectionPanel = (props: Props) => {
         confirmLabel="Delete"
         onConfirm={onDelete}
       >
-        {planName
-          ? `They are removed from the map of every TAK user when plan ${planName} is published.`
-          : "They are removed from the map of every TAK user."}{" "}
-        Undo sends them back.
+        The deletes are kept in {planName}. They reach other TAK users only if you broadcast them
+        from Plans. Undo takes them back.
       </ConfirmDialog>
     </>
   );

@@ -39,7 +39,9 @@ export const ConfirmDialog = ({
   return (
     <Modal opened={opened} onClose={close} title={title} centered>
       <Stack gap="sm">
-        <Text fz="sm">{children}</Text>
+        <Text fz="sm" component="div">
+          {children}
+        </Text>
         {typeToConfirm && (
           <TextInput
             size="xs"

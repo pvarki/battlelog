@@ -4,6 +4,7 @@ import {
   Badge,
   Box,
   Button,
+  Checkbox,
   Group,
   Menu,
   ScrollArea,
@@ -27,7 +28,6 @@ import type { Sender } from "../identity.ts";
 import { InboxSection } from "../inbox/InboxSection.tsx";
 import { count } from "../items.ts";
 import { ItemRow } from "../items/ItemRow.tsx";
-import type { Mission } from "../missions/missions.ts";
 import { PanelActions, PanelFooter, PanelMenu } from "../panel.tsx";
 import { sendPlan } from "../send.ts";
 import { kmlBlob } from "./overlay-files.ts";
@@ -37,14 +37,15 @@ import {
   exportPlan,
   IMPORT_ACCEPT,
   importPlan,
+  LOCAL_PLAN_ID,
   type Plan,
   type PlansState,
+  planSubset,
   publishPlan,
   removeFromPlan,
   renamePlan,
   setActivePlan,
 } from "./plans.ts";
-import { PublishToMission } from "./PublishToMission.tsx";
 
 type Props = {
   state: PlansState;
@@ -58,7 +59,6 @@ type Props = {
   sender: Sender;
   /** TAK users a plan can be sent to. */
   contacts: RecipientGroup[];
-  missions: Mission[];
   /** Who this browser writes to TAK missions as; undefined without a callsign. */
   clientUid: string | undefined;
   /** The plan shown in full, or undefined for the list. */
@@ -68,25 +68,41 @@ type Props = {
 
 const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: () => void }) => {
   const now = useNow(10_000);
+  const [confirmBroadcast, setConfirmBroadcast] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   const [removing, setRemoving] = useState<TakItem>();
-  const active = props.state.activeId === plan.id;
-  const drafts = props.draftsOf(plan);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const local = plan.id === LOCAL_PLAN_ID;
+  const active = local ? !props.state.activeId : props.state.activeId === plan.id;
+  const allDrafts = props.draftsOf(plan);
+  const chosen = allDrafts.filter((d) => picked.has(d.item.uid));
+  // Actions take the ticked drafts, or every draft when none is ticked.
+  const drafts = chosen.length ? chosen : allDrafts;
+  const uids = chosen.length ? new Set(chosen.map((d) => d.item.uid)) : undefined;
+  const scope = chosen.length ? `${chosen.length} selected` : `all ${allDrafts.length}`;
   const conflicts = drafts.filter((d) => d.conflict).length;
+  const toggle = (uid: string) =>
+    setPicked((now) => {
+      const next = new Set(now);
+      if (!next.delete(uid)) next.add(uid);
+      return next;
+    });
 
   const publishAll = async () => {
+    if (props.publishReason || publishing || !drafts.length) return;
     setPublishing(true);
-    const { sent, kept } = await publishPlan(plan);
+    const { sent, kept } = await publishPlan(plan, uids);
+    setPicked(new Set());
     setPublishing(false);
     notifications.show(
       kept
         ? {
             color: "warning",
             title: `${sent} sent, ${kept} not confirmed`,
-            message: "Those stay in the plan; publish again to retry.",
+            message: "Those stay in the plan; broadcast again to retry.",
           }
-        : { color: "success", message: `Plan published: ${sent} items sent to TAK` },
+        : { color: "success", message: `${sent} broadcast to TAK` },
     );
   };
 
@@ -96,43 +112,63 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
         <ActionIcon variant="subtle" color="gray" onClick={onBack} aria-label="Back to plans">
           <IconArrowLeft size={16} />
         </ActionIcon>
-        <TextInput
-          size="xs"
-          style={{ flex: 1 }}
-          aria-label="Plan name"
-          defaultValue={plan.name}
-          onBlur={(e) =>
-            e.currentTarget.value.trim() && renamePlan(plan, e.currentTarget.value.trim())
-          }
-        />
+        {local ? (
+          <Text fz="sm" fw={500} style={{ flex: 1 }}>
+            {plan.name}
+          </Text>
+        ) : (
+          <TextInput
+            size="xs"
+            style={{ flex: 1 }}
+            aria-label="Plan name"
+            defaultValue={plan.name}
+            onBlur={(e) =>
+              e.currentTarget.value.trim() && renamePlan(plan, e.currentTarget.value.trim())
+            }
+          />
+        )}
       </Group>
-      <Button
-        size="xs"
-        variant={active ? "filled" : "default"}
-        onClick={() => setActivePlan(active ? undefined : plan.id)}
-      >
-        {active ? "Drawing into this plan — switch to Live" : "Draw and edit into this plan"}
-      </Button>
+      {local ? (
+        !active && (
+          <Button size="xs" variant="default" onClick={() => setActivePlan(undefined)}>
+            Draw and edit into My drafts
+          </Button>
+        )
+      ) : (
+        <Button
+          size="xs"
+          variant={active ? "filled" : "default"}
+          onClick={() => setActivePlan(active ? undefined : plan.id)}
+        >
+          {active ? "Drawing into this plan — switch to My drafts" : "Draw and edit into this plan"}
+        </Button>
+      )}
       <Text fz="xs" c="dimmed">
-        Stored in this browser only. Nothing reaches TAK until you publish.
+        Stored in this browser only. Nothing reaches TAK until you send or broadcast it.
       </Text>
       {conflicts > 0 && (
         <Text fz="xs" c="warning.4">
           {conflicts} item{conflicts > 1 ? "s" : ""} changed in TAK after you edited{" "}
-          {conflicts > 1 ? "them" : "it"}; publishing overwrites those changes.
+          {conflicts > 1 ? "them" : "it"}; broadcasting overwrites those changes.
         </Text>
       )}
       <ScrollArea style={{ flex: 1 }} offsetScrollbars="present">
-        {drafts.length === 0 ? (
+        {allDrafts.length === 0 ? (
           <Box py="md">
             <Placeholder
               title="Empty plan"
-              detail='Turn on "Draw and edit into this plan", then draw or edit items.'
+              detail="Draw or edit items while this plan is selected."
             />
           </Box>
         ) : (
-          drafts.map(({ item, conflict, deleted }) => (
+          allDrafts.map(({ item, conflict, deleted }) => (
             <Group key={item.uid} gap={4} wrap="nowrap">
+              <Checkbox
+                size="xs"
+                aria-label={`Select ${item.callsign ?? item.uid}`}
+                checked={picked.has(item.uid)}
+                onChange={() => toggle(item.uid)}
+              />
               <div
                 style={{
                   flex: 1,
@@ -173,41 +209,28 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
       <Stack gap={4}>
         <Button
           size="xs"
-          onClick={() => void publishAll()}
+          onClick={() => setConfirmBroadcast(true)}
           loading={publishing}
           disabled={drafts.length === 0 || !!props.publishReason}
           title={props.publishReason}
         >
-          Publish {drafts.length} to TAK
+          Broadcast {scope}…
         </Button>
         <Text fz="xs" c="dimmed">
-          Everyone on TAK sees the items now, and they leave the plan.
+          Feed-only sharing is unavailable: TAK offers no verified way here to deliver a draft to
+          only a feed's members, so nothing is sent to feeds.
         </Text>
       </Stack>
-      {props.clientUid && (
-        <Stack gap={4}>
-          <PublishToMission
-            plan={plan}
-            drafts={drafts.map((d) => d.item)}
-            missions={props.missions}
-            clientUid={props.clientUid}
-            disabledReason={props.publishReason}
-          />
-          <Text fz="xs" c="dimmed">
-            Publishes them and files them in a Data Sync feed, for those who follow it.
-          </Text>
-        </Stack>
-      )}
       <Stack gap={4}>
         <SendTo
-          what={plan.name}
+          what={chosen.length ? `${chosen.length} items from ${plan.name}` : plan.name}
           contacts={props.contacts}
-          note="It arrives as a data package; the plan stays a draft here."
+          note="It arrives as a data package; the drafts stay here. Photos stay in this browser: send an item from its details to include them."
           disabledReason={drafts.length === 0 ? "The plan is empty" : props.publishReason}
-          onSend={(callsigns) => sendPlan(plan, props.sender, callsigns)}
+          onSend={(callsigns) => sendPlan(planSubset(plan, uids), props.sender, callsigns)}
         />
         <Text fz="xs" c="dimmed">
-          Only the people you pick get a copy to import; nothing is published.
+          Sends {scope}. Only the people you pick get a copy; TAK keeps the package for them.
         </Text>
       </Stack>
       <Group gap="xs" grow>
@@ -215,7 +238,7 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
           size="xs"
           variant="default"
           leftSection={<IconDownload size={14} />}
-          onClick={() => download(exportPlan(plan), `${plan.name}.zip`)}
+          onClick={() => download(exportPlan(planSubset(plan, uids)), `${plan.name}.zip`)}
           disabled={drafts.length === 0}
         >
           Export
@@ -248,6 +271,33 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
         Discard plan
       </Button>
       <ConfirmDialog
+        opened={confirmBroadcast}
+        title={`Broadcast ${drafts.length} of ${allDrafts.length} drafts from ${plan.name}?`}
+        confirmLabel={`Broadcast ${drafts.length}`}
+        onClose={() => setConfirmBroadcast(false)}
+        onConfirm={() => void publishAll()}
+      >
+        <Stack gap="xs">
+          <Text fz="sm">
+            Audience: everyone the TAK server shares broadcasts with, not only chosen people or a
+            feed. It can't be taken back once sent.
+          </Text>
+          <Text fz="sm">
+            {drafts
+              .slice(0, 8)
+              .map((d) => d.item.callsign ?? d.item.uid)
+              .join(", ")}
+            {drafts.length > 8 ? ` and ${drafts.length - 8} more` : ""}
+          </Text>
+          <Text fz="xs" c="dimmed">
+            {drafts.length < allDrafts.length
+              ? `The other ${allDrafts.length - drafts.length} stay private here. `
+              : ""}
+            Photos are not sent. Confirmed items leave the plan.
+          </Text>
+        </Stack>
+      </ConfirmDialog>
+      <ConfirmDialog
         opened={!!removing}
         onClose={() => setRemoving(undefined)}
         title={`Remove ${removing?.callsign ?? "this draft"} from the plan?`}
@@ -263,15 +313,15 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
         confirmLabel="Discard"
         onConfirm={() => deletePlan(plan)}
       >
-        {drafts.length === 0
+        {allDrafts.length === 0
           ? "The plan is empty."
-          : `Its ${drafts.length} draft${drafts.length === 1 ? "" : "s"} exist only in this browser and can't be recovered.`}
+          : `Its ${allDrafts.length} draft${allDrafts.length === 1 ? "" : "s"} exist only in this browser and can't be recovered.`}
       </ConfirmDialog>
     </Stack>
   );
 };
 
-/** Plans: drafts kept in this browser and published to TAK together. */
+/** Plans: My drafts and named plans, kept in this browser until sent to people or broadcast. */
 export const PlansDrawer = (props: Props) => {
   const now = useNow(60_000);
   const importDialog = useFileDialog({
@@ -305,12 +355,11 @@ export const PlansDrawer = (props: Props) => {
       {props.state.status === "failed" && props.state.activeId && (
         <Alert color="warning" variant="outline" p="xs">
           <Text fz="xs">
-            The active plan couldn't be read from this browser, so changes are held back rather than
-            sent to TAK.
+            The active plan couldn't be read from this browser, so changes are held back.
           </Text>
           <Group mt={6}>
             <Button size="xs" variant="default" onClick={() => setActivePlan(undefined)}>
-              Switch to Live
+              Switch to My drafts
             </Button>
           </Group>
         </Alert>
@@ -320,7 +369,7 @@ export const PlansDrawer = (props: Props) => {
           <Box py="md">
             <Placeholder
               title="No plans"
-              detail="A plan collects drawings and changes in this browser and publishes them to TAK together; export one as a data package to move it to another computer or ATAK."
+              detail="What you draw or change is kept in My drafts in this browser until you send it. A named plan collects a separate set; export one as a data package to move it to another computer or ATAK."
             />
           </Box>
         ) : (
@@ -330,7 +379,7 @@ export const PlansDrawer = (props: Props) => {
                 <Text fz="sm" fw={500} truncate style={{ flex: 1 }}>
                   {plan.name}
                 </Text>
-                {props.state.activeId === plan.id && (
+                {(props.state.activeId ?? LOCAL_PLAN_ID) === plan.id && (
                   <Badge size="xs" variant="filled">
                     Active
                   </Badge>

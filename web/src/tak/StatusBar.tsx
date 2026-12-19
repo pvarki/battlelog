@@ -1,6 +1,5 @@
 import { Group, Text, UnstyledButton } from "@mantine/core";
 import {
-  IconBroadcast,
   IconClipboardList,
   IconCurrentLocation,
   IconCurrentLocationOff,
@@ -9,6 +8,7 @@ import {
   IconLoader2,
   IconMapPinOff,
   IconMoon,
+  IconPencil,
   IconPlugConnectedX,
   IconPointFilled,
   IconSun,
@@ -33,7 +33,7 @@ type Props = {
   callsign: string | null | undefined;
   coordFormat: CoordFormat;
   itemCount: number;
-  /** Where changes go when not straight to TAK. */
+  /** The named plan edits go into; undefined = My drafts. */
   planName?: string;
   /** Whether TAK gets this user's position, and from where. */
   sharing: PositionSharing;
@@ -153,7 +153,7 @@ export const StatusBar = ({
         className="tak-status-chip"
         data-keep={planName ? true : undefined}
       >
-        {planName ? <IconClipboardList {...chipIcon} /> : <IconBroadcast {...chipIcon} />}
+        {planName ? <IconClipboardList {...chipIcon} /> : <IconPencil {...chipIcon} />}
         {writeTargetLabel(planName)}
       </Text>
       <Text fz="xs" c="dimmed">

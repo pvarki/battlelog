@@ -2,8 +2,10 @@
 import { strToU8, zipSync } from "fflate";
 import { expect, test } from "vitest";
 import { type TakItem, toChange } from "../cot.ts";
-import { importPlan } from "./plans.ts";
+import { bindPlanAccount, importPlan } from "./plans.ts";
 import { readShapefile } from "./shapefile.ts";
+
+bindPlanAccount("Fixture");
 
 const sender = { uid: "BattleLog-Eversti", callsign: "Eversti" };
 

@@ -13,24 +13,26 @@ export type ActionContext = {
   readOnlyReason: string | undefined;
   /** The user's callsign, which uploads are credited to. */
   callsign: string | null | undefined;
-  /** Edits are staged in a plan; photos go straight to TAK, so they wait for it to close. */
-  planActive: boolean;
   /** Who this browser writes to TAK as; undefined without a callsign. */
   clientUid: string | undefined;
   /** How many missions (Data Sync feeds) the item could be added to. */
   missionCount: number;
 };
 
-/** What the details panel offers for an item. Plan drafts exist only in this browser, so nothing that reaches TAK applies to them. */
+/**
+ * What the details panel offers for an item. A draft can be sent to chosen
+ * people, as ATAK's Send; feeds, logs and tracks need a copy TAK already has.
+ * Photos are kept with the local draft, so they follow edit permission.
+ */
 export const itemActions = (item: TakItem, ctx: ActionContext) => {
   const writable = !ctx.readOnlyReason;
   const unitStatus = unitStatusOfItem(item);
   const actions = {
     edit: writable,
-    send: !item.draft,
+    send: true,
     /** Whether Send to… offers Data Sync feeds. */
     addToFeed: !!ctx.clientUid && !item.draft && ctx.missionCount > 0,
-    attachPhoto: !!ctx.callsign && writable && !ctx.planActive && !item.draft,
+    attachPhoto: !!ctx.callsign && writable,
     log: !item.draft,
     exportTrack: isPointItem(item) && !item.draft,
     markDestroyed: !!unitStatus && writable && unitStatus !== "destroyed",

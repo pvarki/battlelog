@@ -55,7 +55,7 @@ import { useShownEventLayers } from "./event-layers/useShownEventLayers.ts";
 import { breachEvent } from "./geofence/geofence.ts";
 import { GeofenceBanner } from "./geofence/GeofenceBanner.tsx";
 import { useGeofenceAlerts } from "./geofence/useGeofenceAlerts.ts";
-import { takSender, useCallsign } from "./identity.ts";
+import { takSender } from "./identity.ts";
 import { withAges } from "./item-ages.ts";
 import { anchorOf, hasPosition, labelOf } from "./items.ts";
 import { useItemListSettings } from "./items/FilterControls.tsx";
@@ -106,7 +106,8 @@ import { NotificationsDrawer } from "./notifications/NotificationsDrawer.tsx";
 import { useNotices } from "./notifications/store.ts";
 import { SidePanel } from "./panel.tsx";
 import { draftItems, workspacePicture } from "./picture.ts";
-import { usePlans } from "./plans/plans.ts";
+import { PlanAccountGate } from "./plans/PlanAccountGate.tsx";
+import { LOCAL_PLAN_ID, LOCAL_PLAN_NAME, usePlans } from "./plans/plans.ts";
 import { PlansDrawer } from "./plans/PlansDrawer.tsx";
 import { positionSharing } from "./position/own-position.ts";
 import { OwnPositionPanel } from "./position/OwnPositionPanel.tsx";
@@ -158,13 +159,23 @@ type Props = {
  * The TAK client on the Map page: map, item list, layers, drawing and item
  * details around one shared TAK session. Dashboards show `TakMapView` instead.
  */
-export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
+export const TakWorkspace = (props: Props) => (
+  <PlanAccountGate>
+    {(callsign) => <AccountWorkspace {...props} callsign={callsign} />}
+  </PlanAccountGate>
+);
+
+const AccountWorkspace = ({
+  view,
+  selection,
+  onSelect,
+  callsign,
+}: Props & { callsign: string }) => {
   useTakSession();
   const picture = useTakItems();
   const tracks = useTakTracks();
   const status = useTakStatus();
   const now = useNow(60_000);
-  const callsign = useCallsign();
   // Other tabs announce this same user; BattleLog never lists itself.
   const liveItems = picture.filter((i) => i.uid !== takSender(callsign).uid);
   const settings = useMapSettings();
@@ -210,14 +221,17 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const missions = useMissions();
   const plans = usePlans();
   const activePlan = plans.plans.find((p) => p.id === plans.activeId);
+  const targetPlan = activePlan ?? plans.plans.find((p) => p.id === LOCAL_PLAN_ID);
+  const targetName = activePlan?.name ?? LOCAL_PLAN_NAME;
+  const localDraftOf = (uid: string) => targetPlan?.entries.find((e) => e.event.uid === uid);
   const replay = useReplay();
   const replaying = replay.windowMs !== undefined;
   const replayFrame = replaying ? replay.frame : undefined;
-  // Until the active plan is read, a change would go to TAK instead of into the plan.
+  // Wait for the selected plan to load before enabling edits.
   const planReason =
     plans.activeId && !activePlan
       ? plans.status === "failed"
-        ? "The active plan couldn't be read from this browser: reload, or switch to Live in Plans"
+        ? "The active plan couldn't be read from this browser: reload, or switch to My drafts in Plans"
         : "Opening the active plan…"
       : undefined;
   const blockedReason = replaying ? "Replaying history: go back to live to change TAK" : planReason;
@@ -238,19 +252,27 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     liveItems,
     missions,
     shownMissions,
-    activePlan,
+    activePlan: targetPlan,
     onlyFeed: settings.onlyFeed,
   });
-  const { submitAll, submit, readOnlyReason, canChange, latestStep, undoReason, undo } =
-    useTakWrites({
-      activePlan,
-      plans: plans.plans,
-      missionItem,
-      blockedReason,
-      callsign,
-      connection: status.connection,
-    });
-  const submitLabel = activePlan ? `Add to ${activePlan.name}` : "Save to TAK";
+  const {
+    writeReason,
+    submitAll,
+    submit,
+    attachPhoto,
+    readOnlyReason,
+    canChange,
+    latestStep,
+    undoReason,
+    undo,
+  } = useTakWrites({
+    activePlan,
+    plans,
+    missionItem,
+    blockedReason,
+    callsign,
+  });
+  const submitLabel = `Save to ${targetName}`;
   const mapRef = useRef<MapLibreMap>(undefined);
   const [map, setMap] = useState<MapLibreMap>();
   const dem = settings.dems.find(
@@ -490,8 +512,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     if (isMobile) setDrawer(null);
   };
   const markAt = (position: Position) => {
-    const reason = activePlan ? blockedReason : drawReason;
-    if (reason) return notifications.show({ color: "warning", message: reason });
+    if (writeReason) return notifications.show({ color: "warning", message: writeReason });
     tools.beforeDrawing();
     drawing.markAt(position);
   };
@@ -561,12 +582,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const [mapMenu, setMapMenu] = useState<{ at: { x: number; y: number }; position: Position }>();
   /** A ring choice the details panel carries out with its own dialogs. */
   const [detailsRequest, setDetailsRequest] = useState<MoreAction>();
-  const writeReason = activePlan ? blockedReason : drawReason;
   const actionExtra = (item: TakItem): ActionExtra => ({
     canMove: !!editTarget(item),
     bloodhound: !!houndOf(item),
     rangeBearing: true,
-    rings: !drawReason && canHaveRings(item),
+    rings: !writeReason && canHaveRings(item),
     track: !settings.showAllTracks,
   });
   const openRing = (item: TakItem, pressedAt?: Position) => {
@@ -641,13 +661,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
 
   const [markOpen, setMarkOpen] = useState(false);
   const openMark = () => {
-    const reason = activePlan ? blockedReason : drawReason;
-    if (reason) return notifications.show({ color: "warning", message: reason });
+    if (writeReason) return notifications.show({ color: "warning", message: writeReason });
     setMarkOpen(true);
   };
   const startTool = (tool: Tool) => {
-    const reason = activePlan ? blockedReason : drawReason;
-    if (reason) return notifications.show({ color: "warning", message: reason });
+    if (writeReason) return notifications.show({ color: "warning", message: writeReason });
     tools.chooseTool(drawing.tool === tool ? undefined : tool);
   };
   const chooseGraphic = (graphic: TacticalGraphic) => {
@@ -717,7 +735,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       openDrawer(id as DrawerId);
     },
     chooseTool: tools.chooseTool,
-    drawReason: activePlan ? blockedReason : drawReason,
+    drawReason: writeReason,
     measuring: measure.active,
     toggleMeasure: tools.toggleMeasure,
     rabPicking: rab.picking,
@@ -835,7 +853,6 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         publishReason={drawReason}
         sender={sender}
         contacts={contacts}
-        missions={missions.missions ?? []}
         clientUid={writerUid}
         open={openPlan}
         onOpen={setOpenPlan}
@@ -868,7 +885,6 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           sender,
           readOnlyReason,
           sendReason: drawReason,
-          planActive: !!activePlan,
           onSubmit: submit,
         }}
       />
@@ -928,7 +944,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
               if (center) void sendTestMarker([center.lng, center.lat], callsign);
             }}
           >
-            Dev: send test marker at map centre
+            Dev: broadcast test marker at map centre
           </Button>
         )}
       </SettingsDrawer>
@@ -937,7 +953,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const undoButton = (
     <UndoButton
       subject={latestStep && describeStep(latestStep)}
-      destination={activePlan ? `plan ${activePlan.name}` : "TAK"}
+      destination={targetName}
       disabledReason={undoReason}
       onUndo={undo}
     />
@@ -982,7 +998,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       submitLabel={submitLabel}
       onEditShape={editTarget(selected) ? () => editShape(selected) : undefined}
       editShapeLoading={!drawing.ready}
-      planActive={!!activePlan}
+      localPhotos={localDraftOf(selected.uid)?.photos}
+      onKeepPhoto={(photo) => attachPhoto(selected, photo)}
       tracking={trackView.tracking(selected.uid)}
       onToggleTrack={trackView.toggleTrack && (() => trackView.toggleTrack?.(selected.uid))}
       onOpenTrack={() => trackView.open(selected.uid)}
@@ -996,7 +1013,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       onFollow={() => (lock?.uid === selected.uid ? unlock(false) : lockOnItem(selected))}
       bloodhound={houndOf(selected)}
       onRings={
-        !drawReason && canHaveRings(selected)
+        !writeReason && canHaveRings(selected)
           ? (kind) => {
               startRingsOn(kind, selected, items);
               // On a phone the details sheet would cover the card.
@@ -1246,7 +1263,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                   opened={tools.menuOpen}
                   onChange={tools.setMenuOpen}
                   active={tools.toolbarShown || rab.shown}
-                  disabledReason={activePlan ? blockedReason : drawReason}
+                  disabledReason={writeReason}
                   onChoose={startTool}
                   onChooseGraphic={chooseGraphic}
                   onMeasure={tools.toggleMeasure}
@@ -1314,7 +1331,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
               rab={rab}
               positionOf={rabPositionOf}
               name={nameFor("R&B")}
-              keepReason={activePlan ? blockedReason : drawReason}
+              keepReason={writeReason}
               onKeep={submit}
               contacts={contacts}
               sendReason={sendReason}
@@ -1389,7 +1406,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
             contacts={contacts}
             sender={sender}
             sendReason={sendReason}
-            submitReason={activePlan ? blockedReason : drawReason}
+            submitReason={writeReason}
             onSubmit={submit}
             onShowItem={pick}
             coordFormat={settings.coordFormat}
@@ -1438,7 +1455,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                     }}
                     onClear={clearGroup}
                     onTag={(tag) => submitAll(tagEvents(deletableItems, tag))}
-                    planName={activePlan?.name}
+                    planName={targetName}
                     contacts={contacts}
                     sendReason={drawReason}
                     allMissions={missions.missions ?? []}
@@ -1499,7 +1516,6 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
               itemActions(ringItem, {
                 readOnlyReason: readOnlyReason(ringItem),
                 callsign,
-                planActive: !!activePlan,
                 clientUid: writerUid,
                 missionCount: missions.missions?.length ?? 0,
               }),

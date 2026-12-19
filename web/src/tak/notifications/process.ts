@@ -1,4 +1,3 @@
-import type { FeedOption } from "../contacts/send-targets.ts";
 import type { TakItem } from "../cot.ts";
 import type { Notice } from "./notices.ts";
 
@@ -41,10 +40,6 @@ export const nextToProcess = (
   const rotated = at < 0 ? queue : [...queue.slice(at + 1), ...queue.slice(0, at)];
   return rotated.find(processable);
 };
-
-/** The writable feeds named like RECON: the default destination of a processed observation. */
-export const reconPreset = (feeds: FeedOption[]): string[] =>
-  feeds.filter((f) => f.state === "writable" && /recon/i.test(f.name)).map((f) => f.name);
 
 /** The main button: what saving does, then whether the next one opens. */
 export const primaryLabel = (targets: string[], hasNext: boolean) => {

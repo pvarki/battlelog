@@ -1,11 +1,11 @@
 import { Menu, UnstyledButton } from "@mantine/core";
-import { IconBroadcast, IconCheck, IconChevronDown, IconClipboardList } from "@tabler/icons-react";
+import { IconCheck, IconChevronDown, IconClipboardList, IconPencil } from "@tabler/icons-react";
 import type { ReactNode } from "react";
-import { type Plan, setActivePlan } from "./plans/plans.ts";
+import { LOCAL_PLAN_ID, LOCAL_PLAN_NAME, type Plan, setActivePlan } from "./plans/plans.ts";
 
-/** Who sees a change: everyone on TAK, or nobody until the plan is published. */
+/** Where map edits are kept: a named plan, or else My drafts. Either stays in this browser. */
 export const writeTargetLabel = (planName: string | undefined) =>
-  planName ? `Plan: ${planName}` : "To TAK: everyone";
+  planName ? `Local plan: ${planName}` : LOCAL_PLAN_NAME;
 
 /** Where changes go, always in sight, and the switch for it. */
 const WriteTarget = ({
@@ -27,32 +27,34 @@ const WriteTarget = ({
         <UnstyledButton
           className="tak-chrome-chip tak-write-target"
           data-plan={activePlan ? true : undefined}
-          aria-label={`Changes go: ${label}. Switch`}
-          title="Where your changes go: click to switch"
+          aria-label={`${label}. Choose an editing plan`}
+          title="Choose a plan to edit locally"
         >
-          {activePlan ? <IconClipboardList size={16} /> : <IconBroadcast size={16} />}
+          {activePlan ? <IconClipboardList size={16} /> : <IconPencil size={16} />}
           {!compact && <span>{label}</span>}
           <IconChevronDown size={14} />
         </UnstyledButton>
       </Menu.Target>
       <Menu.Dropdown>
         <Menu.Item
-          leftSection={<IconBroadcast size={14} />}
+          leftSection={<IconPencil size={14} />}
           rightSection={tick(!activePlan)}
           onClick={() => setActivePlan(undefined)}
         >
           {writeTargetLabel(undefined)}
         </Menu.Item>
-        {plans.map((plan) => (
-          <Menu.Item
-            key={plan.id}
-            leftSection={<IconClipboardList size={14} />}
-            rightSection={tick(plan.id === activePlan?.id)}
-            onClick={() => setActivePlan(plan.id)}
-          >
-            {writeTargetLabel(plan.name)}
-          </Menu.Item>
-        ))}
+        {plans
+          .filter((plan) => plan.id !== LOCAL_PLAN_ID)
+          .map((plan) => (
+            <Menu.Item
+              key={plan.id}
+              leftSection={<IconClipboardList size={14} />}
+              rightSection={tick(plan.id === activePlan?.id)}
+              onClick={() => setActivePlan(plan.id)}
+            >
+              {writeTargetLabel(plan.name)}
+            </Menu.Item>
+          ))}
         <Menu.Divider />
         <Menu.Item onClick={onManage}>Manage plans…</Menu.Item>
       </Menu.Dropdown>
