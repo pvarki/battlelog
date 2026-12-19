@@ -7,6 +7,7 @@ import {
 } from "../cot.ts";
 import { bearing, distance } from "../geo.ts";
 import type { Sender } from "../identity.ts";
+import { ceOf, type LocationErrorCat } from "../location-error.ts";
 import { ringRadii } from "../map/rings.ts";
 import { escapeXml } from "../protocol/cot-xml.ts";
 import { withFront } from "./building-sides.ts";
@@ -56,6 +57,8 @@ export type NewMarker = {
   icon?: { path: string; type?: string };
   /** For "symbol": the 2525D code and the CoT type ATAK derives from it. */
   symbol?: { sidc: string; type: string };
+  /** How accurate the position is; unknown when not given. */
+  locationError?: LocationErrorCat;
 };
 
 const DAY_MS = 86_400_000;
@@ -177,7 +180,11 @@ export const newMarkerEvent = (
     remarksXml(marker.remarks),
     "<archive/>",
   ].join("");
-  return { ...base(uid, type, marker.position, now, 365 * DAY_MS), detail };
+  return {
+    ...base(uid, type, marker.position, now, 365 * DAY_MS),
+    ce: ceOf(marker.locationError),
+    detail,
+  };
 };
 
 /**
