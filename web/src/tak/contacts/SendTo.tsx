@@ -72,6 +72,9 @@ const roleRank = (role: string) =>
 const byRole = (a: string, b: string) => roleRank(a) - roleRank(b) || a.localeCompare(b);
 const plural = (role: string) => (role === "HQ" ? role : `${role}s`);
 
+/** Picked values use these for roles, teams and feeds; a callsign spelled like one is left out. */
+const RESERVED_PREFIX = /^(role|team|feed):/;
+
 const membersBy = (contacts: Contact[], key: (c: Contact) => string | undefined) => {
   const map = new Map<string, Set<string>>();
   for (const contact of contacts) {
@@ -93,7 +96,9 @@ const shortcut = (value: string, label: string, members: Set<string>): Recipient
  * shortcuts for each role and team (from the users' SA `__group`).
  */
 export const recipientGroups = (users: Contact[]): RecipientGroup[] => {
-  const known = new Map(users.map((u) => [u.callsign, u]));
+  const known = new Map(
+    users.filter((u) => !RESERVED_PREFIX.test(u.callsign ?? "")).map((u) => [u.callsign, u]),
+  );
   const unique = [...known.values()];
   const byTeam = membersBy(unique, (u) => u.team ?? "");
   const roles = membersBy(unique, (u) => u.role || undefined);
