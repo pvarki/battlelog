@@ -1,8 +1,7 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
-import type { TakItem } from "./cot.ts";
 import type { CotEvent } from "./protocol/cot-event.ts";
-import { historyTrack, trackToGpx, trackToKml } from "./track-export.ts";
+import { historyTrack, trackToCsv, trackToGpx, trackToKml } from "./track-export.ts";
 
 const report = (time: number, lon: number, lat = 60) => ({ time, lon, lat }) as CotEvent;
 
@@ -24,15 +23,16 @@ test("GPX carries every point with its time", () => {
 });
 
 test("KML draws the track as a line", () => {
-  const unit = {
-    uid: "u1",
-    type: "a-f-G",
-    callsign: "Alpha",
-    geometry: { type: "Point", coordinates: [25, 60] },
-  } as TakItem;
-  const kml = trackToKml(unit, [
+  const kml = trackToKml("Alpha", "#00ffff", [
     { position: [25, 60], time: 1 },
     { position: [25.1, 60], time: 2 },
   ]);
   expect(kml).toContain("<LineString><coordinates>25,60 25.1,60</coordinates></LineString>");
+});
+
+test("CSV has ATAK's columns, a row per point", () => {
+  const csv = trackToCsv("u1", "Alpha, 2", [{ position: [25.5, 60.25], time: 1000 }]);
+  const [header, row] = csv.split("\n");
+  expect(header?.split(", ")).toHaveLength(13);
+  expect(row).toBe('u1,"Alpha, 2",1000,60.25,25.5,,,,,,,,"MakePoint(25.5, 60.25, 4326)"');
 });

@@ -2,9 +2,9 @@ import type { TakItem } from "./cot.ts";
 import { itemsToKml } from "./plans/overlay-files.ts";
 import type { CotEvent } from "./protocol/cot-event.ts";
 import { escapeXml } from "./protocol/cot-xml.ts";
-import { trackColor, type TrackPoint, trackPointOf } from "./tracks.ts";
+import { type TrackPoint, trackPointOf } from "./tracks.ts";
 
-/** Where an item has been as GPX (with times) or KML (the line only), from TAK's stored copies of it. */
+/** Where something has been as GPX (with times), KML (the line only) or CSV (ATAK's columns). */
 
 /** Stored copies as one track in time order: no-fix reports and repeated times dropped. */
 export const historyTrack = (events: CotEvent[]): TrackPoint[] => {
@@ -25,14 +25,48 @@ export const trackToGpx = (name: string, points: TrackPoint[]): string => {
   return `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="BattleLog" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${escapeXml(name)}</name><trkseg>${trkpts}</trkseg></trk></gpx>`;
 };
 
-/** The track as a line drawn in the item's track colour. */
-export const trackToKml = (item: TakItem, points: TrackPoint[]): string =>
-  itemsToKml(item.callsign ?? item.uid, [
+/** The track as a line in `color`. */
+export const trackToKml = (name: string, color: string, points: TrackPoint[]): string =>
+  itemsToKml(name, [
     {
-      ...item,
+      uid: name,
+      type: "u-d-f",
+      callsign: name,
+      time: 0,
+      stale: 0,
       geometry: { type: "LineString", coordinates: points.map((p) => p.position) },
-      ellipse: undefined,
-      stroke: { color: trackColor(item), opacity: 1 },
-      fill: undefined,
+      stroke: { color, opacity: 1 },
+      event: {} as TakItem["event"],
     },
   ]);
+
+// ATAK's ExportTrackHistoryTask header; the columns BattleLog has no value for stay empty.
+const CSV_HEADER =
+  "UID, CallSign, TimeStamp (unix epoch), Latitude (dec deg), Longitude (dec deg), HAE Altitude (m), " +
+  "Circular Error (m), Linear Error (m), Bearing, Speed (m/s), Pt Source, Alt Source, AsText(Point_Geom)";
+
+const csvField = (value: string) =>
+  /[",\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+
+/** One row per point, as ATAK's Track History exports CSV. */
+export const trackToCsv = (uid: string, name: string, points: TrackPoint[]): string =>
+  [
+    CSV_HEADER,
+    ...points.map(({ position: [lon, lat], time }) =>
+      [
+        csvField(uid),
+        csvField(name),
+        time,
+        lat,
+        lon,
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        `"MakePoint(${lon}, ${lat}, 4326)"`,
+      ].join(","),
+    ),
+  ].join("\n");

@@ -111,6 +111,8 @@ export type WorkspaceCommands = {
   chatWith: (item: TakItem) => void;
   tracking: (uid: string) => boolean;
   toggleTrack: ((uid: string) => void) | undefined;
+  /** Opens Track details: the track list and the user's own track. */
+  openTracks: () => void;
   editShape: (item: TakItem) => { run: () => void; reason: string | undefined } | undefined;
   map: MapLibreMap | undefined;
 };
@@ -355,6 +357,14 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       detail: onOff(settings.showAllTracks),
       icon: mapIcon,
       run: () => settings.setShowAllTracks(!settings.showAllTracks),
+    },
+    {
+      id: "map:trackDetails",
+      group: "Map",
+      label: "Track details",
+      keywords: ["track", "record", "my track", "breadcrumbs", "export"],
+      icon: mapIcon,
+      run: w.openTracks,
     },
     {
       id: "map:dim",
