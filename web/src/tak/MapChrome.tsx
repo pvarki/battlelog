@@ -1,10 +1,9 @@
-import { Button, Kbd, Menu, UnstyledButton } from "@mantine/core";
+import { Menu, UnstyledButton } from "@mantine/core";
 import {
   IconBroadcast,
   IconCheck,
   IconChevronDown,
   IconClipboardList,
-  IconMapPin,
   IconPencil,
 } from "@tabler/icons-react";
 import type { ReactNode } from "react";
@@ -70,8 +69,7 @@ const WriteTarget = ({
 /** The map's top row: search, Mark (the one filled button), Draw, and where changes go. */
 export const MapChrome = ({
   search,
-  onMark,
-  markKey,
+  mark,
   drawShown,
   onToggleDraw,
   drawKey,
@@ -81,8 +79,8 @@ export const MapChrome = ({
   compact,
 }: {
   search: ReactNode;
-  onMark: () => void;
-  markKey: string | undefined;
+  /** The Mark button with its palette. */
+  mark: ReactNode;
   drawShown: boolean;
   onToggleDraw: () => void;
   drawKey: string | undefined;
@@ -94,16 +92,7 @@ export const MapChrome = ({
 }) => (
   <div className="tak-command-row">
     <div className="tak-search-slot">{search}</div>
-    <Button
-      className="tak-mark"
-      leftSection={<IconMapPin size={16} />}
-      rightSection={!compact && markKey ? <Kbd size="xs">{markKey.toUpperCase()}</Kbd> : undefined}
-      onClick={onMark}
-      aria-label="Mark"
-      title={markKey ? `Place a marker (${markKey.toUpperCase()})` : "Place a marker"}
-    >
-      {!compact && "Mark"}
-    </Button>
+    {mark}
     <UnstyledButton
       className="tak-draw-toggle"
       aria-pressed={drawShown}
