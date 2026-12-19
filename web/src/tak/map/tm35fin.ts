@@ -68,11 +68,11 @@ export const mmlTileUrl = (url: string): string => {
 export const mmlTm35finTemplate = (layer: string, format: string, apiKey: string) =>
   `${MML_PROTOCOL}://avoin-karttakuva.maanmittauslaitos.fi/avoin/wmts/1.0.0/${layer}/default/ETRS-TM35FIN/{z}/{y}/{x}.${format}?api-key=${apiKey}`;
 
+let registered = false;
 let ready: Promise<void> | undefined;
 
-/** Makes TM35FIN available to maps, resolving once MapLibre's workers can place GeoJSON in it. */
-export const registerTm35fin = (): Promise<void> => {
-  if (ready) return ready;
+const registerProjection = () => {
+  registered = true;
   addProjection({
     name: TM35FIN,
     projection: {
@@ -83,11 +83,26 @@ export const registerTm35fin = (): Promise<void> => {
     definition: TM35FIN_DEFINITION,
   });
   addProtocol(MML_PROTOCOL, async (params, abort) => {
-    const res = await fetch(mmlTileUrl(params.url), { signal: abort.signal });
+    // The service worker caches map tiles by their image Accept header.
+    const res = await fetch(mmlTileUrl(params.url), {
+      signal: abort.signal,
+      headers: { Accept: "image/*" },
+    });
     if (!res.ok) throw new Error(`MML tile ${res.status}`);
     return { data: await res.arrayBuffer() };
   });
+};
+
+/** Makes TM35FIN available to maps, resolving once MapLibre's workers can place GeoJSON in it. */
+export const registerTm35fin = (): Promise<void> => {
+  if (ready) return ready;
+  if (!registered) registerProjection();
   // MapLibre imports a worker script as a module only when its URL ends in .mjs.
-  ready = importScriptInWorkers(`${new URL(workerScriptUrl, location.href)}#.mjs`);
+  ready = importScriptInWorkers(`${new URL(workerScriptUrl, location.href)}#.mjs`).catch(
+    (err: unknown) => {
+      ready = undefined;
+      throw err;
+    },
+  );
   return ready;
 };
