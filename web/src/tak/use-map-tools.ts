@@ -1,11 +1,12 @@
 import { useState } from "react";
+import type { Position } from "./cot.ts";
 import { defaultRingsLook, type RingsLook } from "./drawing/rings-look.ts";
 import { type Tool, TOOLS, type useDrawing } from "./drawing/useDrawing.ts";
 import type { useMeasure } from "./drawing/useMeasure.ts";
 import type { RabTool } from "./drawing/useRabLine.ts";
 
 /** What a map click does besides selecting, apart from drawing and measuring, which own their state. */
-type Mode = "lasso" | "laser" | "move" | "bloodhound";
+type Mode = "lasso" | "laser" | "move" | "bloodhound" | "redx";
 
 /**
  * The map's interaction tools and the switches between them: one at a time,
@@ -81,6 +82,8 @@ export const useMapTools = ({
     movingGroup: mode === "move",
     /** The next map click picks a Bloodhound target: an item, or a point for a GOTO waypoint. */
     pickingHoundTarget: mode === "bloodhound",
+    /** The next map click drops the Red X. */
+    placingRedX: mode === "redx",
     stopMode,
     /** A tool is in the middle of something: map clicks belong to it. */
     busy: !!(drawing.tool || drawing.editing || measure.active || rab.picking || mode === "laser"),
@@ -126,6 +129,18 @@ export const useMapTools = ({
       stopMeasuring();
       drawing.choose(undefined);
       setMode("bloodhound");
+    },
+    placeRedX: () => {
+      stopMeasuring();
+      drawing.choose(undefined);
+      setMode("redx");
+    },
+    /** An R&B line from `from`, its other end picked on the map. */
+    rabFrom: (from: Position) => {
+      stopMode();
+      measure.stop();
+      drawing.choose(undefined);
+      rab.startFrom({ at: from });
     },
     startMove: () => {
       chooseTool(undefined);

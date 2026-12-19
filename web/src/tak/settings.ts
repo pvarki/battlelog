@@ -114,6 +114,15 @@ export const useMapSettings = () => {
     key: "battlelog.tak.showAllTracks",
     defaultValue: false,
   });
+  // null until chosen: on where the pointer can't show the coordinates (a phone), off elsewhere.
+  const [centreDesignator, setCentreDesignator] = useStoredSetting<boolean | null>({
+    key: "battlelog.tak.centreDesignator",
+    defaultValue: null,
+  });
+  const [offscreenIndicators, setOffscreenIndicators] = useStoredSetting({
+    key: "battlelog.tak.offscreenIndicators",
+    defaultValue: true,
+  });
   const [hiddenList, setHiddenList] = useStoredSetting<string[]>({
     key: "battlelog.tak.hiddenGroups",
     defaultValue: [],
@@ -186,6 +195,10 @@ export const useMapSettings = () => {
     setMgrsGrid,
     showAllTracks,
     setShowAllTracks,
+    centreDesignator,
+    setCentreDesignator,
+    offscreenIndicators,
+    setOffscreenIndicators,
     hidden,
     setHidden,
     shownMissions,
