@@ -45,8 +45,11 @@ const CSV_HEADER =
   "UID, CallSign, TimeStamp (unix epoch), Latitude (dec deg), Longitude (dec deg), HAE Altitude (m), " +
   "Circular Error (m), Linear Error (m), Bearing, Speed (m/s), Pt Source, Alt Source, AsText(Point_Geom)";
 
-const csvField = (value: string) =>
-  /[",\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+// A callsign comes from other TAK users: one starting like a formula must stay text in a spreadsheet.
+const csvField = (value: string) => {
+  const text = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+};
 
 /** One row per point, as ATAK's Track History exports CSV. */
 export const trackToCsv = (uid: string, name: string, points: TrackPoint[]): string =>
