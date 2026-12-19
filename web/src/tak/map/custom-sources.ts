@@ -27,7 +27,9 @@ export const isCustomSource = (value: unknown): value is CustomSource =>
 
 export class MapSourceError extends Error {}
 
-const WEB_MERCATOR = new Set(["EPSG:3857", "EPSG:900913", "EPSG:102100"]);
+const WEB_MERCATOR = new Set(["3857", "900913", "102100"]);
+const epsgCode = (crs: string) => crs.trim().replace(/^EPSG:/i, "");
+const isWebMercator = (crs: string) => WEB_MERCATOR.has(epsgCode(crs));
 const ZOOM_LIMIT = 24;
 
 const zoom = (text: string | null | undefined, fallback: number) => {
@@ -73,16 +75,17 @@ const wmsUrl = (text: SourceFields) => {
   const layers = text("layers") ?? text("layer");
   if (!base || !layers) throw new MapSourceError("The WMS source has no url or layers.");
   const crs = text("coordinateSystem");
-  if (crs && !WEB_MERCATOR.has(crs.toUpperCase()))
+  if (crs && !isWebMercator(crs))
     throw new MapSourceError(`Only Web Mercator WMS sources work here, not ${crs}.`);
   const format = text("format") ?? `image/${text("tileType") ?? "png"}`;
+  const version = text("version") ?? "1.1.1";
   const query = new URLSearchParams({
     SERVICE: "WMS",
-    VERSION: text("version") ?? "1.1.1",
+    VERSION: version,
     REQUEST: "GetMap",
     LAYERS: layers,
     STYLES: text("styles") ?? "",
-    SRS: "EPSG:3857",
+    [version.startsWith("1.3") ? "CRS" : "SRS"]: "EPSG:3857",
     WIDTH: "256",
     HEIGHT: "256",
     FORMAT: format,
@@ -92,16 +95,13 @@ const wmsUrl = (text: SourceFields) => {
   return `${base}${joiner}${query}&BBOX={bbox-epsg-3857}`;
 };
 
-/** A tile grid in any other projection would be drawn in the wrong place, so it is refused. */
-const checkTileGrid = (text: SourceFields) => {
-  // ATAK's tag is lowercase; TAK Server's map layers spell it coordinateSystem.
-  const crs = text("coordinatesystem") ?? text("coordinateSystem");
-  if (crs && !WEB_MERCATOR.has(crs.toUpperCase()))
-    throw new MapSourceError(`Only Web Mercator map tiles can be shown here, not ${crs}.`);
-};
-
 export const sourceFromFields = (text: SourceFields, wms: boolean, id: string): CustomSource => {
-  if (!wms) checkTileGrid(text);
+  // ATAK's map source files say coordinatesystem (lowercase), TAK Server's layers coordinateSystem.
+  const srid = text("srid") ?? text("coordinatesystem") ?? text("coordinateSystem");
+  if (!wms && srid && !isWebMercator(srid))
+    throw new MapSourceError(
+      `Only Web Mercator tile sources work here, not EPSG:${epsgCode(srid)}.`,
+    );
   const template = wms ? wmsUrl(text) : text("url");
   if (!template) throw new MapSourceError("The map source has no url.");
   const serverParts = text("serverParts")?.split(/\s+/);
