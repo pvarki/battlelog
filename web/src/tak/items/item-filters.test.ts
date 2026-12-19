@@ -6,6 +6,7 @@ import {
   feedSource,
   type FilterContext,
   filterSources,
+  filterTags,
   kindOf,
   matchesFilters,
   NO_FILTERS,
@@ -124,5 +125,19 @@ test("sources offer plan drafts only when there are some, then feeds by name", (
   ]);
   expect(filterSources([item("d", "a-f-G", { draft: true })], new Map())).toEqual([
     { value: PLAN_SOURCE, label: "Plan drafts" },
+  ]);
+});
+
+test("the tags filter lists items carrying any chosen tag, ignoring case", () => {
+  const a = item("a", "a-h-G", { remarks: "#Bridge seen" });
+  const b = item("b", "a-h-G", { remarks: "#north #bridge" });
+  const c = item("c", "a-h-G", { remarks: "no tags" });
+  const pass = (tags: string[]) =>
+    [a, b, c].filter((i) => matchesFilters(i, { ...NO_FILTERS, tags }, ctx)).map((i) => i.uid);
+  expect(pass(["#bridge"])).toEqual(["a", "b"]);
+  expect(pass(["#north", "#missing"])).toEqual(["b"]);
+  expect(filterTags([a, b, c])).toEqual([
+    { value: "#bridge", label: "#Bridge" },
+    { value: "#north", label: "#north" },
   ]);
 });
