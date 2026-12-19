@@ -1581,30 +1581,31 @@ export const fi: Messages = {
   "tak.workspacecommands.keyboardShortcuts": "Pikanäppäimet",
   "widgets.chat.couldnTLoadThisThread": "Ketjua ei voitu ladata",
   "widgets.chat.itsMessagesCouldNotBe": "Sen viestejä ei voitu hakea palvelimelta.",
-  "widgets.chat.matrixChatRoomAsYour": "Matrix-chat-huone omalla Matrix-tililläsi.",
+  "widgets.chat.matrixChatRoomAsYour":
+    "Matrix-keskusteluhuone, jossa kirjoitat omalla Matrix-tililläsi.",
   "widgets.chat.readAndSendMessagesReplies": "Lue ja lähetä viestejä, vastauksia ja reaktioita",
-  "widgets.chat.useItReadOnlyAs": "Käytä vain luku -tilassa seinänäyttönä",
-  "widgets.chat.getASoundOrNotification": "Saat äänen tai ilmoituksen maininnoista",
+  "widgets.chat.useItReadOnlyAs": "Pidä keskustelu auki seinänäytöllä pelkästään luettavana",
+  "widgets.chat.getASoundOrNotification": "Saat äänimerkin tai ilmoituksen, kun sinut mainitaan",
   "widgets.chat.talksToTheMatrixServer":
-    "Puhuu Matrix-palvelimen kanssa suoraan tästä selaimesta sinun nimissäsi",
+    "Selain on yhteydessä Matrix-palvelimeen suoraan, sinun tunnuksillasi",
   "widgets.chat.messagesStayInMatrixBattlelog":
-    "Viestit pysyvät Matrixissa; BattleLog ei tallenna niitä",
+    "Viestit säilyvät Matrixissa, eikä BattleLog tallenna niitä",
   "widgets.chat.worksInEndToEnd":
-    "Toimii päästä päähän salatuissa huoneissa, kun salaus on otettu käyttöön",
+    "Toimii myös päästä päähän salatuissa huoneissa, kun salaus on otettu käyttöön",
   "widgets.clock.showsTheCurrentTimeAnd": "Näyttää nykyisen ajan ja päivämäärän.",
   "widgets.clock.showLocalTimeOrAnother":
     "Näytä paikallinen aika tai asetuksissa valittu muu aikavyöhyke",
-  "widgets.clock.switchBetween24HourAnd": "Vaihda 24 ja 12 tunnin muodon välillä",
+  "widgets.clock.switchBetween24HourAnd": "Valitse 24 tai 12 tunnin kello",
   "widgets.clock.readsThisDeviceSClock":
-    "Lukee tämän laitteen kelloa: mitään ei tallenneta eikä lähetetä",
+    "Aika tulee tämän laitteen kellosta, eikä mitään tallenneta tai lähetetä",
   "widgets.clock.timezoneAndFormatAreSaved": "Aikavyöhyke ja muoto tallennetaan näkymän mukana",
   "widgets.droneweather.hourlyForecastsForASelected":
     "Tuntikohtaiset ennusteet valitulle paikalle Suomessa.",
   "widgets.droneweather.chooseAForecastLocationIn": "Valitse ennustepaikka asetuksista",
   "widgets.droneweather.compareWindAtDifferentHeights":
-    "Vertaa tuulta eri korkeuksilla ajan mittaan",
+    "Vertaa, miten tuuli muuttuu eri korkeuksilla",
   "widgets.droneweather.forecastsComeFromTheFinnish":
-    "Ennusteet tulevat Ilmatieteen laitokselta ja kirjataan säätapahtumiksi",
+    "Ennusteet tulevat Ilmatieteen laitokselta, ja ne kirjataan säätapahtumiksi",
   "widgets.eventtable.dragToResizeOrUse": "Muuta kokoa vetämällä tai nuolinäppäimillä",
   "widgets.eventtable.columnWidthPx": "Sarakkeen leveys (px)",
   "widgets.eventtable.auto": "Automaattinen",
@@ -1619,36 +1620,37 @@ export const fi: Messages = {
   "widgets.eventtable.searchAllTableCells": "Hae kaikista taulukon soluista",
   "widgets.eventtable.searchAllCells": "Hae kaikista soluista…",
   "widgets.eventtable.oneRowPerMatchingEvent":
-    "Yksi rivi jokaista vastaavaa tapahtumaa kohden, muokattavin saraksin.",
+    "Jokainen hakuun osuva tapahtuma omana rivinään, ja sarakkeita voi muokata.",
   "widgets.eventtable.trackASetOfThings":
-    "Seuraa joukkoa asioita (ajoneuvoja, yksiköitä, tehtäviä) riveinä",
+    "Seuraa esimerkiksi ajoneuvoja, yksiköitä tai tehtäviä riveittäin",
   "widgets.eventtable.showEventFieldsOrValues":
-    "Näytä tapahtuman kentät tai tapahtumadatan arvot sarakkeina",
+    "Näytä sarakkeina tapahtuman kenttiä tai sen datan arvoja",
   "widgets.eventtable.editCellsMarkedEditableSort":
-    "Muokkaa muokattaviksi merkittyjä soluja; lajittele ja suodata sarakkeittain",
+    "Muokkaa muokattaviksi merkittyjä soluja, ja lajittele tai suodata sarakkeen mukaan",
   "widgets.eventtable.rowsAreTheEventsThe":
-    "Rivit ovat tapahtumia, jotka vastaavat kortin hakua (tyyppi, tunnisteet, data)",
+    "Riveinä ovat tapahtumat, jotka osuvat kortin hakuun (tyyppi, tunnisteet, data)",
   "widgets.eventtable.editingACellSavesA":
-    "Solun muokkaus tallentaa tapahtumasta uuden version; vanha säilyy",
+    "Kun muokkaat solua, tapahtumasta tallentuu uusi versio ja vanha säilyy",
   "widgets.eventtable.updatesLiveWhenAnyoneChanges":
-    "Päivittyy reaaliajassa, kun joku muuttaa näitä tapahtumia",
+    "Päivittyy heti, kun joku muuttaa näitä tapahtumia",
   "widgets.feed.followTheMapSelection": "Seuraa kartan valintaa",
   "widgets.feed.whileATakItemIs": "Kun TAK-kohde on valittuna, vain siihen linkitetyt tapahtumat",
   "widgets.feed.couldnTLoadEvents": "Tapahtumia ei voitu ladata",
   "widgets.feed.newOnesWillStillArrive": "Uudet saapuvat silti reaaliaikaisen virran kautta.",
   "widgets.feed.nothingInTheLogMatches": "Mikään lokissa ei vastaa tämän syötteen suodattimia.",
-  "widgets.feed.liveListOfEventsThat": "Reaaliaikainen lista suodatinta vastaavista tapahtumista.",
-  "widgets.feed.followNewReportsAsThey": "Seuraa uusia ilmoituksia niiden saapuessa",
+  "widgets.feed.liveListOfEventsThat":
+    "Suodattimeen osuvat tapahtumat listana, joka päivittyy jatkuvasti.",
+  "widgets.feed.followNewReportsAsThey": "Seuraa uusia ilmoituksia sitä mukaa kuin niitä tulee",
   "widgets.feed.filterByTypeTagsHeader":
     "Suodata tyypin, tunnisteiden, otsikon, tekijän tai data-arvojen mukaan",
   "widgets.feed.pickAndResizeColumnsIncluding":
-    "Valitse sarakkeet ja muuta niiden kokoa, myös tapahtumadatan kentät",
-  "widgets.feed.addTheImageColumnTo": "Lisää Kuva-sarake esikatsellaksesi kuvatapahtumia",
-  "widgets.feed.clickARowToOpen": "Napsauta riviä avataksesi tapahtuman ja sen aiemmat versiot",
-  "widgets.feed.queriesTheEventLogWith": "Hakee tapahtumalokista suodattimella, uusin ensin",
+    "Valitse sarakkeet ja niiden leveys, myös tapahtumadatan kenttiä",
+  "widgets.feed.addTheImageColumnTo": "Lisää Kuva-sarake, niin näet kuvatapahtumien esikatselun",
+  "widgets.feed.clickARowToOpen": "Napsauta riviä, niin tapahtuma ja sen aiemmat versiot aukeavat",
+  "widgets.feed.queriesTheEventLogWith": "Hakee tapahtumat lokista suodattimen mukaan, uusin ensin",
   "widgets.feed.staysLiveOverTheServer":
-    "Pysyy ajan tasalla palvelimen tapahtumavirran (SSE) kautta; uudet rivit välähtävät hetken",
-  "widgets.feed.readOnlyTheFeedNever": "Vain luku: syöte ei koskaan muuta tapahtumia",
+    "Pysyy ajan tasalla palvelimen tapahtumavirran (SSE) kautta, ja uudet rivit välähtävät hetken",
+  "widgets.feed.readOnlyTheFeedNever": "Kortti vain näyttää tapahtumat eikä muuta niitä",
   "widgets.form.images": "Kuvat",
   "widgets.form.takItem": "TAK-kohde",
   "widgets.form.readOnlyImagesShownOn":
@@ -1665,21 +1667,22 @@ export const fi: Messages = {
   "widgets.form.useMyLocation": "Käytä sijaintiani",
   "widgets.form.pickOnMap": "Valitse kartalta",
   "widgets.form.noTakItems": "Ei TAK-kohteita",
-  "widgets.form.fillInFieldsAndPost": "Täytä kentät ja lähetä ilmoitus tapahtumana.",
+  "widgets.form.fillInFieldsAndPost":
+    "Täytä kentät ja lähetä ilmoitus, joka tallentuu tapahtumana.",
   "widgets.form.submitAStandardReportWith":
     "Lähetä vakioilmoitus asetuksissa määritetyillä kentillä",
-  "widgets.form.viewReferenceImagesAndAttach": "Katso mallikuvia ja liitä kuvia ilmoitukseesi",
+  "widgets.form.viewReferenceImagesAndAttach": "Katso mallikuvia ja liitä ilmoitukseen omia kuvia",
   "widgets.form.pickARelatedEventFrom":
-    "Valitse listalta liittyvä tapahtuma ja päivitä se lähetettäessä",
+    "Valitse listalta tapahtuma, johon ilmoitus liittyy, ja päivitä sitä samalla lähetyksellä",
   "widgets.form.editAReportYouPosted":
-    "Muokkaa aiemmin lähettämääsi ilmoitusta tapahtumasyötteestä",
+    "Muokkaa aiemmin lähettämääsi ilmoitusta tapahtumalistan kautta",
   "widgets.form.printTheForm": "Tulosta lomake",
   "widgets.form.eachSubmitCreatesOneEvent":
     "Jokainen lähetys luo yhden tapahtuman, jonka tyyppi on form-<ilmoitustyyppi>",
   "widgets.form.fieldsMapToTheEvent":
-    "Kentät vastaavat tapahtuman otsikkoa, aikaa, tunnisteita, lähdearviota, sijaintia tai dataa",
+    "Kentät tallentuvat tapahtuman otsikoksi, ajaksi, tunnisteiksi, lähdearvioksi, sijainniksi tai dataksi",
   "widgets.form.writeBackFieldsUpdateThe":
-    "Takaisinkirjoituskentät päivittävät valitun tapahtuman lisäämällä uuden version",
+    "Päivitettävät kentät tallentavat valittuun tapahtumaan uuden version",
   "widgets.gallery.galleryLayout": "Gallerian asettelu",
   "widgets.gallery.grid": "Ruudukko",
   "widgets.gallery.carousel": "Karuselli",
@@ -1698,20 +1701,20 @@ export const fi: Messages = {
   "widgets.gallery.photosAndCaptionsFromUploads":
     "Kuvia ja kuvatekstejä latauksista tai tapahtumista",
   "widgets.gallery.photosAndCaptionsFromA":
-    "Kuvia ja kuvatekstejä kokoelmasta tai vastaavista tapahtumista.",
+    "Kuvia ja kuvatekstejä omasta kokoelmasta tai hakuun osuvista tapahtumista.",
   "widgets.gallery.addImagesAndCaptionsIn": "Lisää kuvia ja kuvatekstejä muokkaustilassa",
   "widgets.gallery.chooseAnEventTypeAnd2":
-    "Valitse tapahtuman tyyppi ja kuvakenttä rakentaaksesi reaaliaikaisen gallerian",
+    "Valitse tapahtumatyyppi ja kuvakenttä, niin galleria päivittyy itsestään",
   "widgets.gallery.filterByEventNameAnd":
-    "Suodata tapahtuman nimen ja tunnisteiden mukaan ja selaa ruudukkoa tai karusellia",
+    "Rajaa tapahtumia nimen ja tunnisteiden mukaan ja selaa kuvia ruudukkona tai karusellina",
   "widgets.gallery.curatedImagesBelongToA":
-    "Valitut kuvat kuuluvat versioituun galleriatapahtumaan",
+    "Itse valitut kuvat tallentuvat versioituun galleriatapahtumaan",
   "widgets.gallery.anEventBasedGalleryUpdates":
-    "Tapahtumiin perustuva galleria päivittyy vastaavien tapahtumien saapuessa",
+    "Tapahtumiin perustuva galleria päivittyy, kun uusia osuvia tapahtumia tulee",
   "widgets.iframe.pageNotShowing": "Sivu ei näy?",
-  "widgets.iframe.anExternalWebPageEmbedded": "Ulkoinen verkkosivu upotettuna näkymään.",
+  "widgets.iframe.anExternalWebPageEmbedded": "Ulkoinen verkkosivu näkymän sisällä.",
   "widgets.iframe.enterTheAddressOfThe": "Anna näytettävän sivun osoite",
-  "widgets.iframe.setAnOptionalRefreshInterval": "Aseta halutessasi päivitysväli",
+  "widgets.iframe.setAnOptionalRefreshInterval": "Aseta halutessasi, kuinka usein sivu päivitetään",
   "widgets.iframe.thePageOpensInA": "Sivu avautuu eristettyyn kehykseen",
   "widgets.iframe.theExternalSiteControlsWhether":
     "Ulkoinen sivusto päättää, salliiko se upottamisen",
@@ -1773,95 +1776,99 @@ export const fi: Messages = {
   "widgets.map.theTakPictureAsA":
     "TAK-tilannekuva määrittelemänäsi näkymänä: mitä se näyttää ja mitä katsojat voivat tehdä",
   "widgets.map.liveTakPictureUnitsDrawings":
-    "Reaaliaikainen TAK-tilannekuva: yksiköt, piirrokset, tehtävät ja reitit kartalla.",
+    "TAKin tilannekuva kartalla: yksiköt, piirrokset, syötteet ja reitit ajan tasalla.",
   "widgets.map.watchTheSharedSituationalPicture":
     "Seuraa yhteistä tilannekuvaa avaamatta Kartta-sivua",
   "widgets.map.showAMissionOverlayGroup":
-    "Näytä tehtävä, päällysryhmä tai valitut kutsutunnukset ja seuraa yhtä",
+    "Näytä tietty syöte, piirrosryhmä tai valitut kutsutunnukset ja seuraa yhtä niistä",
   "widgets.map.wallDisplayNoChromeLarger":
-    "Seinänäyttö: ei käyttöliittymäkehystä, isommat symbolit seinällä olevalle näytölle",
+    "Seinänäyttötila: ei valikoita, ja symbolit ovat isompia",
   "widgets.map.connectsToTakWithThe":
     "Yhdistää TAKiin käyttäjän omalla varmenteella TAK-liittimen kautta",
   "widgets.map.readOnlyHereChangingTak":
-    "Vain luku täällä; TAKin muuttaminen tehdään Kartta-sivulla",
+    "Kortti vain näyttää kartan. Muutokset TAKiin tehdään Kartta-sivulla",
   "widgets.map.itsSelectionIsSharedThrough":
-    "Sen valinta jaetaan näkymän `?tak=`-hakuparametrin kautta",
+    "Valinta välittyy näkymän muille korteille `?tak=`-hakuparametrin kautta",
   "widgets.note.freeTextSharedWithEveryone":
-    "Vapaata tekstiä, jaettu kaikille tämän näkymän näkeville.",
+    "Vapaata tekstiä, jonka näkevät kaikki tämän näkymän avanneet.",
   "widgets.note.writeNotesOrdersOrA": "Kirjoita muistiinpanoja, käskyjä tai vuoronvaihtoteksti",
-  "widgets.note.readTheSameNoteLive": "Lue samaa muistiinpanoa reaaliajassa useilla näytöillä",
+  "widgets.note.readTheSameNoteLive": "Sama muistiinpano näkyy ajan tasalla usealla näytöllä",
   "widgets.note.printTheNote": "Tulosta muistiinpano",
   "widgets.note.theTextIsStoredAs":
-    "Teksti tallennetaan muistiinpanotapahtumana; jokainen tallennus lisää uuden version",
-  "widgets.note.savesOnItsOwnA": "Tallentuu itsestään hetki kirjoittamisen lopettamisen jälkeen",
+    "Teksti tallentuu muistiinpanotapahtumaksi, ja jokainen tallennus lisää uuden version",
+  "widgets.note.savesOnItsOwnA":
+    "Tallentuu itsestään hetken kuluttua siitä, kun lopetat kirjoittamisen",
   "widgets.note.aSaveNeverOverwritesA":
-    "Tallennus ei koskaan korvaa jonkun muun tallentamaa uudempaa versiota",
+    "Tallennus ei koskaan kirjoita toisen tallentaman uudemman version päälle",
   "widgets.schedule.noTimers": "Ei ajastimia",
   "widgets.schedule.addATimerToCount":
     "Lisää ajastin, joka laskee alas määräaikaan tai päivittäiseen kellonaikaan.",
-  "widgets.schedule.countdownsToSetTimes": "Lähtölaskennat asetettuihin aikoihin.",
-  "widgets.schedule.addTimersByClockTime": "Lisää ajastimia kellonajan tai keston mukaan",
-  "widgets.schedule.makeATimerRepeatEvery": "Toista ajastin joka päivä",
-  "widgets.schedule.shareOneTimerListBetween": "Jaa yksi ajastinlista korttien kesken",
+  "widgets.schedule.countdownsToSetTimes": "Lähtölaskennat sovittuihin kellonaikoihin.",
+  "widgets.schedule.addTimersByClockTime": "Lisää ajastimia kellonajan tai keston perusteella",
+  "widgets.schedule.makeATimerRepeatEvery": "Aseta ajastin toistumaan päivittäin",
+  "widgets.schedule.shareOneTimerListBetween": "Käytä samaa ajastinlistaa useammassa kortissa",
   "widgets.schedule.timersAreStoredAsA":
-    "Ajastimet tallennetaan aikataulutapahtumana; jokainen muutos lisää version",
-  "widgets.schedule.countdownsRunOnThisDevice": "Lähtölaskennat käyvät tämän laitteen kellolla",
+    "Ajastimet tallentuvat aikataulutapahtumaksi, ja jokainen muutos lisää version",
+  "widgets.schedule.countdownsRunOnThisDevice": "Lähtölaskenta käy tämän laitteen kellon mukaan",
   "widgets.schedule.widgetsBoundToTheSame":
-    "Samaan tapahtumaan sidotut kortit näyttävät saman listan",
+    "Samaan tapahtumaan liitetyt kortit näyttävät saman listan",
   "widgets.status.useToGroupEG": "Ryhmittele /-merkillä, esim. 1. joukkue/Alfa (enintään 3 tasoa)",
   "widgets.status.couldnTLoadEvents": "Tapahtumia ei voitu ladata",
   "widgets.status.newOnesWillStillArrive": "Uudet saapuvat silti reaaliaikaisen virran kautta.",
   "widgets.status.nothingInTheLogMatches": "Mikään lokissa ei vastaa tämän ryhmän hakua.",
-  "widgets.status.statusChipsAndCountersFor": "Tilamerkit ja laskurit yksiköille tai tehtäville.",
-  "widgets.status.clickAChipToChange": "Vaihda tila napsauttamalla merkkiä; käytä laskureissa −/+",
+  "widgets.status.statusChipsAndCountersFor": "Yksiköiden tai tehtävien tilat ja laskurit.",
+  "widgets.status.clickAChipToChange":
+    "Vaihda tila napsauttamalla sitä, ja muuta laskureita −/+-painikkeilla",
   "widgets.status.bindARowToA":
-    "Sido rivi toisen tapahtuman kenttään näyttääksesi ja muokataksesi sitä siellä",
-  "widgets.status.listEveryEventThatMatches": "Listaa kaikki hakua vastaavat tapahtumat riveinä",
+    "Liitä rivi toisen tapahtuman kenttään, niin tila näkyy ja muuttuu myös siellä",
+  "widgets.status.listEveryEventThatMatches":
+    "Näytä jokainen hakuun osuva tapahtuma omana rivinään",
   "widgets.status.theBoardSOwnValues":
-    "Taulun omat arvot tallennetaan tilatapahtumana; jokainen muutos lisää version",
+    "Taulun omat arvot tallentuvat tilatapahtumaksi, ja jokainen muutos lisää version",
   "widgets.status.boundRowsReadAndWrite":
-    "Sidotut rivit lukevat ja kirjoittavat lähdetapahtuman dataa",
-  "widgets.status.updatesLiveForEveryone": "Päivittyy reaaliajassa kaikille",
+    "Liitetyt rivit lukevat ja muuttavat lähdetapahtuman dataa",
+  "widgets.status.updatesLiveForEveryone": "Muutokset näkyvät heti kaikille",
   "widgets.streams.liveVideoFromACamera": "Reaaliaikainen video kamerasta tai mediapalvelimelta.",
-  "widgets.streams.watchADroneCameraOr": "Katso drone-, kamera- tai MediaMTX-lähetystä",
+  "widgets.streams.watchADroneCameraOr": "Katso droonin, kameran tai MediaMTX:n videokuvaa",
   "widgets.streams.pasteAStreamUrlIn":
-    "Liitä lähetyksen osoite asetuksiin; soitin valitaan osoitteen perusteella",
+    "Liitä videon osoite asetuksiin, niin soitin valitaan osoitteen perusteella",
   "widgets.streams.playsWhepWebrtcHlsMjpeg":
-    "Toistaa WHEP (WebRTC)-, HLS-, MJPEG- ja tavalliset videoosoitteet",
+    "Toistaa WHEP (WebRTC)-, HLS- ja MJPEG-lähetyksiä sekä tavallisia videotiedostoja",
   "widgets.streams.videoGoesStraightFromThe":
-    "Video kulkee suoraan lähteestä tähän selaimeen, ei BattleLogin kautta",
-  "widgets.streams.nothingIsRecordedOrStored": "Mitään ei tallenneta",
+    "Video tulee lähteestä suoraan tähän selaimeen eikä kulje BattleLogin kautta",
+  "widgets.streams.nothingIsRecordedOrStored": "Videota ei nauhoiteta eikä tallenneta",
   "widgets.table.spreadsheetStyleTableSharedThrough":
-    "Taulukkolaskennan kaltainen taulukko, jaettu tapahtumalokin kautta.",
-  "widgets.table.typeIntoCellsLikeA": "Kirjoita soluihin kuten taulukkolaskennassa",
-  "widgets.table.useNumberAndFormulaColumns": "Käytä numero- ja kaavasarakkeita summiin",
+    "Taulukkolaskentaohjelman kaltainen taulukko, joka jaetaan tapahtumalokin kautta.",
+  "widgets.table.typeIntoCellsLikeA": "Kirjoita soluihin kuten taulukkolaskentaohjelmassa",
+  "widgets.table.useNumberAndFormulaColumns": "Laske summat numero- ja kaavasarakkeilla",
   "widgets.table.printTheTable": "Tulosta taulukko",
   "widgets.table.rowsAreStoredAsA":
-    "Rivit tallennetaan taulukkotapahtumana; jokainen tallennus lisää version",
+    "Rivit tallentuvat taulukkotapahtumaksi, ja jokainen tallennus lisää version",
   "widgets.table.formulaCellsAreCalculatedIn":
-    "Kaavasolut lasketaan selaimessa eikä niitä koskaan tallenneta",
+    "Kaavasolut lasketaan selaimessa, eikä tuloksia tallenneta",
   "widgets.table.savesAboutSixSecondsAfter":
     "Tallentuu noin kuusi sekuntia viimeisen muokkauksen jälkeen",
   "widgets.tabs.severalWidgetsInOneSlot":
     "Useita kortteja yhdessä paikassa, kukin omalla välilehdellään.",
   "widgets.tabs.groupRelatedWidgetsToSave":
-    "Ryhmittele toisiinsa liittyvät kortit tilan säästämiseksi",
+    "Kokoa toisiinsa liittyvät kortit yhteen ja säästä tilaa",
   "widgets.tabs.addRemoveAndReorderTabs":
-    "Lisää, poista ja järjestä välilehtiä asetuksissa; välilehden nimi on sen kortin otsikko",
+    "Lisää, poista ja järjestä välilehtiä asetuksissa. Välilehden nimenä on sen kortin otsikko",
   "widgets.tabs.eachTabHoldsAnOrdinary":
     "Jokaisella välilehdellä on tavallinen kortti omine asetuksineen",
-  "widgets.tabs.onlyTheTabOnShow": "Vain näkyvä välilehti ladataan",
+  "widgets.tabs.onlyTheTabOnShow": "Vain näkyvillä oleva välilehti ladataan",
   "widgets.todo.noItems": "Ei kohtia",
   "widgets.todo.typeATaskBelowAnd": "Kirjoita tehtävä alle ja lisää se Enterillä.",
   "widgets.todo.sharedChecklistTapAnItem":
-    "Jaettu tarkistuslista: napauta kohtaa merkitäksesi sen tehdyksi.",
-  "widgets.todo.addItemsAndTickThem": "Lisää kohtia ja ruksaa ne tehdyiksi",
-  "widgets.todo.shareOneListBetweenWidgets": "Jaa yksi lista korttien kesken",
+    "Yhteinen tarkistuslista: merkitse kohta tehdyksi napauttamalla sitä.",
+  "widgets.todo.addItemsAndTickThem": "Lisää kohtia ja merkitse ne tehdyiksi",
+  "widgets.todo.shareOneListBetweenWidgets": "Käytä samaa listaa useammassa kortissa",
   "widgets.todo.printTheList": "Tulosta lista",
   "widgets.todo.itemsAreStoredAsA":
-    "Kohdat tallennetaan tehtävälistatapahtumana; jokainen muutos lisää version",
-  "widgets.todo.theEventSHeaderShows": "Tapahtuman otsikko näyttää edistymisen, kuten Todo 3/5",
-  "widgets.todo.updatesLiveForEveryone": "Päivittyy reaaliajassa kaikille",
+    "Kohdat tallentuvat tehtävälistatapahtumaksi, ja jokainen muutos lisää version",
+  "widgets.todo.theEventSHeaderShows":
+    "Tapahtuman otsikosta näkee edistymisen, esimerkiksi Todo 3/5",
+  "widgets.todo.updatesLiveForEveryone": "Muutokset näkyvät heti kaikille",
   "time.ago": "{age} sitten",
   "guide.stepOf": "{guide} · Vaihe {step}/{total}",
   "pages.rssFeeds.stopMonitoring":
