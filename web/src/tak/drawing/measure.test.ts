@@ -9,8 +9,9 @@ test("bearings are degrees true from the first point", () => {
   expect(bearing([25, 60], [24, 60])).toBeCloseTo(270.43, 1);
 });
 
-test("a degree of latitude is about 111 km", () => {
-  expect(distance([25, 60], [25, 61])).toBeCloseTo(111_195, -1);
+// WGS84 meridian arc, as ATAK measures it; the mean-radius sphere would say 111 195 m.
+test("a degree of latitude from 60°N is 111.42 km", () => {
+  expect(distance([25, 60], [25, 61])).toBeCloseTo(111_420.7, 0);
 });
 
 test("legs measure each segment and the total adds them up", () => {
@@ -20,7 +21,7 @@ test("legs measure each segment and the total adds them up", () => {
     [25, 60],
   ]);
   expect(legs.map((l) => Math.round(l.bearing))).toEqual([0, 180]);
-  expect(totalDistance(legs)).toBeCloseTo(2 * 111_195, -1);
+  expect(totalDistance(legs)).toBeCloseTo(2 * 111_420.7, 0);
   expect(legsOf([[25, 60]])).toEqual([]);
 });
 

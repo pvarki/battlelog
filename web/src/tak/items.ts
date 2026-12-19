@@ -1,11 +1,6 @@
 import { patientCount } from "./casevac.ts";
-import {
-  CASEVAC_TYPE,
-  destination,
-  GEOFENCE_BREACH_TYPE,
-  type Position,
-  type TakItem,
-} from "./cot.ts";
+import { CASEVAC_TYPE, GEOFENCE_BREACH_TYPE, type Position, type TakItem } from "./cot.ts";
+import { destination } from "./geo.ts";
 
 export type ItemStatus = "online" | "stale" | "offline";
 

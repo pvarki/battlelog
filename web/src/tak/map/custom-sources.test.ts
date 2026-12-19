@@ -54,6 +54,17 @@ describe("parseAtakMapSource", () => {
     expect(() => parseAtakMapSource(wms("EPSG:3067"), "id")).toThrow(/Web Mercator/);
   });
 
+  it("reads ATAK's lowercase coordinatesystem as the tile grid", () => {
+    const tiles = (crs: string) => `<customMapSource>
+        <name>Kartta</name><url>https://t.example/{$z}/{$x}/{$y}.png</url>
+        <minZoom>0</minZoom><maxZoom>16</maxZoom><coordinatesystem>${crs}</coordinatesystem>
+      </customMapSource>`;
+    expect(() => parseAtakMapSource(tiles("EPSG:4326"), "id")).toThrow(/not EPSG:4326/);
+    expect(parseAtakMapSource(tiles("EPSG:3857"), "id").tiles).toEqual([
+      "https://t.example/{z}/{x}/{y}.png",
+    ]);
+  });
+
   it("refuses tile sources whose srid isn't Web Mercator", () => {
     const xyz = (srid: string) => `<customMapSource>
         <name>Ortho</name><url>https://t.example/{$z}/{$x}/{$y}.png</url>${srid}

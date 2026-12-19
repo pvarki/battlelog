@@ -1,11 +1,11 @@
 import type { Feature, FeatureCollection } from "geojson";
 import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
-import { destination, type Position, type Sensor, type TakItem } from "../cot.ts";
-import { distance, EARTH_RADIUS_M, formatDistance } from "../geo.ts";
+import type { Position, Sensor, TakItem } from "../cot.ts";
+import { destination, distance, formatDistance } from "../geo.ts";
 import { hasPosition, labelOf, statusOf } from "../items.ts";
 import { groupOf, isHidden } from "../overlays.ts";
 import { iconsetsVersion } from "./iconsets.ts";
-import { BETWEEN_SPOKES, bullseyeMarks, bullseyeRadii, circleLine } from "./rings.ts";
+import { BETWEEN_SPOKES, bullseyeMarks, bullseyeRadii, circleLine, ellipseLine } from "./rings.ts";
 import { geoJsonSource, SOURCE_NAMES, type SourceName } from "./sources.ts";
 import {
   arrowhead,
@@ -45,7 +45,6 @@ export type Sources = Record<SourceName, FeatureCollection> & {
   graphicsPending: boolean;
 };
 
-const CIRCLE_STEPS = 64;
 const DEFAULT_STROKE = "#ffffff";
 const RANGE_BEARING_COLOR = "#ff0000";
 const SPI_LINE = "#cccccc";
@@ -107,29 +106,9 @@ const midpoint = ([lon1, lat1]: Position, [lon2, lat2]: Position): Position => [
   (lat1 + lat2) / 2,
 ];
 
-/**
- * An ellipse as a polygon: `major` and `minor` are semi-axes in metres, `angle`
- * turns the major axis clockwise from north. Equirectangular is accurate
- * enough at drawing sizes.
- */
-const ellipseRing = (
-  [lon, lat]: Position,
-  { major, minor, angle }: NonNullable<TakItem["ellipse"]>,
-) => {
-  const metresPerDegLat = (EARTH_RADIUS_M * Math.PI) / 180;
-  const metresPerDegLon = metresPerDegLat * Math.cos(lat * RAD);
-  const turn = angle * RAD;
-  const ring: Position[] = [];
-  for (let i = 0; i <= CIRCLE_STEPS; i++) {
-    const a = (i / CIRCLE_STEPS) * 2 * Math.PI;
-    const alongMajor = major * Math.cos(a);
-    const alongMinor = minor * Math.sin(a);
-    const north = alongMajor * Math.cos(turn) - alongMinor * Math.sin(turn);
-    const east = alongMajor * Math.sin(turn) + alongMinor * Math.cos(turn);
-    ring.push([lon + east / metresPerDegLon, lat + north / metresPerDegLat]);
-  }
-  return ring;
-};
+/** An R&B line's label, e.g. "→ 45°T   1.20 km". */
+export const rangeBearingText = ({ range, bearing }: NonNullable<TakItem["rangeBearing"]>) =>
+  `${bearing >= 180 ? "←" : "→"} ${Math.round(bearing)}°T   ${formatDistance(range)}`;
 
 /** ATAK's sensor field of view: a wedge from the sensor out to its range, centred on its azimuth. */
 export const sensorCone = (origin: Position, { azimuth, fov, range }: Sensor): Position[] => {
@@ -329,7 +308,7 @@ const featuresOf = (
 
   const ring =
     g.type === "Point" && item.ellipse
-      ? ellipseRing(g.coordinates, item.ellipse)
+      ? ellipseLine(g.coordinates, item.ellipse)
       : g.type === "Polygon"
         ? (g.coordinates[0] ?? [])
         : undefined;
@@ -403,17 +382,11 @@ const featuresOf = (
 
   if (!line || line.length < 2) return out;
   if (item.rangeBearing) {
-    const { range, bearing: heading, northRef } = item.rangeBearing;
     const [from, to] = [line[0] as Position, line[1] as Position];
-    const arrow = heading >= 180 ? "←" : "→";
-    alongLine(
-      uid,
-      from,
-      to,
-      `${arrow} ${Math.round(heading)}°${northRef}   ${formatDistance(range)}`,
-      "emphasis",
+    alongLine(uid, from, to, rangeBearingText(item.rangeBearing), "emphasis");
+    decorations.push(
+      point(to, { uid, icon: arrowhead(stroke).id, rotate: item.rangeBearing.bearing }),
     );
-    decorations.push(point(to, { uid, icon: arrowhead(stroke).id, rotate: heading }));
     return out;
   }
   if (item.labelsOn) {

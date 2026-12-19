@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
 import { type CotEvent, type TakItem, toChange } from "../cot.ts";
-import { editGeometryEvent, editTarget } from "./edit-geometry.ts";
+import { distance } from "../geo.ts";
+import { circleCentre, editGeometryEvent, editTarget } from "./edit-geometry.ts";
 
 const base: Omit<CotEvent, "type" | "detail"> = {
   uid: "x",
@@ -132,4 +133,19 @@ test("saving a long line with one moved point stays fast and keeps every other l
   const saved = editGeometryEvent(line, { kind: "line", points }, 5_000);
   expect(performance.now() - started).toBeLessThan(1_000);
   expect(saved.detail.match(/<link /g)).toHaveLength(5_000);
+});
+
+test("a circle saved unchanged keeps its centre", () => {
+  const circle = item(
+    "u-d-c-c",
+    '<shape><ellipse major="50000" minor="50000" angle="360"/></shape>',
+    {
+      lat: 65,
+      lon: 25,
+    },
+  );
+  const target = editTarget(circle);
+  if (target?.geometry.type !== "Polygon") throw new Error("expected a ring");
+  const [lon, lat] = circleCentre((target.geometry.coordinates[0] ?? []).slice(0, -1));
+  expect(distance([lon, lat], [25, 65])).toBeLessThan(1);
 });
