@@ -429,13 +429,6 @@
   height: 100%;
 }
 
-/* A phone keeps the draw tools to one row that scrolls sideways, not a block over the map. */
-.tak-workspace[data-mobile] .tak-draw-tools {
-  flex-wrap: nowrap;
-  justify-content: flex-start;
-  overflow-x: auto;
-}
-
 /* No pointer, no cursor position; no keyboard to press "/" on. */
 @media (hover: none) {
   .tak-cursor-readout,
@@ -788,22 +781,6 @@
 /* Actions sit at their own width; a full-width button reads as the page's main action. */
 .tak-panel .mantine-Stack-root > .mantine-Button-root {
   align-self: flex-start;
-}
-
-/* A narrow map keeps the draw tools to one row: icons only, names kept for screen readers and tooltips. */
-@container (max-width: 720px) {
-  .tak-draw-tools .tak-tool-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .tak-draw-tools .mantine-Button-section[data-position="left"] {
-    margin-inline-end: 0;
-  }
 }
 
 .tak-workspace[data-mobile] .tak-rail-button[aria-pressed="true"]::before {
@@ -1644,4 +1621,68 @@ body:has(.tak-workspace[data-mobile] .tak-sos-own)
 .tak-map-drop:hover,
 .tak-map-drop:focus-visible {
   border-color: var(--mantine-color-accent-5);
+}
+
+/* Slice 12: Draw menu, armed hint, style bar, live measurements, building sides. */
+.tak-armed {
+  min-height: 28px;
+}
+
+.tak-armed-hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tak-draw-readout,
+.tak-side-label {
+  padding: 2px 6px;
+  border-radius: var(--mantine-radius-xs);
+  background: rgba(0, 0, 0, 0.75);
+  color: var(--mantine-color-white);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.tak-side-label {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.tak-draw-finish {
+  padding: 4px;
+  border: 1px solid var(--tak-chrome-bd);
+  border-radius: var(--tak-chrome-radius);
+  background: var(--tak-chrome-bg);
+  box-shadow: var(--tak-chrome-shadow);
+}
+
+.tak-draw-menu .mantine-Menu-label {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+@container (max-width: 560px) {
+  .tak-armed-hint {
+    display: none;
+  }
+}
+
+.tak-draw-finish[data-docked] {
+  position: absolute;
+  bottom: 72px;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+}
+
+@media (hover: none) {
+  .tak-armed .mantine-Kbd-root {
+    display: none;
+  }
 }

@@ -20,7 +20,8 @@ export const TacticalGraphicPicker = ({ value, onChange, disabledReason }: Props
   <Tooltip label={disabledReason} disabled={!disabledReason} withArrow>
     <Select
       size="xs"
-      w={160}
+      data-autofocus
+      defaultDropdownOpened
       placeholder="Tactical graphic…"
       aria-label="Tactical graphic"
       data={OPTIONS}
@@ -31,7 +32,7 @@ export const TacticalGraphicPicker = ({ value, onChange, disabledReason }: Props
       nothingFoundMessage="No such graphic"
       disabled={!!disabledReason}
       maxDropdownHeight={360}
-      comboboxProps={{ width: 300, position: "bottom-start" }}
+      comboboxProps={{ position: "bottom-start" }}
     />
   </Tooltip>
 );

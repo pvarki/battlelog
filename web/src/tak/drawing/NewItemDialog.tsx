@@ -12,6 +12,7 @@ import {
   TextInput,
   UnstyledButton,
 } from "@mantine/core";
+import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useState } from "react";
 import type { StrokeStyle } from "../cot.ts";
 import { formatDistance } from "../geo.ts";
@@ -91,7 +92,20 @@ type Props = {
   onStyle?: (style: ShapeStyle) => void;
   /** The mark chosen in the palette before the marker was placed. */
   initialMark?: Mark;
+  /** The map it was drawn on: a rectangle's front is picked there. */
+  map?: MapLibreMap;
 };
+
+// Over the side panel, clear of the map: a rectangle's front is clicked on the map while this is open.
+const BESIDE_MAP = {
+  withOverlay: false,
+  closeOnClickOutside: false,
+  trapFocus: false,
+  styles: {
+    inner: { pointerEvents: "none", justifyContent: "flex-start" },
+    content: { pointerEvents: "auto" },
+  },
+} as const;
 
 /** Name and style for what was just drawn, then it goes to TAK. */
 export const NewItemDialog = ({
@@ -104,6 +118,7 @@ export const NewItemDialog = ({
   saveLabel,
   onStyle,
   initialMark,
+  map,
 }: Props) => {
   const isMarker = drawn.kind === "marker";
   const isRoute = drawn.kind === "route";
@@ -180,6 +195,7 @@ export const NewItemDialog = ({
         centered
         // Mantine hears Esc on the window: the Change dialog's Esc mustn't discard the marker too.
         closeOnEscape={!markDraft}
+        {...(drawn.kind === "rectangle" ? BESIDE_MAP : {})}
       >
         <Stack
           gap="sm"
@@ -309,6 +325,7 @@ export const NewItemDialog = ({
                   onOn={setTacticalOverlay}
                   front={front}
                   onFront={setFront}
+                  map={map}
                 />
               )}
               <TextInput
