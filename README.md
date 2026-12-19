@@ -78,7 +78,7 @@ On a phone, choose **Take photo** to request the rear camera. Repeat for more sh
 
 Use **Choose an existing image** in a form's **Images** field, an editable table image column, a curated gallery in edit mode, or **Upload images**. Search by all or part of the event name, a tag, or both. The picker lists photos attached to current events. Reusing a photo keeps its stored file and lets you change the caption independently. Only the **Upload images** dialog publishes a separate image event for each selection.
 
-To show instructions on a form, open the widget settings and choose **Add field → Reference images**. Select existing pictures, arrange them and edit their captions. The pictures appear on the form and its printed copy. Respondents can open them full screen. Submitted reports include only pictures added to editable fields.
+To show instructions on a form, open the widget settings and choose **Add → Reference images**. Select existing pictures, arrange them and edit their captions. The pictures appear on the form and its printed copy. Respondents can open them full screen. Submitted reports include only pictures added to editable fields.
 
 Gallery settings offer **Grid** (default) and **Carousel** for both sources. With **Event image field**, combine **Event name contains** with types and tags to filter incoming pictures. Open a thumbnail for the full-screen viewer. Use the arrows, keyboard arrow keys or a horizontal swipe to browse. Zoom in and scroll to inspect details, then press the percentage to fit the picture again.
 

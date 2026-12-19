@@ -38,7 +38,13 @@ export const ConfirmDialog = ({
   };
   return (
     <Modal opened={opened} onClose={close} title={title} centered>
-      <Stack gap="sm">
+      <Stack
+        gap="sm"
+        // Let Escape dismiss only the confirmation when it opens inside a drawer.
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && !e.nativeEvent.isComposing) close();
+        }}
+      >
         <Text fz="sm" component="div">
           {children}
         </Text>
@@ -49,16 +55,29 @@ export const ConfirmDialog = ({
             value={typed}
             onChange={(e) => setTyped(e.currentTarget.value)}
             onKeyDown={(e) => e.key === "Enter" && confirm()}
+            data-mantine-stop-propagation="true"
             autoComplete="off"
             spellCheck={false}
             data-autofocus
           />
         )}
         <Group justify="flex-end" gap="xs">
-          <Button size="xs" variant="default" onClick={close} data-autofocus={!typeToConfirm}>
+          <Button
+            data-mantine-stop-propagation="true"
+            size="xs"
+            variant="default"
+            onClick={close}
+            data-autofocus={!typeToConfirm}
+          >
             Cancel
           </Button>
-          <Button size="xs" color="danger" disabled={!confirmed} onClick={confirm}>
+          <Button
+            data-mantine-stop-propagation="true"
+            size="xs"
+            color="danger"
+            disabled={!confirmed}
+            onClick={confirm}
+          >
             {confirmLabel}
           </Button>
         </Group>
