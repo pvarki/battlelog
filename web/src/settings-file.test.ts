@@ -52,3 +52,12 @@ test("a file that isn't ours says so, and foreign keys inside one are dropped", 
   );
   expect(read).toEqual({ "battlelog.tak.a": "1" });
 });
+
+test("a backup with the one overlay of earlier versions replaces the overlay list", () => {
+  const to = memoryStorage({ "battlelog.tak.overlays": "[]" });
+  applySettings(to, { "battlelog.tak.overlay": '"orthophoto"' });
+  expect(to.getItem("battlelog.tak.overlays")).toBeNull();
+  const kept = memoryStorage({ "battlelog.tak.overlays": "[]" });
+  applySettings(kept, { "battlelog.tak.overlay": '"osm"', "battlelog.tak.overlays": "[]" });
+  expect(kept.getItem("battlelog.tak.overlays")).toBe("[]");
+});
