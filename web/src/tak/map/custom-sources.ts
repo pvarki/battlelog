@@ -118,6 +118,10 @@ export const parseAtakMapSource = (xml: string, id: string): CustomSource => {
   return sourceFromFields(text, kind === "customWmsMapSource", id);
 };
 
+/** Browsers block http tiles on an https page, so such a map stays blank there. */
+export const blockedAsHttp = (tiles: readonly string[] = [], pageProtocol = location.protocol) =>
+  pageProtocol === "https:" && tiles.some((url) => url.toLowerCase().startsWith("http:"));
+
 export const toMapSource = (
   source: CustomSource,
   origin: MapSource["origin"] = "custom",

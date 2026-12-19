@@ -7,12 +7,13 @@ import "@fontsource-variable/inter";
 import "./global.css";
 import "./print.css";
 import { MantineProvider } from "@mantine/core";
-import { Notifications } from "@mantine/notifications";
+import { Notifications, notifications } from "@mantine/notifications";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
 import { routerDefaults, routeTree } from "./routes.tsx";
+import { clearPendingTakData } from "./tak/clear-content.ts";
 import { cssVariablesResolver, theme } from "./theme.ts";
 
 // Without importing the virtual module, autoUpdate installs the new service
@@ -37,6 +38,9 @@ declare module "@tanstack/react-router" {
 const rootEl = document.getElementById("root");
 if (!rootEl) throw new Error("missing #root element");
 
+// Before anything opens the stores, so nothing can write the old data back.
+const leftOver = await clearPendingTakData().catch((err: unknown) => [String(err)]);
+
 createRoot(rootEl).render(
   <StrictMode>
     <MantineProvider
@@ -49,3 +53,11 @@ createRoot(rootEl).render(
     </MantineProvider>
   </StrictMode>,
 );
+
+if (leftOver?.length)
+  notifications.show({
+    color: "danger",
+    title: "Couldn't clear all TAK data",
+    message: `Still in this browser: ${leftOver.join(", ")}. Try again, or clear the site's data in the browser settings.`,
+    autoClose: false,
+  });
