@@ -108,6 +108,7 @@ export const useDrawingWorkflow = ({
       onStyle={setChosenStyle}
       saveLabel={submitLabel}
       initialMark={drawing.mark}
+      map={drawing.map}
       onSaveShape={(style) => {
         if (drawing.drawn && drawing.drawn.kind !== "marker" && drawing.drawn.kind !== "route")
           submit(newShapeEvent(drawing.drawn, style, sender));

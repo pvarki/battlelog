@@ -1,11 +1,5 @@
 import { Menu, UnstyledButton } from "@mantine/core";
-import {
-  IconBroadcast,
-  IconCheck,
-  IconChevronDown,
-  IconClipboardList,
-  IconPencil,
-} from "@tabler/icons-react";
+import { IconBroadcast, IconCheck, IconChevronDown, IconClipboardList } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { type Plan, setActivePlan } from "./plans/plans.ts";
 
@@ -70,9 +64,7 @@ const WriteTarget = ({
 export const MapChrome = ({
   search,
   mark,
-  drawShown,
-  onToggleDraw,
-  drawKey,
+  draw,
   plans,
   activePlan,
   onManagePlans,
@@ -81,9 +73,8 @@ export const MapChrome = ({
   search: ReactNode;
   /** The Mark button with its palette. */
   mark: ReactNode;
-  drawShown: boolean;
-  onToggleDraw: () => void;
-  drawKey: string | undefined;
+  /** The Draw menu. */
+  draw: ReactNode;
   plans: Plan[];
   activePlan: Plan | undefined;
   onManagePlans: () => void;
@@ -93,16 +84,7 @@ export const MapChrome = ({
   <div className="tak-command-row">
     <div className="tak-search-slot">{search}</div>
     {mark}
-    <UnstyledButton
-      className="tak-draw-toggle"
-      aria-pressed={drawShown}
-      aria-label="Drawing tools"
-      onClick={onToggleDraw}
-      title={drawKey ? `Drawing tools (${drawKey.toUpperCase()})` : "Drawing tools"}
-    >
-      <IconPencil size={18} stroke={1.5} />
-      {!compact && <span>Draw</span>}
-    </UnstyledButton>
+    {draw}
     <WriteTarget plans={plans} activePlan={activePlan} onManage={onManagePlans} compact={compact} />
   </div>
 );

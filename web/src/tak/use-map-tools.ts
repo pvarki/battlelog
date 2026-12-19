@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useStoredSetting } from "../stored-setting.ts";
 import { defaultRingsLook, type RingsLook } from "./drawing/RingsDialog.tsx";
 import { type Tool, TOOLS, type useDrawing } from "./drawing/useDrawing.ts";
 import type { useMeasure } from "./drawing/useMeasure.ts";
@@ -31,11 +30,7 @@ export const useMapTools = ({
   setSelectedUid: (uid: string | undefined) => void;
 }) => {
   const [mode, setMode] = useState<Mode>();
-  // Closed by default: most time on the map is spent watching it, not drawing on it.
-  const [drawOpen, setDrawOpen] = useStoredSetting({
-    key: "battlelog.tak.drawOpen",
-    defaultValue: false,
-  });
+  const [menuOpen, setMenuOpen] = useState(false);
   const [grouped, setGrouped] = useState<ReadonlySet<string>>(new Set());
 
   const stopMode = () => setMode(undefined);
@@ -63,13 +58,11 @@ export const useMapTools = ({
     if (mode === "move") stopMode();
   };
 
-  // Whatever is under way keeps its tools in view, whether or not they were opened.
+  // Whatever is under way says so, and how to stop it.
   const toolbarShown =
-    drawOpen ||
-    !!drawing.tool ||
+    (!!drawing.tool && !drawing.drawn) ||
     !!drawing.editing ||
     measure.active ||
-    rab.picking ||
     !!mode ||
     grouped.size > 0;
 
@@ -91,8 +84,9 @@ export const useMapTools = ({
     stopMode,
     /** A tool is in the middle of something: map clicks belong to it. */
     busy: !!(drawing.tool || drawing.editing || measure.active || rab.picking || mode === "laser"),
-    drawOpen,
-    setDrawOpen,
+    /** The Draw menu is open. */
+    menuOpen,
+    setMenuOpen,
     toolbarShown,
     grouped,
     toggleGrouped,
@@ -126,7 +120,6 @@ export const useMapTools = ({
     toggleLaser: () => {
       stopMeasuring();
       drawing.choose(undefined);
-      setDrawOpen(true);
       toggleMode("laser");
     },
     pickHoundTarget: () => {
@@ -138,14 +131,12 @@ export const useMapTools = ({
       chooseTool(undefined);
       setMode("move");
     },
-    /** Closing the tools ends what they were doing, as Esc would; a drawn shape awaiting its dialog stays. */
-    toggleDrawing: () => {
-      if (!toolbarShown) return setDrawOpen(true);
-      setDrawOpen(false);
+    toggleDrawing: () => setMenuOpen((open) => !open),
+    /** Ends the tool in use, as Esc would; a drawn shape awaiting its dialog stays. */
+    stopTool: () => {
       stopMeasuring();
       stopMode();
-      setGrouped(new Set());
-      if (drawing.editing || !drawing.drawn) drawing.clear();
+      if (!drawing.drawn) drawing.clear();
     },
   };
 };
