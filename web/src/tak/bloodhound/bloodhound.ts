@@ -39,6 +39,8 @@ export type Tracker = {
 };
 
 export type Readout = {
+  /** The tracker's position, which the bearing is from. */
+  from: Position;
   /** Metres. */
   range: number;
   /** Degrees true from the tracker. */
@@ -55,6 +57,7 @@ export const readout = (tracker: Tracker, target: Position): Readout => {
   const toTarget = bearing(tracker.position, target);
   const { speed, course } = tracker;
   return {
+    from: tracker.position,
     range,
     bearing: toTarget,
     relative: course === undefined ? undefined : (((toTarget - course) % 360) + 360) % 360,

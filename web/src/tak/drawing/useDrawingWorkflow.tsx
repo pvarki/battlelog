@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { type CotEvent, type Position, type TakItem, toChange } from "../cot.ts";
 import type { takSender } from "../identity.ts";
+import { useNorthRef } from "../settings.ts";
 import { useLastStyle } from "./last-style.ts";
 import {
   newBullseyeEvent,
@@ -49,6 +50,7 @@ export const useDrawingWorkflow = ({
       : undefined;
   const [chosenStyle, setChosenStyle] = useState<ShapeStyle>();
   const [lastStyle] = useLastStyle();
+  const [northRef] = useNorthRef();
   const ringsKind =
     drawing.tool === "rings" || drawing.tool === "bullseye" ? drawing.tool : undefined;
   const [ringsLook, setRingsLook] = useState<RingsLook>();
@@ -59,7 +61,7 @@ export const useDrawingWorkflow = ({
     const rings = ringsLook.showRings
       ? { spacing: ringsLook.spacing, count: ringsLook.count }
       : undefined;
-    return newBullseyeEvent({ ...placed, rings }, sender, Date.now(), uid);
+    return newBullseyeEvent({ ...placed, rings, northRef }, sender, Date.now(), uid);
   };
   /** The shape being drawn as it will look once saved. */
   const previewOf = (sketch: Drawn | undefined, cursor: Position | undefined): TakItem[] => {

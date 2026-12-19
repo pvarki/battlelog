@@ -2,7 +2,9 @@ import { Button, Group, Switch, Table, Text, Tooltip } from "@mantine/core";
 import type { Position } from "../cot.ts";
 import { area, formatDistance } from "../geo.ts";
 import { type Cursor, useCursor } from "../map/cursor.ts";
-import { formatArea, formatBearing, legsOf, perimeter, totalDistance } from "./measure.ts";
+import { formatBearing } from "../north.ts";
+import { useNorthRef } from "../settings.ts";
+import { formatArea, legsOf, perimeter, totalDistance } from "./measure.ts";
 
 type Props = {
   points: Position[];
@@ -28,6 +30,7 @@ export const MeasurePanel = ({
   saveDisabledReason,
 }: Props) => {
   const cursor = useCursor(pointer);
+  const [northRef] = useNorthRef();
   const legs = legsOf(points);
   const [next] = cursor && points.length ? legsOf([points.at(-1) as Position, cursor]) : [];
   const saveReason =
@@ -64,14 +67,14 @@ export const MeasurePanel = ({
             <Table.Tr key={i}>
               <Table.Td>{i + 1}</Table.Td>
               <Table.Td>{formatDistance(leg.distance)}</Table.Td>
-              <Table.Td>{formatBearing(leg.bearing)}</Table.Td>
+              <Table.Td>{formatBearing(leg.bearing, northRef, leg.from)}</Table.Td>
             </Table.Tr>
           ))}
           {next && (
             <Table.Tr c="dimmed">
               <Table.Td>→</Table.Td>
               <Table.Td>{formatDistance(next.distance)}</Table.Td>
-              <Table.Td>{formatBearing(next.bearing)}</Table.Td>
+              <Table.Td>{formatBearing(next.bearing, northRef, next.from)}</Table.Td>
             </Table.Tr>
           )}
           {!closed && legs.length > 1 && (

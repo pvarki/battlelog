@@ -321,7 +321,6 @@ test("a bullseye is in metres whatever units ATAK shows it in, and range rings i
   expect(bullseye?.kind === "upsert" && bullseye.item.bullseye).toEqual({
     radius: 2000,
     mils: false,
-    northRef: "M",
     edgeToCenter: false,
     rings: { spacing: 500, count: 3 },
   });

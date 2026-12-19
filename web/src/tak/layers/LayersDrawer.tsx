@@ -34,6 +34,7 @@ import { DEFAULT_BASEMAP, type MapSource } from "../map/basemaps.ts";
 import { blockedAsHttp } from "../map/custom-sources.ts";
 import { canSaveArea } from "../map/offline-area.ts";
 import { removeOfflineMap } from "../map/offline-maps.ts";
+import { type RefusedMap, useRefusedTakMaps } from "../map/tak-sources.ts";
 import { PanelActions, PanelFooter, PanelMenu, ToggleRow, ViewOption } from "../panel.tsx";
 import type { MapSettings } from "../settings.ts";
 import { AddMapDialog } from "./AddMapDialog.tsx";
@@ -88,6 +89,7 @@ export const LayersDrawer = ({
     },
   });
   const shown = settings.shownEventLayers;
+  const refused = useRefusedTakMaps();
 
   const remove = (source: MapSource) => {
     if (settings.basemap === source.id) settings.setBasemap(DEFAULT_BASEMAP);
@@ -182,6 +184,9 @@ export const LayersDrawer = ({
                 />
               ))}
             </div>
+            {refused.map((map) => (
+              <RefusedRow key={map.id} map={map} />
+            ))}
             {saving.progress && (
               <Stack gap={4} px={6} pt={4}>
                 <Text fz="xs" c="dimmed">
@@ -246,6 +251,23 @@ export const LayersDrawer = ({
     </Stack>
   );
 };
+
+/** A map TAK gave that can't be drawn, kept in the list so its absence isn't a mystery. */
+const RefusedRow = ({ map }: { map: RefusedMap }) => (
+  <Group className="tak-row" gap={6} wrap="nowrap" data-faded>
+    <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
+      <Text fz="sm" truncate>
+        {map.label}
+      </Text>
+      <Text fz="xs" c="warning.4">
+        Can't be shown: {map.reason}
+      </Text>
+    </Stack>
+    <Text fz="xs" c="dimmed">
+      {ORIGIN_NOTE.tak}
+    </Text>
+  </Group>
+);
 
 const MapRow = ({
   source,

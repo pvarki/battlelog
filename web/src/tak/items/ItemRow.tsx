@@ -13,6 +13,8 @@ import {
   statusOf,
   teamColor,
 } from "../items.ts";
+import { formatDegrees } from "../north.ts";
+import { useNorthRef } from "../settings.ts";
 
 /** Stale or disconnected; nothing while online. */
 export const StatusBadge = ({ status }: { status: ItemStatus }) =>
@@ -49,6 +51,7 @@ export const ItemRow = ({
   onPick: (event: MouseEvent) => void;
 }) => {
   const status = statusOf(item, now);
+  const [northRef] = useNorthRef();
   const at = from && hasPosition(item) ? anchorOf(item) : undefined;
   if (compact)
     return (
@@ -102,7 +105,8 @@ export const ItemRow = ({
         <Stack gap={2} align="flex-end" style={{ flexShrink: 0 }}>
           {from && at && (
             <Text fz="xs" c="dimmed" className="tak-mono">
-              {formatDistance(distance(from, at))} · {Math.round(bearing(from, at)) % 360}°
+              {formatDistance(distance(from, at))} ·{" "}
+              {formatDegrees(bearing(from, at), northRef, from)}
             </Text>
           )}
           <Group gap={4} wrap="nowrap">

@@ -24,6 +24,7 @@ import { useKeymap } from "./keys/useKeymap.ts";
 import { GroupsSection } from "./map/GroupsSection.tsx";
 import { useIconsets } from "./map/iconsets.ts";
 import { IconsetsSection } from "./map/IconsetsSection.tsx";
+import { isNorthRef, NORTH_REFS } from "./north.ts";
 import { PanelActions, PanelMenu, SettingRow, ToggleRow } from "./panel.tsx";
 import { setPictureSaving } from "./session.ts";
 import type { MapSettings } from "./settings.ts";
@@ -47,7 +48,7 @@ const PAGES: Record<
 > = {
   general: {
     title: "General",
-    detail: "Coordinates and the saved picture",
+    detail: "Coordinates, north and the saved picture",
     Icon: IconAdjustments,
   },
   groups: {
@@ -77,6 +78,18 @@ const General = ({ settings }: { settings: MapSettings }) => (
         comboboxProps={{ withinPortal: true }}
       />
     </SettingRow>
+    <SettingRow label="North reference" hint="The north bearings are measured from">
+      <Select
+        size="xs"
+        w={190}
+        aria-label="North reference"
+        data={Object.entries(NORTH_REFS).map(([value, { name }]) => ({ value, label: name }))}
+        value={settings.northRef}
+        onChange={(value) => isNorthRef(value) && settings.setNorthRef(value)}
+        allowDeselect={false}
+        comboboxProps={{ withinPortal: true }}
+      />
+    </SettingRow>
     <ToggleRow
       label="Keep the TAK picture in this browser"
       hint="The map opens with it and fetches only what's new. Off deletes the saved copy."
@@ -98,7 +111,7 @@ export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: se
   const { sets } = useIconsets();
   const changedKeys = Object.keys(overrides).length;
   const summary: Record<SettingsPage, string> = {
-    general: COORD_FORMATS[settings.coordFormat],
+    general: `${COORD_FORMATS[settings.coordFormat]} · ${NORTH_REFS[settings.northRef].name}`,
     groups: "",
     iconsets: sets.length ? `${sets.length} imported` : "None",
     shortcuts: changedKeys ? `${changedKeys} changed` : "Defaults",
