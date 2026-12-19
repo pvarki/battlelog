@@ -100,6 +100,14 @@ API clients first stage each picture with `POST /api/v1/images`, then send one `
 
 The form **Images** field, Event Table image column, and gallery share PostgreSQL storage. Upload a still JPEG, PNG, or WebP to `POST /api/v1/images` (up to 12 MiB and 25 megapixels). Store the returned ID in an ordered event data field such as `photos` as `[{"kind":"battlelog-image","imageId":"…","caption":"…"}]`. Use `GET /api/v1/images/library?q=harbor&tag=ferry` to search existing photos by event name and tag. Use `GET /api/v1/images/{id}/thumbnail` or `/original` for the bytes. A database backup includes all attached originals, thumbnails, captions, and historical versions. Uploads left unattached for seven days are eligible for cleanup.
 
+## Live cameras
+
+Add a **Stream** widget, choose **MediaMTX** in its settings and pick a live **Camera**. Use **Refresh cameras** to check for new publishers. HLS is the default. WebRTC (WHEP) also requires network access to the media server's ICE transport. If a camera goes offline, the widget keeps its selection and retries.
+
+An integrated widget stores the stream ID, source type and any optional display or protocol settings. Each viewer uses their own OpenDefence certificate and MediaMTX account. Sharing a dashboard grants no camera permissions. Choose **External URL** for other video servers. External URLs are visible to dashboard readers, so leave credentials out of them.
+
+OpenDefence routes only `/api/v1/playback/` on the BattleLog host to the MediaMTX integration through its authenticated ingress. The integration handles discovery, HLS and WHEP signaling. Standalone installations without this route can still use external URLs.
+
 ## Drone weather
 
 Add **Drone weather** to a dashboard, choose an FMI forecast location in the widget settings, and save the dashboard. The server checks the selected locations every five minutes, including when the dashboard is closed. Widgets inside Tabs work the same way. Removing the last widget for a location stops future imports. Dashboard templates start collecting when someone creates a dashboard from them.
