@@ -40,4 +40,7 @@ test("CSV has ATAK's columns, a row per point", () => {
 test("a callsign that looks like a formula stays text", () => {
   const row = trackToCsv("u1", "=HYPERLINK(1)", [{ position: [25, 60], time: 1 }]).split("\n")[1];
   expect(row?.startsWith("u1,'=HYPERLINK(1),")).toBe(true);
+  const broken = trackToCsv("u1", "A\r\n=1", [{ position: [25, 60], time: 1 }]).split("\n");
+  expect(broken).toHaveLength(2);
+  expect(broken[1]?.startsWith("u1,A =1,")).toBe(true);
 });
