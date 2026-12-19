@@ -61,6 +61,7 @@ All runtime config flows through [varlock](https://varlock.dev/) and is declared
 - `DATABASE_URL` — Postgres connection (defaults to the local compose DB in dev)
 - `USE_SWAGGER` — Swagger UI exposure (on by default in dev)
 - `OPENDEFENCE_MODE` defaults to `true`. BattleLog reads its public URL and RASENMAEHER service identity from `/pvarki/kraftwerk-init.json` and requires a ready Linkerd proxy before startup. Standalone deployments must set `OPENDEFENCE_MODE=false` and configure their existing `RM_MTLS_*` settings.
+- `OPENDEFENCE_PLUGINS_SUPPORT` defaults to `true`. The Map page and the dashboard then offer the views that work with the OpenDefence ATAK plugins. Set it to `false` for a deployment that does not use them.
 - `RM_API_ENABLED` mounts the RASENMAEHER product API under `/rmapi` and must be enabled for OpenDefence.
 - `OTEL_EXPORTER_OTLP_ENDPOINT` — when set, boots the OTel SDK in prod
 
