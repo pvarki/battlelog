@@ -4,6 +4,7 @@ import { type CoordFormat, formatCoord } from "../coords.ts";
 import { type MapSource, projectionOf } from "../map/basemaps.ts";
 import { MAX_TILT, setCameraMode } from "../map/camera.ts";
 import { terrainSchema, type TerrainSettings } from "../map/terrain.ts";
+import { tileProjection } from "../map/tm35fin.ts";
 
 /** ATAK's Favs: a place, zoom, bearing and tilt, and the map it was seen on. */
 export type SavedView = {
@@ -95,7 +96,7 @@ export const goToView = (
     });
   };
   const projected = () =>
-    !source || (map.getProjection()?.type ?? "mercator") === projectionOf(source);
+    !source || tileProjection(map.getProjection()?.type) === projectionOf(source);
   const flyWhenProjected = (frames: number) =>
     projected() || frames <= 0 ? fly() : requestAnimationFrame(() => flyWhenProjected(frames - 1));
   flyWhenProjected(PROJECTION_WAIT_FRAMES);
