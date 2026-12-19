@@ -20,17 +20,21 @@ import {
 
 export const AREAS_KEY = "battlelog.tak.offlineAreas";
 
+const templateSchema = z.object({
+  tiles: z.array(z.string()).min(1).readonly(),
+  scheme: z.enum(["xyz", "tms"]).optional(),
+  tileSize: z.number().optional(),
+  projection: z.literal("EPSG:3067").optional(),
+});
 const savedAreaSchema = z.object({
   id: z.string(),
   name: z.string(),
   sourceId: z.string(),
   sourceLabel: z.string(),
-  template: z.object({
-    tiles: z.array(z.string()).min(1).readonly(),
-    scheme: z.enum(["xyz", "tms"]).optional(),
-    tileSize: z.number().optional(),
-    projection: z.literal("EPSG:3067").optional(),
-  }),
+  template: templateSchema,
+  elevation: z
+    .object({ template: templateSchema, fromZoom: z.number().int(), toZoom: z.number().int() })
+    .optional(),
   area: z.array(z.tuple([z.number(), z.number()])).min(3),
   fromZoom: z.number().int(),
   toZoom: z.number().int(),
@@ -90,11 +94,15 @@ export const useOfflineAreas = () => useSyncExternalStore(subscribe, () => state
 export const startAreaSelection = (sourceId?: string) => set({ selecting: { sourceId } });
 export const stopAreaSelection = () => set({ selecting: undefined });
 
-const urlsOf = (area: Pick<SavedArea, "area" | "fromZoom" | "toZoom" | "template">) =>
+const tileUrls = (area: Pick<SavedArea, "area" | "fromZoom" | "toZoom" | "template">) =>
   areaTiles(area.area, area.fromZoom, area.toZoom, area.template).map((tile) =>
     tileUrl(area.template, tile, devicePixelRatio),
   );
 
+const urlsOf = (area: SavedArea) => [
+  ...tileUrls(area),
+  ...(area.elevation ? tileUrls({ ...area.elevation, area: area.area }) : []),
+];
 const updateArea = (id: string, change: Partial<SavedArea>) =>
   set({ areas: state.areas.map((a) => (a.id === id ? { ...a, ...change } : a)) });
 
@@ -108,6 +116,7 @@ const withoutDownload = (id: string) => {
 export const downloadArea = async (request: {
   name: string;
   source: MapSource;
+  elevation?: SavedArea["elevation"];
   area: AreaRing;
   fromZoom: number;
   toZoom: number;

@@ -1,12 +1,17 @@
 import { Button, Group, Switch, Table, Text, Tooltip } from "@mantine/core";
+import type { Map as MapLibreMap } from "maplibre-gl";
 import type { Position } from "../cot.ts";
 import { area } from "../geo.ts";
 import { type Cursor, useCursor } from "../map/cursor.ts";
+import { ElevationProfile } from "../map/ElevationProfile.tsx";
+import type { Dem } from "../map/terrain.ts";
 import { useUnits } from "../settings.ts";
 import { formatBearingIn, formatRange } from "../units.ts";
 import { formatArea, legsOf, perimeter, totalDistance } from "./measure.ts";
 
 type Props = {
+  dem?: Dem;
+  map?: MapLibreMap;
   points: Position[];
   /** Measuring the area the points enclose instead of the distance along them. */
   closed: boolean;
@@ -19,6 +24,8 @@ type Props = {
 
 /** Each leg's distance and bearing, the total or the enclosed area, and the leg to the cursor. */
 export const MeasurePanel = ({
+  dem,
+  map,
   points,
   closed,
   onClosedChange,
@@ -55,6 +62,9 @@ export const MeasurePanel = ({
 
   return (
     <div>
+      {dem && map && !closed && points.length >= 2 && (
+        <ElevationProfile dem={dem} map={map} points={points} />
+      )}
       <Table fz="xs" className="tak-mono" verticalSpacing={2} horizontalSpacing={6}>
         <Table.Tbody>
           {legs.map((leg, i) => (

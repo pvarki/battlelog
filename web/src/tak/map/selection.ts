@@ -82,7 +82,9 @@ export const followLasso = (map: MapLibreMap, onSelect: (uids: string[]) => void
   svg.appendChild(line);
   map.getContainer().appendChild(svg);
   map.dragPan.disable();
+  container.style.touchAction = "none";
   container.style.cursor = "crosshair";
+  let pointer: number | undefined;
   let outline: ScreenPoint[] | undefined;
 
   const pointOf = (e: PointerEvent): ScreenPoint => {
@@ -91,7 +93,13 @@ export const followLasso = (map: MapLibreMap, onSelect: (uids: string[]) => void
   };
   const draw = () => line.setAttribute("points", (outline ?? []).map((p) => p.join(",")).join(" "));
   const onDown = (e: PointerEvent) => {
+    if (!e.isPrimary) {
+      outline = undefined;
+      draw();
+      return;
+    }
     if (e.button !== 0) return;
+    pointer = e.pointerId;
     outline = [pointOf(e)];
     draw();
     document.addEventListener("pointermove", onMove);
@@ -99,18 +107,19 @@ export const followLasso = (map: MapLibreMap, onSelect: (uids: string[]) => void
     document.addEventListener("pointercancel", onUp);
   };
   const onMove = (e: PointerEvent) => {
-    if (!outline) return;
+    if (!outline || e.pointerId !== pointer) return;
     const [x, y] = pointOf(e);
     const [lx, ly] = outline.at(-1) as ScreenPoint;
     if (Math.hypot(x - lx, y - ly) < LASSO_STEP_PX) return;
     outline.push([x, y]);
     draw();
   };
-  const onUp = () => {
+  const onUp = (e: PointerEvent) => {
+    if (e.pointerId !== pointer) return;
     document.removeEventListener("pointermove", onMove);
     document.removeEventListener("pointerup", onUp);
     document.removeEventListener("pointercancel", onUp);
-    const drawn = outline;
+    const drawn = e.type === "pointercancel" ? undefined : outline;
     outline = undefined;
     draw();
     if (!drawn || drawn.length < 3) return;
@@ -126,6 +135,7 @@ export const followLasso = (map: MapLibreMap, onSelect: (uids: string[]) => void
     document.removeEventListener("pointerup", onUp);
     document.removeEventListener("pointercancel", onUp);
     svg.remove();
+    container.style.touchAction = "";
     container.style.cursor = "";
     map.dragPan.enable();
   };

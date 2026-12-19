@@ -5,6 +5,7 @@ import { type SavedView, validViews } from "./layers/saved-views.ts";
 import { DEFAULT_BASEMAP } from "./map/basemaps.ts";
 import type { CustomSource } from "./map/custom-sources.ts";
 import { legacyOverlays, type MapOverlay, validOverlays } from "./map/map-overlays.ts";
+import { type Dem, demSchema, flat, terrainSchema, type TerrainSettings } from "./map/terrain.ts";
 import { DEFAULT_NORTH_REF, isNorthRef, type NorthRef } from "./north.ts";
 import { SAVING_KEY } from "./picture-cache.ts";
 import { DEFAULT_ROLE, DEFAULT_TEAM } from "./position/self-sa.ts";
@@ -78,6 +79,16 @@ export const useMapSettings = () => {
     key: "battlelog.tak.basemap",
     defaultValue: DEFAULT_BASEMAP,
   });
+  const [storedDems, setDems] = useStoredSetting<Dem[]>({
+    key: "battlelog.tak.terrainSources",
+    defaultValue: [],
+  });
+  const dems = storedDems.filter((d) => demSchema.safeParse(d).success);
+  const [storedTerrain, setTerrain] = useStoredSetting<TerrainSettings>({
+    key: "battlelog.tak.terrain",
+    defaultValue: flat,
+  });
+  const terrain = terrainSchema.safeParse(storedTerrain).success ? storedTerrain : flat;
   const [storedOverlays, setOverlays] = useStoredSetting<MapOverlay[]>({
     key: "battlelog.tak.overlays",
     defaultValue: legacyOverlays(storedJson(LEGACY_OVERLAY), storedJson(LEGACY_OPACITY)),
@@ -183,6 +194,10 @@ export const useMapSettings = () => {
     units,
     basemap,
     setBasemap,
+    dems,
+    setDems,
+    terrain,
+    setTerrain,
     overlays,
     setOverlays,
     savedViews,

@@ -10,6 +10,7 @@ import {
   Title,
 } from "@mantine/core";
 import { useFileDialog } from "@mantine/hooks";
+import type { Map as MapLibreMap } from "maplibre-gl";
 import { type ComponentProps, useState } from "react";
 import { useNow } from "../../use-now.ts";
 import { useWrites, type WriteState } from "../commands.ts";
@@ -20,7 +21,9 @@ import type { RingsKind } from "../drawing/rings-look.ts";
 import { canBeFence } from "../geofence/geofence.ts";
 import { GeofenceSection } from "../geofence/GeofenceSection.tsx";
 import { labelOf, STATUS_LABEL, statusOf, type UnitStatus } from "../items.ts";
+import { ElevationProfile } from "../map/ElevationProfile.tsx";
 import { iconUrl } from "../map/symbols.ts";
+import type { Dem } from "../map/terrain.ts";
 import type { Mission } from "../missions/missions.ts";
 import { useUnits } from "../settings.ts";
 import { AttachPhoto } from "./AttachPhoto.tsx";
@@ -33,6 +36,8 @@ import { LogThis } from "./LogThis.tsx";
 import { RouteSection } from "./RouteSection.tsx";
 
 type Props = {
+  dem?: Dem;
+  map?: MapLibreMap;
   item: TakItem;
   coordFormat: CoordFormat;
   /** Why the item can't be changed from here, or undefined when it can. */
@@ -95,6 +100,8 @@ const WRITE_BADGE: Record<WriteState, { label: string; color: string }> = {
 
 /** Everything known about the selected item, and what can be done to it. */
 export const ItemDetails = ({
+  dem,
+  map,
   item,
   coordFormat,
   readOnlyReason,
@@ -232,6 +239,9 @@ export const ItemDetails = ({
 
       <ScrollArea style={{ flex: 1 }} offsetScrollbars="present">
         <Stack gap="sm">
+          {dem && map && item.geometry.type === "LineString" && (
+            <ElevationProfile dem={dem} map={map} points={item.geometry.coordinates} />
+          )}
           {item.type === "b-m-r" && !editing && (
             <RouteSection item={item} readOnly={!!readOnlyReason} onSubmit={onSubmit} />
           )}
