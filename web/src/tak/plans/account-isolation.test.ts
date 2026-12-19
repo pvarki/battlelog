@@ -35,6 +35,7 @@ test.each(["account", "deployment"])(
     await expect(publishPlan({ ...plan, entries: [{ event }] })).resolves.toEqual({
       sent: 0,
       kept: 1,
+      published: [],
     });
     expect(publish).not.toHaveBeenCalled();
     expect(() => renamePlan(plan, "Stale edit")).toThrow();

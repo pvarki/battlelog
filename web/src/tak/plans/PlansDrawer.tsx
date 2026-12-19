@@ -22,7 +22,7 @@ import { Placeholder } from "../../components/Placeholder.tsx";
 import { formatAge } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
 import { type RecipientGroup, SendTo } from "../contacts/SendTo.tsx";
-import type { TakItem } from "../cot.ts";
+import type { CotEvent, TakItem } from "../cot.ts";
 import { download } from "../download.ts";
 import type { Sender } from "../identity.ts";
 import { InboxSection } from "../inbox/InboxSection.tsx";
@@ -61,6 +61,11 @@ type Props = {
   contacts: RecipientGroup[];
   /** Who this browser writes to TAK missions as; undefined without a callsign. */
   clientUid: string | undefined;
+  /**
+   * Hears what a published plan sent to TAK, and the feed that has it already, so the feeds that hold
+   * a changed item can be told of the change.
+   */
+  onPublished?: (events: CotEvent[], except?: string) => void;
   /** The plan shown in full, or undefined for the list. */
   open: string | undefined;
   onOpen: (id: string | undefined) => void;
@@ -92,9 +97,10 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
   const publishAll = async () => {
     if (props.publishReason || publishing || !drafts.length) return;
     setPublishing(true);
-    const { sent, kept } = await publishPlan(plan, uids);
+    const { sent, kept, published } = await publishPlan(plan, uids);
     setPicked(new Set());
     setPublishing(false);
+    props.onPublished?.(published);
     notifications.show(
       kept
         ? {

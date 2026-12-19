@@ -1,7 +1,17 @@
-import { expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { CotEvent } from "../cot.ts";
 import type { Mission } from "../missions/missions.ts";
-import { addToFeeds, feedsHolding, replaceCorridor, sendCorridor } from "./send.ts";
+import {
+  addToFeeds,
+  feedsHolding,
+  replaceCorridor,
+  SEND_WAIT_MS,
+  sendCorridor,
+  splitFeeds,
+  timed,
+  timedAdd,
+  within,
+} from "./send.ts";
 
 const event = (uid: string): CotEvent => ({
   uid,
@@ -105,4 +115,80 @@ test("a new corridor that fails leaves the old one ended and reports it", async 
 test("feedsHolding names the missions whose content includes the uid", () => {
   const mission = (name: string, itemUids: string[]) => ({ name, itemUids }) as Mission;
   expect(feedsHolding([mission("a", ["x", "c"]), mission("b", ["x"])], "c")).toEqual(["a"]);
+});
+
+describe("a write that hangs is given up on after the wait", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const never = () => new Promise<never>(() => {});
+
+  test("an answer in time comes through, and leaves no timer behind", async () => {
+    await expect(within(Promise.resolve("ok"), () => "late")).resolves.toBe("ok");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test("a confirmation that doesn't come counts as unconfirmed", async () => {
+    const io = timed({ publish: never, addItem: async () => {} });
+    const answer = io.publish(event("a"));
+    await vi.advanceTimersByTimeAsync(SEND_WAIT_MS);
+    await expect(answer).resolves.toBe(false);
+  });
+
+  test("a feed write that doesn't answer fails, naming the feed", async () => {
+    const add = timedAdd(never);
+    const failed = expect(add("UAV", "a")).rejects.toThrow("TAK didn't answer about UAV in time");
+    await vi.advanceTimersByTimeAsync(SEND_WAIT_MS);
+    await failed;
+  });
+
+  test("so a hung feed is reported with the feeds that failed, and the others are still tried", async () => {
+    const calls: string[] = [];
+    const add = timedAdd(async (feed) => {
+      calls.push(feed);
+      if (feed === "UAV") await never();
+    });
+    const done = addToFeeds("a", ["UAV", "Other"], { addItem: add });
+    await vi.advanceTimersByTimeAsync(SEND_WAIT_MS);
+    await expect(done).resolves.toEqual(["UAV"]);
+    expect(calls).toEqual(["UAV", "Other"]);
+  });
+});
+
+describe("feeds are split by what this user may add to", () => {
+  test("those that can't are skipped, and those that fail to answer are unchecked, apart", async () => {
+    const split = await splitFeeds(["UAV", "Read", "Down"], async (feed) => {
+      if (feed === "Down") throw new Error("no answer");
+      return feed === "UAV";
+    });
+    expect(split).toEqual({ writable: ["UAV"], skipped: ["Read"], unchecked: ["Down"] });
+  });
+
+  test("a feed that never answers is unchecked once the wait is over", async () => {
+    vi.useFakeTimers();
+    try {
+      const done = splitFeeds(["UAV", "Silent"], (feed) =>
+        feed === "UAV" ? Promise.resolve(true) : new Promise<boolean>(() => {}),
+      );
+      await vi.advanceTimersByTimeAsync(SEND_WAIT_MS);
+      await expect(done).resolves.toEqual({
+        writable: ["UAV"],
+        skipped: [],
+        unchecked: ["Silent"],
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("no feeds, nothing to ask", async () => {
+    await expect(splitFeeds([], async () => true)).resolves.toEqual({
+      writable: [],
+      skipped: [],
+      unchecked: [],
+    });
+  });
 });

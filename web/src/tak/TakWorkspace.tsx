@@ -25,6 +25,7 @@ import { recipientGroups } from "./contacts/SendTo.tsx";
 import { formatCoord } from "./coords.ts";
 import { endCorridor, sendCorridorChange } from "./corridors/CorridorActions.tsx";
 import { type CorridorContext, CorridorForm, LAST_FEED_KEY } from "./corridors/CorridorForm.tsx";
+import { droneFeed } from "./corridors/drone-feed.ts";
 import { areaProblem } from "./corridors/events.ts";
 import { useUnits } from "./corridors/units.ts";
 import { type Position, type TakItem, toChange } from "./cot.ts";
@@ -228,18 +229,20 @@ const AccountWorkspace = ({
   const [settingsPage, setSettingsPage] = useState<SettingsPage>();
   const browsedMission = drawer === "missions" ? openMission : undefined;
   const [corridorFeed] = useStoredSetting({ key: LAST_FEED_KEY, defaultValue: "" });
-  // The Drones drawer lists the feed corridors last went to, even when the map doesn't show it.
-  const listedFeed = drawer === "drones" && corridorFeed ? corridorFeed : undefined;
+  const missions = useMissions();
+  // The Drones drawer lists the UAV feed, found by name, and the feed corridors last went to, even when
+  // the map doesn't show them.
+  const listedFeeds =
+    drawer === "drones"
+      ? [droneFeed((missions.missions ?? []).map((m) => m.name)), corridorFeed].filter(
+          (name): name is string => !!name,
+        )
+      : [];
   useMissionsSync(
-    [
-      ...shownMissions,
-      ...(browsedMission ? [browsedMission] : []),
-      ...(listedFeed ? [listedFeed] : []),
-    ],
+    [...shownMissions, ...(browsedMission ? [browsedMission] : []), ...listedFeeds],
     clientUid,
   );
   useMissionSubscriptions([...shownMissions], clientUid);
-  const missions = useMissions();
   const plans = usePlans();
   const activePlan = plans.plans.find((p) => p.id === plans.activeId);
   const targetPlan = activePlan ?? plans.plans.find((p) => p.id === LOCAL_PLAN_ID);
@@ -396,19 +399,18 @@ const AccountWorkspace = ({
     missions: missions.missions ?? [],
     // Every change is staged in a plan or My drafts; feeds hear of it when it is sent.
     planActive: true,
+    planName: targetName,
     units: units.units,
     submitAll,
   };
-  const listedFeedContents = listedFeed ? missions.contents.get(listedFeed) : undefined;
+  const listedCorridors = listedFeeds.flatMap((feed) => {
+    const contents = missions.contents.get(feed);
+    return contents?.kind === "loaded"
+      ? contents.items.filter((i) => i.corridor && (takStore.deletedAt(i.uid) ?? -1) < i.time)
+      : [];
+  });
   const corridorItems =
-    listedFeedContents?.kind === "loaded" && !replaying
-      ? [
-          ...items,
-          ...listedFeedContents.items.filter(
-            (i) => i.corridor && (takStore.deletedAt(i.uid) ?? -1) < i.time,
-          ),
-        ]
-      : items;
+    listedCorridors.length > 0 && !replaying ? [...items, ...listedCorridors] : items;
   const corridors: CorridorContext = {
     sender,
     clientUid: writerUid,
@@ -911,6 +913,15 @@ const AccountWorkspace = ({
         sender={sender}
         contacts={contacts}
         clientUid={writerUid}
+        // Published, the plan's corridor changes reach the feeds that hold them, as every other write does.
+        onPublished={(events, except) =>
+          void readdCorridors(
+            events,
+            events.map(() => true),
+            { ...corridorWrites, planActive: false },
+            except,
+          )
+        }
         open={openPlan}
         onOpen={setOpenPlan}
       />

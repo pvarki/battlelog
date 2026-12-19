@@ -2,7 +2,7 @@ import { Button, Stack, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useState } from "react";
 import { addItem } from "../missions/writes.ts";
-import { addToFeeds } from "./send.ts";
+import { addToFeeds, timedAdd } from "./send.ts";
 
 type Missing = {
   uid: string;
@@ -31,7 +31,7 @@ const MissingFeeds = (missing: Missing) => {
   const retry = async () => {
     setBusy(true);
     const failed = await addToFeeds(uid, feeds, {
-      addItem: (feed, itemUid) => addItem(feed, itemUid, clientUid),
+      addItem: timedAdd((feed, itemUid) => addItem(feed, itemUid, clientUid)),
     });
     setBusy(false);
     if (failed.length > 0) return notifications.update(notice({ ...missing, feeds: failed }));

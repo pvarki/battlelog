@@ -337,17 +337,22 @@ export const planSubset = (plan: Plan, uids?: ReadonlySet<string>): Plan =>
 /**
  * Broadcasts the drafts of `uids` (all without) to TAK, re-issued now, CoT
  * only: photos stay here. Drafts TAK confirms leave the plan; the rest stay so
- * nothing is lost.
+ * nothing is lost. Returns how many went out, and those events.
  */
 export const publishPlan = async (
   whole: Plan,
   uids?: ReadonlySet<string>,
-): Promise<{ sent: number; kept: number }> => {
+): Promise<{ sent: number; kept: number; published: CotEvent[] }> => {
   const plan = planSubset(whole, uids);
-  if (!(await planAccountVerified(plan))) return { sent: 0, kept: plan.entries.length };
+  if (!(await planAccountVerified(plan)))
+    return { sent: 0, kept: plan.entries.length, published: [] };
   const published = await sendDrafts(plan);
   if (!locked) dropFromPlan(plan, new Set(published));
-  return { sent: published.length, kept: plan.entries.length - published.length };
+  return {
+    sent: published.length,
+    kept: plan.entries.length - published.length,
+    published: published.map((entry) => entry.event),
+  };
 };
 
 /**

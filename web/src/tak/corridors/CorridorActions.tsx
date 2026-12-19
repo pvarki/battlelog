@@ -9,12 +9,20 @@ import { type CotEvent, type TakItem, toChange } from "../cot.ts";
 import type { Sender } from "../identity.ts";
 import { labelOf } from "../items.ts";
 import type { Mission } from "../missions/missions.ts";
-import { addItem } from "../missions/writes.ts";
+import { addItem, canWriteAs, loadSubscription } from "../missions/writes.ts";
 import { CORRIDOR_SHAPE, CORRIDOR_UID, stateAt } from "../protocol/corridor-card.ts";
 import type { useTakWrites } from "../use-tak-writes.ts";
 import { endCorridorEvent } from "./events.ts";
 import { notifyMissingFeeds } from "./MissingFeeds.tsx";
-import { addToFeeds, feedsHolding, sendCorridor } from "./send.ts";
+import {
+  addToFeeds,
+  feedsHolding,
+  type Io,
+  sendCorridor,
+  splitFeeds,
+  timed,
+  timedAdd,
+} from "./send.ts";
 import { type Unit, unitLabel, unitsForNaming } from "./units.ts";
 
 /** What a change to a corridor needs besides the change. */
@@ -24,13 +32,31 @@ export type CorridorWrites = {
   missions: Mission[];
   /** A plan's drafts reach feeds when the plan is published, not now. */
   planActive: boolean;
+  /** The active plan's name, for saying a change was added to it. */
+  planName?: string;
   /** The unit list the page loaded, which names a unit in what is written; none while it isn't there. */
   units?: Unit[];
 } & Pick<ReturnType<typeof useTakWrites>, "submitAll">;
 
+const addTo =
+  (clientUid: string | undefined): Io["addItem"] =>
+  async (feed, uid) => {
+    if (!clientUid) throw new Error("no client uid");
+    await addItem(feed, uid, clientUid);
+  };
+
+/** Of the feeds, those this user may add to: subscribed, and not as a reader. The rest are skipped, or unchecked. */
+const feedsToAdd = (feeds: string[], clientUid: string | undefined) =>
+  splitFeeds(feeds, async (feed) => {
+    if (!clientUid) return false;
+    const subscription = await loadSubscription(feed, clientUid);
+    return !!subscription && canWriteAs(subscription.role);
+  });
+
 /**
- * Sends a change to a corridor, then adds it again to every feed known to hold it, so people who
- * follow only a feed get the change too. Says what didn't land; resolves to whether TAK confirmed it.
+ * Sends a change to a corridor, then adds it again to every feed known to hold it that this user may
+ * add to, so people who follow only a feed get the change too. Says what didn't land and which feeds
+ * were skipped; resolves to whether TAK confirmed it.
  */
 export const sendCorridorChange = async (
   event: CotEvent,
@@ -43,14 +69,17 @@ export const sendCorridorChange = async (
     notifications.show({ color: "danger", message: clock });
     return false;
   }
-  const feeds = planActive ? [] : feedsHolding(missions, event.uid);
-  const { stored, missingFeeds } = await sendCorridor(event, feeds, {
-    publish: async (e) => (await submitAll([e]))[0] ?? false,
-    addItem: async (feed, uid) => {
-      if (!clientUid) throw new Error("no client uid");
-      await addItem(feed, uid, clientUid);
-    },
-  });
+  const holding = planActive ? [] : feedsHolding(missions, event.uid);
+  // Asked while the change goes out, so a slow answer about a feed never holds the change back.
+  const access = feedsToAdd(holding, clientUid);
+  const { stored } = await sendCorridor(
+    event,
+    [],
+    timed({
+      publish: async (e) => (await submitAll([e]))[0] ?? false,
+      addItem: addTo(clientUid),
+    }),
+  );
   if (!stored) {
     notifications.show({
       color: "danger",
@@ -58,7 +87,12 @@ export const sendCorridorChange = async (
     });
     return false;
   }
+  const { writable, skipped, unchecked } = await access;
+  const missingFeeds = await addToFeeds(event.uid, writable, {
+    addItem: timedAdd(addTo(clientUid)),
+  });
   tellMissing(event.uid, name, missingFeeds, clientUid);
+  tellSkipped(name, skipped, unchecked);
   return true;
 };
 
@@ -78,29 +112,51 @@ const tellMissing = (
 };
 
 /**
- * After writes sent another way, a group move or an undo, adds each corridor TAK confirmed to the
- * feeds known to hold it again, as `sendCorridorChange` does; says which feeds it didn't reach.
+ * Feeds that hold the corridor but did not get the change: those this user may not add to, where a Retry
+ * could never succeed, and those that could not be asked about, which are said apart.
+ */
+const tellSkipped = (name: string, skipped: string[], unchecked: string[]) => {
+  if (skipped.length > 0)
+    notifications.show({
+      color: "warning",
+      message: `Change to ${name} sent to TAK but not added to ${skipped.join(", ")}: you can't add to ${skipped.length > 1 ? "them" : "it"}.`,
+    });
+  if (unchecked.length > 0)
+    notifications.show({
+      color: "warning",
+      message: `Change to ${name} sent to TAK but couldn't check ${unchecked.join(", ")}, so it was not added.`,
+    });
+};
+
+/**
+ * After writes sent another way, a group move, an undo or a published plan, adds each corridor TAK
+ * confirmed to the feeds known to hold it again, as `sendCorridorChange` does; says which feeds it
+ * didn't reach and which it skipped. `except` is a feed that has them already.
  */
 export const readdCorridors = async (
   events: CotEvent[],
   confirmed: boolean[],
-  { clientUid, missions, planActive }: CorridorWrites,
+  {
+    clientUid,
+    missions,
+    planActive,
+  }: Pick<CorridorWrites, "clientUid" | "missions" | "planActive">,
+  except?: string,
 ) => {
   if (planActive) return;
   await Promise.all(
     events.map(async (event, i) => {
       if (!confirmed[i] || event.type !== CORRIDOR_SHAPE || !CORRIDOR_UID.test(event.uid)) return;
-      const feeds = feedsHolding(missions, event.uid);
+      const feeds = feedsHolding(missions, event.uid).filter((feed) => feed !== except);
       if (feeds.length === 0) return;
-      const missingFeeds = await addToFeeds(event.uid, feeds, {
-        addItem: async (feed, uid) => {
-          if (!clientUid) throw new Error("no client uid");
-          await addItem(feed, uid, clientUid);
-        },
+      const { writable, skipped, unchecked } = await feedsToAdd(feeds, clientUid);
+      const missingFeeds = await addToFeeds(event.uid, writable, {
+        addItem: timedAdd(addTo(clientUid)),
       });
       const change = toChange(event);
       const name = change?.kind === "upsert" ? labelOf(change.item) : event.uid;
       tellMissing(event.uid, name, missingFeeds, clientUid);
+      tellSkipped(name, skipped, unchecked);
     }),
   );
 };
@@ -121,7 +177,13 @@ export const endCorridor = async (item: TakItem, writes: CorridorWrites) => {
   notifications.show({ id, loading: true, message: `Ending ${name}…`, autoClose: false });
   try {
     if (await sendCorridorChange(event, name, writes))
-      notifications.show({ color: "success", message: `${name} ended` });
+      notifications.show({
+        color: "success",
+        // In a plan nothing has reached phones: it ends when the plan is published.
+        message: writes.planActive
+          ? `${name} end added to ${writes.planName ?? "the plan"}`
+          : `${name} ended`,
+      });
   } finally {
     notifications.hide(id);
   }
