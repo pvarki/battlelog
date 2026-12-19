@@ -1,4 +1,4 @@
-import { Select, Stack, TextInput } from "@mantine/core";
+import { SegmentedControl, Select, Stack, TextInput } from "@mantine/core";
 import type { WidgetConfigProps } from "../../dashboard/registry.ts";
 import { TitleInput } from "../../dashboard/TitleInput.tsx";
 import { QueryEditor } from "../../event-binding/editors.tsx";
@@ -7,6 +7,17 @@ export default function GallerySettings({ config, onChange }: WidgetConfigProps<
   return (
     <Stack>
       <TitleInput value={config.title} onChange={(title) => onChange({ ...config, title })} />
+      <SegmentedControl
+        aria-label="Gallery layout"
+        data={[
+          { value: "grid", label: "Grid" },
+          { value: "carousel", label: "Carousel" },
+        ]}
+        value={config.layout}
+        onChange={(value) =>
+          onChange({ ...config, layout: value === "carousel" ? "carousel" : "grid" })
+        }
+      />
       <Select
         label="Image source"
         data={[
@@ -25,6 +36,13 @@ export default function GallerySettings({ config, onChange }: WidgetConfigProps<
       {config.source === "events" && (
         <>
           <QueryEditor query={config} onChange={onChange} />
+          <TextInput
+            label="Event name contains"
+            placeholder="Any name"
+            maxLength={200}
+            value={config.search}
+            onChange={(e) => onChange({ ...config, search: e.currentTarget.value })}
+          />
           <TextInput
             label="Image field in event data"
             description="Use images for image events."

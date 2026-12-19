@@ -3,7 +3,7 @@ import { notifications } from "@mantine/notifications";
 import { IconPhotoPlus } from "@tabler/icons-react";
 import { useState } from "react";
 import { publishImage } from "../events/image-events.ts";
-import type { ImageItem } from "../media/images.ts";
+import type { ImageDraft } from "../media/images.ts";
 import { ImageEditor } from "../media/Images.tsx";
 import { useIsMobile } from "../viewport.ts";
 
@@ -16,7 +16,7 @@ export function ImageEventUpload({
 }) {
   const isMobile = useIsMobile();
   const [opened, setOpened] = useState(false);
-  const [images, setImages] = useState<ImageItem[]>([]);
+  const [images, setImages] = useState<ImageDraft[]>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [lat, setLat] = useState<number | string>("");
   const [lng, setLng] = useState<number | string>("");
@@ -79,20 +79,21 @@ export function ImageEventUpload({
       >
         <Stack gap="sm">
           <Text size="sm">
-            Each picture creates a separate image event. Its caption becomes the event header.
+            Each picture creates a separate event with its caption as the header.
           </Text>
+          <TagsInput
+            label="Tags for all pictures"
+            placeholder="Add shared tags"
+            value={tags}
+            onChange={setTags}
+            disabled={saving}
+          />
           <ImageEditor
             mode="events"
             items={images}
             label="JPEG, PNG or WebP · up to 12 MiB and 25 megapixels each"
             onChange={setImages}
             onBusy={setUploading}
-            disabled={saving}
-          />
-          <TagsInput
-            label="Tags for all pictures"
-            value={tags}
-            onChange={setTags}
             disabled={saving}
           />
           <Group grow align="start">

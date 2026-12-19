@@ -1,7 +1,7 @@
 import type { EventResponse } from "../api.ts";
 import { eventImage } from "../events/image-events.ts";
-import { imageUrl } from "../media/images.ts";
-import { ImageStrip } from "../media/Images.tsx";
+import { imageUrl, readImages } from "../media/images.ts";
+import { ImageStrip, useImageViewer } from "../media/ImageViewer.tsx";
 
 export function EventImage({
   event,
@@ -11,6 +11,10 @@ export function EventImage({
   preview?: "inline" | "link";
 }) {
   const picture = eventImage(event);
+  const { link, viewer } = useImageViewer(picture ? [picture] : []);
+  if (!preview && event.type?.startsWith("form-")) {
+    return <ImageStrip items={Object.values(event.data ?? {}).flatMap(readImages)} />;
+  }
   if (!picture) return null;
   if (!preview) return <ImageStrip items={[picture]} maxHeight={480} />;
   const thumbnail = (
@@ -31,14 +35,11 @@ export function EventImage({
   // Explorer already wraps the thumbnail and header in a button.
   if (preview === "inline") return thumbnail;
   return (
-    <a
-      href={imageUrl(picture.imageId, "original")}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`Open full-size image — ${event.header}`}
-      onClick={(e) => e.stopPropagation()}
-    >
-      {thumbnail}
-    </a>
+    <>
+      <a {...link(0)} aria-label={`Open full-size image — ${event.header}`}>
+        {thumbnail}
+      </a>
+      {viewer}
+    </>
   );
 }

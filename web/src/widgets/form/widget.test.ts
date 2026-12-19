@@ -17,6 +17,33 @@ test("defaultConfig validates against configSchema", () => {
   expect(descriptor.configSchema.safeParse(descriptor.defaultConfig).success).toBe(true);
 });
 
+test("reference images stay on the form and out of new and edited reports", () => {
+  const photo = {
+    kind: "battlelog-image",
+    imageId: "12345678-1234-4123-a123-123456789abc",
+    caption: "Example",
+  };
+  const config = descriptor.configSchema.parse({
+    fields: [
+      { kind: "referenceImages", id: "guide", label: "Example", images: [photo] },
+      {
+        kind: "data",
+        input: "images",
+        id: "files",
+        key: "photos",
+        label: "Photos",
+        required: true,
+      },
+    ],
+  });
+  const values = { guide: [photo], files: [{ ...photo, caption: "Report" }] };
+  expect(missingRequired(config, {})).toEqual([{ id: "files", label: "Photos" }]);
+  expect(buildEvent(config, values).data).toEqual({ photos: values.files });
+  const prior = { data: { photos: values.files, guide: "saved value" } } as EventResponse;
+  expect(eventToValues(config, prior)).toEqual({ files: values.files });
+  expect(buildPatch(config, values, prior).data).toEqual(prior.data);
+});
+
 test("a full form config validates", () => {
   const config = {
     title: "Spot report",

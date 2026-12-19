@@ -2,7 +2,8 @@ import { Button, Group, Modal, Stack, Text, TextInput } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { useEffect, useState } from "react";
 import { type ImageItem, imageUrl } from "./images.ts";
-type Entry = Omit<ImageItem, "kind"> & { header: string; versionId: string };
+type Entry = Omit<ImageItem, "kind"> & { header: string; versionId: string; tags: string[] };
+const empty = { q: "", tag: "" };
 export function ImageLibrary({
   onPick,
   disabled,
@@ -11,20 +12,20 @@ export function ImageLibrary({
   disabled: boolean;
 }) {
   const [open, setOpen] = useState(false),
-    [search, setSearch] = useState(""),
-    [query] = useDebouncedValue(search.trim(), 180);
+    [search, setSearch] = useState(empty),
+    [query] = useDebouncedValue(search, 180);
   const [cursor, setCursor] = useState<string | null>(null),
     [next, setNext] = useState<string | null>(null);
   const [items, setItems] = useState<Entry[]>([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   useEffect(() => {
-    if (!open) return;
+    if (!open || search !== query) return;
     const controller = new AbortController();
     const load = async () => {
       setBusy(true);
       setError("");
-      const params = new URLSearchParams({ q: query });
+      const params = new URLSearchParams(query);
       if (cursor) params.set("cursor", cursor);
       try {
         const response = await fetch("/api/v1/images/library?" + params, {
@@ -44,7 +45,14 @@ export function ImageLibrary({
     };
     void load();
     return () => controller.abort();
-  }, [open, query, cursor]);
+  }, [open, query, search, cursor]);
+  const filter = (value: typeof empty) => {
+    setSearch(value);
+    setCursor(null);
+    setItems([]);
+    setNext(null);
+    setError("");
+  };
   return (
     <>
       <Button
@@ -52,10 +60,7 @@ export function ImageLibrary({
         variant="subtle"
         size="compact-xs"
         onClick={() => {
-          setSearch("");
-          setCursor(null);
-          setItems([]);
-          setNext(null);
+          filter(empty);
           setOpen(true);
         }}
       >
@@ -63,19 +68,24 @@ export function ImageLibrary({
       </Button>
       <Modal opened={open} onClose={() => setOpen(false)} title="Event photos">
         <Stack>
-          <TextInput
-            label="Search by event name"
-            maxLength={200}
-            value={search}
-            onChange={(e) => {
-              setSearch(e.currentTarget.value);
-              setCursor(null);
-            }}
-          />
+          <Group grow gap="xs">
+            <TextInput
+              label="Search by event name"
+              maxLength={200}
+              value={search.q}
+              onChange={(e) => filter({ ...search, q: e.currentTarget.value })}
+            />
+            <TextInput
+              label="Search by tag"
+              maxLength={200}
+              value={search.tag}
+              onChange={(e) => filter({ ...search, tag: e.currentTarget.value })}
+            />
+          </Group>
           {items.map((item) => (
             <Button
               key={item.versionId + "/" + item.imageId}
-              disabled={busy || search.trim() !== query}
+              disabled={disabled || busy}
               h="auto"
               p="xs"
               variant="default"
@@ -84,18 +94,35 @@ export function ImageLibrary({
                 setOpen(false);
               }}
             >
-              <Group wrap="nowrap">
-                <img loading="lazy" src={imageUrl(item.imageId, "thumbnail")} height={46} alt="" />
-                <Stack gap={0}>
+              <Group wrap="nowrap" w="100%">
+                <img
+                  loading="lazy"
+                  src={imageUrl(item.imageId, "thumbnail")}
+                  width={68}
+                  height={54}
+                  style={{ objectFit: "contain" }}
+                  alt=""
+                />
+                <Stack
+                  gap={0}
+                  style={{ whiteSpace: "normal", overflowWrap: "anywhere", textAlign: "left" }}
+                >
                   <Text>{item.header}</Text>
-                  <Text size="xs">{item.caption}</Text>
+                  {item.caption && item.caption !== item.header && (
+                    <Text size="xs">{item.caption}</Text>
+                  )}
+                  {!!item.tags.length && (
+                    <Text size="xs" c="dimmed">
+                      {item.tags.join(" · ")}
+                    </Text>
+                  )}
                 </Stack>
               </Group>
             </Button>
           ))}
-          {busy && <Text role="status">Loading photos…</Text>}
+          {(busy || search !== query) && <Text role="status">Loading photos…</Text>}
           {error && <Text role="alert">{error}</Text>}
-          {!busy && !error && !items.length && <Text>No matching photos</Text>}
+          {!busy && search === query && !error && !items.length && <Text>No matching photos</Text>}
           {next && (
             <Button disabled={busy} onClick={() => setCursor(next)}>
               More photos

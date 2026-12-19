@@ -3,7 +3,7 @@ import { lazy } from "react";
 import { z } from "zod";
 import type { WidgetDescriptor, WidgetDocumentDescriptor } from "../../dashboard/registry.ts";
 import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
-import { eventQueryShape } from "../../event-binding/query.ts";
+import { eventQueryShape, queryFilter } from "../../event-binding/query.ts";
 import { type ImageItem, readImages } from "../../media/images.ts";
 
 const configSchema = z
@@ -12,10 +12,16 @@ const configSchema = z
     ...eventQueryShape,
     eventId: z.string().uuid().optional(),
     source: z.enum(["curated", "events"]).default("curated"),
+    layout: z.enum(["grid", "carousel"]).default("grid"),
+    search: z.string().max(200).default(""),
     field: z.string().max(200).default("images"),
   })
   .strict();
 export type GalleryConfig = z.infer<typeof configSchema>;
+export const galleryFilter = (config: GalleryConfig) => {
+  const filter = queryFilter(config);
+  return filter && { ...filter, search: config.search.trim() || undefined };
+};
 type GalleryDoc = { images: ImageItem[] };
 export const galleryDocument: WidgetDocumentDescriptor<GalleryConfig, GalleryDoc> = {
   eventType: "gallery",
@@ -32,6 +38,7 @@ const descriptor: WidgetDescriptor<GalleryConfig, GalleryDoc> = {
     uses: [
       "Add images and captions in edit mode",
       "Choose an event type and image field to build a live gallery",
+      "Filter by event name and tags, then browse a grid or carousel",
     ],
     technical: [
       "Curated images belong to a versioned gallery event",

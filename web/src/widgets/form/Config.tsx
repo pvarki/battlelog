@@ -18,6 +18,7 @@ import type { WidgetConfigProps } from "../../dashboard/registry.ts";
 import { TitleInput } from "../../dashboard/TitleInput.tsx";
 import { FieldInput, QueryEditor, useFieldSuggestions } from "../../event-binding/editors.tsx";
 import { optionalText } from "../../form-utils.ts";
+import { ImageEditor } from "../../media/Images.tsx";
 import {
   buildEvent,
   dataKey,
@@ -56,6 +57,7 @@ const FIELD_KIND_LABEL: Record<FormField["kind"], string> = {
   event: "Event field",
   data: "Custom field",
   fixed: "Fixed value",
+  referenceImages: "Reference images",
 };
 
 const fieldName = (field: FormField) =>
@@ -256,6 +258,24 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
               </>
             )}
 
+            {field.kind === "referenceImages" && (
+              <>
+                <TextInput
+                  label="Label"
+                  size="xs"
+                  maxLength={60}
+                  value={field.label}
+                  onChange={(e) => setField(field.id, { label: e.currentTarget.value })}
+                />
+                <DescriptionInput field={field} setField={setField} />
+                <ImageEditor
+                  mode="reference"
+                  label="Read-only images shown on the form and omitted from responses"
+                  items={field.images}
+                  onChange={(images) => setField(field.id, { images })}
+                />
+              </>
+            )}
             {field.kind === "data" && (
               <>
                 <Group wrap="nowrap" align="flex-end">
@@ -398,6 +418,18 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
             }
           >
             {FIELD_KIND_LABEL.data}
+          </Menu.Item>
+          <Menu.Item
+            onClick={() =>
+              add({
+                id: crypto.randomUUID(),
+                kind: "referenceImages",
+                label: "Reference images",
+                images: [],
+              })
+            }
+          >
+            {FIELD_KIND_LABEL.referenceImages}
           </Menu.Item>
           <Menu.Item
             onClick={() =>
