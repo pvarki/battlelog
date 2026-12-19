@@ -31,8 +31,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import type { ReactNode } from "react";
-import type { SymbolChoice } from "./symbol-catalogue.ts";
-import { SymbolPickerButton } from "./SymbolPicker.tsx";
+import type { Mark } from "./mark-palette.ts";
 import { hintFor, type TacticalGraphic } from "./tactical-graphics.ts";
 import { TacticalGraphicPicker } from "./TacticalGraphicPicker.tsx";
 import { type Tool, TOOLS } from "./useDrawing.ts";
@@ -103,8 +102,8 @@ type Props = {
   onChoose: (tool: Tool | undefined) => void;
   graphic: TacticalGraphic | undefined;
   onChooseGraphic: (graphic: TacticalGraphic | undefined) => void;
-  symbol: SymbolChoice | undefined;
-  onChooseSymbol: (symbol: SymbolChoice) => void;
+  /** Chosen in the Mark palette: the marker tool places it. */
+  symbol: Mark | undefined;
   /** Why drawing is unavailable, or undefined when it is. */
   disabledReason: string | undefined;
   /** The plan new items go into; undefined = Live, straight to TAK. */
@@ -181,7 +180,6 @@ export const DrawToolbar = ({
   graphic,
   onChooseGraphic,
   symbol,
-  onChooseSymbol,
   disabledReason,
   planName,
   measuring,
@@ -223,7 +221,6 @@ export const DrawToolbar = ({
           graphic={graphic}
           onChooseGraphic={onChooseGraphic}
           symbol={symbol}
-          onChooseSymbol={onChooseSymbol}
           onChoose={onChoose}
           disabledReason={disabledReason}
           planName={planName}
@@ -247,7 +244,6 @@ const ToolButtons = ({
   graphic,
   onChooseGraphic,
   symbol,
-  onChooseSymbol,
   onChoose,
   disabledReason,
   planName,
@@ -327,11 +323,6 @@ const ToolButtons = ({
           </Tooltip>
         );
       })}
-      <SymbolPickerButton
-        value={symbol}
-        onChange={onChooseSymbol}
-        disabledReason={disabledReason}
-      />
       <TacticalGraphicPicker
         value={graphic}
         onChange={onChooseGraphic}

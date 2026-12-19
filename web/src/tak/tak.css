@@ -934,3 +934,86 @@ body:has(.tak-workspace) .mantine-Notifications-root[data-position="bottom-right
 body:has(.tak-workspace[data-mobile]) .mantine-Notifications-root[data-position="bottom-right"] {
   bottom: 200px;
 }
+
+/* Slice 4: Mark palette */
+.tak-mark-dropdown {
+  max-width: calc(100vw - 32px);
+}
+
+.tak-mark-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tak-mark-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  gap: 6px;
+}
+
+.tak-mark-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 68px;
+  padding: 6px 4px;
+  border: 1px solid var(--mantine-color-dark-4);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-6);
+}
+
+.tak-mark-tile:hover {
+  background: var(--mantine-color-dark-5);
+}
+
+.tak-mark-tile[aria-pressed="true"] {
+  border-color: var(--mantine-color-accent-4);
+  outline: 1px solid var(--mantine-color-accent-4);
+}
+
+.tak-mark-tile-image {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
+.tak-mark-tile-label {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.tak-mark-spot {
+  display: inline-block;
+  aspect-ratio: 1;
+  border: 2px solid var(--mantine-color-dark-9);
+  border-radius: 50%;
+  background: var(--mantine-color-dark-3);
+}
+
+.tak-mark-selection {
+  padding-top: var(--mantine-spacing-xs);
+  border-top: 1px solid var(--mantine-color-dark-4);
+}
+
+@media (pointer: coarse) {
+  .tak-mark-grid {
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  }
+
+  .tak-mark-tile {
+    min-height: 80px;
+  }
+}

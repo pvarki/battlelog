@@ -16,11 +16,13 @@ const SETTINGS = new Set([
   "battlelog.explorer.sort",
 ]);
 const TAK_PREFIX = "battlelog.tak.";
-/** Map-page state that means nothing in another browser: its plans, last view and recent commands. */
+/** Map-page state that means nothing in another browser: its plans, last view, recent commands and marks. */
 const TAK_LOCAL = new Set([
   "battlelog.tak.activePlan",
   "battlelog.tak.view",
   "battlelog.tak.recentCommands",
+  "battlelog.tak.markRecent",
+  "battlelog.tak.markPalette",
 ]);
 
 const isSetting = (key: string) =>

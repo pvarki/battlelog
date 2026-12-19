@@ -7,8 +7,8 @@ import type { Position, TakItem } from "../cot.ts";
 import { distance } from "../geo.ts";
 import { isNorthAligned, rotated } from "./building-sides.ts";
 import { circleCentre, editTarget, isRoundCircle, rounded } from "./edit-geometry.ts";
+import type { Mark } from "./mark-palette.ts";
 import type { NewShape } from "./new-items.ts";
-import type { SymbolChoice } from "./symbol-catalogue.ts";
 import type { TacticalGraphic } from "./tactical-graphics.ts";
 
 export const TOOLS = {
@@ -154,8 +154,8 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
   const [tool, setTool] = useState<Tool>();
   const [drawn, setDrawn] = useState<Drawn>();
   const [graphic, setGraphic] = useState<TacticalGraphic>();
-  /** The 2525 symbol the marker tool places, chosen before clicking the map. */
-  const [symbol, setSymbol] = useState<SymbolChoice>();
+  /** What the marker tool places, chosen in the Mark palette before clicking the map. */
+  const [mark, setMark] = useState<Mark>();
   /** A tactical graphic's shape while it's being drawn, so it can be previewed. */
   const [sketch] = useState(createSketch);
   const [editing, setEditing] = useState<{ item: TakItem; tool: Tool; featureId: string }>();
@@ -280,22 +280,18 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
     sketch.set(undefined);
     setTool(undefined);
     setGraphic(undefined);
-    setSymbol(undefined);
+    setMark(undefined);
     setEditing(undefined);
   };
 
-  const choose = (
-    next: Tool | undefined,
-    nextGraphic?: TacticalGraphic,
-    nextSymbol?: SymbolChoice,
-  ) => {
+  const choose = (next: Tool | undefined, nextGraphic?: TacticalGraphic, nextMark?: Mark) => {
     draw.current?.clear();
     setDrawn(undefined);
     sketch.set(undefined);
     setEditing(undefined);
     setTool(next);
     setGraphic(next && nextGraphic);
-    setSymbol(next && nextSymbol);
+    setMark(next && nextMark);
     draw.current?.setMode(next ? TOOLS[next].mode : "static");
   };
 
@@ -347,7 +343,7 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
     ready,
     tool,
     graphic,
-    symbol,
+    mark,
     drawn,
     sketch,
     choose,
