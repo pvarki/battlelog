@@ -18,12 +18,16 @@ import { CommandBar, openCommandBar } from "./commands/CommandBar.tsx";
 import { useTakSession } from "./connect.ts";
 import { ContactsDrawer } from "./contacts/ContactsDrawer.tsx";
 import { recipientGroups } from "./contacts/SendTo.tsx";
+import { checkAreaSave } from "./corridors/area-edit.ts";
 import { AreaConflict } from "./corridors/AreaConflict.tsx";
-import { endCorridor, readdCorridors, sendCorridorChange } from "./corridors/CorridorActions.tsx";
+import {
+  endCorridor,
+  readdCorridors,
+  readdPublished,
+  sendCorridorChange,
+} from "./corridors/CorridorActions.tsx";
 import { type CorridorContext, CorridorForm, LAST_FEED_KEY } from "./corridors/CorridorForm.tsx";
-import { droneFeed } from "./corridors/drone-feed.ts";
-import { areaProblem } from "./corridors/events.ts";
-import { areaChangedSince } from "./corridors/held.ts";
+import { droneDrawerFeeds } from "./corridors/drone-feed.ts";
 import { useUnits } from "./corridors/units.ts";
 import { type Position, type TakItem, toChange } from "./cot.ts";
 import { sendTestMarker } from "./dev-test-write.ts";
@@ -121,12 +125,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   // deployment uses them, and the corridor tool and list only while the setup doesn't switch them off.
   const plugins = useOpendefencePlugins() === true;
   const units = useUnits(plugins);
-  const {
-    corridors: corridorTool,
-    drawerIds,
-    tools: drawTools,
-    hiddenActions,
-  } = pluginFeatures(plugins, units.areasOn);
+  const features = pluginFeatures(plugins, units.areasOn);
+  const { corridors: corridorTool, drawerIds, hiddenActions } = features;
   const mapSources = useMapSources(settings.customSources, clientUid);
   const sourceById = (id: string | null) => mapSources.find((s) => s.id === id);
   const basemap = sourceById(settings.basemap) ?? (sourceById(DEFAULT_BASEMAP) as MapSource);
@@ -159,12 +159,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const missions = useMissions();
   // The Drones drawer lists the UAV feed, found by name, and the feed corridors last went to, even when
   // the map doesn't show them.
-  const listedFeeds =
-    drawer === "drones"
-      ? [droneFeed((missions.missions ?? []).map((m) => m.name)), corridorFeed].filter(
-          (name): name is string => !!name,
-        )
-      : [];
+  const listedFeeds = droneDrawerFeeds(
+    drawer === "drones",
+    (missions.missions ?? []).map((m) => m.name),
+    corridorFeed,
+  );
   useMissionsSync(
     [...shownMissions, ...(browsedMission ? [browsedMission] : []), ...listedFeeds],
     clientUid,
@@ -416,13 +415,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     const edited = drawing.edited();
     // From the item as it is now: what others changed while this was reshaped stays.
     const current = uid ? currentItem(uid) : undefined;
-    // Phones refuse a corridor outline like this: the edit stays open to fix it.
-    const problem =
-      current?.corridor && edited?.kind === "polygon" ? areaProblem(edited.points) : undefined;
-    if (problem) return notifications.show({ color: "warning", message: problem });
-    const moved =
-      !overrule && current && areaStart ? areaChangedSince(areaStart, current) : undefined;
-    if (moved) return setAreaMoved(moved);
+    const check = checkAreaSave({ start: areaStart, current, edited, overrule });
+    // Phones refuse some outlines: the edit stays open to fix it. Another's change to it is the user's to choose about.
+    if (check.kind === "problem")
+      return notifications.show({ color: "warning", message: check.message });
+    if (check.kind === "moved") return setAreaMoved(check.held);
     drawing.clear();
     if (!uid || !edited) return;
     if (current?.corridor)
@@ -482,11 +479,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     dim: () => settings.setDim(!settings.dim),
     replay: toggleReplay,
     locate: ownPosition.toggleLocate,
-    ...Object.fromEntries(drawerIds.map((id) => [`drawer.${id}`, () => toggleDrawer(id)])),
+    ...features.drawerKeys(toggleDrawer),
   };
 
   useWorkspaceKeys({
-    keymap: new Map([...keymap].filter(([id]) => !hiddenActions.has(id))),
+    keymap: features.shownKeys(keymap),
     actions: keyActions,
     onEscape: () => {
       if (chooser) setChooser(undefined);
@@ -504,9 +501,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   });
 
   const commandBar = workspaceCommands({
-    drawers: drawerIds.map((id) => ({ id, ...DRAWERS[id] })),
+    drawers: features.drawers,
     shortcutOf,
-    tools: drawTools,
+    tools: features.tools,
     openDrawer: (id) => {
       setChatWith(undefined);
       setDrawer(id as DrawerId);
@@ -610,14 +607,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         missions={missions.missions ?? []}
         clientUid={writerUid}
         // Published, the plan's corridor changes reach the feeds that hold them, as every other write does.
-        onPublished={(events, except) =>
-          void readdCorridors(
-            events,
-            events.map(() => true),
-            { ...corridorWrites, planActive: false },
-            except,
-          )
-        }
+        onPublished={(events, except) => void readdPublished(events, corridorWrites, except)}
         open={openPlan}
         onOpen={setOpenPlan}
       />

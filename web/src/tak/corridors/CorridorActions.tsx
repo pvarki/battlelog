@@ -162,6 +162,23 @@ export const readdCorridors = async (
   );
 };
 
+/**
+ * After a plan is published, adds its corridors to the feeds known to hold them, as every other write does.
+ * What was published is on TAK, so each counts as confirmed, and the active plan no longer holds the
+ * change back. `except` is the feed the plan was published into, which has them already.
+ */
+export const readdPublished = (
+  events: CotEvent[],
+  writes: Pick<CorridorWrites, "clientUid" | "missions" | "planActive">,
+  except?: string,
+) =>
+  readdCorridors(
+    events,
+    events.map(() => true),
+    { ...writes, planActive: false },
+    except,
+  );
+
 /** Ends it now by the plugin's rule, in every feed that holds it; nothing is deleted. */
 export const endCorridor = async (item: TakItem, writes: CorridorWrites) => {
   const { corridor } = item;
