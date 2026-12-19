@@ -1,7 +1,11 @@
 import {
+  ActionIcon,
   Button,
+  CloseButton,
   Group,
+  Menu,
   NumberInput,
+  Paper,
   SegmentedControl,
   Select,
   Stack,
@@ -9,11 +13,16 @@ import {
   Text,
   TextInput,
 } from "@mantine/core";
-import { useState } from "react";
+import { IconChevronDown, IconChevronRight, IconChevronUp } from "@tabler/icons-react";
+import { useEffect, useState } from "react";
+import { dashboardsApi, type Widget } from "../../api.ts";
 import { SectionHeading } from "../../components/SectionHeading.tsx";
-import { ItemCard, moveItem } from "../../dashboard/ItemCard.tsx";
+import { useDashboardWidgets } from "../../dashboard/DashboardWidgetsContext.ts";
 import type { WidgetConfigProps } from "../../dashboard/registry.ts";
+import { SettingsSubview } from "../../dashboard/SettingsSubview.tsx";
+import { reorder, SortableList } from "../../dashboard/SortableList.tsx";
 import { TitleInput } from "../../dashboard/TitleInput.tsx";
+import { UndoNotice } from "../../dashboard/UndoNotice.tsx";
 import type { FieldSuggestion } from "../../event-binding/detect.ts";
 import {
   FieldInput,
@@ -21,15 +30,29 @@ import {
   QueryEditor,
   useFieldSuggestions,
 } from "../../event-binding/editors.tsx";
+import { AddColumns } from "./AddColumns.tsx";
 import { FilterInput } from "./FilterInput.tsx";
+import {
+  addableColumns,
+  type ColumnChoice,
+  type FormSource,
+  formSources,
+  inForm,
+  sortChoices,
+} from "./forms.ts";
 import { isFilterActive } from "./table.ts";
+import { ValuePicker } from "./ValuePicker.tsx";
 import {
   BUILTIN_SOURCES,
+  type ColumnFilter,
   columnLabel,
   type EventTableConfig,
   SOURCE_LABEL,
   type TableColumn,
 } from "./widget.ts";
+
+/** The schema's limit on a table's columns. */
+const MAX_COLUMNS = 30;
 
 function WidthSetting({
   width,
@@ -70,8 +93,6 @@ const KIND_OPTIONS = [
   { label: "Images", value: "images" },
 ];
 
-const RESERVED_SORT_KEYS = ["header", "created"];
-
 const SOURCE_OPTIONS = (["data", ...BUILTIN_SOURCES] as const).map((value) => ({
   value,
   label: SOURCE_LABEL[value],
@@ -86,126 +107,150 @@ const fromSuggestion = (col: TableColumn, s: FieldSuggestion): Partial<TableColu
     : {}),
 });
 
+/** The forms of every view, the one on screen as it is now; null while loading. */
+const useForms = (): { sources: FormSource[] | null; failed: boolean } => {
+  const current = useDashboardWidgets();
+  const [views, setViews] = useState<Widget[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await dashboardsApi.dashboards.$get();
+        if (!res.ok) throw new Error(String(res.status));
+        const dashboards = await res.json();
+        // Templates are copied into views before anyone posts with them.
+        if (alive) setViews(dashboards.flatMap((d) => (d.isTemplate ? [] : d.widgets)));
+      } catch {
+        if (!alive) return;
+        setFailed(true);
+        setViews([]);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return { sources: views && formSources([...current, ...views]), failed };
+};
+
+const CUSTOM = "custom";
+
 const EventTableConfigForm = ({ config, onChange }: WidgetConfigProps<EventTableConfig>) => {
   const suggestions = useFieldSuggestions(config);
+  const { sources, failed } = useForms();
+  const [view, setView] = useState<"main" | "add" | "more">("main");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [advanced, setAdvanced] = useState(false);
+  const [removed, setRemoved] = useState<{ column: TableColumn; index: number }>();
+  /** Filter cards opened here; a card with a stored filter shows without this. */
+  const [filterCards, setFilterCards] = useState<string[]>([]);
+
+  const types = config.types
+    .split(",")
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const source = types.length === 1 ? sources?.find((s) => s.type === types[0]) : undefined;
+  const custom = !!sources && !source && types.length > 0;
+
   const setColumns = (columns: TableColumn[]) => onChange({ ...config, columns });
   const setColumn = (id: string, patch: Partial<TableColumn>) =>
     setColumns(config.columns.map((c) => (c.id === id ? { ...c, ...patch } : c)));
-  const addColumn = (kind: "text" | "images") =>
-    setColumns([
-      ...config.columns,
-      {
-        id: crypto.randomUUID(),
-        label: kind === "images" ? "Image" : "",
-        source: "data",
-        field: kind === "images" ? "images" : "",
-        kind,
-        options: [],
-        editable: false,
-      },
-    ]);
+  const open = (id: string | null) => {
+    setOpenId(id);
+    setAdvanced(false);
+  };
+  const add = (choices: ColumnChoice[]) => {
+    const added = choices.map((c) => ({ ...c, id: crypto.randomUUID(), editable: false }));
+    setColumns([...config.columns, ...added]);
+    // A column typed by hand still needs its field: open it there.
+    const [first] = added;
+    if (added.length === 1 && first?.source === "data" && !first.field) {
+      setOpenId(first.id);
+      setAdvanced(true);
+    } else open(null);
+    setView("main");
+  };
+  const remove = (id: string) => {
+    const index = config.columns.findIndex((c) => c.id === id);
+    const column = config.columns[index];
+    if (!column) return;
+    setRemoved({ column, index });
+    setColumns(config.columns.filter((c) => c.id !== id));
+    if (openId === id) open(null);
+  };
+  const undoRemove = () => {
+    if (!removed) return;
+    const columns = [...config.columns];
+    columns.splice(removed.index, 0, removed.column);
+    setColumns(columns);
+    setRemoved(undefined);
+  };
 
-  return (
-    <Stack>
-      <TitleInput value={config.title} onChange={(title) => onChange({ ...config, title })} />
-      <QueryEditor query={config} onChange={onChange} />
-      <Group wrap="nowrap" align="flex-end">
-        <Select
-          label="Default order"
+  const columnEditor = (col: TableColumn) => (
+    <Paper bg="dark.6" p="sm">
+      <Stack gap="xs">
+        <TextInput
+          label="Column label"
           size="xs"
-          style={{ flex: 1 }}
-          data={[
-            { value: "header", label: "Header" },
-            { value: "created", label: "Created" },
-            // A column id equal to a reserved key (older default configs used
-            // "header") would be a duplicate option, which Mantine rejects.
-            ...config.columns
-              .filter((c) => !RESERVED_SORT_KEYS.includes(c.id))
-              .map((c) => ({ value: c.id, label: columnLabel(c) })),
-          ]}
-          value={config.sortBy}
-          onChange={(sortBy) => sortBy && onChange({ ...config, sortBy })}
+          maxLength={60}
+          placeholder={columnLabel(col)}
+          value={col.label}
+          onChange={(e) => setColumn(col.id, { label: e.currentTarget.value })}
         />
-        <SegmentedControl
-          size="xs"
-          data={[
-            { label: "Asc", value: "asc" },
-            { label: "Desc", value: "desc" },
-          ]}
-          value={config.sortDir}
-          onChange={(dir) => onChange({ ...config, sortDir: dir as EventTableConfig["sortDir"] })}
-        />
-        <NumberInput
-          label="Max rows"
-          size="xs"
-          w={90}
-          min={1}
-          max={500}
-          value={config.rowLimit}
-          onChange={(n) => typeof n === "number" && onChange({ ...config, rowLimit: n })}
-        />
-      </Group>
-
-      <Group>
-        <Switch
-          size="xs"
-          label="Allow sorting by column"
-          checked={config.allowSorting}
-          onChange={(e) => onChange({ ...config, allowSorting: e.currentTarget.checked })}
-        />
-        <Switch
-          size="xs"
-          label="Allow filtering"
-          description="Off: default filters still apply, as a fixed view"
-          checked={config.allowFiltering}
-          onChange={(e) => onChange({ ...config, allowFiltering: e.currentTarget.checked })}
-        />
-        <Switch
-          size="xs"
-          label="Follow the map selection"
-          description="While a TAK item is selected, only events linked to it"
-          checked={config.followTakSelection ?? false}
-          onChange={(e) =>
-            onChange({ ...config, followTakSelection: e.currentTarget.checked || undefined })
-          }
-        />
-      </Group>
-
-      <SectionHeading>Columns</SectionHeading>
-      {config.columns.map((col, index) => (
-        <ItemCard
-          key={col.id}
-          name={columnLabel(col)}
-          onRemove={() => setColumns(config.columns.filter((c) => c.id !== col.id))}
-          move={{
-            index,
-            count: config.columns.length,
-            onMove: (by) => setColumns(moveItem(config.columns, index, by)),
-          }}
+        <Group justify="space-between" wrap="nowrap">
+          {col.source === "data" || col.source === "header" ? (
+            <Switch
+              size="sm"
+              label="Allow editing in the table"
+              checked={col.editable}
+              onChange={(e) => setColumn(col.id, { editable: e.currentTarget.checked })}
+            />
+          ) : (
+            <span />
+          )}
+          <Group gap={4} wrap="nowrap">
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              size="sm"
+              aria-label={`Close ${columnLabel(col)}`}
+              aria-expanded
+              onClick={() => open(null)}
+            >
+              <IconChevronUp size={16} />
+            </ActionIcon>
+            <CloseButton
+              size="sm"
+              aria-label={`Remove ${columnLabel(col)}`}
+              onClick={() => remove(col.id)}
+            />
+          </Group>
+        </Group>
+        <Button
+          variant="subtle"
+          color="gray"
+          size="compact-xs"
+          style={{ alignSelf: "flex-start" }}
+          aria-expanded={advanced}
+          rightSection={advanced ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />}
+          onClick={() => setAdvanced(!advanced)}
         >
-          <Stack gap={4}>
-            <Group wrap="nowrap" align="flex-end">
-              <Select
-                label="Shows"
-                size="xs"
-                w={130}
-                data={SOURCE_OPTIONS}
-                value={col.source}
-                onChange={(source) =>
-                  source &&
-                  setColumn(col.id, { source: source as TableColumn["source"], editable: false })
-                }
-              />
-              <TextInput
-                label="Label"
-                size="xs"
-                style={{ flex: 1 }}
-                placeholder={columnLabel(col)}
-                value={col.label}
-                onChange={(e) => setColumn(col.id, { label: e.currentTarget.value })}
-              />
-            </Group>
-            <WidthSetting width={col.width} onChange={(width) => setColumn(col.id, { width })} />
+          Advanced
+        </Button>
+        {advanced && (
+          <>
+            <Select
+              label="Shows"
+              size="xs"
+              allowDeselect={false}
+              data={SOURCE_OPTIONS}
+              value={col.source}
+              onChange={(next) =>
+                next &&
+                setColumn(col.id, { source: next as TableColumn["source"], editable: false })
+              }
+            />
             {col.source === "data" && (
               <>
                 <FieldInput
@@ -224,54 +269,237 @@ const EventTableConfigForm = ({ config, onChange }: WidgetConfigProps<EventTable
                 />
               </>
             )}
-            {(col.source === "data" || col.source === "header") && (
-              <Switch
-                size="xs"
-                label="Allow editing in the table"
-                checked={col.editable}
-                onChange={(e) => setColumn(col.id, { editable: e.currentTarget.checked })}
-              />
-            )}
             {col.source === "data" && col.kind === "choice" && (
               <OptionsEditor
                 options={col.options}
                 onChange={(options) => setColumn(col.id, { options })}
               />
             )}
-            <Stack gap={2}>
-              <Text fz="xs" fw={500}>
-                Default filter
-              </Text>
-              <FilterInput
-                column={col}
-                seen={[]}
-                filter={col.defaultFilter ?? {}}
-                onChange={(next) =>
-                  setColumn(col.id, { defaultFilter: isFilterActive(next) ? next : undefined })
-                }
-              />
-            </Stack>
-          </Stack>
-        </ItemCard>
-      ))}
-      <Group grow>
-        <Button
+            <WidthSetting width={col.width} onChange={(width) => setColumn(col.id, { width })} />
+          </>
+        )}
+      </Stack>
+    </Paper>
+  );
+
+  const hasFilterCard = (c: TableColumn) =>
+    filterCards.includes(c.id) || isFilterActive(c.defaultFilter);
+  const setFilter = (col: TableColumn, next: ColumnFilter) => {
+    if (!filterCards.includes(col.id)) setFilterCards([...filterCards, col.id]);
+    setColumn(col.id, { defaultFilter: isFilterActive(next) ? next : undefined });
+  };
+  /** A choice column's values: what the form offers now, then the column's and the filter's own. */
+  const choicesOf = (col: TableColumn): string[] => {
+    if (col.source !== "data" || col.kind !== "choice") return [];
+    const offered = source?.fields.find((f) => f.source === "data" && f.field === col.field);
+    return [
+      ...new Set([
+        ...(offered?.options ?? []).map((o) => o.value),
+        ...col.options.map((o) => o.value),
+        ...(col.defaultFilter?.values ?? []),
+      ]),
+    ];
+  };
+
+  if (view === "add") {
+    return (
+      <SettingsSubview title="Add columns" onBack={() => setView("main")}>
+        <AddColumns
+          candidates={addableColumns(
+            source,
+            suggestions.map((s) => ({
+              label: s.path,
+              source: "data",
+              field: s.path,
+              kind: s.kind,
+              options: s.options.map((value) => ({ value, color: "gray" })),
+            })),
+            config.columns,
+          )}
+          room={MAX_COLUMNS - config.columns.length}
+          onAdd={add}
+        />
+      </SettingsSubview>
+    );
+  }
+  if (view === "more") {
+    return (
+      <SettingsSubview title="More options" onBack={() => setView("main")}>
+        <SectionHeading>Events</SectionHeading>
+        <QueryEditor query={config} onChange={onChange} />
+        <SectionHeading>Table</SectionHeading>
+        <NumberInput
+          label="Max rows"
           size="xs"
-          variant="default"
-          disabled={config.columns.length >= 30}
-          onClick={() => addColumn("text")}
-        >
-          Add column
-        </Button>
-        <Button
+          min={1}
+          max={500}
+          value={config.rowLimit}
+          onChange={(n) => typeof n === "number" && onChange({ ...config, rowLimit: n })}
+        />
+        <Switch
+          label="Allow sorting by column"
+          checked={config.allowSorting}
+          onChange={(e) => onChange({ ...config, allowSorting: e.currentTarget.checked })}
+        />
+        <Switch
+          label="Allow filtering"
+          description="Off: default filters still apply, as a fixed view"
+          checked={config.allowFiltering}
+          onChange={(e) => onChange({ ...config, allowFiltering: e.currentTarget.checked })}
+        />
+        <Switch
+          label="Follow the map selection"
+          description="While a TAK item is selected, only events linked to it"
+          checked={config.followTakSelection ?? false}
+          onChange={(e) =>
+            onChange({ ...config, followTakSelection: e.currentTarget.checked || undefined })
+          }
+        />
+      </SettingsSubview>
+    );
+  }
+
+  const unfiltered = config.columns.filter((c) => !hasFilterCard(c));
+  const sorts = sortChoices(config.columns);
+  return (
+    <Stack>
+      <TitleInput value={config.title} onChange={(title) => onChange({ ...config, title })} />
+      <Select
+        label="Show events from"
+        size="xs"
+        allowDeselect={false}
+        disabled={!sources}
+        placeholder={sources ? "Pick a form" : "Loading…"}
+        description={
+          failed
+            ? "Couldn't load the other views' forms. Event types can be typed under More options."
+            : sources?.length === 0
+              ? "No forms yet. Event types can be typed under More options."
+              : undefined
+        }
+        data={[
+          ...(sources ?? []).map((s) => ({ value: s.type, label: `${s.title} (form)` })),
+          ...(custom ? [{ value: CUSTOM, label: "Custom" }] : []),
+        ]}
+        value={source?.type ?? (custom ? CUSTOM : null)}
+        onChange={(type) => type && type !== CUSTOM && onChange({ ...config, types: type })}
+      />
+
+      <Stack gap="xs">
+        <Group justify="space-between" wrap="nowrap">
+          <SectionHeading>Columns</SectionHeading>
+          <Button size="xs" variant="default" onClick={() => setView("add")}>
+            Add
+          </Button>
+        </Group>
+        <SortableList
+          items={config.columns.map((col) => ({
+            id: col.id,
+            label: columnLabel(col),
+            note: source && !inForm(source, col) ? "Not in the form any more" : undefined,
+            content: col.id === openId ? columnEditor(col) : undefined,
+          }))}
+          onMove={(from, to) => setColumns(reorder(config.columns, from, to))}
+          onOpen={open}
+          onRemove={remove}
+        />
+        {removed && (
+          <UndoNotice
+            key={removed.column.id}
+            message={`Removed “${columnLabel(removed.column)}”`}
+            onUndo={undoRemove}
+            onExpire={() => setRemoved(undefined)}
+          />
+        )}
+      </Stack>
+
+      <Stack gap="xs">
+        <Group justify="space-between" wrap="nowrap">
+          <SectionHeading>Filters</SectionHeading>
+          <Menu position="bottom-end">
+            <Menu.Target>
+              <Button size="xs" variant="default" disabled={unfiltered.length === 0}>
+                Add
+              </Button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              {unfiltered.map((c) => (
+                <Menu.Item key={c.id} onClick={() => setFilterCards([...filterCards, c.id])}>
+                  {columnLabel(c)}
+                </Menu.Item>
+              ))}
+            </Menu.Dropdown>
+          </Menu>
+        </Group>
+        {config.columns.filter(hasFilterCard).map((col) => {
+          const choices = choicesOf(col);
+          return (
+            <Paper key={col.id} bg="dark.6" p="sm">
+              <Stack gap={4}>
+                <Group justify="space-between" wrap="nowrap">
+                  <Text fz="xs" fw={600} truncate>
+                    {columnLabel(col)}
+                  </Text>
+                  <CloseButton
+                    size="sm"
+                    aria-label={`Remove the filter on ${columnLabel(col)}`}
+                    onClick={() => {
+                      setFilterCards(filterCards.filter((id) => id !== col.id));
+                      setColumn(col.id, { defaultFilter: undefined });
+                    }}
+                  />
+                </Group>
+                {choices.length > 0 && !col.defaultFilter?.text ? (
+                  <ValuePicker
+                    label={columnLabel(col)}
+                    values={choices}
+                    selected={col.defaultFilter?.values}
+                    onChange={(values) => setFilter(col, values ? { values } : {})}
+                  />
+                ) : (
+                  <FilterInput
+                    column={col}
+                    seen={[]}
+                    filter={col.defaultFilter ?? {}}
+                    onChange={(next) => setFilter(col, next)}
+                  />
+                )}
+              </Stack>
+            </Paper>
+          );
+        })}
+      </Stack>
+
+      <Stack gap="xs">
+        <SectionHeading>Sort</SectionHeading>
+        <Select
+          label="Sort by"
           size="xs"
-          variant="default"
-          disabled={config.columns.length >= 30}
-          onClick={() => addColumn("images")}
-        >
-          Add image column
-        </Button>
-      </Group>
+          allowDeselect={false}
+          data={sorts}
+          value={`${config.sortDir}:${config.sortBy}`}
+          onChange={(value) => {
+            if (!value) return;
+            const at = value.indexOf(":");
+            onChange({
+              ...config,
+              sortDir: value.slice(0, at) as EventTableConfig["sortDir"],
+              sortBy: value.slice(at + 1),
+            });
+          }}
+        />
+      </Stack>
+
+      <Button
+        variant="default"
+        size="xs"
+        fullWidth
+        justify="space-between"
+        rightSection={<IconChevronRight size={14} />}
+        onClick={() => setView("more")}
+      >
+        More options
+      </Button>
     </Stack>
   );
 };
