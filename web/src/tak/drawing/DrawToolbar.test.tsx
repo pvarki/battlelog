@@ -13,7 +13,7 @@ let root: Root | undefined;
 let host: HTMLElement;
 const onChoose = vi.fn();
 
-const render = async (tool?: Tool, disabledReason?: string) => {
+const render = async (tool?: Tool, disabledReason?: string, droneTools = true) => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -28,6 +28,7 @@ const render = async (tool?: Tool, disabledReason?: string) => {
           symbol={undefined}
           onChooseSymbol={() => {}}
           disabledReason={disabledReason}
+          droneTools={droneTools}
           planName={undefined}
           measuring={false}
           onToggleMeasure={() => {}}
@@ -99,4 +100,10 @@ test("with drawing unavailable the button is disabled and shows why", async () =
   );
   expect(button?.disabled).toBe(true);
   expect(button?.title).toBe("Not connected");
+});
+
+test("without the drone tools there is no Drone tools menu, and Corridor is nowhere", async () => {
+  await render(undefined, undefined, false);
+  expect(drone()).toBeNull();
+  expect(host.textContent).not.toContain("Corridor");
 });

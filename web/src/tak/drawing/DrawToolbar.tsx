@@ -82,6 +82,8 @@ type Props = {
   onChooseSymbol: (symbol: SymbolChoice) => void;
   /** Why drawing is unavailable, or undefined when it is. */
   disabledReason: string | undefined;
+  /** Whether the Drone tools menu is offered: only where the OpenDefence plugins are used. */
+  droneTools: boolean;
   /** The plan new items go into; undefined = Live, straight to TAK. */
   planName: string | undefined;
   measuring: boolean;
@@ -151,6 +153,7 @@ export const DrawToolbar = ({
   symbol,
   onChooseSymbol,
   disabledReason,
+  droneTools,
   planName,
   measuring,
   onToggleMeasure,
@@ -193,6 +196,7 @@ export const DrawToolbar = ({
           onChooseSymbol={onChooseSymbol}
           onChoose={onChoose}
           disabledReason={disabledReason}
+          droneTools={droneTools}
           planName={planName}
           measuring={measuring}
           onToggleMeasure={onToggleMeasure}
@@ -260,6 +264,7 @@ const ToolButtons = ({
   onChooseSymbol,
   onChoose,
   disabledReason,
+  droneTools,
   planName,
   measuring,
   onToggleMeasure,
@@ -347,11 +352,13 @@ const ToolButtons = ({
         onChange={onChooseGraphic}
         disabledReason={disabledReason}
       />
-      <DroneToolsMenu
-        tool={tool && !graphic && !symbol ? tool : undefined}
-        onChoose={onChoose}
-        disabledReason={disabledReason}
-      />
+      {droneTools && (
+        <DroneToolsMenu
+          tool={tool && !graphic && !symbol ? tool : undefined}
+          onChoose={onChoose}
+          disabledReason={disabledReason}
+        />
+      )}
       <Divider orientation="vertical" />
       <Menu position="bottom-end" withinPortal>
         <Menu.Target>

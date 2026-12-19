@@ -36,6 +36,8 @@ export type WorkspaceCommands = {
   /** An action's shortcut as the viewer has set it. */
   shortcutOf: (actionId: string) => string | undefined;
   openDrawer: (id: string) => void;
+  /** The drawing tools on offer: the drone plugins' only where they are used. */
+  tools: Tool[];
   chooseTool: (tool: Tool) => void;
   drawReason: string | undefined;
   measuring: boolean;
@@ -199,7 +201,7 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       icon: <Icon size={ICON} />,
       run: () => w.openDrawer(id),
     })),
-    ...(Object.keys(TOOLS) as Tool[]).map((tool) => ({
+    ...w.tools.map((tool) => ({
       id: `draw:${tool}`,
       group: "Draw" as const,
       label: TOOLS[tool].label,

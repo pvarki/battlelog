@@ -13,6 +13,7 @@ import {
 import { CORRIDOR_COLOR, CORRIDOR_TYPE_LABEL } from "./events.ts";
 import { CORRIDOR_STATES, type CorridorFilter, type CorridorRow, corridorRows } from "./list.ts";
 import { unitLabel, useUnits } from "./units.ts";
+import { UnitsNote } from "./UnitsNote.tsx";
 
 const STATE_HEADING: Record<CorridorState, string> = {
   open: "Open now",
@@ -87,7 +88,9 @@ export const CorridorsDrawer = ({ items, selectedUid, onPick }: Props) => {
   const [filter, onFilter] = useState<CorridorFilter>({});
   // Corridors open and close by the clock, so the list moves on its own.
   const now = useNow(15_000);
-  const { units } = useUnits();
+  const { units, failed, areasOn, storedAt, builtIn } = useUnits();
+  // While the list loads there is nothing to call a unit by yet.
+  const nameOf = (id: string) => (!units && !failed ? "…" : unitLabel(units, id));
   const rows = corridorRows(items, Math.floor(now / 1000), filter);
   const any = CORRIDOR_STATES.some((state) => rows[state].length > 0);
   // Every unit that has a corridor, whatever the filters, so a filter can always be undone.
@@ -96,9 +99,18 @@ export const CorridorsDrawer = ({ items, selectedUid, onPick }: Props) => {
     ...(filter.unit ? [filter.unit] : []),
   ]);
   const unitOptions = [...unitIds]
-    .map((id) => ({ value: id, label: unitLabel(units, id) }))
+    .map((id) => ({ value: id, label: nameOf(id) }))
     .sort((a, b) => a.label.localeCompare(b.label));
   const filtered = !!(filter.type || filter.unit);
+
+  // The phones hide every corridor too, so a list here would show what the units can't see.
+  if (!areasOn)
+    return (
+      <Placeholder
+        title="Corridors are off"
+        detail="The unit list switches off Quotas and corridors, so the phones hide them too."
+      />
+    );
 
   return (
     <Stack gap="xs">
@@ -126,6 +138,7 @@ export const CorridorsDrawer = ({ items, selectedUid, onPick }: Props) => {
           comboboxProps={{ withinPortal: true }}
         />
       </Group>
+      <UnitsNote storedAt={storedAt} builtIn={builtIn} />
       {!any &&
         (filtered ? (
           <Placeholder
@@ -150,7 +163,7 @@ export const CorridorsDrawer = ({ items, selectedUid, onPick }: Props) => {
                 <Row
                   key={row.item.uid}
                   row={row}
-                  unit={unitLabel(units, row.corridor.unit)}
+                  unit={nameOf(row.corridor.unit)}
                   selected={row.item.uid === selectedUid}
                   onPick={() => onPick(row.item)}
                 />

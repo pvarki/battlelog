@@ -21,6 +21,12 @@ export const formatClockTime = (iso: string | number): string => {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
+/** Clock time as the phones write it, no colon: `1435`. */
+export const formatClockHhmm = (iso: string | number): string => {
+  const d = new Date(iso);
+  return `${pad(d.getHours())}${pad(d.getMinutes())}`;
+};
+
 /** Date only: `22.08.2026`. */
 export const formatDate = (iso: string | number): string => {
   const d = new Date(iso);

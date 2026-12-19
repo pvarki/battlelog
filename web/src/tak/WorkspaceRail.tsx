@@ -33,18 +33,21 @@ export const focusRailButton = (id: DrawerId) =>
 
 /** The map page's drawers, one button each, with unread counts. */
 export const WorkspaceRail = ({
+  ids,
   open,
   onToggle,
   badges,
   shortcutOf,
 }: {
+  /** The drawers on offer, in the rail's order. */
+  ids: DrawerId[];
   open: DrawerId | null;
   onToggle: (id: DrawerId) => void;
   badges: Partial<Record<DrawerId, number>>;
   shortcutOf: (action: string) => string | undefined;
 }) => (
   <nav className="tak-rail" aria-label="Map tools">
-    {DRAWER_IDS.map((id) => {
+    {ids.map((id) => {
       const { label, Icon } = DRAWERS[id];
       const key = shortcutOf(`drawer.${id}`);
       return (
