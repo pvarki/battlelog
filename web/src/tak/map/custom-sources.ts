@@ -92,7 +92,16 @@ const wmsUrl = (text: SourceFields) => {
   return `${base}${joiner}${query}&BBOX={bbox-epsg-3857}`;
 };
 
+/** A tile grid in any other projection would be drawn in the wrong place, so it is refused. */
+const checkTileGrid = (text: SourceFields) => {
+  // ATAK's tag is lowercase; TAK Server's map layers spell it coordinateSystem.
+  const crs = text("coordinatesystem") ?? text("coordinateSystem");
+  if (crs && !WEB_MERCATOR.has(crs.toUpperCase()))
+    throw new MapSourceError(`Only Web Mercator map tiles can be shown here, not ${crs}.`);
+};
+
 export const sourceFromFields = (text: SourceFields, wms: boolean, id: string): CustomSource => {
+  if (!wms) checkTileGrid(text);
   const template = wms ? wmsUrl(text) : text("url");
   if (!template) throw new MapSourceError("The map source has no url.");
   const serverParts = text("serverParts")?.split(/\s+/);

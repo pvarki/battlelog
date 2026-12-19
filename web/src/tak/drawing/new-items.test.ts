@@ -197,7 +197,6 @@ test("a measured leg reads back as the range-and-bearing line ATAK would send", 
   ];
   const item = parsed(newRangeBearingEvent(leg, "R&B 1", 1_000, "rb"));
   expect(item).toMatchObject({ type: "u-rb-a", callsign: "R&B 1", stroke: { color: "#ff0000" } });
-  expect(item.rangeBearing?.northRef).toBe("T");
   expect(item.rangeBearing?.range).toBeCloseTo(1000, -1);
   expect(item.rangeBearing?.bearing).toBeCloseTo(90, 0);
   if (item.geometry.type !== "LineString") throw new Error("expected a line");
@@ -250,4 +249,8 @@ test("a bullseye reads back with its radius, bearing style and rings", () => {
     },
   });
   expect(parsed(newBullseyeEvent(bullseye, sender)).bullseye?.rings).toBeUndefined();
+  // ATAK's BullseyeDetailHandler reads the ring count from ringNum.
+  expect(
+    newBullseyeEvent({ ...bullseye, rings: { spacing: 400, count: 4 } }, sender).detail,
+  ).toContain('ringNum="4"');
 });

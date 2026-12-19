@@ -54,6 +54,17 @@ describe("parseAtakMapSource", () => {
     expect(() => parseAtakMapSource(wms("EPSG:3067"), "id")).toThrow(/Web Mercator/);
   });
 
+  it("refuses tiles in another projection, which would land in the wrong place", () => {
+    const tiles = (crs: string) => `<customMapSource>
+        <name>Kartta</name><url>https://t.example/{$z}/{$x}/{$y}.png</url>
+        <minZoom>0</minZoom><maxZoom>16</maxZoom><coordinatesystem>${crs}</coordinatesystem>
+      </customMapSource>`;
+    expect(() => parseAtakMapSource(tiles("EPSG:4326"), "id")).toThrow(/Web Mercator/);
+    expect(parseAtakMapSource(tiles("EPSG:3857"), "id").tiles).toEqual([
+      "https://t.example/{z}/{x}/{y}.png",
+    ]);
+  });
+
   it("rejects files that aren't map sources", () => {
     expect(() => parseAtakMapSource("<kml/>", "id")).toThrow(MapSourceError);
   });

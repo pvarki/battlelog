@@ -1,4 +1,5 @@
-import { destination, GEOFENCE_BREACH_TYPE, type Position, type TakItem } from "./cot.ts";
+import { GEOFENCE_BREACH_TYPE, type Position, type TakItem } from "./cot.ts";
+import { destination } from "./geo.ts";
 
 export type ItemStatus = "online" | "stale" | "offline";
 

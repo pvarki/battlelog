@@ -1,6 +1,8 @@
+// @vitest-environment happy-dom
 import type { Feature } from "geojson";
 import { expect, test } from "vitest";
-import { sensorCone, sourceDiff } from "./layers.ts";
+import { toChange } from "../cot.ts";
+import { rangeBearingText, sensorCone, sourceDiff } from "./layers.ts";
 
 test("a sensor cone is a closed wedge from the sensor, its edges fov apart around the azimuth", () => {
   const origin: [number, number] = [25, 60];
@@ -68,4 +70,23 @@ test("a source diff sends only what changed: new and changed items, and ids an i
   expect(add.map((f) => f.id)).toEqual(["b\u00000", "new\u00000"]);
   expect(remove).toEqual(["b\u00001", "gone\u00000"]);
   expect(sourceDiff(after, after, "points")).toEqual({ add: [], remove: [] });
+});
+
+test("an R&B line from an ATAK set to magnetic north still reads true: the CoT bearing is true", () => {
+  const item = toChange({
+    uid: "rb",
+    type: "u-rb-a",
+    how: "h-e",
+    time: Date.now(),
+    start: Date.now(),
+    stale: Date.now() + 60_000,
+    lat: 60,
+    lon: 25,
+    hae: 0,
+    ce: 0,
+    le: 0,
+    detail: '<range value="1200"/><bearing value="45"/><northRef value="1"/>',
+  });
+  if (item?.kind !== "upsert" || !item.item.rangeBearing) throw new Error("expected R&B");
+  expect(rangeBearingText(item.item.rangeBearing)).toBe("→ 45°T   1.20 km");
 });

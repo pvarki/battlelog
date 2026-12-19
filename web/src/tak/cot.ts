@@ -1,3 +1,4 @@
+import { destination } from "./geo.ts";
 import { childNamed, type CotEvent } from "./protocol/cot-event.ts";
 
 export type { CotEvent };
@@ -67,7 +68,8 @@ export type TakItem = {
   /** ATAK's bullseye: a bearing circle around the point that positions are called from. */
   bullseye?: Bullseye;
   /** Range-and-bearing line from the item's point; the geometry runs to its end. */
-  rangeBearing?: { range: number; bearing: number; northRef: "T" | "M" | "G" };
+  /** ATAK writes the bearing true whatever north its user reads it against. */
+  rangeBearing?: { range: number; bearing: number };
   /** ATAK's `__geofence`: the shape is a fence that alerts when watched items cross it. */
   geofence?: Geofence;
   /** An ATAK emergency alert (b-a-*): what kind, and the callsign of who raised it. */
@@ -144,7 +146,6 @@ const EMERGENCY_KIND: Record<string, string> = {
   [GEOFENCE_BREACH_TYPE]: "Geo-fence Breached",
 };
 const STROKE_STYLES: StrokeStyle[] = ["solid", "dashed", "dotted", "outlined"];
-const EARTH_RADIUS_M = 6_371_008.8;
 const CIRCLE_TYPES = ["u-d-c-c", "u-d-c-e"];
 const UNKNOWN_HAE = 9_999_999;
 const SPI_TYPE = "b-m-p-s-p-i";
@@ -194,42 +195,18 @@ const geometryFor = (type: string, point: Position, links: Element[]): TakGeomet
   return { type: "LineString", coordinates: vertices };
 };
 
-/** The point `range` metres from `from` along `bearing` degrees, on a sphere. */
-export const destination = ([lon, lat]: Position, range: number, bearing: number): Position => {
-  const rad = Math.PI / 180;
-  const d = range / EARTH_RADIUS_M;
-  const b = bearing * rad;
-  const lat1 = lat * rad;
-  const lat2 = Math.asin(Math.sin(lat1) * Math.cos(d) + Math.cos(lat1) * Math.sin(d) * Math.cos(b));
-  const lon2 =
-    lon * rad +
-    Math.atan2(
-      Math.sin(b) * Math.sin(d) * Math.cos(lat1),
-      Math.cos(d) - Math.sin(lat1) * Math.sin(lat2),
-    );
-  return [lon2 / rad, lat2 / rad];
-};
-
-// ponytail: northRef 0/1/2 → true/magnetic/grid is inferred from ATAK's settings order, unverified on the wire.
-const NORTH_REF = ["T", "M", "G"] as const;
-/** Metres per unit, by the abbreviations of ATAK's distance units (`Span`). */
-const METRES_PER_UNIT: Record<string, number> = {
-  m: 1,
-  km: 1000,
-  nm: 1852,
-  mi: 1609.344,
-  yd: 0.9144,
-  ft: 0.3048,
-};
-
+/**
+ * Semi-axes in metres. ATAK writes a circle's radius as major and minor, but
+ * an ellipse's full axes, and reads any circle that isn't round and unturned
+ * as an ellipse (DrawingCircleImporter, DrawingEllipseImporter).
+ */
 const ellipseOf = (type: string, el: Element | undefined): TakItem["ellipse"] => {
   const major = num(el?.getAttribute("major"));
   if (!CIRCLE_TYPES.includes(type) || !major) return undefined;
-  return {
-    major,
-    minor: num(el?.getAttribute("minor")) ?? major,
-    angle: num(el?.getAttribute("angle")) ?? 0,
-  };
+  const minor = num(el?.getAttribute("minor")) ?? major;
+  const angle = num(el?.getAttribute("angle")) ?? 0;
+  const round = type === "u-d-c-c" && minor === major && angle % 360 === 0;
+  return round ? { major, minor, angle } : { major: major / 2, minor: minor / 2, angle };
 };
 
 /** ATAK writes one `<ellipse>` per ring inside `<shape>`. */
@@ -250,22 +227,22 @@ const rangeRingsOf = (type: string, shape: Element | undefined): number[] | unde
 const bullseyeOf = (type: string, el: Element | undefined): Bullseye | undefined => {
   if (type !== BULLSEYE_TYPE || !el) return undefined;
   const flag = (name: string) => el.getAttribute(name) === "true";
-  // ponytail: distances read as given in distanceUnits (metres when absent); unverified against ATAK's own units.
+  // Metres whatever distanceUnits says: that is only how ATAK shows them.
   const radius = num(el.getAttribute("distance"));
-  const toMetres = METRES_PER_UNIT[el.getAttribute("distanceUnits")?.toLowerCase() ?? "m"] ?? 1;
   if (!radius || radius <= 0) return undefined;
   const spacing = num(el.getAttribute("ringDist"));
-  const count = num(el.getAttribute("ringNumber"));
+  // ATAK's is ringNum; ringNumber is what this app wrote before.
+  const count = num(el.getAttribute("ringNum") ?? el.getAttribute("ringNumber"));
   const showRings = flag("hasRangeRings") && flag("rangeRingVisible");
   const northRef = el.getAttribute("bearingRef");
   return {
-    radius: radius * toMetres,
+    radius,
     mils: flag("mils"),
     northRef: northRef === "M" || northRef === "G" ? northRef : "T",
     edgeToCenter: flag("edgeToCenter"),
     rings:
       showRings && spacing && spacing > 0 && count && count >= 1
-        ? { spacing: spacing * toMetres, count: Math.min(Math.floor(count), MAX_RINGS) }
+        ? { spacing, count: Math.min(Math.floor(count), MAX_RINGS) }
         : undefined,
   };
 };
@@ -389,7 +366,7 @@ export const toChange = (event: CotEvent): TakChange | null => {
   const bearing = num(value("bearing"));
   const rangeBearing =
     type.startsWith("u-rb-a") && range !== undefined && bearing !== undefined
-      ? { range, bearing, northRef: NORTH_REF[num(value("northRef")) ?? 0] ?? "T" }
+      ? { range, bearing }
       : undefined;
   const footprint = Array.from(child("shape")?.getElementsByTagName("vertex") ?? []).flatMap(
     (v) => {
