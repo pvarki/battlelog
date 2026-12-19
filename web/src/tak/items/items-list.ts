@@ -1,15 +1,18 @@
 import type { Position, TakItem } from "../cot.ts";
 import { describeType, labelOf } from "../items.ts";
 import { type Group as OverlayGroup, groupOf, groupTree, isHidden } from "../overlays.ts";
+import { hashtagsOf, tagKey } from "./hashtags.ts";
 import { byName, type ItemSort, sortFlat } from "./item-filters.ts";
 
 // Groups holding more items than this start collapsed: thousands of rows bury the handful that matter.
 export const BIG_GROUP = 300;
 
+/** A `#tag` query matches tags only; any other matches names, types and remarks. */
 export const matchesQuery = (item: TakItem, query: string) => {
   const q = query.trim().toLowerCase();
   if (!q) return true;
-  return [labelOf(item), item.team, describeType(item), item.uid].some((s) =>
+  if (q.startsWith("#")) return hashtagsOf(item.remarks).some((tag) => tagKey(tag).includes(q));
+  return [labelOf(item), item.team, describeType(item), item.uid, item.remarks].some((s) =>
     s?.toLowerCase().includes(q),
   );
 };
