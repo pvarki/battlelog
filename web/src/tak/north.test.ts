@@ -1,13 +1,6 @@
 import { expect, test } from "vitest";
 import type { Position } from "./cot.ts";
-import {
-  declination,
-  formatBearing,
-  formatDegrees,
-  fromTrue,
-  gridConvergence,
-  toTrue,
-} from "./north.ts";
+import { declination, fromTrue, gridConvergence, toTrue } from "./north.ts";
 
 const YEAR_MS = 365 * 24 * 3600 * 1000;
 const decimalYear = (year: number) =>
@@ -69,14 +62,4 @@ test("a true bearing converts to each north and back", () => {
   }
   expect(fromTrue(5, "M", ROVANIEMI, when)).toBeCloseTo(360 + 5 - 13.5, 1);
   expect(fromTrue(5, "T", ROVANIEMI, when)).toBe(5);
-});
-
-test("bearings read in degrees and Finnish 6000 mils with their north, wrapping at north", () => {
-  const at: Position = [27, 0];
-  expect(formatBearing(45, "T", at)).toBe("45°T · 07-50 mils");
-  expect(formatBearing(359.9, "T", at)).toBe("0°T · 59-98 mils");
-  expect(formatBearing(359.99, "T", at)).toBe("0°T · 00-00 mils");
-  expect(formatBearing(270, "G", at)).toBe("270°G · 45-00 mils");
-  expect(formatDegrees(359.7, "T", at)).toBe("0°T");
-  expect(formatDegrees(45, "M", HELSINKI)).toBe(`${Math.round(45 - declination(HELSINKI))}°M`);
 });

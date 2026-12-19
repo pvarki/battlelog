@@ -1,9 +1,9 @@
 import { Button, Group, Switch, Table, Text, Tooltip } from "@mantine/core";
 import type { Position } from "../cot.ts";
-import { area, formatDistance } from "../geo.ts";
+import { area } from "../geo.ts";
 import { type Cursor, useCursor } from "../map/cursor.ts";
-import { formatBearing } from "../north.ts";
-import { useNorthRef } from "../settings.ts";
+import { useUnits } from "../settings.ts";
+import { formatBearingIn, formatRange } from "../units.ts";
 import { formatArea, legsOf, perimeter, totalDistance } from "./measure.ts";
 
 type Props = {
@@ -27,7 +27,7 @@ export const MeasurePanel = ({
   onRab,
 }: Props) => {
   const cursor = useCursor(pointer);
-  const [northRef] = useNorthRef();
+  const units = useUnits();
   const legs = legsOf(points);
   const [next] = cursor && points.length ? legsOf([points.at(-1) as Position, cursor]) : [];
   const rabReason = points.length === 2 ? undefined : "An R&B line has two points";
@@ -61,21 +61,21 @@ export const MeasurePanel = ({
             // biome-ignore lint/suspicious/noArrayIndexKey: legs are positional and only appended.
             <Table.Tr key={i}>
               <Table.Td>{i + 1}</Table.Td>
-              <Table.Td>{formatDistance(leg.distance)}</Table.Td>
-              <Table.Td>{formatBearing(leg.bearing, northRef, leg.from)}</Table.Td>
+              <Table.Td>{formatRange(leg.distance, units.distance)}</Table.Td>
+              <Table.Td>{formatBearingIn(leg.bearing, units, leg.from)}</Table.Td>
             </Table.Tr>
           ))}
           {next && (
             <Table.Tr c="dimmed">
               <Table.Td>→</Table.Td>
-              <Table.Td>{formatDistance(next.distance)}</Table.Td>
-              <Table.Td>{formatBearing(next.bearing, northRef, next.from)}</Table.Td>
+              <Table.Td>{formatRange(next.distance, units.distance)}</Table.Td>
+              <Table.Td>{formatBearingIn(next.bearing, units, next.from)}</Table.Td>
             </Table.Tr>
           )}
           {!closed && legs.length > 1 && (
             <Table.Tr fw={600}>
               <Table.Td>Σ</Table.Td>
-              <Table.Td colSpan={2}>{formatDistance(totalDistance(legs))}</Table.Td>
+              <Table.Td colSpan={2}>{formatRange(totalDistance(legs), units.distance)}</Table.Td>
             </Table.Tr>
           )}
           {closed && points.length >= 3 && (
@@ -86,7 +86,7 @@ export const MeasurePanel = ({
               </Table.Tr>
               <Table.Tr fw={600}>
                 <Table.Td>Perimeter</Table.Td>
-                <Table.Td colSpan={2}>{formatDistance(perimeter(points))}</Table.Td>
+                <Table.Td colSpan={2}>{formatRange(perimeter(points), units.distance)}</Table.Td>
               </Table.Tr>
             </>
           )}

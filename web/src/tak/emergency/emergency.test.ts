@@ -2,6 +2,7 @@
 import { expect, test } from "vitest";
 import { toChange } from "../cot.ts";
 import { parseCotXml, serializeCot } from "../protocol/cot-xml.ts";
+import type { Units } from "../units.ts";
 import {
   awayFrom,
   cancelEmergencyEvent,
@@ -14,6 +15,8 @@ import {
 
 const sender = { uid: "BattleLog-KETTU", callsign: "KETTU-BL" };
 const [, nineOneOne, ringTheBell] = EMERGENCY_KINDS;
+
+const TRUE_DEGREES: Units = { northRef: "T", angle: "degrees", distance: "metric" };
 
 test("an alert is written as ATAK's EmergencyManager writes it", () => {
   const event = emergencyEvent(
@@ -78,8 +81,8 @@ test("ATAK's kind names read as the buttons do; unknown ones as sent", () => {
 });
 
 test("an alert says how far and which way it is", () => {
-  expect(awayFrom([25, 60], [25, 60.01], "T")).toBe("1.11 km · 0°T from you");
-  expect(awayFrom([25, 60.01], [25, 60], "T")).toBe("1.11 km · 180°T from you");
+  expect(awayFrom([25, 60], [25, 60.01], TRUE_DEGREES)).toBe("1.11 km · 0°T from you");
+  expect(awayFrom([25, 60.01], [25, 60], TRUE_DEGREES)).toBe("1.11 km · 180°T from you");
 });
 
 test("the own alert's time up reads as a clock", () => {

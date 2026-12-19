@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import type { TakItem } from "../cot.ts";
+import type { Units } from "../units.ts";
 import { headerFacts, staleText, typeLine } from "./item-summary.ts";
 
 const item = (extra: Partial<TakItem> = {}): TakItem => ({
@@ -19,11 +20,18 @@ test("a TAK user's type line names team and role", () => {
   expect(typeLine(item())).toBe("Hostile ground unit");
 });
 
+const trueDegrees: Units = { northRef: "T", angle: "degrees", distance: "metric" };
+
 test("distance and bearing follow the age only when both ends are known", () => {
-  expect(headerFacts(item(), 20 * 60_000, undefined, "T")).toBe("20 min ago");
-  expect(headerFacts(item(), 60_000, [24.4, 60.99], "T")).toBe("1 min ago · 1.11 km · 0°T");
+  expect(headerFacts(item(), 20 * 60_000, undefined, trueDegrees)).toBe("20 min ago");
+  expect(headerFacts(item(), 60_000, [24.4, 60.99], trueDegrees)).toBe("1 min ago · 1.11 km · 0°T");
   expect(
-    headerFacts(item({ geometry: { type: "Point", coordinates: [0, 0] } }), 0, [24, 60], "T"),
+    headerFacts(
+      item({ geometry: { type: "Point", coordinates: [0, 0] } }),
+      0,
+      [24, 60],
+      trueDegrees,
+    ),
   ).toBe("0 s ago");
 });
 

@@ -31,11 +31,13 @@ import { formatAge } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
 import type { ChatRoom } from "../chat/chat.ts";
 import type { Position, TakItem } from "../cot.ts";
-import { distance, formatDistance } from "../geo.ts";
+import { distance } from "../geo.ts";
 import { anchorOf, count, hasPosition, shortDevice, statusOf, teamColor } from "../items.ts";
 import { StatusBadge } from "../items/ItemRow.tsx";
 import { useMapView } from "../map/camera.ts";
 import { PanelActions, PanelMenu, ViewOption } from "../panel.tsx";
+import { useUnits } from "../settings.ts";
+import { formatRange } from "../units.ts";
 import {
   type ContactFilter,
   contactRows,
@@ -132,6 +134,7 @@ const ContactRow = ({
   onFavourite: () => void;
 }) => {
   const status = statusOf(contact, now);
+  const units = useUnits();
   const name = contact.callsign ?? contact.uid;
   const at = hasPosition(contact) ? anchorOf(contact) : undefined;
   const age = formatAge(now - contact.time);
@@ -166,7 +169,7 @@ const ContactRow = ({
           )}
         </Stack>
         <Stack gap={0} align="flex-end" className="tak-mono" style={{ flexShrink: 0 }}>
-          <Text fz="xs">{at && from ? formatDistance(distance(from, at)) : "—"}</Text>
+          <Text fz="xs">{at && from ? formatRange(distance(from, at), units.distance) : "—"}</Text>
           <Text fz="xs" c="dimmed">
             {age}
           </Text>
