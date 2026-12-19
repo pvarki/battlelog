@@ -35,7 +35,7 @@ import {
 import { MobileSwitcher } from "../dashboard/MobileSwitcher.tsx";
 import { firstFreeSlot } from "../dashboard/placement.ts";
 import { rememberOpened } from "../dashboard/recent.ts";
-import { getWidget, mapChildWidgets, registry } from "../dashboard/registry.ts";
+import { finalizedConfig, getWidget, mapChildWidgets, registry } from "../dashboard/registry.ts";
 import { TEMPLATE_TAG, templateEventFor, widgetEventPointers } from "../dashboard/transfer.ts";
 import { splitPath } from "../dashboard/tree.ts";
 import { DOC_STATUS_LABEL, type DocStatus } from "../dashboard/useEventDocument.ts";
@@ -430,6 +430,14 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
     );
   };
 
+  const closeSettings = () => {
+    if (configuring) {
+      const config = finalizedConfig(configuring);
+      if (config !== configuring.config) updateWidgetConfig(configuring.id, config);
+    }
+    setConfiguringId(null);
+  };
+
   const removeWidget = (id: string) => {
     if (configuringId === id) setConfiguringId(null);
     persist(widgets.filter((w) => w.id !== id));
@@ -600,7 +608,7 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
 
         <Drawer
           opened={!!configuring}
-          onClose={() => setConfiguringId(null)}
+          onClose={closeSettings}
           position="right"
           title={configuring ? `${configuringDescriptor?.name ?? configuring.type} settings` : ""}
         >
