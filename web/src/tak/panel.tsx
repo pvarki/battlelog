@@ -152,6 +152,7 @@ export const SidePanel = ({
   list,
   details,
   sheet,
+  hidden,
 }: {
   title: string;
   onClose: () => void;
@@ -160,9 +161,12 @@ export const SidePanel = ({
   details: ReactNode;
   /** Inside the phone's bottom sheet rather than beside the map. */
   sheet?: boolean;
+  /** Folded to the rail: kept mounted, so drafts and scroll survive. */
+  hidden?: boolean;
 }) => (
   <aside
     className="tak-panel"
+    hidden={hidden}
     data-sheet={sheet || undefined}
     aria-label={details ? "Details" : title}
   >
