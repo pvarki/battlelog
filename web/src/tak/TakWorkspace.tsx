@@ -64,6 +64,8 @@ import { isPointItem } from "./items/item-actions.ts";
 import { ItemDetails } from "./items/ItemDetails.tsx";
 import { ItemsDrawer } from "./items/ItemsDrawer.tsx";
 import { tagEvents } from "./items/tagging.ts";
+import { TrackDetails } from "./items/TrackDetails.tsx";
+import { OWN_TRACK, useTrackView } from "./items/use-track-view.ts";
 import { useKeymap } from "./keys/useKeymap.ts";
 import { AreaSelection } from "./layers/AreaSelection.tsx";
 import { LayersDrawer } from "./layers/LayersDrawer.tsx";
@@ -97,11 +99,11 @@ import { PlansDrawer } from "./plans/PlansDrawer.tsx";
 import { positionSharing } from "./position/own-position.ts";
 import { OwnPositionPanel } from "./position/OwnPositionPanel.tsx";
 import { useOwnPosition } from "./position/useOwnPosition.ts";
+import { replayMarks } from "./replay/replay.ts";
 import { ReplayBanner, ReplayBar } from "./replay/ReplayBar.tsx";
 import { DEFAULT_REPLAY_WINDOW_MS, useReplay } from "./replay/useReplay.ts";
 import {
   holdPositionSharing,
-  loadTrack,
   sendCot,
   setTakPresence,
   useTakItems,
@@ -113,7 +115,6 @@ import { SettingsDrawer, type SettingsPage } from "./SettingsDrawer.tsx";
 import { ShortcutsDialog } from "./ShortcutsDialog.tsx";
 import { StatusBar } from "./StatusBar.tsx";
 import type { MapView } from "./tools.ts";
-import { trackFeatures } from "./tracks.ts";
 import { describeStep } from "./undo.ts";
 import { useMapTools } from "./use-map-tools.ts";
 import { type Selection, useCentreWhenReady, useSelection } from "./use-selection.ts";
@@ -149,7 +150,6 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   useTakSession();
   const picture = useTakItems();
   const tracks = useTakTracks();
-  const [trackedUids, setTrackedUids] = useState<ReadonlySet<string>>(new Set());
   const status = useTakStatus();
   const now = useNow(60_000);
   const callsign = useCallsign();
@@ -174,7 +174,10 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     pendingCentre,
   } = useSelection({ selection, onSelect });
   const setSelectedUid = (uid: string | undefined) => {
-    if (uid) setCollapsed(false);
+    if (uid) {
+      setCollapsed(false);
+      trackView.close();
+    }
     selectUid(uid);
   };
   const selectEvent = (eventId: string | undefined) => {
@@ -283,6 +286,15 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     },
   );
   const raiseEmergency = useRaiseEmergency(map, sender, ownPosition.fix);
+  const trackView = useTrackView({
+    items,
+    tracks: replayFrame?.tracks ?? tracks,
+    liveTracks: tracks,
+    hidden,
+    showAll: settings.showAllTracks,
+    ownFix: ownPosition.gpsFix?.position,
+    replaying,
+  });
   const hound = useBloodhound(map, ownPosition.fix, items);
   const self = { uid: sender.uid, position: ownPosition.fix?.position };
   const rabPositionOf = positionsOf(items, self);
@@ -481,13 +493,6 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     if (isMobile) setDrawer(null);
   };
 
-  const toggleTrack = (uid: string) => {
-    const next = new Set(trackedUids);
-    if (next.delete(uid)) return setTrackedUids(next);
-    setTrackedUids(next.add(uid));
-    void loadTrack(uid);
-  };
-
   const toggleReplay = () => {
     if (replaying) return replay.stop();
     drawing.clear();
@@ -589,6 +594,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       else if (placingSelf) setPlacingSelf(false);
       else if (chooser) setChooser(undefined);
       else if (goToPin.current) clearGoToPin();
+      else if (replaying) replay.stop();
       else if (tools.laser) tools.stopMode();
       else if (measure.active) measure.stop();
       else if (rab.shown) rab.close();
@@ -665,8 +671,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     dropRedX: setRedX,
     centreDesignator: settings.centreDesignator ?? isMobile,
     chatWith: openChatWith,
-    tracking: (uid) => settings.showAllTracks || trackedUids.has(uid),
-    toggleTrack: settings.showAllTracks ? undefined : toggleTrack,
+    tracking: trackView.tracking,
+    toggleTrack: trackView.toggleTrack,
+    openTracks: () => trackView.open(trackView.listed[0]?.uid ?? OWN_TRACK),
     editShape: (item) =>
       editTarget(item)
         ? {
@@ -836,6 +843,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   );
 
   const closeDetails = () => {
+    trackView.close();
     setSelectedUid(undefined);
     selectEvent(undefined);
   };
@@ -872,8 +880,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       onEditShape={editTarget(selected) ? () => editShape(selected) : undefined}
       editShapeLoading={!drawing.ready}
       planActive={!!activePlan}
-      tracking={settings.showAllTracks || trackedUids.has(selected.uid)}
-      onToggleTrack={settings.showAllTracks ? undefined : () => toggleTrack(selected.uid)}
+      tracking={trackView.tracking(selected.uid)}
+      onToggleTrack={trackView.toggleTrack && (() => trackView.toggleTrack?.(selected.uid))}
+      onOpenTrack={() => trackView.open(selected.uid)}
       replayAt={replayFrame?.at}
       onOpenEvent={selectEvent}
       items={items}
@@ -898,7 +907,24 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     />
   );
 
-  const shownDetails = details || eventDetails;
+  const trackDetails = trackView.openUid && (
+    <TrackDetails
+      key={trackView.openUid}
+      view={trackView}
+      uid={trackView.openUid}
+      replaying={replaying}
+      distanceUnit={settings.units.distance}
+      onReplay={(start, end) => {
+        drawing.clear();
+        measure.stop();
+        replay.replayRange(start, end);
+        // On a phone the sheet would cover the replayed map.
+        if (isMobile) closeDetails();
+      }}
+      onClose={trackView.close}
+    />
+  );
+  const shownDetails = trackDetails || details || eventDetails;
   const panelList = drawer && !(drawer === "chat" && shownDetails) && drawerContent(drawer);
 
   return (
@@ -947,11 +973,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
             ),
             ...(hound.waypoint ? [hound.waypoint] : []),
           ]}
-          tracks={trackFeatures(
-            settings.showAllTracks ? items : items.filter((i) => trackedUids.has(i.uid)),
-            replayFrame?.tracks ?? tracks,
-            hidden,
-          )}
+          tracks={trackView.features}
           hidden={hidden}
           basemap={basemap}
           overlays={drawnOverlays(settings.overlays, mapSources, basemap)}
@@ -1058,7 +1080,18 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           />
         )}
         <EmergencyCorner
-          raise={raiseEmergency}
+          // SOS is the one action replay keeps: it goes back to live first.
+          raise={
+            replaying
+              ? {
+                  ...raiseEmergency,
+                  choose: () => {
+                    replay.stop();
+                    raiseEmergency.choose();
+                  },
+                }
+              : raiseEmergency
+          }
           own={liveItems.find((i) => i.uid === ownEmergency)}
           reason={sendReason}
           coordFormat={settings.coordFormat}
@@ -1077,35 +1110,39 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           <MapChrome
             search={<CommandBar {...commandBar} shortcut={shortcutOf("commandBar")} />}
             mark={
-              <MarkButton
-                opened={markOpen}
-                onChange={(open) => (open ? openMark() : setMarkOpen(false))}
-                value={drawing.tool === "marker" ? drawing.mark : undefined}
-                onPick={(mark) => {
-                  tools.beforeDrawing();
-                  drawing.choose("marker", undefined, mark);
-                }}
-                markKey={shortcutOf("draw.marker")}
-                compact={isMobile}
-              />
+              !replaying && (
+                <MarkButton
+                  opened={markOpen}
+                  onChange={(open) => (open ? openMark() : setMarkOpen(false))}
+                  value={drawing.tool === "marker" ? drawing.mark : undefined}
+                  onPick={(mark) => {
+                    tools.beforeDrawing();
+                    drawing.choose("marker", undefined, mark);
+                  }}
+                  markKey={shortcutOf("draw.marker")}
+                  compact={isMobile}
+                />
+              )
             }
             draw={
-              <DrawMenu
-                opened={tools.menuOpen}
-                onChange={tools.setMenuOpen}
-                active={tools.toolbarShown || rab.shown}
-                disabledReason={activePlan ? blockedReason : drawReason}
-                onChoose={startTool}
-                onChooseGraphic={chooseGraphic}
-                onMeasure={tools.toggleMeasure}
-                onRab={tools.toggleRab}
-                onLasso={tools.toggleLasso}
-                onLaser={tools.toggleLaser}
-                mapImage={commandBar.byId("action:map-image")}
-                undo={{ run: undo, reason: undoReason }}
-                shortcut={shortcutOf("drawingTools")}
-                compact={isMobile}
-              />
+              !replaying && (
+                <DrawMenu
+                  opened={tools.menuOpen}
+                  onChange={tools.setMenuOpen}
+                  active={tools.toolbarShown || rab.shown}
+                  disabledReason={activePlan ? blockedReason : drawReason}
+                  onChoose={startTool}
+                  onChooseGraphic={chooseGraphic}
+                  onMeasure={tools.toggleMeasure}
+                  onRab={tools.toggleRab}
+                  onLasso={tools.toggleLasso}
+                  onLaser={tools.toggleLaser}
+                  mapImage={commandBar.byId("action:map-image")}
+                  undo={{ run: undo, reason: undoReason }}
+                  shortcut={shortcutOf("drawingTools")}
+                  compact={isMobile}
+                />
+              )
             }
             plans={plans.plans}
             activePlan={activePlan}
@@ -1324,7 +1361,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
             compact={isMobile}
           />
         )}
-        {replaying && <ReplayBar replay={replay} />}
+        {replaying && <ReplayBar replay={replay} marks={replayMarks(layerEvents, chatMessages)} />}
         {chooser && (
           <PickChooser
             items={chooser.uids.flatMap((uid) => items.find((i) => i.uid === uid) ?? [])}
@@ -1379,6 +1416,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         brightness={settings.brightness}
         onBrightness={settings.setBrightness}
         brightnessKey={shortcutOf("dim")}
+        replayAt={replayFrame?.at}
       />
       <TouchDensity density={settings.density} />
     </div>

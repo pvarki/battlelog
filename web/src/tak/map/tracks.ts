@@ -3,6 +3,8 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import { EMPTY_COLLECTION, geoJsonSource } from "./sources.ts";
 
+const overlapping = { "icon-allow-overlap": true, "icon-ignore-placement": true } as const;
+
 export const addTrackLayers = (map: MapLibreMap) => {
   map.addSource("tak-tracks", { type: "geojson", data: EMPTY_COLLECTION });
   map.addLayer({
@@ -10,19 +12,53 @@ export const addTrackLayers = (map: MapLibreMap) => {
     type: "line",
     source: "tak-tracks",
     filter: ["==", ["geometry-type"], "LineString"],
-    paint: { "line-color": ["get", "color"], "line-width": 2, "line-opacity": 0.8 },
+    paint: {
+      "line-color": ["get", "color"],
+      "line-width": 2,
+      "line-opacity": 0.8,
+      "line-dasharray": [
+        "match",
+        ["get", "line"],
+        "dashed",
+        ["literal", [4, 3]],
+        ["literal", [1, 0]],
+      ],
+    },
   });
   map.addLayer({
     id: "tak-track-crumbs",
     type: "circle",
     source: "tak-tracks",
-    filter: ["!=", ["geometry-type"], "LineString"],
+    filter: ["==", ["geometry-type"], "MultiPoint"],
     paint: {
       "circle-radius": 2.5,
       "circle-color": ["get", "color"],
       "circle-stroke-color": "#000000",
       "circle-stroke-width": 0.5,
     },
+  });
+  // Placed along the line, so they point the way it runs in either projection.
+  map.addLayer({
+    id: "tak-track-arrows",
+    type: "symbol",
+    source: "tak-tracks",
+    filter: ["all", ["==", ["geometry-type"], "LineString"], ["has", "icon"]],
+    layout: {
+      ...overlapping,
+      "symbol-placement": "line",
+      "symbol-spacing": 70,
+      "icon-image": ["get", "icon"],
+      "icon-size": 0.6,
+      // The arrowhead points up; along a line, up is across it.
+      "icon-rotate": 90,
+    },
+  });
+  map.addLayer({
+    id: "tak-track-times",
+    type: "symbol",
+    source: "tak-tracks",
+    filter: ["==", ["geometry-type"], "Point"],
+    layout: { ...overlapping, "icon-image": ["get", "icon"], "icon-offset": [0, 14] },
   });
 };
 
