@@ -1180,7 +1180,7 @@ export const fi: Messages = {
   "tak.drawing.cancelMoveEsc": "Peruuta siirto (Esc)",
   "tak.drawing.clearEsc": "Tyhjennä (Esc)",
   "tak.drawing.searchAllSymbolsEG":
-    "Hae kaikista symboleista, esim. panssarivaunu, kranaatinheitin, silta",
+    "Hae kaikista symboleista (englanniksi), esim. tank, mortar, bridge",
   "tak.drawing.searchSymbols": "Hae symboleita",
   "tak.drawing.noSuchSymbol": "Symbolia ei löydy",
   "tak.drawing.affiliation": "Tunnistetieto",
@@ -1431,7 +1431,7 @@ export const fi: Messages = {
     "Vain tilaamasi syötteet ottavat kohteita: TAK ohittaa muutokset käyttäjiltä, jotka eivät ole tilanneet. Tilaa Data Syncissä.",
   "tak.missions.copyFeed": "Kopioi syöte",
   "tak.missions.aNameCanTContain": "Nimessä ei voi olla /-merkkiä",
-  "tak.missions.password": "Salasana",
+  "tak.missions.password": "Salasana", // pragma: allowlist secret
   "tak.missions.theOriginalSPasswordIsn":
     "Alkuperäisen salasanaa ei kopioida: aseta salasana, jos kopio halutaan suljetuksi",
   "tak.missions.optionalSubscribersMustEnterIt":
@@ -1445,7 +1445,7 @@ export const fi: Messages = {
   "tak.missions.keywords": "Avainsanat",
   "tak.missions.addKeyword": "Lisää avainsana",
   "tak.missions.showOnTheMap": "Näytä kartalla",
-  "tak.missions.feedPassword": "Syötteen salasana",
+  "tak.missions.feedPassword": "Syötteen salasana", // pragma: allowlist secret
   "tak.missions.noCallsignOpenBattlelogFrom":
     "Ei kutsutunnusta: avaa BattleLog Deploy Appista muuttaaksesi syötteitä.",
   "tak.missions.downloadKml": "Lataa KML",
@@ -1455,7 +1455,7 @@ export const fi: Messages = {
   "tak.missions.youReAReadOnly":
     "Olet vain lukuoikeuksin tilaaja: omistaja voi sallia sinun muuttaa syötettä.",
   "tak.missions.takDidnTLetYou": "TAK ei antanut lukea tätä syötettä",
-  "tak.missions.passwordOrInvitationNeeded": "Tarvitaan salasana tai kutsu.",
+  "tak.missions.passwordOrInvitationNeeded": "Tarvitaan salasana tai kutsu.", // pragma: allowlist secret
   "tak.missions.yourTakUserHasNo": "TAK-käyttäjälläsi ei ole siihen pääsyä.",
   "tak.missions.couldnTLoadTheItems": "Kohteita ei voitu ladata",
   "tak.missions.theyAreFetchedAgainAutomatically": "Ne haetaan uudelleen automaattisesti.",
@@ -1476,8 +1476,8 @@ export const fi: Messages = {
   "tak.missions.invitee": "Kutsuttava",
   "tak.missions.roleForTheInvitee": "Kutsuttavan rooli",
   "tak.missions.invite": "Kutsu",
-  "tak.missions.newPassword": "Uusi salasana",
-  "tak.missions.removePassword": "Poista salasana",
+  "tak.missions.newPassword": "Uusi salasana", // pragma: allowlist secret
+  "tak.missions.removePassword": "Poista salasana", // pragma: allowlist secret
   "tak.missions.members": "Jäsenet",
   "tak.missions.couldnTLoadTheMembers": "Jäseniä ei voitu ladata",
   "tak.missions.shownOnTheMap": "Näytetään kartalla",
@@ -1488,7 +1488,7 @@ export const fi: Messages = {
   "tak.missions.thisTakServerHasNone":
     "Tällä TAK-palvelimella ei ole yhtään; Uusi syöte luo sellaisen.",
   "tak.missions.inviteOnly": "Vain kutsutut",
-  "tak.missions.passwordProtected": "Salasanasuojattu",
+  "tak.missions.passwordProtected": "Salasanasuojattu", // pragma: allowlist secret
   "tak.missions.invitationsForMe": "Minulle tulleet kutsut",
   "tak.missions.join": "Liity",
   "tak.missions.showAsATree": "Näytä puuna",
@@ -2101,8 +2101,8 @@ export const fi: Messages = {
   "tak.missions.passwordProtected2": " · salasanasuojattu",
   "tak.missions.unsubscribe": "Peru tilaus",
   "tak.missions.subscribe": "Tilaa",
-  "tak.missions.changePassword": "Vaihda salasana",
-  "tak.missions.setPassword": "Aseta salasana",
+  "tak.missions.changePassword": "Vaihda salasana", // pragma: allowlist secret
+  "tak.missions.setPassword": "Aseta salasana", // pragma: allowlist secret
   "tak.plans.drawingIntoThisPlanSwitch": "Piirretään tähän suunnitelmaan — vaihda reaaliaikaiseen",
   "tak.plans.drawAndEditIntoThis": "Piirrä ja muokkaa tähän suunnitelmaan",
   "tak.plans.itArrivesAsAData": "Se saapuu datapakettina; suunnitelma jää tänne luonnokseksi.",
