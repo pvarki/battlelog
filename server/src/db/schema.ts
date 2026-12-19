@@ -193,8 +193,13 @@ export const events = pgTable(
     type: text("type"),
     /** payload whose shape depends on {@link type}. */
     data: jsonb("data"),
+    /** The command post's diary number, given once when the entry is made and kept by every later version. */
+    diaryNumber: integer("diary_number"),
   },
   (t) => ({
+    diaryNumberUnique: uniqueIndex("events_diary_number_unique")
+      .on(t.diaryNumber)
+      .where(sql`${t.updateFor} IS NULL`),
     idEventIdUnique: unique("events_id_event_id_unique").on(t.id, t.eventId),
     chainFk: foreignKey({
       columns: [t.updateFor, t.eventId],

@@ -19,6 +19,7 @@ import { isPointItem, itemActions } from "./item-actions.ts";
 import { headerFacts, typeLine } from "./item-summary.ts";
 import { ItemActionBar } from "./ItemActionBar.tsx";
 import { ItemFields } from "./ItemFields.tsx";
+import { LogThis } from "./LogThis.tsx";
 
 type Props = {
   item: TakItem;
@@ -114,6 +115,7 @@ export const ItemDetails = ({
   const liveNow = useNow(10_000);
   const now = replayAt ?? liveNow;
   const [editing, setEditing] = useState<false | { status?: UnitStatus }>(false);
+  const [loggingAt, setLoggingAt] = useState<number>();
   const write = useWrites().get(item.uid);
   const units = useUnits();
   const status = statusOf(item, now);
@@ -132,6 +134,18 @@ export const ItemDetails = ({
     clientUid,
     missionCount: allMissions.length,
   });
+
+  if (loggingAt !== undefined)
+    return (
+      <LogThis
+        item={item}
+        at={loggingAt}
+        coordFormat={coordFormat}
+        chat={{ callsign, items, reason: sendReason }}
+        onBack={() => setLoggingAt(undefined)}
+        onClose={() => setLoggingAt(undefined)}
+      />
+    );
 
   return (
     <Stack gap="sm" h="100%">
@@ -188,6 +202,7 @@ export const ItemDetails = ({
         onChat={onChat}
         readOnlyReason={readOnlyReason}
         onAttachPhoto={photoDialog.open}
+        onLog={setLoggingAt}
         onEdit={() => setEditing({})}
         onMarkDestroyed={() => setEditing({ status: "destroyed" })}
         onEditShape={onEditShape}

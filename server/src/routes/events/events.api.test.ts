@@ -28,6 +28,32 @@ describe.runIf(dbUp)("events HTTP contract", () => {
     await pool.end();
   });
 
+  test("diary entries are numbered one after another and keep their number", async () => {
+    const post = (body: object) =>
+      app.request("/api/v1/events", { method: "POST", headers: json, body: JSON.stringify(body) });
+    const responses = await Promise.all(
+      [1, 2, 3].map(() => post({ header: "diary entry", diary: true })),
+    );
+    const created = await Promise.all(
+      responses.map(async (r) => eventResponseSchema.parse(await r.json())),
+    );
+    const sorted = created.map((e) => Number(e.diaryNumber)).sort((a, b) => a - b);
+    const [lowest = 0] = sorted;
+    expect(sorted).toEqual([lowest, lowest + 1, lowest + 2]);
+
+    const plain = eventResponseSchema.parse(await (await post({ header: "not in diary" })).json());
+    expect(plain.diaryNumber).toBeNull();
+
+    const [first] = created;
+    if (!first) throw new Error("no entry");
+    const patch = await app.request(`/api/v1/events/${first.eventId}`, {
+      method: "PATCH",
+      headers: json,
+      body: JSON.stringify({ header: "corrected", diaryNumber: 999999 }),
+    });
+    expect(eventResponseSchema.parse(await patch.json()).diaryNumber).toBe(first.diaryNumber);
+  });
+
   test("POST → GET → PATCH round-trip", async () => {
     const post = await app.request("/api/v1/events", {
       method: "POST",
