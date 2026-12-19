@@ -40,7 +40,7 @@ import {
 import { MobileSwitcher } from "../dashboard/MobileSwitcher.tsx";
 import { firstFreeSlot } from "../dashboard/placement.ts";
 import { rememberOpened } from "../dashboard/recent.ts";
-import { getWidget, mapChildWidgets, registry } from "../dashboard/registry.ts";
+import { finalizedConfig, getWidget, mapChildWidgets, registry } from "../dashboard/registry.ts";
 import { TEMPLATE_TAG, templateEventFor, widgetEventPointers } from "../dashboard/transfer.ts";
 import { splitPath } from "../dashboard/tree.ts";
 import { DOC_STATUS_LABEL, type DocStatus } from "../dashboard/useEventDocument.ts";
@@ -125,6 +125,8 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const [configuringId, setConfiguringId] = useState<string | null>(null);
+  /** The widget as its settings opened. */
+  const openedSettings = useRef<Widget>(undefined);
   // The widget just added, so it can animate into the slot that was chosen
   // for it. Never cleared: the CSS animation is one-shot per mount, so a
   // stale id does nothing until the next add replaces it.
@@ -461,6 +463,20 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
     );
   };
 
+  const openSettings = (widget: Widget) => {
+    openedSettings.current = widget;
+    setConfiguringId(widget.id);
+  };
+
+  const closeSettings = () => {
+    // Only after an edit: just looking must not save the view or drop redo.
+    if (configuring && configuring !== openedSettings.current) {
+      const config = finalizedConfig(configuring, openedSettings.current);
+      if (config !== configuring.config) updateWidgetConfig(configuring.id, config);
+    }
+    setConfiguringId(null);
+  };
+
   const removeWidget = (id: string) => {
     if (configuringId === id) setConfiguringId(null);
     persist(widgets.filter((w) => w.id !== id));
@@ -623,7 +639,7 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
                     instance={w}
                     editMode={editMode}
                     dashboardIsTemplate={dashboard.isTemplate}
-                    onConfigure={() => setConfiguringId(w.id)}
+                    onConfigure={() => openSettings(w)}
                     onRemove={() => removeWidget(w.id)}
                     onDuplicate={() => duplicateWidget(w)}
                     onResetSize={() => resetWidgetSize(w.id)}
@@ -652,7 +668,7 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
 
         <Drawer
           opened={!!configuring}
-          onClose={() => setConfiguringId(null)}
+          onClose={closeSettings}
           position="right"
           title={configuring ? `${configuringDescriptor?.name ?? configuring.type} settings` : ""}
         >
