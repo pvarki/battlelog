@@ -40,8 +40,8 @@ import { useRabLine } from "./drawing/useRabLine.ts";
 import { ownEmergencyUid } from "./emergency/emergency.ts";
 import { EmergencyBanner } from "./emergency/EmergencyBanner.tsx";
 import {
+  EmergencyCorner,
   PickEmergencyBanner,
-  RaiseEmergencyDialog,
   useRaiseEmergency,
 } from "./emergency/RaiseEmergency.tsx";
 import { EventDetails } from "./event-layers/EventDetails.tsx";
@@ -67,7 +67,7 @@ import { lockPosition, useLockOn } from "./map/follow.ts";
 import { LockChip } from "./map/LockChip.tsx";
 import { MapCanvas } from "./map/MapCanvas.tsx";
 import { PickChooser } from "./map/PickChooser.tsx";
-import { ConnectionBanner, MapButtons, SosButton } from "./MapButtons.tsx";
+import { ConnectionBanner, MapButtons } from "./MapButtons.tsx";
 import { MapChrome } from "./MapChrome.tsx";
 import { MissionsDrawer } from "./missions/MissionsDrawer.tsx";
 import { feedItemUids, useMissions, useMissionsSync } from "./missions/store.ts";
@@ -922,12 +922,12 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           onEvents={onLayerEvents}
         />
         <MapButtons map={map} locating={ownPosition.locating} onLocate={locate} />
-        <SosButton
-          active={liveItems.some((i) => i.uid === ownEmergency)}
+        <EmergencyCorner
+          raise={raiseEmergency}
+          own={liveItems.find((i) => i.uid === ownEmergency)}
           reason={sendReason}
-          onRaise={raiseEmergency.choose}
+          coordFormat={settings.coordFormat}
         />
-        <RaiseEmergencyDialog raise={raiseEmergency} />
         <ShortcutsDialog
           opened={showShortcuts}
           onClose={() => setShowShortcuts(false)}
@@ -1020,10 +1020,12 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
               items={liveItems}
               map={map}
               onCenter={pick}
-              own={
-                ownEmergency ? { uid: ownEmergency, cancel: raiseEmergency.cancelOwn } : undefined
-              }
-              ownPosition={ownPosition.fix?.position}
+              onMessage={(uid, name) => {
+                setChatWith(directRoom(uid, name));
+                openDrawer("chat");
+              }}
+              ownUid={ownEmergency}
+              ownPosition={(ownPosition.fix ?? raiseEmergency.last?.fix)?.position}
             />
             <PickEmergencyBanner raise={raiseEmergency} />
             <GeofenceBanner

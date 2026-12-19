@@ -1,111 +1,130 @@
-import { Alert, Button, Group, Stack, Text } from "@mantine/core";
-import { IconUrgent } from "@tabler/icons-react";
+import { ActionIcon, Button, Group, Text, UnstyledButton } from "@mantine/core";
+import {
+  IconChevronDown,
+  IconChevronUp,
+  IconFocusCentered,
+  IconMessage,
+  IconUrgent,
+} from "@tabler/icons-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useState } from "react";
 import { formatAge } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
 import type { Position, TakItem } from "../cot.ts";
-import { bearing, distance, formatDistance } from "../geo.ts";
 import { activeEmergencies, anchorOf } from "../items.ts";
-import { formatDegrees, type NorthRef } from "../north.ts";
 import { useNorthRef } from "../settings.ts";
+import { awayFrom, titleOf } from "./emergency.ts";
 import { useEmergencyPulse } from "./useEmergencyPulse.ts";
 
 const AGE_REFRESH_MS = 10_000;
 
-const rangeAndBearing = (from: Position, to: Position, northRef: NorthRef) =>
-  `${formatDistance(distance(from, to))} ${formatDegrees(bearing(from, to), northRef, from)} · `;
-
-// A received alert re-sent later under the same uid is a new one, so it shows again.
+// A received alert re-sent later under the same uid is a new one, so it opens the strip again.
 const receivedKey = (item: TakItem) => `${item.uid} ${item.time}`;
 
+const whoAndWhat = (item: TakItem) =>
+  `${item.emergency?.from} · ${titleOf(item.emergency?.kind ?? "")}`;
+
 /**
- * Active ATAK emergencies: a banner over the map listing them and a pulse on the map at each.
- * The user's own alert comes first, with its cancel.
+ * Others' active ATAK emergencies: a slim strip under the map's tools saying who, what, how
+ * far and which way, and a ring on the map at each. It folds to a chip but can't be dismissed
+ * while the alert is up. The user's own alert pulses on the map; the SOS corner shows its state.
  */
 export const EmergencyBanner = ({
   items,
   map,
   onCenter,
-  own,
+  onMessage,
+  ownUid,
   ownPosition,
 }: {
   items: TakItem[];
   map: MapLibreMap | undefined;
   /** Absent on a map nobody clicks, like a wall screen. */
   onCenter?: (item: TakItem) => void;
-  /** The user's own alert uid and how to cancel it; absent where nobody can send. */
-  own?: { uid: string; cancel: (item: TakItem) => void };
+  /** Opens a chat with whoever raised the alert; absent where nobody can send. */
+  onMessage?: (uid: string, callsign: string) => void;
+  ownUid?: string;
   ownPosition?: Position;
 }) => {
   const now = useNow(AGE_REFRESH_MS);
   const [northRef] = useNorthRef();
-  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
-  const isOwn = (item: TakItem) => item.uid === own?.uid;
-  const emergencies = activeEmergencies(items, now)
-    .filter((item) => !dismissed.has(receivedKey(item)))
-    .sort((a, b) => Number(isOwn(b)) - Number(isOwn(a)));
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  const emergencies = activeEmergencies(items, now);
   useEmergencyPulse(map, emergencies);
-  if (emergencies.length === 0) return null;
+  const incoming = emergencies.filter((item) => item.uid !== ownUid);
+  if (incoming.length === 0) return null;
+  const isFolded = incoming.every((item) => folded.has(receivedKey(item)));
+  if (isFolded)
+    return (
+      <UnstyledButton
+        className="tak-alert-chip"
+        role="alert"
+        aria-label="Show emergencies"
+        onClick={() => setFolded(new Set())}
+      >
+        <IconUrgent size={16} />
+        <span>
+          {incoming.length > 1
+            ? `${incoming.length} emergencies`
+            : whoAndWhat(incoming[0] as TakItem)}
+        </span>
+        <IconChevronDown size={14} />
+      </UnstyledButton>
+    );
   return (
-    <Alert
-      color="danger"
-      variant="filled"
-      icon={<IconUrgent size={20} />}
-      title={emergencies.length > 1 ? `${emergencies.length} emergencies` : "Emergency"}
-      role="alert"
-    >
-      <Stack gap={4}>
-        {emergencies.map((item) => (
-          <Group key={item.uid} justify="space-between" wrap="nowrap" gap="xs">
-            <Text fz="sm" fw={600} truncate>
-              {isOwn(item) ? "You" : item.emergency?.from} · {item.emergency?.kind}{" "}
-              <Text span fz="xs" fw={400} className="tak-mono">
-                {ownPosition &&
-                  !isOwn(item) &&
-                  rangeAndBearing(ownPosition, anchorOf(item), northRef)}
+    <div className="tak-alert-strip" role="alert">
+      {incoming.map((item, index) => {
+        const senderUid = item.emergency?.senderUid;
+        return (
+          <div key={item.uid} className="tak-alert-row">
+            <IconUrgent size={20} className="tak-alert-icon" />
+            <div className="tak-alert-text">
+              <Text fw={700} truncate>
+                {whoAndWhat(item)}
+              </Text>
+              <Text fz="xs" className="tak-mono" truncate>
+                {ownPosition && `${awayFrom(ownPosition, anchorOf(item), northRef)} · `}
                 {formatAge(now - item.time)} ago
               </Text>
-            </Text>
-            <Group gap={4} wrap="nowrap">
+            </div>
+            <Group gap={6} wrap="nowrap">
               {onCenter && (
                 <Button
-                  size="compact-xs"
-                  variant="white"
-                  color="danger"
+                  size="xs"
+                  variant="default"
+                  leftSection={<IconFocusCentered size={14} />}
                   onClick={() => onCenter(item)}
                 >
                   Centre
                 </Button>
               )}
-              {own && isOwn(item) ? (
+              {onMessage && senderUid && (
                 <Button
-                  size="compact-xs"
-                  variant="white"
-                  color="danger"
-                  onClick={() => own.cancel(item)}
+                  size="xs"
+                  variant="default"
+                  leftSection={<IconMessage size={14} />}
+                  onClick={() => onMessage(senderUid, item.emergency?.from ?? senderUid)}
                 >
-                  Cancel alert
+                  Message
                 </Button>
+              )}
+              {index === 0 ? (
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  aria-label="Fold to a chip"
+                  title="Fold to a chip; it stays until the alert is cancelled"
+                  onClick={() => setFolded(new Set(incoming.map(receivedKey)))}
+                >
+                  <IconChevronUp size={16} />
+                </ActionIcon>
               ) : (
-                onCenter && (
-                  <Button
-                    size="compact-xs"
-                    variant="white"
-                    color="danger"
-                    title="Hide here until it is sent again; TAK users still see it"
-                    onClick={() =>
-                      setDismissed((current) => new Set(current).add(receivedKey(item)))
-                    }
-                  >
-                    Dismiss
-                  </Button>
-                )
+                <span className="tak-alert-fold-space" />
               )}
             </Group>
-          </Group>
-        ))}
-      </Stack>
-    </Alert>
+          </div>
+        );
+      })}
+    </div>
   );
 };

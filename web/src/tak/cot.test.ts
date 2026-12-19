@@ -188,7 +188,11 @@ test("an ATAK emergency names its kind and who raised it", () => {
       '<link uid="ANDROID-1" type="a-f-G-U-C" relation="p-p"/><contact callsign="KETTU-Alert"/><emergency type="911 Alert">KETTU</emergency>',
   });
   if (change?.kind !== "upsert") throw new Error("expected upsert");
-  expect(change.item.emergency).toEqual({ kind: "911 Alert", from: "KETTU" });
+  expect(change.item.emergency).toEqual({
+    kind: "911 Alert",
+    from: "KETTU",
+    senderUid: "ANDROID-1",
+  });
 });
 
 test("an emergency without an <emergency> element is named after its type", () => {
