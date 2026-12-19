@@ -54,8 +54,10 @@ type Props = {
   onEditShape: (() => void) | undefined;
   /** The drawing tools are still loading, so editing can't start yet. */
   editShapeLoading: boolean;
-  /** Edits are staged in a plan; photos and sends to people go straight to TAK instead. */
-  planActive: boolean;
+  /** Photos kept with the item's local draft. */
+  localPhotos: File[] | undefined;
+  /** Keeps a photo with the item's local draft; nothing is uploaded. */
+  onKeepPhoto: (photo: File) => void;
   /** Whether the map shows where this item has been. */
   tracking: boolean;
   /** Undefined when tracks can't be switched per item (all are shown). */
@@ -112,7 +114,8 @@ export const ItemDetails = ({
   submitLabel,
   onEditShape,
   editShapeLoading,
-  planActive,
+  localPhotos,
+  onKeepPhoto,
   tracking,
   onToggleTrack,
   onOpenTrack,
@@ -152,7 +155,6 @@ export const ItemDetails = ({
   const actions = itemActions(item, {
     readOnlyReason,
     callsign,
-    planActive,
     clientUid,
     missionCount: allMissions.length,
   });
@@ -211,7 +213,7 @@ export const ItemDetails = ({
         callsign={callsign}
         contacts={contacts}
         sendReason={sendReason}
-        planActive={planActive}
+        localPhotos={localPhotos}
         allMissions={allMissions}
         clientUid={clientUid}
         replayAt={replayAt}
@@ -255,6 +257,7 @@ export const ItemDetails = ({
             missions={missions}
             onOpenEvent={onOpenEvent}
             onAddPhoto={actions.attachPhoto && !editing ? photoDialog.open : undefined}
+            localPhotos={localPhotos}
             track={
               isPointItem(item) &&
               !editing && (
@@ -287,12 +290,11 @@ export const ItemDetails = ({
           />
         </Stack>
       </ScrollArea>
-      {actions.attachPhoto && callsign && (
+      {actions.attachPhoto && (
         <AttachPhoto
           item={item}
-          callsign={callsign}
-          contacts={contacts}
           photo={photo}
+          onKeep={onKeepPhoto}
           onClose={() => setPhoto(null)}
         />
       )}

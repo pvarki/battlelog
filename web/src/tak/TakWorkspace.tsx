@@ -107,7 +107,7 @@ import { useNotices } from "./notifications/store.ts";
 import { SidePanel } from "./panel.tsx";
 import { draftItems, workspacePicture } from "./picture.ts";
 import { PlanAccountGate } from "./plans/PlanAccountGate.tsx";
-import { usePlans } from "./plans/plans.ts";
+import { LOCAL_PLAN_ID, LOCAL_PLAN_NAME, usePlans } from "./plans/plans.ts";
 import { PlansDrawer } from "./plans/PlansDrawer.tsx";
 import { positionSharing } from "./position/own-position.ts";
 import { OwnPositionPanel } from "./position/OwnPositionPanel.tsx";
@@ -221,6 +221,9 @@ const AccountWorkspace = ({
   const missions = useMissions();
   const plans = usePlans();
   const activePlan = plans.plans.find((p) => p.id === plans.activeId);
+  const targetPlan = activePlan ?? plans.plans.find((p) => p.id === LOCAL_PLAN_ID);
+  const targetName = activePlan?.name ?? LOCAL_PLAN_NAME;
+  const localDraftOf = (uid: string) => targetPlan?.entries.find((e) => e.event.uid === uid);
   const replay = useReplay();
   const replaying = replay.windowMs !== undefined;
   const replayFrame = replaying ? replay.frame : undefined;
@@ -228,7 +231,7 @@ const AccountWorkspace = ({
   const planReason =
     plans.activeId && !activePlan
       ? plans.status === "failed"
-        ? "The active plan couldn't be read from this browser: reload, or switch to Live in Plans"
+        ? "The active plan couldn't be read from this browser: reload, or switch to My drafts in Plans"
         : "Opening the active plan…"
       : undefined;
   const blockedReason = replaying ? "Replaying history: go back to live to change TAK" : planReason;
@@ -249,13 +252,14 @@ const AccountWorkspace = ({
     liveItems,
     missions,
     shownMissions,
-    activePlan,
+    activePlan: targetPlan,
     onlyFeed: settings.onlyFeed,
   });
   const {
     writeReason,
     submitAll,
     submit,
+    attachPhoto,
     readOnlyReason,
     canChange,
     latestStep,
@@ -263,12 +267,12 @@ const AccountWorkspace = ({
     undo,
   } = useTakWrites({
     activePlan,
-    plans: plans.plans,
+    plans,
     missionItem,
     blockedReason,
     callsign,
   });
-  const submitLabel = activePlan ? `Add to ${activePlan.name}` : "Activate a plan to save";
+  const submitLabel = `Save to ${targetName}`;
   const mapRef = useRef<MapLibreMap>(undefined);
   const [map, setMap] = useState<MapLibreMap>();
   const dem = settings.dems.find(
@@ -881,7 +885,6 @@ const AccountWorkspace = ({
           sender,
           readOnlyReason,
           sendReason: drawReason,
-          planActive: !!activePlan,
           onSubmit: submit,
         }}
       />
@@ -950,7 +953,7 @@ const AccountWorkspace = ({
   const undoButton = (
     <UndoButton
       subject={latestStep && describeStep(latestStep)}
-      destination={activePlan ? `plan ${activePlan.name}` : "TAK"}
+      destination={targetName}
       disabledReason={undoReason}
       onUndo={undo}
     />
@@ -995,7 +998,8 @@ const AccountWorkspace = ({
       submitLabel={submitLabel}
       onEditShape={editTarget(selected) ? () => editShape(selected) : undefined}
       editShapeLoading={!drawing.ready}
-      planActive={!!activePlan}
+      localPhotos={localDraftOf(selected.uid)?.photos}
+      onKeepPhoto={(photo) => attachPhoto(selected, photo)}
       tracking={trackView.tracking(selected.uid)}
       onToggleTrack={trackView.toggleTrack && (() => trackView.toggleTrack?.(selected.uid))}
       onOpenTrack={() => trackView.open(selected.uid)}
@@ -1451,7 +1455,7 @@ const AccountWorkspace = ({
                     }}
                     onClear={clearGroup}
                     onTag={(tag) => submitAll(tagEvents(deletableItems, tag))}
-                    planName={activePlan?.name}
+                    planName={targetName}
                     contacts={contacts}
                     sendReason={drawReason}
                     allMissions={missions.missions ?? []}
@@ -1512,7 +1516,6 @@ const AccountWorkspace = ({
               itemActions(ringItem, {
                 readOnlyReason: readOnlyReason(ringItem),
                 callsign,
-                planActive: !!activePlan,
                 clientUid: writerUid,
                 missionCount: missions.missions?.length ?? 0,
               }),

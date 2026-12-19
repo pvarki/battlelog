@@ -209,7 +209,6 @@ export type ProcessProps = {
   sender: Sender;
   readOnlyReason: (item: TakItem) => string | undefined;
   sendReason: string | undefined;
-  planActive: boolean;
   onSubmit: (event: CotEvent) => void;
 };
 
@@ -359,7 +358,6 @@ export const NotificationsDrawer = ({
         sender={process.sender}
         readOnlyReason={process.readOnlyReason(processingItem)}
         sendReason={process.sendReason}
-        planActive={process.planActive}
         hasNext={!!next}
         onSubmit={process.onSubmit}
         onBack={() => setProcessingId(undefined)}

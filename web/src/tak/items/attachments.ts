@@ -8,26 +8,44 @@ import { contentHashes, contentUrl, uploadFile } from "../rest.ts";
  * attachments?": photos linked in its remarks (already on TAK, by hash) and
  * files received in its data packages (held in this tab).
  */
-export type Attachment = { name: string; url: string; hash?: string };
+export type Attachment = { name: string; url: string; hash?: string; file?: File };
 
-export const itemAttachments = (remarks: string | undefined, received: ReceivedFile[]) => [
+const localUrls = new WeakMap<File, string>();
+// ponytail: never revoked, so a tab holds its shown local photos until it closes; revoke on draft removal if memory matters.
+export const localPhotoUrl = (file: File) => {
+  let url = localUrls.get(file);
+  if (!url) localUrls.set(file, (url = URL.createObjectURL(file)));
+  return url;
+};
+
+export const itemAttachments = (
+  remarks: string | undefined,
+  received: ReceivedFile[],
+  local: File[] = [],
+) => [
   ...[...new Set(contentHashes(remarks))].map((hash): Attachment => ({
     name: `photo-${hash.slice(0, 8)}`,
     url: contentUrl(hash),
     hash,
   })),
   ...received.map((file): Attachment => ({ name: file.name, url: file.url })),
+  ...local.map((file): Attachment => ({ name: file.name, url: localPhotoUrl(file), file })),
 ];
 
-export const useItemAttachments = (item: TakItem): Attachment[] => {
+/** `local`: photos kept with the item's draft in this browser. */
+export const useItemAttachments = (item: TakItem, local?: File[]): Attachment[] => {
   const received = useAttachments(item.uid);
-  return useMemo(() => itemAttachments(item.remarks, received), [item.remarks, received]);
+  return useMemo(
+    () => itemAttachments(item.remarks, received, local),
+    [item.remarks, received, local],
+  );
 };
 
 const EXTENSION = /\.[^./]+$/;
 
 /** The file's bytes; a linked photo gets its extension from the type TAK serves. */
-export const loadAttachment = async ({ name, url }: Attachment): Promise<File> => {
+export const loadAttachment = async ({ name, url, file }: Attachment): Promise<File> => {
+  if (file) return file;
   const res = await fetch(url, { credentials: "include" });
   if (!res.ok) throw new Error(`Couldn't load attachment ${name} (${res.status})`);
   const blob = await res.blob();

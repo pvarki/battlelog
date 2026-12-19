@@ -5,13 +5,13 @@ import { labelOf } from "../items.ts";
 
 type Props = {
   item: TakItem;
-  /** Live mode sends to TAK; with a plan active the delete is staged in it. */
+  /** Keeps the delete in the local plan; nothing is sent. */
   onSubmit: (event: CotEvent) => void;
   opened: boolean;
   onClose: () => void;
 };
 
-/** Removes the item from every TAK client's map, as ATAK's delete does, after a confirmation. */
+/** Deletes the item locally after a confirmation; other TAK users see it only if the delete is broadcast. */
 export const DeleteItem = ({ item, onSubmit, opened, onClose }: Props) => (
   <ConfirmDialog
     opened={opened}
@@ -20,7 +20,7 @@ export const DeleteItem = ({ item, onSubmit, opened, onClose }: Props) => (
     confirmLabel="Delete"
     onConfirm={() => onSubmit(deleteEvent(item))}
   >
-    It is removed from the map of every TAK user. With a plan active, that happens when the plan is
-    published.
+    It is removed from your map here. Other TAK users keep it unless you broadcast the delete from
+    Plans. Undo takes it back.
   </ConfirmDialog>
 );

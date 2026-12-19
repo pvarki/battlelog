@@ -1,9 +1,9 @@
 import { notifications } from "@mantine/notifications";
 import { useSyncExternalStore } from "react";
-import { type CotEvent, type Geofence, type TakItem, toChange } from "./cot.ts";
+import { type CotEvent, type Geofence, type TakItem } from "./cot.ts";
 import { childNamed } from "./protocol/cot-event.ts";
 import { escapeXml } from "./protocol/cot-xml.ts";
-import { fetchLatestCot, publicContentUrl, uploadFile } from "./rest.ts";
+import { fetchLatestCot } from "./rest.ts";
 import { sendCot } from "./session.ts";
 
 /**
@@ -162,38 +162,4 @@ export const publish = async (event: CotEvent): Promise<boolean> => {
     setWrite(event.uid, "unconfirmed");
     return false;
   }
-};
-
-/**
- * Uploads a photo to TAK and adds its download link to the item's remarks,
- * which every TAK client shows. Throws when the upload fails, so nothing is
- * sent for a photo TAK doesn't have.
- */
-export const attachPhotoLink = async (item: TakItem, photo: File, callsign: string) => {
-  setWrite(item.uid, "sending");
-  let hash: string;
-  try {
-    hash = await uploadFile(photo, photo.name || "photo.jpg", `BattleLog-${callsign}`);
-  } catch (err) {
-    setWrite(item.uid, "failed");
-    throw err;
-  }
-  // The upload can take a while; changes made meanwhile must survive the link, and an item
-  // deleted meanwhile must stay deleted.
-  const latest = await fetchLatestCot(item.uid).catch(() => {
-    setWrite(item.uid, "failed");
-    throw new Error("Couldn't read the item back from TAK to add the photo; try again.");
-  });
-  const change = latest && toChange(latest);
-  if (change?.kind === "delete" && change.time >= item.time) {
-    setWrite(item.uid, "failed");
-    throw new Error("The item was deleted on TAK while the photo uploaded.");
-  }
-  const current = change?.kind === "upsert" && change.item.time > item.time ? change.item : item;
-  const line = `Photo: ${publicContentUrl(hash)}`;
-  await publish(
-    editEvent(current, (detail) =>
-      setRemarks(detail, current.remarks ? `${current.remarks}\n${line}` : line),
-    ),
-  );
 };
