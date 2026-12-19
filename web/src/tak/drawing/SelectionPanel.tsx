@@ -28,7 +28,7 @@ type Props = {
   onClear: () => void;
   /** Adds the tag to the remarks of the items this user may change, and re-sends them. */
   onTag: (tag: string) => void;
-  /** The plan changes go into; undefined = straight to TAK. */
+  /** The local plan for changes. Without one editing is disabled. */
   planName: string | undefined;
   contacts: RecipientGroup[];
   /** Why the items can't be sent to people, or undefined when they can. */

@@ -51,7 +51,6 @@ import {
   observerText,
   primaryLabel,
   processedName,
-  reconPreset,
 } from "./process.ts";
 
 const isAffiliation = (letter: string | undefined): letter is Affiliation =>
@@ -149,9 +148,9 @@ export const ProcessView = ({
   const [pickerDraft, setPickerDraft] = useState<Mark>();
   const [choosing, setChoosing] = useState(false);
   const [conclusion, setConclusion] = useState(CONCLUSION_PREFIX);
-  const [targets, setTargets] = useState<string[]>();
+  const [targets, setTargets] = useState<string[]>([]);
   const [withPhotos, setWithPhotos] = useState(true);
-  const [log, setLog] = useState(true);
+  const [log, setLog] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const form = useRef<HTMLFormElement>(null);
@@ -163,9 +162,8 @@ export const ProcessView = ({
   );
   const canForward = !planActive && !!clientUid;
   const writableFeeds = canForward ? feedOptions.filter((f) => f.state === "writable") : [];
-  const chosen = targets ?? reconPreset(writableFeeds).map(feedValue);
   const people = contacts.flatMap((g) => g.items);
-  const shownTargets = chosen.filter(
+  const shownTargets = (canForward ? targets : []).filter(
     (v) => writableFeeds.some((f) => feedValue(f.name) === v) || people.some((p) => p.value === v),
   );
   const toggle = (value: string) =>
