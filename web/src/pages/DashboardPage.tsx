@@ -326,6 +326,8 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
     const snapshot = step(history.current, delta);
     if (!snapshot) return;
     setWidgets(snapshot.widgets);
+    // Or a redo would bring the drawer back with its widget, unasked.
+    if (!snapshot.widgets.some((w) => w.id === configuringId)) setConfiguringId(null);
     setName(snapshot.name);
     schedule({ name: snapshot.name, widgets: snapshot.widgets });
     syncHistoryFlags();
@@ -371,7 +373,8 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
 
   useEffect(() => {
     if (enteringIds.length === 0) return;
-    // A tick later: the grid positions a new slot after this render.
+    // Later: the grid positions the slot after this render, then takes 200ms to
+    // grow, and until it has there is no room to scroll clear of the message.
     const timer = setTimeout(() => {
       // Bottom to top, so as much of the batch as fits is on screen and the
       // first of it always is.
@@ -379,7 +382,7 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
       for (const slot of slots.sort((a, b) => b.offsetTop - a.offsetTop)) {
         slot.scrollIntoView({ block: "nearest" });
       }
-    }, 50);
+    }, 250);
     return () => clearTimeout(timer);
   }, [enteringIds]);
 
