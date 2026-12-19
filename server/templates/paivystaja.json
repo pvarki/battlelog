@@ -1,5 +1,6 @@
 {
-  "name": "Päivystäjä",
+  "name": "Päivystäjä/Päivystäjä",
+  "previousName": "Päivystäjä",
   "description": "Sisältää päiväkirjan syöttölomakkeen ja lokin, taistelurytmin, tilannetaulukon, huoltotaulukon sekä muistiinpanokentän. Huoltotaulukon joukot luetaan tilannetaulukosta.",
   "widgets": [
     {

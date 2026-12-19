@@ -41,6 +41,43 @@ describe.runIf(dbUp)("seedTemplates", () => {
     expect(rows[0]?.isTemplate).toBe(true);
     expect(rows[0]?.widgets).toEqual([]);
     expect(rows[0]?.templateEvents).toEqual([]);
+
+    const newName = `${runName}/Renamed`;
+    await writeFile(
+      path.join(dir, "a.json"),
+      JSON.stringify({ name: newName, previousName: runName, widgets: [clock] }),
+    );
+    expect(await seedTemplates(dir)).toBe(1);
+    expect(await seedTemplates(dir)).toBe(1);
+
+    const renamed = await db
+      .select()
+      .from(dashboards)
+      .where(like(dashboards.name, `${runName}%`));
+    expect(renamed).toHaveLength(1);
+    expect(renamed[0]).toMatchObject({ id: rows[0]?.id, name: newName, widgets: [clock] });
+
+    // Both names seeded (an earlier boot seeded the new one): the old copy goes.
+    await db.insert(dashboards).values({
+      id: uuidv7(),
+      name: runName,
+      widgets: [],
+      templateEvents: [],
+      isTemplate: true,
+      version: uuidv7(),
+      createdBy: "system",
+    });
+    expect(await seedTemplates(dir)).toBe(1);
+    expect(await db.select().from(dashboards).where(eq(dashboards.name, runName))).toHaveLength(0);
+
+    // A retired template is deleted on the next boot.
+    expect(await seedTemplates(dir, [newName])).toBe(1);
+    const afterRetire = await db.select().from(dashboards).where(eq(dashboards.name, newName));
+    expect(afterRetire).toHaveLength(1);
+    expect(afterRetire[0]?.id).not.toBe(rows[0]?.id);
+    await rm(path.join(dir, "a.json"));
+    expect(await seedTemplates(dir, [newName])).toBe(0);
+    expect(await db.select().from(dashboards).where(eq(dashboards.name, newName))).toHaveLength(0);
     await rm(dir, { recursive: true, force: true });
   });
 

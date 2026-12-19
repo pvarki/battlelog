@@ -1,5 +1,6 @@
 {
-  "name": "Sää",
+  "name": "Päivystäjä/Sää",
+  "previousName": "Sää",
   "description": "Droonin lentosää: tuulet, näkyvyys ja pilvisyys yhdellä silmäyksellä.",
   "widgets": [
     {

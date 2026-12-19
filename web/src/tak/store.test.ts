@@ -138,6 +138,43 @@ test("a restored picture keeps its deletes and counts as already saved", () => {
   expect(snapshot(store).map((i) => i.uid)).toEqual(["a"]);
 });
 
+test("restoring an older cached item does not resurrect a live delete or drop its track cleanup", () => {
+  const store = createTakStore();
+  const track = [{ position: [24.94, 60.17] as [number, number], time: 90 }];
+  store.apply({ kind: "delete", uid: "a", time: 130 });
+  store.restore([{ uid: "a", item: item("a", 100), track }], 140);
+  expect(store.get("a")).toBeUndefined();
+  store.flush();
+  expect(store.getTracks().has("a")).toBe(false);
+});
+
+test("restoring a newer tombstone removes an older live item and its track", () => {
+  const store = createTakStore();
+  store.apply({
+    kind: "upsert",
+    item: { ...item("a", 100), geometry: { type: "Point", coordinates: [24.94, 60.17] } },
+  });
+  store.apply({
+    kind: "upsert",
+    item: { ...item("a", 110), geometry: { type: "Point", coordinates: [24.95, 60.17] } },
+  });
+  store.restore([{ uid: "a", tombstone: 130 }], 140);
+  expect(store.get("a")).toBeUndefined();
+  store.flush();
+  expect(store.getTracks().has("a")).toBe(false);
+});
+
+test("restoring respects disconnect marks already in memory or in the saved picture", () => {
+  const store = createTakStore();
+  store.apply({ kind: "offline", uid: "a", time: 150 });
+  store.restore([{ uid: "a", item: item("a", 100) }], 160);
+  expect(store.get("a")?.offline).toBe(true);
+
+  store.apply({ kind: "upsert", item: item("b", 100) });
+  store.restore([{ uid: "b", disconnect: 150 }], 160);
+  expect(store.get("b")?.offline).toBe(true);
+});
+
 test("removing an expired item marks it for deletion from the saved picture", () => {
   const store = createTakStore({ staleGraceMs: 0 });
   store.apply({ kind: "upsert", item: item("a", 100, 200) });

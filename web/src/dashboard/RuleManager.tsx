@@ -13,6 +13,8 @@ import {
 } from "@mantine/core";
 import type { RuleInput } from "@server/routes/rules/rules.apiSchema.ts";
 import { type ReactNode, useState } from "react";
+import type { WidgetHelp } from "./registry.ts";
+import { InfoButton } from "./WidgetInfo.tsx";
 
 type Saved = RuleInput & { id: string; version: string };
 const blankTarget = (): RuleInput["targets"][number] => ({
@@ -34,6 +36,22 @@ const blank = (): RuleInput => ({
   enabled: false,
   targets: [blankTarget()],
 });
+const RULES_HELP: WidgetHelp = {
+  summary:
+    "Keeps linked events in step: a change in one event reserves, releases or completes the events it points to.",
+  uses: [
+    "Reserve a vehicle, team or other resource when a task that links to it starts, and free it when the task ends.",
+    "Set a field of the linked event on trigger, release and completion, e.g. its status to Reserved, Free or Done.",
+    "Stop a reserved event from being changed by hand, so two tasks can't take the same resource.",
+  ],
+  technical: [
+    "A rule watches one field of one event type. When it takes the trigger value, every event named in the source's reference field gets its field set to the Set on trigger value.",
+    "When the watched field leaves the trigger value, or the reference changes, the target is released; at the completion value it is completed.",
+    "Rules run on the server with every event write. A reserved target changes only through the event that holds it, and an exclusive target is held by one event at a time.",
+    "Only configured rule editors can save rules, and a rule acts only while it is enabled.",
+  ],
+};
+
 /** The Event rules dialog. `children` renders whatever opens it. */
 export function RuleManager({ children }: { children: (show: () => void) => ReactNode }) {
   const [open, setOpen] = useState(false),
@@ -134,7 +152,17 @@ export function RuleManager({ children }: { children: (show: () => void) => Reac
   return (
     <>
       {children(() => void show())}
-      <Modal size="lg" opened={open} onClose={() => setOpen(false)} title="Event rules">
+      <Modal
+        size="lg"
+        opened={open}
+        onClose={() => setOpen(false)}
+        title={
+          <Group gap={4}>
+            Event rules
+            <InfoButton name="Event rules" help={RULES_HELP} />
+          </Group>
+        }
+      >
         <Stack>
           <Select
             label="Rule"

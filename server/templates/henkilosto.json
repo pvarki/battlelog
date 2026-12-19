@@ -1,5 +1,6 @@
 {
-  "name": "Henkilöstö",
+  "name": "Päivystäjä/Henkilöstö",
+  "previousName": "Henkilöstö",
   "widgets": [
     {
       "id": "rekisteri",
