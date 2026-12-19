@@ -69,5 +69,8 @@ export const readSettingsFile = (text: string): Record<string, string> => {
 };
 
 export const applySettings = (storage: Storage, settings: Record<string, string>) => {
+  // A backup from before the overlay list has only the one overlay, which the list is made from.
+  if ("battlelog.tak.overlay" in settings && !("battlelog.tak.overlays" in settings))
+    storage.removeItem("battlelog.tak.overlays");
   for (const [key, value] of Object.entries(settings)) storage.setItem(key, value);
 };

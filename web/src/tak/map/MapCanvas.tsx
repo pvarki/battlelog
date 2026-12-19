@@ -44,8 +44,8 @@ type Props = {
   tracks: FeatureCollection;
   hidden: ReadonlySet<string>;
   basemap: MapSource;
-  /** A second map drawn see-through over the background, like orthophoto over topographic. */
-  overlay?: { source: MapSource; opacity: number };
+  /** Maps drawn see-through over the background, like orthophoto over topographic; bottom first. */
+  overlays: readonly { source: MapSource; opacity: number }[];
   /** Night use: the bright MML maps glare next to a dark UI; ATAK dims the rasters only. */
   brightness: Brightness;
   mgrsGrid: boolean;
@@ -120,7 +120,7 @@ export const MapCanvas = ({
   tracks,
   hidden,
   basemap,
-  overlay,
+  overlays,
   brightness,
   mgrsGrid: showMgrsGrid,
   selectedUids,
@@ -235,10 +235,10 @@ export const MapCanvas = ({
 
   useEffect(() => {
     if (!map) return;
-    showRasters(map, basemap, overlay, brightness).catch((err: unknown) =>
+    showRasters(map, basemap, overlays, brightness).catch((err: unknown) =>
       console.error("Background map failed to load", err),
     );
-  }, [map, basemap, overlay, brightness]);
+  }, [map, basemap, overlays, brightness]);
 
   useEffect(() => {
     if (!map) return;

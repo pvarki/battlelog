@@ -1,8 +1,10 @@
 import { useStoredSetting } from "../stored-setting.ts";
 import type { CoordFormat } from "./coords.ts";
 import { type Brightness, type Density, isBrightness, isDensity } from "./display.ts";
+import { type SavedView, validViews } from "./layers/saved-views.ts";
 import { DEFAULT_BASEMAP } from "./map/basemaps.ts";
 import type { CustomSource } from "./map/custom-sources.ts";
+import { legacyOverlays, type MapOverlay, validOverlays } from "./map/map-overlays.ts";
 import { DEFAULT_NORTH_REF, isNorthRef, type NorthRef } from "./north.ts";
 import { SAVING_KEY } from "./picture-cache.ts";
 import { DEFAULT_ROLE, DEFAULT_TEAM } from "./position/self-sa.ts";
@@ -18,6 +20,18 @@ export const useNorthRef = () => {
 
 export const TEAM_SETTING = { key: "battlelog.tak.team", defaultValue: DEFAULT_TEAM };
 
+// Earlier versions kept one overlay; it becomes the first of the list.
+const LEGACY_OVERLAY = "battlelog.tak.overlay";
+const LEGACY_OPACITY = "battlelog.tak.overlayOpacity";
+
+const storedJson = (key: string): unknown => {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "null");
+  } catch {
+    return null;
+  }
+};
+
 /** Per-viewer map preferences, remembered in this browser only. */
 export const useMapSettings = () => {
   const [northRef, setNorthRef] = useNorthRef();
@@ -29,14 +43,16 @@ export const useMapSettings = () => {
     key: "battlelog.tak.basemap",
     defaultValue: DEFAULT_BASEMAP,
   });
-  const [overlay, setOverlay] = useStoredSetting<string | null>({
-    key: "battlelog.tak.overlay",
-    defaultValue: null,
+  const [storedOverlays, setOverlays] = useStoredSetting<MapOverlay[]>({
+    key: "battlelog.tak.overlays",
+    defaultValue: legacyOverlays(storedJson(LEGACY_OVERLAY), storedJson(LEGACY_OPACITY)),
   });
-  const [overlayOpacity, setOverlayOpacity] = useStoredSetting({
-    key: "battlelog.tak.overlayOpacity",
-    defaultValue: 0.6,
+  const overlays = validOverlays(storedOverlays);
+  const [storedViews, setSavedViews] = useStoredSetting<SavedView[]>({
+    key: "battlelog.tak.savedViews",
+    defaultValue: [],
   });
+  const savedViews = validViews(storedViews);
   const [customSources, setCustomSources] = useStoredSetting<CustomSource[]>({
     key: "battlelog.tak.mapSources",
     defaultValue: [],
@@ -103,10 +119,10 @@ export const useMapSettings = () => {
     setNorthRef,
     basemap,
     setBasemap,
-    overlay,
-    setOverlay,
-    overlayOpacity,
-    setOverlayOpacity,
+    overlays,
+    setOverlays,
+    savedViews,
+    setSavedViews,
     customSources,
     setCustomSources,
     savePicture,

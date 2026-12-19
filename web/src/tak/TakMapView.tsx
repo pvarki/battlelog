@@ -24,6 +24,7 @@ import { DEFAULT_BASEMAP, type MapSource, useMapSources } from "./map/basemaps.t
 import { centreOnItem, flyToPosition } from "./map/camera.ts";
 import { createCursor } from "./map/cursor.ts";
 import { type Follow, followedItems, positionsOf, useFollow } from "./map/follow.ts";
+import { drawnOverlays } from "./map/map-overlays.ts";
 import { MapCanvas, viewOf } from "./map/MapCanvas.tsx";
 import { PickChooser } from "./map/PickChooser.tsx";
 import { useMissions, useMissionsSync } from "./missions/store.ts";
@@ -126,8 +127,13 @@ export const TakMapView = ({
     sourceById(ownBasemap ?? basemapId) ??
     sourceById(settings.basemap) ??
     (sourceById(DEFAULT_BASEMAP) as MapSource);
-  const overlaySource = sourceById(overlayConfig ? overlayConfig.source : settings.overlay);
-  const overlayOpacity = overlayConfig?.opacity ?? settings.overlayOpacity;
+  const overlays = drawnOverlays(
+    overlayConfig
+      ? [{ id: overlayConfig.source, opacity: overlayConfig.opacity, on: true }]
+      : settings.overlays,
+    sources,
+    basemap,
+  );
   const hidden = ownHidden ?? hiddenGroups ?? settings.hidden;
   const shownLayerIds =
     ownLayers ?? (fixedEventLayers ? new Set(fixedEventLayers) : settings.shownEventLayers);
@@ -265,7 +271,7 @@ export const TakMapView = ({
         tracks={trackFeatures(showTracks ? items : [], takTracks, hidden)}
         hidden={hidden}
         basemap={basemap}
-        overlay={overlaySource && { source: overlaySource, opacity: overlayOpacity }}
+        overlays={overlays}
         brightness={brightness ?? settings.brightness}
         mgrsGrid={mgrsGrid ?? settings.mgrsGrid}
         selectedUids={selectedUid ? [selectedUid] : []}
