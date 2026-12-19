@@ -1668,9 +1668,10 @@ body:has(.tak-workspace[data-mobile] .tak-sos-own)
   }
 }
 
+/* Above the SOS button and the toasts, which rise to 200px on a phone. */
 .tak-draw-finish[data-docked] {
   position: absolute;
-  bottom: 72px;
+  bottom: 180px;
   left: 50%;
   z-index: 2;
   transform: translateX(-50%);
