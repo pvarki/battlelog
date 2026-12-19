@@ -70,6 +70,7 @@ export const useOwnPosition = (
   const fix = gpsFix ?? manual;
   const [error, setError] = useState<string>();
   const [lastFixAt, setLastFixAt] = useState<number>();
+  const [lastKnown, setLastKnown] = useState<Fix>();
   const [attempt, setAttempt] = useState(0);
   const flyPending = useRef(false);
   const lastSent = useRef<{ position: Position; time: number }>(undefined);
@@ -79,13 +80,16 @@ export const useOwnPosition = (
     if (!watching) return;
     const id = navigator.geolocation.watchPosition(
       (p) => {
-        setFix(fixOf(p));
+        const next = fixOf(p);
+        setFix(next);
+        setLastKnown(next);
         setLastFixAt(p.timestamp);
         setError(undefined);
       },
       (e) => {
         // Lost position: stop reporting the last one as current; TAK lets it go stale.
         setFix(undefined);
+        if (e.code === e.PERMISSION_DENIED) setLastKnown(undefined);
         setError(
           e.code === e.PERMISSION_DENIED
             ? "Location is blocked for this site: allow it in the browser's site settings, then try again."
@@ -97,19 +101,20 @@ export const useOwnPosition = (
     return () => {
       navigator.geolocation.clearWatch(id);
       setFix(undefined);
+      setLastKnown(undefined);
     };
   }, [watching, attempt]);
 
+  // Keep the last known point on the local map after signal loss. Only a current fix is shared.
+  const markerFix = fix ?? (watching && error ? lastKnown : undefined);
+  const markerTitle = fix?.manual ? "Manual position" : !fix ? "Last known position" : "";
   useEffect(() => {
-    if (!map || !fix) return;
+    if (!map || !markerFix) return;
     const element = selfMarkerElement();
-    if (fix.manual) {
-      element.dataset.manual = "";
-      element.title = "Manual position";
-    }
+    element.title = markerTitle;
     const marker = new Marker({ element, rotationAlignment: "map" })
-      .setLngLat(fix.position)
-      .setRotation(fix.course ?? 0)
+      .setLngLat(markerFix.position)
+      .setRotation(markerFix.course ?? 0)
       .addTo(map);
     const click = (e: MouseEvent) => {
       // The map under the marker would take the click as a pick too.
@@ -122,12 +127,12 @@ export const useOwnPosition = (
     }
     if (flyPending.current) {
       flyPending.current = false;
-      map.flyTo({ center: fix.position, zoom: Math.max(map.getZoom(), FOCUS_ZOOM) });
+      map.flyTo({ center: markerFix.position, zoom: Math.max(map.getZoom(), FOCUS_ZOOM) });
     }
     return () => {
       marker.remove();
     };
-  }, [map, fix, onMarkerClick]);
+  }, [map, markerFix, markerTitle, onMarkerClick]);
 
   useEffect(() => {
     if (!self || !hidden) return;
@@ -165,8 +170,8 @@ export const useOwnPosition = (
       title: "Can't locate you",
       message: error,
     });
-    setLocating(false);
-  }, [locating, error]);
+    if (!lastKnown) setLocating(false);
+  }, [locating, error, lastKnown]);
 
   const flyToFix = (at: Position) =>
     map?.flyTo({ center: at, zoom: Math.max(map.getZoom(), FOCUS_ZOOM) });
