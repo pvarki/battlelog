@@ -1,7 +1,15 @@
 // @vitest-environment happy-dom
+import { notifications } from "@mantine/notifications";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { CotEvent } from "./tak/protocol/cot-event.ts";
+
+const mocks = vi.hoisted(() => ({ sendCot: vi.fn<(event: CotEvent) => boolean>(() => true) }));
+vi.mock("./tak/session.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./tak/session.ts")>()),
+  sendCot: mocks.sendCot,
+}));
 
 const answer = (body: unknown, status = 200) =>
   vi.fn<(url: string) => Promise<Response>>(
@@ -20,6 +28,7 @@ const fresh = async () => {
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  mocks.sendCot.mockClear();
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -135,4 +144,70 @@ test("a hook that has gone no longer listens for focus", async () => {
   vi.stubGlobal("fetch", again);
   window.dispatchEvent(new Event("focus"));
   expect(again).not.toHaveBeenCalled();
+});
+
+// TAK is on another origin and a browser hides its Date header, so the server's time is /me's.
+const meAt = (serverTime: number | undefined) =>
+  vi.fn<(url: string) => Promise<Response>>(
+    async () =>
+      new Response(JSON.stringify({ callsign: null, opendefencePlugins: true }), {
+        headers: {
+          "content-type": "application/json",
+          ...(serverTime === undefined ? {} : { Date: new Date(serverTime).toUTCString() }),
+        },
+      }),
+  );
+
+/** What an area write came to, with /me answering as `me`: whether it reached the connection, and what it said. */
+const areaWrite = async (me: ReturnType<typeof meAt>) => {
+  const { loadOpendefencePlugins } = await fresh();
+  vi.stubGlobal("fetch", me);
+  await loadOpendefencePlugins();
+  vi.stubGlobal("fetch", async () => new Response("", { status: 404 }));
+  const { publish } = await import("./tak/commands.ts");
+  const shown = vi.spyOn(notifications, "show");
+  const at = Date.now();
+  vi.useFakeTimers({ toFake: ["setTimeout"] });
+  const sent = publish({
+    uid: `uavops.cor.${"0".repeat(32)}`,
+    type: "u-d-f",
+    how: "h-g-i-g-o",
+    time: at,
+    start: at,
+    stale: at + 86_400_000,
+    lat: 60.4,
+    lon: 22.2,
+    hae: 9999999,
+    ce: 9999999,
+    le: 9999999,
+    detail: "",
+  });
+  await vi.advanceTimersByTimeAsync(5_000);
+  await sent;
+  vi.useRealTimers();
+  const said = shown.mock.calls.map(([n]) => n.message);
+  shown.mockRestore();
+  return { sent: mocks.sendCot.mock.calls.length > 0, said };
+};
+
+test("an area write is refused when /me's Date header puts this computer 50 minutes off", async () => {
+  expect(await areaWrite(meAt(Date.now() + 50 * 60_000))).toEqual({
+    sent: false,
+    said: [expect.stringMatching(/clock is 50 min behind BattleLog's server/)],
+  });
+  expect(await areaWrite(meAt(Date.now() - 50 * 60_000))).toEqual({
+    sent: false,
+    said: [expect.stringMatching(/clock is 50 min ahead of BattleLog's server/)],
+  });
+});
+
+test("an area write is refused when /me gives no time", async () => {
+  expect(await areaWrite(meAt(undefined))).toEqual({
+    sent: false,
+    said: [expect.stringMatching(/server hasn't given its time yet/)],
+  });
+});
+
+test("an area write goes out when /me's time is within five minutes of this computer's", async () => {
+  expect(await areaWrite(meAt(Date.now() + 4 * 60_000))).toEqual({ sent: true, said: [] });
 });
