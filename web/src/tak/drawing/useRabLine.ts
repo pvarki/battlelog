@@ -190,8 +190,9 @@ export const useRabLine = (
     from,
     to,
     line,
-    start: () => {
-      setFrom(undefined);
+    /** Picks the ends with map clicks; with `from`, only the far one. */
+    start: (from?: RabEnd) => {
+      setFrom(from);
       setTo(undefined);
       setPicking(true);
     },

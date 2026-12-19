@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Position } from "./cot.ts";
+import type { RabEnd } from "./drawing/rab.ts";
 import { defaultRingsLook, type RingsLook } from "./drawing/rings-look.ts";
 import { type Tool, TOOLS, type useDrawing } from "./drawing/useDrawing.ts";
 import type { useMeasure } from "./drawing/useMeasure.ts";
@@ -106,6 +107,13 @@ export const useMapTools = ({
       drawing.choose(undefined);
       measure.start();
     },
+    /** An R&B line from `from`, an item's end following it as ATAK's pairing line does. */
+    rabFrom: (from: RabEnd) => {
+      stopMode();
+      measure.stop();
+      drawing.choose(undefined);
+      rab.start(from);
+    },
     toggleRab: () => {
       if (rab.picking) return rab.close();
       stopMode();
@@ -128,9 +136,10 @@ export const useMapTools = ({
       drawing.choose(undefined);
       setMode("bloodhound");
     },
-    /** An R&B line measured from `from`, its far end following the pointer. */
+    /** Measuring from `from`, the next leg following the pointer. */
     measureFrom: (from: Position) => {
       stopMode();
+      rab.stopPicking();
       drawing.choose(undefined);
       measure.start(from);
     },
