@@ -27,7 +27,11 @@ export const setPath = (data: unknown, path: string, value: unknown): unknown =>
   return { ...(data !== null && typeof data === "object" ? data : {}), [head]: next };
 };
 
-export type BoundValue = string | number | boolean | null;
+/** An array is a list of picks (a form's multiple choice field). */
+export type BoundValue = string | number | boolean | string[] | null;
+
+export const isStringList = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((item) => typeof item === "string");
 
 export type BoundState =
   | { state: "loading" }
@@ -51,7 +55,8 @@ export const resolveBound = (
   return value === null ||
     typeof value === "string" ||
     typeof value === "number" ||
-    typeof value === "boolean"
+    typeof value === "boolean" ||
+    isStringList(value)
     ? { state: "ok", value }
     : { state: "missing-field" };
 };

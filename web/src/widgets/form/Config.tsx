@@ -68,6 +68,8 @@ const INPUT_OPTIONS = [
   { value: "textarea", label: "textarea" },
   { value: "number", label: "number" },
   { value: "select", label: "select" },
+  { value: "radio", label: "radio buttons" },
+  { value: "multiselect", label: "multiple choice" },
   { value: "images", label: "Images" },
   { value: "checkbox", label: "checkbox" },
   { value: "event", label: "event (pick from a query)" },
@@ -319,7 +321,22 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                   />
                 </Group>
                 <DescriptionInput field={field} setField={setField} />
-                {field.input === "select" && (
+                {field.input === "multiselect" && (
+                  <Select
+                    label="Shown as"
+                    size="xs"
+                    allowDeselect={false}
+                    data={[
+                      { value: "checkboxes", label: "checkboxes" },
+                      { value: "dropdown", label: "dropdown" },
+                    ]}
+                    value={field.display ?? "checkboxes"}
+                    onChange={(v) =>
+                      setField(field.id, { display: v === "dropdown" ? "dropdown" : "checkboxes" })
+                    }
+                  />
+                )}
+                {["select", "radio", "multiselect"].includes(field.input) && (
                   <TagsInput
                     label="Options"
                     size="xs"

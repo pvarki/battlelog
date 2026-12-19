@@ -30,7 +30,7 @@ export const FilterInput = ({
       />
     );
   }
-  if (kind === "choice") {
+  if (kind === "choice" || kind === "multi") {
     const values = [...new Set([...column.options.map((o) => o.value), ...seen.filter(Boolean)])];
     return (
       <MultiSelect

@@ -164,7 +164,10 @@ export const useBoundEvents = (eventIds: string[], seed: EventResponse[] = []) =
     }
     const state = resolveBound(heads[eventId], eventId, field);
     const draft = drafts[eventId]?.[field.trim()];
-    return state.state === "ok" && draft !== undefined ? { state: "ok", value: draft } : state;
+    // A first write to a field the data lacks shows at once too.
+    return draft !== undefined && (state.state === "ok" || state.state === "missing-field")
+      ? { state: "ok", value: draft }
+      : state;
   };
 
   return { heads, resolve, write, flush };
