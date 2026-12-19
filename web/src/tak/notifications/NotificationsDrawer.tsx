@@ -1,4 +1,14 @@
-import { Badge, Button, Group, Menu, ScrollArea, Stack, Text, UnstyledButton } from "@mantine/core";
+import {
+  Badge,
+  Button,
+  Group,
+  Kbd,
+  Menu,
+  ScrollArea,
+  Stack,
+  Text,
+  UnstyledButton,
+} from "@mantine/core";
 import {
   IconArrowBackUp,
   IconCheck,
@@ -9,6 +19,7 @@ import {
   IconFile,
   IconMapPin,
   IconPackage,
+  IconPlayerPlay,
   IconTrash,
   IconUsersPlus,
 } from "@tabler/icons-react";
@@ -19,12 +30,15 @@ import { SectionHeading } from "../../components/SectionHeading.tsx";
 import { formatAge } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
 import { useIsMobile } from "../../viewport.ts";
-import type { Position, TakItem } from "../cot.ts";
+import type { RecipientGroup } from "../contacts/SendTo.tsx";
+import type { CotEvent, Position, TakItem } from "../cot.ts";
 import { distance } from "../geo.ts";
+import type { Sender } from "../identity.ts";
 import { isOnTak } from "../inbox/fileshare.ts";
 import { useImported } from "../inbox/import.ts";
 import { formatSize, importAndReport } from "../inbox/InboxSection.tsx";
 import { anchorOf, count, hasPosition, sidcOf } from "../items.ts";
+import type { Mission } from "../missions/missions.ts";
 import { PanelActions, PanelFooter, PanelMenu } from "../panel.tsx";
 import { contentHashes, takBaseUrl, takPublicUrl } from "../rest.ts";
 import { useUnits } from "../settings.ts";
@@ -38,6 +52,8 @@ import {
   noticeChips,
   stepNotice,
 } from "./notices.ts";
+import { isProcessable, nextToProcess } from "./process.ts";
+import { ProcessView } from "./ProcessView.tsx";
 import { clearHandledNotices, handleNotice, markNoticesRead, useNotices } from "./store.ts";
 
 const CHIP_LABELS = {
@@ -180,10 +196,23 @@ const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
+/** What processing an observation needs: who and where it can go, and how changes are written. */
+export type ProcessProps = {
+  contacts: RecipientGroup[];
+  missions: Mission[];
+  clientUid: string | undefined;
+  sender: Sender;
+  readOnlyReason: (item: TakItem) => string | undefined;
+  sendReason: string | undefined;
+  planActive: boolean;
+  onSubmit: (event: CotEvent) => void;
+};
+
 /**
  * Everything that wants the user's attention, as one review queue: items sent
  * to me, new content in subscribed feeds, received packages, feed invitations
- * and geofence crossings. Newest first; J and K move, Enter opens, H handles.
+ * and geofence crossings. Newest first; J and K move, H handles, Enter
+ * processes an observation (or opens anything else).
  */
 export const NotificationsDrawer = ({
   subscribed,
@@ -194,6 +223,7 @@ export const NotificationsDrawer = ({
   onOpen,
   onShow,
   onOpenPlan,
+  process,
 }: {
   /** Whether any feed is subscribed here, i.e. whether feed updates can arrive. */
   subscribed: boolean;
@@ -209,10 +239,12 @@ export const NotificationsDrawer = ({
   /** Shows the notice's item on the map without opening it. */
   onShow: (notice: Notice) => void;
   onOpenPlan: (id: string) => void;
+  process: ProcessProps;
 }) => {
   const notices = useNotices();
   const now = useNow(30_000);
   const isMobile = useIsMobile();
+  const units = useUnits();
   const [showHandled, setShowHandled] = useState(false);
   const [chipId, setChipId] = useState("all");
   const [cursor, setCursor] = useState<string>();
@@ -223,6 +255,15 @@ export const NotificationsDrawer = ({
   const queue = shown.filter((n) => n.handled === undefined);
   const handled = shown.filter((n) => n.handled !== undefined);
   const rows = showHandled ? [...queue, ...handled] : queue;
+  const [processingId, setProcessingId] = useState<string>();
+  const itemFor = (n: Notice) => (n.uid ? itemOf(n.uid) : undefined);
+  const processable = (n: Notice) => isProcessable(n, itemFor(n));
+  const processing = queue.find((n) => n.id === processingId);
+  const processingItem = processing && itemFor(processing);
+  const atCursor = queue.find((n) => n.id === cursor);
+  const toProcess =
+    atCursor && processable(atCursor) ? atCursor : nextToProcess(queue, undefined, processable);
+  const byOf = (n: Notice) => n.by ?? (n.creatorUid && (callsignOf(n.creatorUid) ?? n.creatorUid));
 
   const open = (notice: Notice) => {
     setCursor(notice.id);
@@ -243,8 +284,16 @@ export const NotificationsDrawer = ({
       ?.scrollIntoView({ block: "nearest" });
   };
 
+  const startProcessing = (notice: Notice | undefined) => {
+    if (!notice) return setProcessingId(undefined);
+    setProcessingId(notice.id);
+    setCursor(notice.id);
+    markNoticesRead((n) => n.id === notice.id);
+    onShow(notice);
+  };
+
   useEffect(() => {
-    if (!active) return;
+    if (!active || processing) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
       if (e.target instanceof Element && e.target.closest('[role="dialog"], [role="menu"]')) return;
@@ -259,8 +308,10 @@ export const NotificationsDrawer = ({
         e.key === "Enter" &&
         current &&
         !(e.target instanceof Element && e.target.closest(".tak-notice-row"))
-      )
-        open(current);
+      ) {
+        if (processable(current)) startProcessing(current);
+        else open(current);
+      } else if (e.key === "Enter" && !current && toProcess) startProcessing(toProcess);
       else return;
       // Before the map page's own keys: H is Replay there.
       e.preventDefault();
@@ -277,15 +328,44 @@ export const NotificationsDrawer = ({
         notice={notice}
         item={item}
         now={now}
-        by={
-          notice.by ?? (notice.creatorUid && (callsignOf(notice.creatorUid) ?? notice.creatorUid))
-        }
+        by={byOf(notice)}
         from={from}
         selected={notice.id === cursor}
         onOpen={() => open(notice)}
       />
     );
   };
+
+  if (processing && isProcessable(processing, processingItem)) {
+    const next = nextToProcess(queue, processing.id, processable);
+    const at = hasPosition(processingItem) ? anchorOf(processingItem) : undefined;
+    return (
+      <ProcessView
+        key={processing.id}
+        item={processingItem}
+        active={active}
+        place={{ at: queue.indexOf(processing) + 1, of: queue.length }}
+        by={byOf(processing)}
+        distance={at && from ? formatRange(distance(from, at), units.distance) : undefined}
+        now={now}
+        contacts={process.contacts}
+        missions={process.missions}
+        clientUid={process.clientUid}
+        sender={process.sender}
+        readOnlyReason={process.readOnlyReason(processingItem)}
+        sendReason={process.sendReason}
+        planActive={process.planActive}
+        hasNext={!!next}
+        onSubmit={process.onSubmit}
+        onBack={() => setProcessingId(undefined)}
+        onHandled={() => {
+          handleNotice(processing.id, true);
+          startProcessing(next);
+        }}
+        onSkip={() => startProcessing(next)}
+      />
+    );
+  }
 
   return (
     <>
@@ -307,11 +387,25 @@ export const NotificationsDrawer = ({
           </Menu.Item>
         </PanelMenu>
       </PanelActions>
-      {!isMobile && notices.length > 0 && (
+      {notices.length > 0 && (
         <PanelFooter>
-          <Text fz="xs" c="dimmed" className="tak-notice-keys">
-            <kbd>J</kbd> <kbd>K</kbd> move · <kbd>Enter</kbd> open · <kbd>H</kbd> handled
-          </Text>
+          <Group gap="sm" wrap="nowrap">
+            <Button
+              size="xs"
+              leftSection={<IconPlayerPlay size={14} />}
+              rightSection={!isMobile && <Kbd size="xs">Enter</Kbd>}
+              disabled={!toProcess}
+              title={toProcess ? undefined : "Nothing in the queue to process"}
+              onClick={() => startProcessing(toProcess)}
+            >
+              Process
+            </Button>
+            {!isMobile && (
+              <Text fz="xs" c="dimmed" className="tak-notice-keys">
+                <kbd>J</kbd> <kbd>K</kbd> move · <kbd>H</kbd> handled
+              </Text>
+            )}
+          </Group>
         </PanelFooter>
       )}
       {notices.length === 0 ? (

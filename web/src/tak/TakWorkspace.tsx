@@ -753,6 +753,16 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           setOpenPlan(id);
           openDrawer("plans");
         }}
+        process={{
+          contacts,
+          missions: missions.missions ?? [],
+          clientUid: writerUid,
+          sender,
+          readOnlyReason,
+          sendReason: drawReason,
+          planActive: !!activePlan,
+          onSubmit: submit,
+        }}
       />
     ) : id === "missions" ? (
       <MissionsDrawer

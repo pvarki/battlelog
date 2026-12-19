@@ -2121,3 +2121,42 @@ body:has(.tak-workspace[data-mobile] .tak-sos-own)
 .tak-workspace[data-mobile] .tak-redx .tak-redx-menu {
   top: 56px;
 }
+
+/* Slice 21: Process observation. */
+.tak-process {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.tak-process-symbol {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.tak-process-evidence {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-dark-6);
+}
+
+.tak-process-photos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.tak-process-photos img {
+  aspect-ratio: 1;
+  width: 100%;
+}
+
+.tak-process-foot {
+  flex: 1;
+}
