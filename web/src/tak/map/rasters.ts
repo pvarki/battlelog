@@ -25,7 +25,9 @@ const showRaster = (map: MapLibreMap, id: "basemap" | "overlay", source: MapSour
 const reindexGeoJson = (map: MapLibreMap) => {
   for (const id of Object.keys(map.getStyle().sources)) {
     const source = map.getSource(id);
-    if (source instanceof GeoJSONSource) void source.getData().then((data) => source.setData(data));
+    // serialize() is synchronous: an update made right after the switch can't be overwritten.
+    const data = source instanceof GeoJSONSource ? source.serialize().data : undefined;
+    if (source instanceof GeoJSONSource && data) source.setData(data);
   }
 };
 
