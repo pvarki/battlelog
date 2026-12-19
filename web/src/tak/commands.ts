@@ -69,16 +69,18 @@ export const editEvent = (
   item: TakItem,
   edit: (detail: Element) => void,
   now = Date.now(),
-): CotEvent => {
-  const doc = parseDetail(item.event.detail);
+): CotEvent => ({
+  ...withDetail(item.event, edit),
+  time: now,
+  start: now,
+  stale: now + lifetimeOf(item.type),
+});
+
+/** The event with its detail changed by `edit`, nothing else touched. */
+export const withDetail = (event: CotEvent, edit: (detail: Element) => void): CotEvent => {
+  const doc = parseDetail(event.detail);
   edit(doc.documentElement);
-  return {
-    ...item.event,
-    time: now,
-    start: now,
-    stale: now + lifetimeOf(item.type),
-    detail: serializeChildren(doc.documentElement),
-  };
+  return { ...event, detail: serializeChildren(doc.documentElement) };
 };
 
 const UNKNOWN = 9_999_999;
