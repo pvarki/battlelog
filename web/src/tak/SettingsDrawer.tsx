@@ -8,8 +8,6 @@ import {
   Text,
   UnstyledButton,
 } from "@mantine/core";
-import { useFileDialog } from "@mantine/hooks";
-import { notifications } from "@mantine/notifications";
 import {
   IconAdjustments,
   IconArrowLeft,
@@ -25,11 +23,9 @@ import {
 import { type ComponentType, type ReactNode, useState } from "react";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { SectionHeading } from "../components/SectionHeading.tsx";
-import { applySettings, readSettingsFile, settingsFile } from "../settings-file.ts";
 import { clearAllTakData } from "./clear-content.ts";
 import { COORD_FORMATS, type CoordFormat } from "./coords.ts";
 import { BrightnessControl, DensityControl } from "./DisplayControls.tsx";
-import { download } from "./download.ts";
 import { ShortcutsSection } from "./keys/ShortcutsSection.tsx";
 import { useKeymap } from "./keys/useKeymap.ts";
 import { GroupsSection } from "./map/GroupsSection.tsx";
@@ -40,6 +36,7 @@ import { NoticeKindsSection } from "./notifications/NoticeKindsSection.tsx";
 import { PanelActions, PanelMenu, SettingRow, ToggleRow } from "./panel.tsx";
 import { setPictureSaving } from "./session.ts";
 import type { MapSettings } from "./settings.ts";
+import { exportSettings, useSettingsImport } from "./settings-files.tsx";
 import { ANGLE_UNITS, DISTANCE_UNITS, isAngleUnit, isDistanceUnit } from "./units.ts";
 
 type Props = {
@@ -154,7 +151,7 @@ const General = ({ settings }: { settings: MapSettings }) => (
 
 /** How this browser's TAK client behaves: an index of settings pages, each opened on its own. */
 export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: setPage }: Props) => {
-  const [importing, setImporting] = useState<Record<string, string>>();
+  const settingsImport = useSettingsImport();
   const [clearing, setClearing] = useState(false);
   const { overrides } = useKeymap();
   const { sets } = useIconsets();
@@ -172,24 +169,6 @@ export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: se
     shortcuts: changedKeys ? `${changedKeys} changed` : "Defaults",
   };
 
-  const importDialog = useFileDialog({
-    accept: ".json,application/json",
-    multiple: false,
-    resetOnOpen: true,
-    onChange: (files) => {
-      files?.[0]
-        ?.text()
-        .then((text) => setImporting(readSettingsFile(text)))
-        .catch((err) =>
-          notifications.show({
-            color: "danger",
-            title: "Couldn't import",
-            message: err instanceof Error ? err.message : String(err),
-          }),
-        );
-    },
-  });
-
   return (
     <Stack gap="md">
       <PanelActions>
@@ -197,16 +176,11 @@ export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: se
           <Menu.Item
             leftSection={<IconDownload size={14} />}
             title="Shortcuts, map choices and the rest of this browser's BattleLog settings; not sign-ins"
-            onClick={() =>
-              download(
-                new Blob([settingsFile(localStorage)], { type: "application/json" }),
-                "battlelog-settings.json",
-              )
-            }
+            onClick={exportSettings}
           >
             Export settings
           </Menu.Item>
-          <Menu.Item leftSection={<IconUpload size={14} />} onClick={importDialog.open}>
+          <Menu.Item leftSection={<IconUpload size={14} />} onClick={settingsImport.open}>
             Import settings…
           </Menu.Item>
           <Menu.Divider />
@@ -220,19 +194,7 @@ export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: se
           </Menu.Item>
         </PanelMenu>
       </PanelActions>
-      <ConfirmDialog
-        opened={!!importing}
-        onClose={() => setImporting(undefined)}
-        title="Import settings?"
-        confirmLabel="Import and reload"
-        onConfirm={() => {
-          if (importing) applySettings(localStorage, importing);
-          location.reload();
-        }}
-      >
-        The file's {Object.keys(importing ?? {}).length} settings replace this browser's, and the
-        page reloads to use them.
-      </ConfirmDialog>
+      {settingsImport.dialog}
       <ConfirmDialog
         opened={clearing}
         onClose={() => setClearing(false)}
