@@ -51,30 +51,48 @@ const openSettings = (initial: FormConfig) => {
     node.remove();
   });
 
+  const buttons = () => [...document.querySelectorAll<HTMLElement>("button")];
+  const press = (el: HTMLElement) => flushSync(() => el.click());
+  const click = (match: (b: HTMLElement) => boolean) => press(buttons().find(match)!);
+  const byText = (text: string) => (b: HTMLElement) => b.textContent === text;
+  const byName = (name: string) => (b: HTMLElement) => b.getAttribute("aria-label") === name;
+  /** The field rows: closed rows and the open one, in order. */
+  const rows = () => [...node.querySelectorAll<HTMLElement>("[data-sortable]")];
+  /** Opens the nth field, as clicking its row does. */
+  const open = (index: number) => {
+    const row = rows()[index]!.querySelector<HTMLElement>('button[aria-expanded="false"]');
+    if (row) press(row);
+  };
   const input = (label: string, index = 0): HTMLInputElement => {
-    const found = [...node.querySelectorAll("label")].filter((l) => l.textContent === label)[index];
+    if (node.querySelector("[data-sortable]")) open(index);
+    if (label === "Data key") {
+      const advanced = buttons().find(byText("Advanced"))!;
+      if (advanced.getAttribute("aria-expanded") === "false") press(advanced);
+    }
+    const found = [...node.querySelectorAll("label")].find(
+      (l) => l.textContent?.replace(/\s*\*$/, "") === label,
+    );
     return document.getElementById(found!.htmlFor) as HTMLInputElement;
   };
   return {
     input,
-    /** Picks an option of the first field's Input select. */
+    /** Picks an option of the first field's Answer type select. */
     chooseInput: (option: string) => {
-      flushSync(() => input("Input").click());
-      const found = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
-        (o) => o.textContent === option,
+      press(input("Answer type"));
+      press(
+        [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+          (o) => o.textContent === option,
+        )!,
       );
-      flushSync(() => found!.click());
     },
-    addField: async () => {
-      const click = (text: string) =>
-        flushSync(() =>
-          [...document.querySelectorAll<HTMLElement>("button")]
-            .find((b) => b.textContent === text)!
-            .click(),
-        );
-      click("Add field");
-      await expect.poll(() => document.body.textContent).toContain("Custom field");
-      click("Custom field");
+    open,
+    click,
+    byText,
+    byName,
+    rows,
+    addField: (type = "Short text") => {
+      click(byText("Add"));
+      click((b) => b.textContent!.startsWith(type));
     },
     /** Types `text` one character at a time over what the input holds. */
     type: (el: HTMLInputElement, text: string) => {
@@ -103,9 +121,9 @@ const keyOf = (config: FormConfig, index = 0) => {
   return field?.kind === "data" ? field.key : undefined;
 };
 
-test("a new field is keyed by its finished label, not a half-typed one", async () => {
+test("a new field is keyed by its finished label, not a half-typed one", () => {
   const settings = openSettings({ reportType: "flight", fields: [] });
-  await settings.addField();
+  settings.addField();
   settings.type(settings.input("Label"), "Pilot name");
   expect(keyOf(settings.stored())).toBeUndefined();
 
@@ -172,7 +190,7 @@ test("closing the settings keys fields inside tabs, and leaves keyed or TAK ones
   expect(finalizedConfig(done)).toBe(done.config);
 });
 
-test("a new field doesn't take the key a renamed field kept", async () => {
+test("a new field doesn't take the key a renamed field kept", () => {
   const settings = openSettings({
     reportType: "flight",
     fields: [
@@ -180,9 +198,9 @@ test("a new field doesn't take the key a renamed field kept", async () => {
       { id: "f", kind: "fixed", target: "data", key: "pilot-2", value: "x" },
     ],
   });
-  await settings.addField();
-  settings.type(settings.input("Label", 1), "Pilot");
-  expect(settings.input("Data key", 1).placeholder).toBe("pilot-3");
+  settings.addField();
+  settings.type(settings.input("Label", 2), "Pilot");
+  expect(settings.input("Data key", 2).placeholder).toBe("pilot-3");
 
   const closed = settings.close();
   expect(keyOf(closed, 2)).toBe("pilot-3");
@@ -220,6 +238,121 @@ test("a key that isn't text doesn't break the settings", () => {
   const settings = openSettings({ ...unkeyed, fields: [broken] });
   settings.type(settings.input("Label"), "Ohjaaja");
   expect(keyOf(settings.close())).toBe("lent-j");
+});
+
+/** Every form widget a shipped template holds, tabs included. */
+const templateForms = (): [string, FormConfig][] => {
+  const files = import.meta.glob<unknown>("../../../../server/templates/*.json", {
+    eager: true,
+    import: "default",
+  });
+  const found: [string, FormConfig][] = [];
+  const walk = (name: string, value: unknown) => {
+    if (typeof value !== "object" || value === null) return;
+    const { type, config } = value as { type?: unknown; config?: unknown };
+    if (type === "form" && config) found.push([name, config as FormConfig]);
+    Object.values(value).forEach((v) => walk(name, v));
+  };
+  Object.entries(files).forEach(([path, file]) => walk(path.split("/").pop()!, file));
+  return found;
+};
+
+/** What the form stores for a value in every custom field. */
+const storedData = (config: FormConfig) =>
+  buildEvent(
+    config,
+    Object.fromEntries(config.fields.flatMap((f) => (f.kind === "data" ? [[f.id, "value"]] : []))),
+  ).data;
+
+test("the templates have forms to check", () => {
+  expect(templateForms().length).toBeGreaterThan(0);
+});
+
+test.each(templateForms())("%s: looking through the settings changes nothing", (_, config) => {
+  const settings = openSettings(config);
+  config.fields.forEach((_, i) => settings.open(i));
+  settings.click(settings.byText("More options"));
+  settings.click(settings.byName("Back"));
+  // Untouched settings are never written back: the page saves only a changed config.
+  expect(settings.stored()).toBe(config);
+});
+
+test.each(templateForms())("%s: an edit keeps report type, keys and values", (_, config) => {
+  const settings = openSettings(config);
+  settings.type(settings.input("Title"), "Renamed");
+  const closed = settings.close();
+  expect(closed.reportType).toBe(config.reportType);
+  expect(storedData(closed)).toEqual(storedData(config));
+  expect(closed.fields.map((f) => ({ ...f, key: undefined }))).toEqual(
+    config.fields.map((f) => ({ ...f, key: undefined })),
+  );
+});
+
+const choice: FormConfig = {
+  reportType: "flight",
+  fields: [
+    { id: "s", kind: "data", label: "Tila", key: "tila", input: "select", options: ["a", "b"] },
+    { id: "h", kind: "event", field: "header" },
+  ],
+};
+
+test("a select field shows as Radio and stays a select", () => {
+  const settings = openSettings(choice);
+  expect(settings.input("Answer type").value).toBe("Radio (pick one)");
+  expect(settings.stored()).toBe(choice);
+});
+
+test("options are added by Enter and by pasted list, without empty or repeated ones", () => {
+  const settings = openSettings(choice);
+  settings.open(0);
+  settings.click((b) => b.textContent === "a, b");
+  const input = document.querySelector<HTMLInputElement>('input[aria-label="New option"]')!;
+  settings.type(input, "c, a, ,d");
+  flushSync(() =>
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })),
+  );
+  expect(settings.stored().fields[0]).toMatchObject({ options: ["a", "b", "c", "d"] });
+  settings.click(settings.byName("Remove b"));
+  expect(settings.stored().fields[0]).toMatchObject({ options: ["a", "c", "d"] });
+});
+
+test("a removed field comes back in its place with Undo", () => {
+  const settings = openSettings(choice);
+  settings.click(settings.byName("Remove Tila"));
+  expect(settings.stored().fields.map((f) => f.id)).toEqual(["h"]);
+  settings.click(settings.byText("Undo"));
+  expect(settings.stored()).toEqual(choice);
+});
+
+test("arrow keys on a handle reorder the fields", () => {
+  const settings = openSettings(choice);
+  const handle = settings.rows()[0]!.querySelector("button")!;
+  flushSync(() =>
+    handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })),
+  );
+  expect(settings.stored().fields.map((f) => f.id)).toEqual(["h", "s"]);
+});
+
+test("a new field opens focused, and a used event field isn't offered again", () => {
+  const settings = openSettings(choice);
+  settings.addField("Event field");
+  expect(settings.stored().fields[2]).toMatchObject({ kind: "event", field: "eventTime" });
+  expect(document.activeElement).toBe(settings.input("Label", 2));
+});
+
+test("the report type is stored only after the warning is confirmed", async () => {
+  const settings = openSettings(choice);
+  settings.click(settings.byText("More options"));
+  const input = () => settings.input("Report type");
+  expect(input().readOnly).toBe(true);
+  settings.click(settings.byText("Change report type"));
+  settings.type(input(), "sortie");
+  expect(settings.stored().reportType).toBe("flight");
+  settings.click(settings.byText("Save"));
+  await expect.poll(() => document.body.textContent).toContain("will not load in this form");
+  expect(settings.stored().reportType).toBe("flight");
+  settings.click(settings.byText("Change"));
+  expect(settings.stored().reportType).toBe("sortie");
 });
 
 test.each([

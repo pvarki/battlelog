@@ -405,3 +405,8 @@
 .mantine-ActionIcon-root {
   --ai-size-sm: 24px;
 }
+
+/* A settings sub-view puts its own header in the drawer title, replacing the widget's. */
+.settings-header-slot:not(:empty) + .settings-header-default {
+  display: none;
+}
