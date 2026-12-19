@@ -88,12 +88,18 @@ const views = [
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-const open = async (rule: RuleInput, dashboards: unknown = views, previewCount = 0) => {
+const open = async (
+  rule: RuleInput,
+  dashboards: unknown = views,
+  previewCount = 0,
+  events: unknown[] = [],
+) => {
   const saved = { ...rule, id: "r1", version: "v1", held: { reservations: 2, events: 1 } };
   const posted: { id?: string; preview: boolean; rule: RuleInput }[] = [];
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const json = (body: unknown) => new Response(JSON.stringify(body));
     if (url.includes("/dashboards")) return json(dashboards);
+    if (url.includes("/events?")) return json(events);
     if (url.includes("/event-rules")) {
       if (init?.method !== "POST") return json({ canManage: true, rules: [saved] });
       const body = JSON.parse(String(init.body));
@@ -155,6 +161,21 @@ test.each([
   // Equal values would pass with a key added as undefined or a list reordered; the text wouldn't.
   expect(JSON.stringify(ui.posted[0]!.rule.targets)).toBe(JSON.stringify(stored.targets));
 });
+
+test.each([
+  { lists: 1, expected: "1 active task matches now." },
+  { lists: 499, expected: "1 or more active tasks match now." },
+])(
+  "the live rule count ignores $lists lists containing the trigger value",
+  async ({ lists, expected }) => {
+    const ui = await open(stored, views, 0, [
+      { data: { state: "flying" } },
+      ...Array.from({ length: lists }, () => ({ data: { state: ["flying", "reported"] } })),
+    ]);
+    await ui.pickRule();
+    await expect.poll(() => document.body.textContent).toContain(expected);
+  },
+);
 
 test("an unchanged enabled rule saves without a preview", async () => {
   const enabled = { ...stored, enabled: true };
