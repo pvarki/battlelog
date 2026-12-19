@@ -77,9 +77,9 @@ const parseMgrs = (text: string): Position | undefined => {
   }
 };
 
-/** `N 6675000 E 385000`; Finnish P/I letters too. */
+/** `N 6675000 E 385000`; Finnish P/I letters too. Western Åland eastings have 5 digits. */
 const parseTm35fin = (text: string): Position | undefined => {
-  const m = /^[NP]\s*:?\s*(\d{7})(?:\.\d+)?[\s,;]+[EI]\s*:?\s*(\d{6})(?:\.\d+)?$/i.exec(text);
+  const m = /^[NP]\s*:?\s*(\d{7})(?:\.\d+)?[\s,;]+[EI]\s*:?\s*(\d{1,7})(?:\.\d+)?$/i.exec(text);
   if (!m) return undefined;
   return inRange(TM35FIN.inverse([Number(m[2]), Number(m[1])]));
 };
