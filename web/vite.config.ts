@@ -87,7 +87,16 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       react({ babel: { plugins: ["babel-plugin-react-compiler"] } }),
       VitePWA({
+        strategies: "injectManifest",
+        srcDir: "src",
+        filename: "sw.ts",
         registerType: "autoUpdate",
+        devOptions: {
+          // Opt-in during `pnpm dev` (`VITE_PWA_DEV=1 pnpm dev`) so local push
+          // works on localhost without interfering with normal HMR dev sessions.
+          enabled: process.env.VITE_PWA_DEV === "1",
+          type: "module",
+        },
         manifest: {
           id: "/",
           name: "BattleLog",
@@ -108,38 +117,13 @@ export default defineConfig(({ command, mode }) => {
             },
           ],
         },
-        workbox: {
+        injectManifest: {
           globPatterns: ["**/*.{js,mjs,css,html,svg,png,woff2}"],
           // Chat needs the network anyway; don't make every install download the Matrix SDK.
           // Keep the large, lazy-loaded chat and spreadsheet editors out of the app shell.
           globIgnores: ["**/matrix-*.js", "assets/univer-*.{js,css}"],
           // The tactical graphics renderer (C5Ren, 7.4 MB) must work offline like the map.
           maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
-          navigateFallbackDenylist: [/^\/(api|uploads|rmapi|healthz|openapi\.json)/],
-          // Map tiles seen once stay available offline; "Save this area" fills the same cache.
-          runtimeCaching: [
-            {
-              // Map tiles only: MapLibre fetches them cross-origin, without credentials, asking
-              // for image/*. TAK's own files (photos, packages) and our uploads carry the user's
-              // credentials and must never outlive the session in a cache.
-              urlPattern: ({ request, url, sameOrigin }) =>
-                !sameOrigin &&
-                request.mode === "cors" &&
-                request.credentials !== "include" &&
-                !url.pathname.startsWith("/Marti/") &&
-                !!request.headers.get("accept")?.startsWith("image/"),
-              handler: "CacheFirst",
-              options: {
-                cacheName: "map-tiles",
-                expiration: {
-                  maxEntries: 20_000,
-                  maxAgeSeconds: 60 * 60 * 24 * 60,
-                  purgeOnQuotaError: true,
-                },
-                cacheableResponse: { statuses: [200] },
-              },
-            },
-          ],
         },
       }),
     ],

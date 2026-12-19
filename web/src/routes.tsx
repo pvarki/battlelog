@@ -10,6 +10,7 @@ import {
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import {
+  IconBell,
   IconLoader2,
   IconPlugConnectedX,
   IconPointFilled,
@@ -31,7 +32,7 @@ import {
 } from "@tanstack/react-router";
 import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { z } from "zod";
-import { type DashboardResponse, dashboardsApi, rssApi } from "./api.ts";
+import { type DashboardResponse, dashboardsApi, pushApi, rssApi } from "./api.ts";
 import { Placeholder } from "./components/Placeholder.tsx";
 import { DashboardNav, DashboardRail } from "./dashboard/DashboardNav.tsx";
 import { MobileViews } from "./dashboard/MobileViews.tsx";
@@ -41,6 +42,7 @@ import { CONNECTION_LABEL, useConnectionState } from "./events/live-events.ts";
 import { GuideHost } from "./guides/GuideHost.tsx";
 import { useAutoGuide } from "./guides/store.ts";
 import { DashboardsPage } from "./pages/DashboardsPage.tsx";
+import { NotificationsPage } from "./pages/NotificationsPage.tsx";
 import { RssFeedsPage } from "./pages/RssFeedsPage.tsx";
 import { useStoredSetting } from "./stored-setting.ts";
 import { TakIndicator } from "./tak/TakIndicator.tsx";
@@ -215,6 +217,12 @@ const Shell = ({
                 </ActionIcon>
               </Menu.Target>
               <Menu.Dropdown>
+                <Menu.Item
+                  leftSection={<IconBell size={16} />}
+                  renderRoot={(props) => <Link to="/settings/notifications" {...props} />}
+                >
+                  Notifications
+                </Menu.Item>
                 <Menu.Item
                   leftSection={<IconRss size={16} />}
                   renderRoot={(props) => <Link to="/settings/rss-feeds" {...props} />}
@@ -425,6 +433,22 @@ export const mapRoute = createRoute({
   component: lazyRouteComponent(() => import("./pages/MapPage.tsx"), "MapPage"),
 });
 
+const notificationsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/settings/notifications",
+  loader: async () => {
+    const [subsRes, configRes] = await Promise.all([
+      pushApi.subscriptions.$get(),
+      pushApi.config.$get(),
+    ]);
+    if (!subsRes.ok) throw new Error("Could not load notification devices.");
+    if (!configRes.ok) throw new Error("Could not load notification configuration.");
+    const [subscriptions, config] = await Promise.all([subsRes.json(), configRes.json()]);
+    return { subscriptions, vapidPublicKey: config.vapidPublicKey };
+  },
+  component: NotificationsPage,
+});
+
 const rssFeedsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/settings/rss-feeds",
@@ -441,5 +465,6 @@ export const routeTree = rootRoute.addChildren([
   dashboardRoute,
   eventExplorerRoute,
   mapRoute,
+  notificationsRoute,
   rssFeedsRoute,
 ]);
