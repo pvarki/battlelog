@@ -71,6 +71,7 @@ import { ItemDetails } from "./items/ItemDetails.tsx";
 import { ItemsDrawer } from "./items/ItemsDrawer.tsx";
 import { useKeymap } from "./keys/useKeymap.ts";
 import { LayersDrawer } from "./layers/LayersDrawer.tsx";
+import { nextViewName, viewOf } from "./layers/saved-views.ts";
 import { ActionRing } from "./map/ActionRing.tsx";
 import { DEFAULT_BASEMAP, type MapSource, useMapSources } from "./map/basemaps.ts";
 import { centreOnItem, flyToPosition } from "./map/camera.ts";
@@ -180,7 +181,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     if (eventId) setCollapsed(false);
     selectEventId(eventId);
   };
-  const [chooser, setChooser] = useState<{ uids: string[]; at: { x: number; y: number } }>();
+  const [chooser, setChooser] = useState<{
+    uids: string[];
+    at: { x: number; y: number };
+    position: Position;
+  }>();
   const [openMission, setOpenMission] = useState<string>();
   const [openPlan, setOpenPlan] = useState<string>();
   const [settingsPage, setSettingsPage] = useState<SettingsPage>();
@@ -491,8 +496,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   };
 
   // ATAK's radial menu: a tap, right-click or long press on an item opens it.
-  const [ringUid, setRingUid] = useState<string>();
+  // A shape's ring opens where it was pressed, as ATAK's does; a point's on the point.
+  const [ring, setRing] = useState<{ uid: string; at?: Position }>();
+  const ringUid = ring?.uid;
   const ringItem = ringUid ? currentItem(ringUid) : undefined;
+  const ringAnchor = ringItem && (ring?.at ?? anchorOf(ringItem));
   const [mapMenu, setMapMenu] = useState<{ at: { x: number; y: number }; position: Position }>();
   /** A ring choice the details panel carries out with its own dialogs. */
   const [detailsRequest, setDetailsRequest] = useState<MoreAction>();
@@ -504,13 +512,13 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     rings: !drawReason && canHaveRings(item),
     track: !settings.showAllTracks,
   });
-  const openRing = (item: TakItem) => {
+  const openRing = (item: TakItem, pressedAt?: Position) => {
     setChooser(undefined);
     setMapMenu(undefined);
-    setRingUid(item.uid);
+    setRing({ uid: item.uid, at: isPointItem(item) ? undefined : pressedAt });
   };
-  const runRing = (item: TakItem, action: RingAction) => {
-    setRingUid(undefined);
+  const runRing = (item: TakItem, anchor: Position, action: RingAction) => {
+    setRing(undefined);
     switch (action) {
       case "details":
         return setSelectedUid(item.uid);
@@ -526,7 +534,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         setSelectedUid(item.uid);
         return editShape(item);
       case "rangeBearing":
-        return tools.rabFrom(endAt(anchorOf(item), item));
+        return tools.rabFrom(endAt(anchor, item));
       case "rings":
         return startRingsOn("rings", item, items);
       default:
@@ -537,10 +545,12 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   /** Right-click or long press: the ring on an item, the map's own menu elsewhere. */
   const openMenu = (uids: string[], at: { x: number; y: number }, position: Position) => {
     if (tools.busy || tools.mode || raiseEmergency.picking || placingSelf) return;
-    const item = uids[0] ? currentItem(uids[0]) : undefined;
-    if (item) return openRing(item);
+    // A marker over an area is what was meant, as ATAK hit-tests points first.
+    const under = uids.flatMap((uid) => currentItem(uid) ?? []);
+    const item = under.find(isPointItem) ?? under[0];
+    if (item) return openRing(item, position);
     setChooser(undefined);
-    setRingUid(undefined);
+    setRing(undefined);
     setMapMenu({ at, position });
   };
   /** The menu key: the ring on the selection, or the map's menu at its centre. */
@@ -622,7 +632,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       if (raiseEmergency.picking) raiseEmergency.stopPicking();
       else if (placingSelf) setPlacingSelf(false);
       else if (chooser) setChooser(undefined);
-      else if (ringUid) setRingUid(undefined);
+      else if (ring) setRing(undefined);
       else if (mapMenu) setMapMenu(undefined);
       else if (goToPin.current) clearGoToPin();
       else if (tools.laser) tools.stopMode();
@@ -1006,9 +1016,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
               return;
             }
             clearGroup();
-            setChooser(uids.length > 1 ? { uids, at } : undefined);
+            setChooser(uids.length > 1 ? { uids, at, position } : undefined);
             const item = uids.length === 1 && uids[0] ? currentItem(uids[0]) : undefined;
-            if (item) return openRing(item);
+            if (item) return openRing(item, position);
             if (uids.length) return;
             if (eventIds[0]) return selectEvent(eventIds[0]);
             setSelectedUid(undefined);
@@ -1270,15 +1280,16 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           <PickChooser
             items={chooser.uids.flatMap((uid) => items.find((i) => i.uid === uid) ?? [])}
             at={chooser.at}
-            onPick={openRing}
+            onPick={(item) => openRing(item, chooser.position)}
             onClose={() => setChooser(undefined)}
           />
         )}
-        {map && ringItem && hasPosition(ringItem) && (
+        {map && ringItem && ringAnchor && hasPosition(ringItem) && (
           <ActionRing
             key={ringItem.uid}
             map={map}
             item={ringItem}
+            anchor={ringAnchor}
             slots={ringActions(
               ringItem,
               itemActions(ringItem, {
@@ -1293,14 +1304,14 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
             following={lock?.uid === ringItem.uid}
             houndActive={!!houndOf(ringItem)?.active}
             tracking={settings.showAllTracks || trackedUids.has(ringItem.uid)}
-            onRun={(action) => runRing(ringItem, action)}
-            onClose={() => setRingUid(undefined)}
+            onRun={(action) => runRing(ringItem, ringAnchor, action)}
+            onClose={() => setRing(undefined)}
             from={ownPosition.fix?.position}
             units={settings.units}
             touch={isMobile}
           />
         )}
-        {mapMenu && (
+        {map && mapMenu && (
           <MapMenu
             {...mapMenu}
             coordFormat={settings.coordFormat}
@@ -1313,6 +1324,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
               if (needsPosition()) return;
               tools.stopMode();
               hound.houndPoint(mapMenu.position);
+            }}
+            onSaveView={() => {
+              const name = nextViewName(settings.savedViews);
+              settings.setSavedViews([...settings.savedViews, viewOf(map, name, basemap.id)]);
+              notifications.show({ color: "success", message: `Saved as ${name}` });
             }}
             onClose={() => setMapMenu(undefined)}
           />

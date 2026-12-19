@@ -1,6 +1,6 @@
 import { Paper, Text, UnstyledButton } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconCopy, IconMapPin, IconRoute, IconRuler2 } from "@tabler/icons-react";
+import { IconCopy, IconMapPin, IconRoute, IconRuler2, IconStar } from "@tabler/icons-react";
 import { type ComponentType, useEffect, useRef } from "react";
 import { type CoordFormat, formatCoord } from "../coords.ts";
 import type { Position } from "../cot.ts";
@@ -21,13 +21,15 @@ type Props = {
   markReason: string | undefined;
   onMeasure: () => void;
   onBloodhound: () => void;
+  /** Keeps the map as it is now among the saved views (Maps → View). */
+  onSaveView: () => void;
   onClose: () => void;
 };
 
 /**
  * Right-click or long-press on the empty map: what ATAK starts with a tool
- * first and a point second, here the point first. Red X, Go to and saved
- * views join when they're built.
+ * first and a point second, here the point first. Red X and Go to join
+ * when they're built.
  */
 export const MapMenu = ({
   at,
@@ -37,6 +39,7 @@ export const MapMenu = ({
   markReason,
   onMeasure,
   onBloodhound,
+  onSaveView,
   onClose,
 }: Props) => {
   const first = useRef<HTMLButtonElement>(null);
@@ -55,6 +58,7 @@ export const MapMenu = ({
           () => notifications.show({ color: "danger", message: "Couldn't copy the coordinate" }),
         ),
     },
+    { label: "Save this view", Icon: IconStar, run: onSaveView },
   ];
   return (
     <>
