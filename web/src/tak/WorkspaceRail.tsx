@@ -5,27 +5,35 @@ import {
   IconChecklist,
   IconClipboardList,
   IconFolders,
-  IconList,
+  IconMap,
   IconMessage,
   IconSettings,
   IconStack2,
 } from "@tabler/icons-react";
 
+type Drawer = { label: string; title?: string; Icon: typeof IconMap };
+
+/** ATAK's names: the rail label, and the panel title where ATAK's differs. */
 export const DRAWERS = {
-  items: { label: "Items", Icon: IconList },
+  items: { label: "Overlays", title: "Overlay Manager", Icon: IconStack2 },
   missions: { label: "Data Sync", Icon: IconFolders },
   notifications: { label: "Updates", Icon: IconBell },
   plans: { label: "Plans", Icon: IconClipboardList },
-  layers: { label: "Layers", Icon: IconStack2 },
+  layers: { label: "Maps", Icon: IconMap },
   chat: { label: "Chat", Icon: IconMessage },
   contacts: { label: "Contacts", Icon: IconAddressBook },
   checklists: { label: "Checklists", Icon: IconChecklist },
   settings: { label: "Settings", Icon: IconSettings },
-} as const;
+} satisfies Record<string, Drawer>;
 
 export type DrawerId = keyof typeof DRAWERS;
 
 export const DRAWER_IDS = Object.keys(DRAWERS) as DrawerId[];
+
+export const panelTitle = (id: DrawerId) => {
+  const drawer: Drawer = DRAWERS[id];
+  return drawer.title ?? drawer.label;
+};
 
 /** Focuses a drawer's rail button, e.g. to hand focus back when the drawer closes. */
 export const focusRailButton = (id: DrawerId) =>

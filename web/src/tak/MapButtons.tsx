@@ -1,34 +1,18 @@
-import { ActionIcon, Alert } from "@mantine/core";
-import {
-  IconCurrentLocation,
-  IconHistory,
-  IconPlugConnectedX,
-  IconUrgent,
-} from "@tabler/icons-react";
+import { ActionIcon, Alert, Button } from "@mantine/core";
+import { IconCurrentLocation, IconPlugConnectedX, IconUrgent } from "@tabler/icons-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { createPortal } from "react-dom";
-import type { CoordFormat } from "./coords.ts";
-import { MapImageButton } from "./map/MapImageButton.tsx";
 import type { TakStatus } from "./session.ts";
 
-/** Locate, Replay, the map image and Raise emergency, in MapLibre's own control stack under zoom and compass. */
+/** Locate, in MapLibre's own control stack under zoom and compass: the right edge holds only the view. */
 export const MapButtons = ({
   map,
   locating,
   onLocate,
-  replaying,
-  onReplay,
-  coordFormat,
-  emergency,
 }: {
   map: MapLibreMap | undefined;
   locating: boolean;
   onLocate: () => void;
-  replaying: boolean;
-  onReplay: () => void;
-  coordFormat: CoordFormat;
-  /** Whether the user's own alert is up, and why they can't raise one, if so. */
-  emergency: { active: boolean; reason: string | undefined; onRaise: () => void };
 }) => {
   const controls = map?.getContainer().querySelector<HTMLElement>(".maplibregl-ctrl-top-right");
   if (!map || !controls) return null;
@@ -45,34 +29,36 @@ export const MapButtons = ({
       >
         <IconCurrentLocation size={18} />
       </ActionIcon>
-      <ActionIcon
-        className="tak-replay"
-        variant="default"
-        size="md"
-        aria-label="Replay history"
-        title="Replay history"
-        aria-pressed={replaying}
-        onClick={onReplay}
-      >
-        <IconHistory size={18} />
-      </ActionIcon>
-      <MapImageButton map={map} coordFormat={coordFormat} />
-      <ActionIcon
-        className="tak-raise-emergency"
-        variant="default"
-        size="md"
-        aria-label="Raise emergency"
-        title={emergency.reason ?? (emergency.active ? "Your emergency is up" : "Raise emergency")}
-        aria-pressed={emergency.active}
-        disabled={!!emergency.reason}
-        onClick={emergency.onRaise}
-      >
-        <IconUrgent size={18} />
-      </ActionIcon>
     </div>,
     controls,
   );
 };
+
+/** Raise emergency, alone in the map's corner so it is never hit for a map button, nor missed. */
+export const SosButton = ({
+  active,
+  reason,
+  onRaise,
+}: {
+  /** Whether the user's own alert is up. */
+  active: boolean;
+  /** Why the user can't raise one, if so. */
+  reason: string | undefined;
+  onRaise: () => void;
+}) => (
+  <Button
+    className="tak-sos"
+    color="danger"
+    leftSection={<IconUrgent size={18} />}
+    title={reason ?? (active ? "Your emergency is up" : "Raise emergency")}
+    aria-label="Raise emergency"
+    aria-pressed={active}
+    disabled={!!reason}
+    onClick={onRaise}
+  >
+    SOS
+  </Button>
+);
 
 export const ConnectionBanner = ({ status }: { status: TakStatus }) => {
   if (status.connection !== "down") return null;

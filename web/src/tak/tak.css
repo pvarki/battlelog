@@ -1,10 +1,10 @@
 .tak-workspace {
   display: grid;
-  grid-template-columns: auto auto 1fr auto;
+  grid-template-columns: auto auto 1fr;
   grid-template-rows: 1fr auto;
   grid-template-areas:
-    "rail drawer main details"
-    "status status status status";
+    "rail panel main"
+    "status status status";
   position: relative;
   height: calc(100dvh - var(--app-shell-header-height, 48px));
   overflow: hidden;
@@ -61,72 +61,41 @@
   background: var(--mantine-color-accent-4);
 }
 
-.tak-drawer,
-.tak-details {
+/* One panel, one width, one side: switching drawers or opening details never moves the map. */
+.tak-panel {
+  grid-area: panel;
+  position: relative;
   min-height: 0;
+  /* A narrow widget keeps some map beside the panel; cqw is the viewport outside a widget. */
+  width: min(360px, 65cqw);
+  border-right: 1px solid var(--mantine-color-dark-4);
+  background: var(--mantine-color-dark-6);
+}
+
+.tak-panel[data-sheet] {
+  width: auto;
+  height: 100%;
+  border-right: 0;
+}
+
+.tak-panel-layer {
+  position: absolute;
+  inset: 0;
   padding: 8px 10px;
   background: var(--mantine-color-dark-6);
 }
 
-.tak-drawer {
-  grid-area: drawer;
-  position: relative;
-  /* A narrow widget keeps some map beside its drawer; cqw is the viewport outside a widget. */
-  width: min(var(--tak-panel-width, 320px), 65cqw);
-  border-right: 1px solid var(--mantine-color-dark-4);
+/* Hidden, not removed: the list keeps its scroll for the back arrow. */
+.tak-panel-layer[data-covered] {
+  visibility: hidden;
 }
 
-/* Straddles the panel's border: wide enough to grab, drawn as a line only when in use. */
-.tak-resize {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 3;
-  width: 8px;
-  cursor: col-resize;
-  touch-action: none;
-}
-
-.tak-resize[data-edge="right"] {
-  right: -4px;
-}
-
-.tak-resize[data-edge="left"] {
-  left: -4px;
-}
-
-.tak-resize::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 3px;
-  width: 2px;
-  background: transparent;
-  transition: background-color 120ms;
-}
-
-.tak-resize:hover::after,
-.tak-resize:focus-visible::after,
-.tak-resize:active::after {
-  background: var(--mantine-color-accent-4);
-}
-
-.tak-resize:focus-visible {
-  outline: none;
-}
-
-.tak-details {
-  grid-area: details;
-  position: relative;
-  width: min(var(--tak-panel-width, 340px), 65cqw);
-  border-left: 1px solid var(--mantine-color-dark-4);
-}
-
-/* The scrolling is inside, so the resize handle can reach past the panel's edge. */
-.tak-details-body {
-  height: 100%;
+.tak-panel-details {
   overflow-y: auto;
+}
+
+.tak-panel-back {
+  margin: -2px 0 4px -6px;
 }
 
 .tak-main {
@@ -173,12 +142,13 @@
 .tak-command-row {
   display: flex;
   gap: 6px;
-  width: min(440px, 100%);
+  width: min(820px, 100%);
 }
 
 .tak-command-row .tak-search-slot {
   flex: 1;
   min-width: 0;
+  max-width: 420px;
 }
 
 .tak-search-slot {
@@ -543,8 +513,7 @@
   border-top: 1px solid var(--mantine-color-dark-4);
 }
 
-.tak-locate[aria-pressed="true"],
-.tak-replay[aria-pressed="true"] {
+.tak-locate[aria-pressed="true"] {
   color: var(--mantine-color-accent-4);
 }
 
@@ -747,20 +716,6 @@
   background: var(--mantine-color-dark-5);
 }
 
-/* Red at rest so it reads as the alarm it is; filled while the user's own alert is up. */
-.tak-map-buttons .tak-raise-emergency {
-  color: var(--mantine-color-danger-4);
-}
-
-.tak-map-buttons .tak-raise-emergency[aria-pressed="true"] {
-  background: var(--mantine-color-danger-filled);
-  color: var(--mantine-color-white);
-}
-
-.tak-map-buttons .tak-raise-emergency:disabled {
-  color: var(--mantine-color-dark-3);
-}
-
 .tak-map .maplibregl-ctrl-scale {
   border-color: var(--mantine-color-dark-1);
   background: rgba(28, 33, 39, 0.85);
@@ -784,7 +739,8 @@
   filter: invert(0.85);
 }
 
-.tak-draw-toggle {
+.tak-draw-toggle,
+.tak-chrome-chip {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -802,7 +758,8 @@
   font-weight: 500;
 }
 
-.tak-draw-toggle:hover {
+.tak-draw-toggle:hover,
+.tak-chrome-chip:hover {
   background: var(--mantine-color-dark-5);
 }
 
@@ -856,7 +813,7 @@
 }
 
 /* Actions sit at their own width; a full-width button reads as the page's main action. */
-:is(.tak-drawer, .tak-details) .mantine-Stack-root > .mantine-Button-root {
+.tak-panel .mantine-Stack-root > .mantine-Button-root {
   align-self: flex-start;
 }
 
@@ -916,4 +873,69 @@
   width: min(440px, 100%);
   padding: 4px 6px 6px 10px;
   border-left-width: 3px;
+}
+
+/* Shell: top chrome, SOS corner, connection loss, toasts. */
+.tak-mark {
+  flex-shrink: 0;
+  height: var(--tak-chrome-size);
+  box-shadow: var(--tak-chrome-shadow);
+}
+
+/* Filled, so who sees a change is never the quietest thing on screen. */
+.tak-write-target {
+  white-space: nowrap;
+  border-color: var(--mantine-color-accent-8);
+  background: var(--mantine-color-accent-9);
+  color: var(--mantine-color-accent-1);
+}
+
+.tak-write-target[data-plan] {
+  border-color: var(--mantine-color-dark-2);
+  background: var(--mantine-color-dark-4);
+  color: var(--mantine-color-white);
+}
+
+.tak-write-target:hover,
+.tak-write-target[data-plan]:hover {
+  border-color: var(--mantine-color-accent-4);
+}
+
+/* Its own corner, above the attribution: apart from every map button. */
+.tak-sos {
+  position: absolute;
+  right: 10px;
+  bottom: 30px;
+  z-index: 2;
+  height: 52px;
+  padding-inline: 18px;
+  font-size: var(--mantine-font-size-md);
+  box-shadow: var(--tak-chrome-shadow);
+}
+
+.tak-sos[aria-pressed="true"] {
+  outline: 3px solid var(--mantine-color-danger-2);
+}
+
+.tak-status-chip {
+  white-space: nowrap;
+}
+
+/* With TAK unreachable the map is a last known picture: it says so at its edge. */
+.tak-workspace[data-connection="down"] .tak-main::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border: 3px solid var(--mantine-color-warning-6);
+  pointer-events: none;
+}
+
+/* Toasts rise above the SOS corner and the status bar, clear of the scale and the tools. */
+body:has(.tak-workspace) .mantine-Notifications-root[data-position="bottom-right"] {
+  bottom: 120px;
+}
+
+body:has(.tak-workspace[data-mobile]) .mantine-Notifications-root[data-position="bottom-right"] {
+  bottom: 200px;
 }
