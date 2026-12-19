@@ -368,9 +368,13 @@ const corridorOf = (
   detail: Element,
   geometry: TakGeometry,
   name: string | undefined,
+  links: Element[],
 ): Corridor | undefined => {
   if (event.type !== CORRIDOR_SHAPE || !CORRIDOR_UID.test(event.uid)) return undefined;
   if (geometry.type !== "Polygon") return undefined;
+  // Phones refuse the whole corridor for one corner off the Earth; the geometry alone has dropped it.
+  if (links.some((l) => l.hasAttribute("point") && !parsePoint(l.getAttribute("point"))))
+    return undefined;
   // Phones refuse a corridor without a name they can show (MissionWatch: Text.isText(title, 32)).
   if (!isText(name ?? "", MAX_NAME)) return undefined;
   const corners = (geometry.coordinates[0]?.length ?? 0) - 1;
@@ -513,7 +517,7 @@ export const toChange = (event: CotEvent): TakChange | null => {
     vehicle: vehicleOf(child("vehicle"), parent?.getAttribute("uid") ?? undefined),
     video: videoOf(child("__video")),
     rangeBearing,
-    corridor: corridorOf(event, detail, geometry, callsign),
+    corridor: corridorOf(event, detail, geometry, callsign, links),
     geofence: geofenceOf(child("__geofence")),
     emergency: type.startsWith("b-a-")
       ? {

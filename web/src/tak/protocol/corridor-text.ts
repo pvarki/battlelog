@@ -2,9 +2,9 @@
 // accepted or refused on both sides.
 const MARK = /^\p{M}$/u;
 const REFUSED = /^(?:\p{Cc}|\p{Cf}|\p{Zl}|\p{Zp}|\p{Co}|\p{Cn})$/u;
+// Every space separator, the no-break ones too: Kotlin's Char.isWhitespace on the JVM is Java's isWhitespace
+// or isSpaceChar, and isSpaceChar counts all of Zs. Zl, Zp and the controls are refused before this matters.
 const SPACE = /^\p{Zs}$/u;
-// Spaces that Java's isWhitespace does not count: the no-break ones.
-const NO_BREAK = new Set(["\u00A0", "\u2007", "\u202F"]);
 
 const isSurrogate = (code: number) => code >= 0xd800 && code <= 0xdfff;
 const isNoncharacter = (code: number) =>
@@ -43,7 +43,7 @@ export const isText = (s: string, max: number): boolean => {
       if (i === 0 || run > 2) return false;
     } else {
       run = 0;
-      if (!(SPACE.test(c) && !NO_BREAK.has(c))) visible = true;
+      if (!SPACE.test(c)) visible = true;
     }
   }
   return visible;

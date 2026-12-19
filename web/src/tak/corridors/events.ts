@@ -13,8 +13,8 @@ import {
   MIN_CORNERS,
   versionOf,
 } from "../protocol/corridor-card.ts";
-import { isText } from "../protocol/corridor-text.ts";
 import type { CotEvent } from "../protocol/cot-event.ts";
+import { byOf } from "./reissue.ts";
 
 /** What the form decides; times are epoch seconds. */
 export type CorridorFields = {
@@ -48,7 +48,6 @@ const STYLE = {
   fillOpacity: 0.15,
   labelsOn: true,
 } as const;
-const MAX_BY = 24;
 const DAY_MS = 86_400_000;
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
@@ -141,11 +140,6 @@ export const remarksOf = (fields: CorridorFields, unitName: string, now: number)
     .join("\n");
 };
 
-const byOf = (sender: Sender): string => {
-  const by = sender.callsign.slice(0, MAX_BY);
-  return isText(by, MAX_BY) ? by : "?";
-};
-
 export const newCorridorUid = (): string => {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return `uavops.cor.${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
@@ -227,6 +221,8 @@ const rewrite = (
   now: number,
 ): CotEvent => {
   const before = corridorIn(item);
+  // Near now, so it reads against its own time even when the held one is old; past the held one, so it wins.
+  const mod = Math.max(Math.floor(now / 1000), before.mod + 1);
   return editEvent(
     item,
     (detail) => {
@@ -234,12 +230,11 @@ const rewrite = (
       setRemarks(detail, remarksOf(fields, unitName, now));
       if (fields.type !== before.type) setColour(detail, fields.type);
       const element = ensureChild(detail, "__uavops");
-      // Whatever a v1 copy must not carry goes; attributes this app doesn't know stay.
-      for (const name of ["typ", "day", "tz"]) element.removeAttribute(name);
-      // mod is the held one here; editEvent raises it past every copy it knows.
-      for (const [name, value] of Object.entries(
-        encodeCorridor(corridorOf(fields, sender, before.mod)),
-      )) {
+      // Only what the format knows goes back, as the phones write it: another writer's extra attributes
+      // could push the element past the 28 they take, and a v1 copy must not carry typ, day or tz.
+      for (const { name } of Array.from(element.attributes)) element.removeAttribute(name);
+      // editEvent raises the mod past every copy it knows.
+      for (const [name, value] of Object.entries(encodeCorridor(corridorOf(fields, sender, mod)))) {
         element.setAttribute(name, value);
       }
     },

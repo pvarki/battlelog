@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
 import {
+  canonicalOf,
+  compareCards,
   type Corridor,
   encodeCorridor,
   ended,
@@ -206,4 +208,88 @@ test("a full cache of unknown zones leaves real zones cheap", () => {
   } finally {
     Intl.DateTimeFormat = Real;
   }
+});
+
+/** Daily hours in Helsinki, valid for a week around the day. */
+const clockChange = (periods: [number, number][], day = 1_806_192_000): Corridor => ({
+  ...air,
+  t0: day - 2 * 86_400,
+  t1: day + 5 * 86_400,
+  daily: { periods, zone: "Europe/Helsinki" },
+});
+
+test("nextChange: an edge in the hour a clock change skips is the plugin's, and the state differs there", () => {
+  // 0330 on 28 March 2027 does not exist in Helsinki; the plugin reads it as 0430 (01:30Z).
+  const spring = clockChange([[210, 300]]);
+  const at = 1_806_192_000;
+  expect(stateAt(spring, at)).toBe("closed");
+  expect(nextChange(spring, at)).toBe(1_806_197_400);
+  expect(stateAt(spring, 1_806_197_400)).toBe("open");
+});
+
+test("nextChange: an edge in the hour that repeats is the first time it happens", () => {
+  // 0330 on 31 October 2027 happens twice; it opens the first time, at 00:30Z.
+  const autumn = clockChange([[210, 300]], 1_824_940_800);
+  const at = 1_824_940_800;
+  expect(stateAt(autumn, at)).toBe("closed");
+  expect(nextChange(autumn, at)).toBe(1_824_942_600);
+});
+
+test("nextChange is the first instant the state differs, give or take a skipped hour", () => {
+  const sets: [number, number][][] = [
+    [[210, 300]],
+    [
+      [360, 600],
+      [1320, 120],
+    ],
+    [[120, 180]],
+    [[0, 1380]],
+  ];
+  // The days before 28 March and 31 October 2027.
+  const days = [1_806_105_600, 1_824_854_400];
+  for (const periods of sets) {
+    for (const day of days) {
+      const c = clockChange(periods, day);
+      for (let at = day; at < day + 3 * 86_400; at += 7200 + 60) {
+        const now = stateAt(c, at);
+        let first = at + 60 - (at % 60);
+        while (stateAt(c, first) === now) first += 60;
+        const next = nextChange(c, at) as number;
+        expect(stateAt(c, next), `${periods} at ${at}`).not.toBe(now);
+        expect(next, `${periods} at ${at}`).toBeGreaterThanOrEqual(first);
+        expect(next - first, `${periods} at ${at}`).toBeLessThanOrEqual(3600);
+      }
+    }
+  }
+});
+
+test("the canonical text is the card's attributes sorted by key", () => {
+  expect(canonicalOf(air)).toBe(
+    "by=HQ-1|k=cor|mod=1797509100|on=k|t0=1797509100|t1=1797768300|v=1",
+  );
+  expect(canonicalOf({ ...air, type: "road" })).toBe(
+    "by=HQ-1|k=cor|mod=1797509100|on=k|t0=1797509100|t1=1797768300|typ=road|v=2",
+  );
+  expect(canonicalOf(daily)).toContain("|day=0600-1000|");
+});
+
+test("two copies of one corridor: the later mod wins, on one mod the greater canonical text", () => {
+  const later = { ...air, mod: air.mod + 1 };
+  expect(compareCards(later, air)).toBeGreaterThan(0);
+  expect(compareCards(air, later)).toBeLessThan(0);
+  // One mod: by decides here, "HQ-1" before "TOC2".
+  const other = { ...air, by: "TOC2" };
+  expect(compareCards(other, air)).toBeGreaterThan(0);
+  expect(compareCards(air, other)).toBeLessThan(0);
+  expect(compareCards(air, { ...air })).toBe(0);
+  // A later mod beats a greater text.
+  expect(compareCards({ ...air, by: "AAA", mod: air.mod + 1 }, other)).toBeGreaterThan(0);
+});
+
+test("a v2 air card without hours has the text a phone writes for it", () => {
+  const v2 = attributesOf(
+    "v=2;k=cor;on=k;t0=1797509100;t1=1797768300;by=HQ-1;mod=1797509100;typ=air",
+  );
+  const corridor = parseCorridor(v2, UID, "u-d-f", 1797509100) as Corridor;
+  expect(canonicalOf(corridor)).toBe(canonicalOf(air));
 });

@@ -401,4 +401,26 @@ describe("corridors", () => {
     expect(corridor(named("K1", 200)).corridor).toBeDefined();
     expect(corridor(named("K1", 3)).corridor).toBeDefined();
   });
+
+  test("one corner that doesn't parse refuses the corridor, as it does on phones", () => {
+    const outline = (bad: string) => {
+      const points = [corner(0), bad, corner(2), corner(3)];
+      return `<contact callsign="K1"/>${element()}${[...points, points[0]].join("")}`;
+    };
+    expect(corridor(outline(corner(1))).corridor).toBeDefined();
+    for (const bad of [
+      '<link point="95,25"/>',
+      '<link point="60,181"/>',
+      '<link point="north,25"/>',
+      '<link point=""/>',
+    ]) {
+      expect(corridor(outline(bad)).corridor, bad).toBeUndefined();
+    }
+  });
+
+  test("a link without a point, like the creator's, is no corner", () => {
+    const creator =
+      '<link uid="ANDROID-1" relation="p-p" type="a-f-G-U-C" parent_callsign="HQ-1"/>';
+    expect(corridor(`${named("K1")}${creator}`).corridor).toBeDefined();
+  });
 });

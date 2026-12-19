@@ -1,7 +1,37 @@
 import type { TakChange, TakItem } from "./cot.ts";
+import { compareCards, CORRIDOR_SHAPE } from "./protocol/corridor-card.ts";
+import { withCardOf } from "./protocol/corridor-detail.ts";
 import { mergeTrack, type TrackPoint } from "./tracks.ts";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * What phones make of an event whose area data loses to the copy held: they apply its shape and ignore its
+ * area data. The event with the held area data put back, or undefined when it can't be read as that (an
+ * event that is no closed drawing of an area).
+ */
+const withHeldCard = (held: TakItem, incoming: TakItem): TakItem | undefined => {
+  if (!held.corridor || incoming.type !== CORRIDOR_SHAPE || incoming.geometry.type !== "Polygon")
+    return undefined;
+  const event = withCardOf(incoming.event, held.event);
+  return event && { ...incoming, corridor: held.corridor, event };
+};
+
+/**
+ * The copy the picture keeps when `incoming` reaches a uid it holds, or undefined to keep `held` as it is.
+ * Phones order two copies of an area by its area data alone: the later `mod` wins, then the greater
+ * canonical text, whatever the events' times. The same area data in a newer event is no loser, as that
+ * event may carry a moved corner; and area data that loses (or can't be read) still lets a newer event's
+ * shape through, with the held area data kept. Anything else is the newest event.
+ */
+const settle = (held: TakItem | undefined, incoming: TakItem): TakItem | undefined => {
+  if (!held) return incoming;
+  const order =
+    held.corridor && incoming.corridor ? compareCards(incoming.corridor, held.corridor) : undefined;
+  if (order !== undefined && order > 0) return incoming;
+  if (held.time >= incoming.time) return undefined;
+  return !held.corridor || order === 0 ? incoming : withHeldCard(held, incoming);
+};
 
 /**
  * The current TAK picture, keyed by CoT uid. The live stream and the archive
@@ -119,10 +149,11 @@ export const createTakStore = ({
       }
       return;
     }
-    const { item } = change;
-    if ((tombstones.get(item.uid) ?? Number.NEGATIVE_INFINITY) >= item.time) return;
-    const current = items.get(item.uid);
-    if (current && current.time >= item.time) return;
+    const incoming = change.item;
+    if ((tombstones.get(incoming.uid) ?? Number.NEGATIVE_INFINITY) >= incoming.time) return;
+    const current = items.get(incoming.uid);
+    const item = settle(current, incoming);
+    if (!item) return;
     if (current?.geometry.type === "Point" && item.geometry.type === "Point" && !item.ellipse) {
       const [from, to] = [current.geometry.coordinates, item.geometry.coordinates];
       if (tracks.has(item.uid) || from[0] !== to[0] || from[1] !== to[1]) {
@@ -190,13 +221,8 @@ export const createTakStore = ({
         items.delete(uid);
         tracks.delete(uid);
       }
-      if (
-        item &&
-        item.time > tomb &&
-        !((items.get(uid)?.time ?? Number.NEGATIVE_INFINITY) >= item.time)
-      ) {
-        items.set(uid, item);
-      }
+      const settled = item && item.time > tomb ? settle(items.get(uid), item) : undefined;
+      if (settled) items.set(uid, settled);
       const live = items.get(uid);
       const disc = disconnects.get(uid) ?? Number.NEGATIVE_INFINITY;
       if (live && !live.offline && disc >= live.time) {
