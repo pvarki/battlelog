@@ -117,7 +117,7 @@ export const ItemActionBar = ({
       contacts={contacts}
       note={planActive ? "Sent now, not staged in the active plan." : undefined}
       disabledReason={actions.send ? sendReason : "A plan draft stays in this browser."}
-      attachments={attachments.length}
+      attachments={attachments}
       onSend={send}
       feeds={
         actions.addToFeed && clientUid

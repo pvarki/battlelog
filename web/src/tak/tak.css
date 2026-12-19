@@ -1542,3 +1542,84 @@ body:has(.tak-workspace[data-mobile] .tak-sos-own)
   .mantine-Notifications-root[data-position="bottom-right"] {
   bottom: 240px;
 }
+
+/* Send to… (slice 5) */
+.tak-send-quick {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  padding: 8px 10px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.tak-send-quick[aria-pressed="true"] {
+  border-color: var(--mantine-color-accent-5);
+  background: color-mix(in srgb, var(--mantine-color-accent-9) 30%, transparent);
+}
+
+.tak-send-list {
+  max-height: 40vh;
+  overflow: hidden auto;
+}
+
+.tak-send-row {
+  padding: 6px 8px;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.tak-send-row[data-checked] {
+  background: color-mix(in srgb, var(--mantine-color-accent-9) 25%, transparent);
+}
+
+.tak-send-row .mantine-Checkbox-body,
+.tak-send-row .mantine-Checkbox-labelWrapper,
+.tak-send-row .mantine-Checkbox-label {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.tak-send-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.tak-send-stale {
+  flex: none;
+  padding: 1px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.tak-send-result {
+  padding: 8px 10px;
+  border: 1px solid var(--mantine-color-success-7);
+  border-radius: var(--mantine-radius-md);
+}
+
+.tak-send-result[data-failed] {
+  border-color: var(--mantine-color-danger-7);
+}
+
+.tak-send-thumbs[data-off] {
+  opacity: 0.4;
+}
+
+.tak-send-foot {
+  padding-top: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.tak-send-button {
+  height: 36px;
+}
+
+@media (pointer: coarse) {
+  .tak-send-button {
+    height: 48px;
+  }
+}
