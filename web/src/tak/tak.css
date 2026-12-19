@@ -446,18 +446,6 @@
   z-index: 2;
 }
 
-.tak-chat-message {
-  max-width: 85%;
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: var(--mantine-color-dark-5);
-}
-
-.tak-chat-message[data-own] {
-  align-self: flex-end;
-  background: var(--mantine-color-dark-4);
-}
-
 /* One group like MapLibre's zoom control: a shared frame, buttons split by hairlines. */
 .tak-map-buttons {
   display: flex;
@@ -1766,4 +1754,128 @@ body:has(.tak-workspace[data-mobile] .tak-sos-own)
   max-height: 60dvh;
   overflow-y: auto;
   border-radius: var(--mantine-radius-md) var(--mantine-radius-md) 0 0;
+}
+
+/* GeoChat: rooms and conversation (slice 22) */
+.tak-chat-section {
+  padding: 8px 4px 2px;
+  color: var(--mantine-color-dimmed);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tak-chat-room {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px;
+  border-radius: 6px;
+}
+
+.tak-chat-room:hover {
+  background: var(--mantine-color-dark-6);
+}
+
+.tak-chat-room-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--mantine-color-dark-6);
+  color: var(--mantine-color-dark-1);
+}
+
+.tak-chat-room-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.tak-chat-room-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.tak-chat-dot {
+  width: 14px;
+  height: 14px;
+  border: 1px solid rgb(0 0 0 / 60%);
+  border-radius: 50%;
+}
+
+.tak-chat-head {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--mantine-color-dark-4);
+}
+
+.tak-chat-day {
+  align-self: center;
+  color: var(--mantine-color-dimmed);
+  font-size: 11px;
+}
+
+.tak-chat-message {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 85%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--mantine-color-dark-5);
+}
+
+.tak-chat-message[data-own] {
+  align-self: flex-end;
+  background: var(--mantine-color-primary-6);
+}
+
+.tak-chat-tick {
+  flex: none;
+  color: var(--mantine-color-dark-2);
+}
+
+.tak-chat-tick[data-read] {
+  color: var(--mantine-color-success-4);
+}
+
+.tak-chat-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--mantine-color-dark-4);
+  border-radius: 6px;
+  background: var(--mantine-color-dark-7);
+  color: var(--mantine-color-accent-3);
+}
+
+.tak-chat-link:disabled {
+  color: var(--mantine-color-dimmed);
+  cursor: default;
+}
+
+.tak-chat-position {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mantine-color-accent-3);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+.tak-chat-attached {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--mantine-color-dark-6);
+}
+
+.tak-workspace[data-mobile] .tak-chat-phrases .mantine-Button-root {
+  height: 36px;
+  padding-inline: 14px;
 }
