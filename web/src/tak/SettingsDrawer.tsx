@@ -4,6 +4,7 @@ import { notifications } from "@mantine/notifications";
 import {
   IconAdjustments,
   IconArrowLeft,
+  IconBell,
   IconChevronRight,
   IconDownload,
   IconIcons,
@@ -25,6 +26,7 @@ import { GroupsSection } from "./map/GroupsSection.tsx";
 import { useIconsets } from "./map/iconsets.ts";
 import { IconsetsSection } from "./map/IconsetsSection.tsx";
 import { isNorthRef, NORTH_REFS } from "./north.ts";
+import { NoticeKindsSection } from "./notifications/NoticeKindsSection.tsx";
 import { PanelActions, PanelMenu, SettingRow, ToggleRow } from "./panel.tsx";
 import { setPictureSaving } from "./session.ts";
 import type { MapSettings } from "./settings.ts";
@@ -40,7 +42,7 @@ type Props = {
   onPage: (page: SettingsPage | undefined) => void;
 };
 
-export type SettingsPage = "general" | "groups" | "iconsets" | "shortcuts";
+export type SettingsPage = "general" | "notifications" | "groups" | "iconsets" | "shortcuts";
 
 const PAGES: Record<
   SettingsPage,
@@ -50,6 +52,11 @@ const PAGES: Record<
     title: "General",
     detail: "Coordinates, north and the saved picture",
     Icon: IconAdjustments,
+  },
+  notifications: {
+    title: "Notifications",
+    detail: "Which updates pop up and sound",
+    Icon: IconBell,
   },
   groups: {
     title: "TAK groups",
@@ -112,6 +119,7 @@ export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: se
   const changedKeys = Object.keys(overrides).length;
   const summary: Record<SettingsPage, string> = {
     general: `${COORD_FORMATS[settings.coordFormat]} · ${NORTH_REFS[settings.northRef].name}`,
+    notifications: "",
     groups: "",
     iconsets: sets.length ? `${sets.length} imported` : "None",
     shortcuts: changedKeys ? `${changedKeys} changed` : "Defaults",
@@ -207,6 +215,7 @@ export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: se
             </Text>
           </Group>
           {page === "general" && <General settings={settings} />}
+          {page === "notifications" && <NoticeKindsSection />}
           {page === "groups" && <GroupsSection clientUid={clientUid} />}
           {page === "iconsets" && <IconsetsSection />}
           {page === "shortcuts" && <ShortcutsSection />}

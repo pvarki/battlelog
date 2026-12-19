@@ -1,8 +1,9 @@
-import { notifications } from "@mantine/notifications";
 import { useEffect, useRef, useState } from "react";
 import type { TakItem } from "../cot.ts";
 import { takSender } from "../identity.ts";
-import { checkFences, type Crossing, describeCrossing, type FenceState } from "./geofence.ts";
+import { crossingNoticeOf } from "../notifications/notices.ts";
+import { addNoticesReceived } from "../notifications/store.ts";
+import { checkFences, type Crossing, type FenceState } from "./geofence.ts";
 
 export type FenceAlert = Crossing & { id: string };
 
@@ -10,7 +11,7 @@ const MAX_ALERTS = 20;
 
 /**
  * Watches the live picture's tracked fences, as ATAK does on the device:
- * each crossing raises a notification and joins the alert list until dismissed.
+ * each crossing goes to Updates and joins the alert list until dismissed.
  * Fences the user drew, here or from their ATAK, are watched first.
  */
 export const useGeofenceAlerts = (items: TakItem[], callsign: string | null | undefined) => {
@@ -26,12 +27,7 @@ export const useGeofenceAlerts = (items: TakItem[], callsign: string | null | un
     state.current = checked.state;
     setUnwatched(checked.unwatched);
     if (checked.crossings.length === 0) return;
-    for (const crossing of checked.crossings)
-      notifications.show({
-        color: "warning",
-        title: "Geofence",
-        message: describeCrossing(crossing),
-      });
+    addNoticesReceived(checked.crossings.map(crossingNoticeOf));
     const raised = checked.crossings.map((c) => ({ ...c, id: crypto.randomUUID() }));
     setAlerts((current) => [...raised, ...current].slice(0, MAX_ALERTS));
   }, [items, callsign]);
