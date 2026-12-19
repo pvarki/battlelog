@@ -9,6 +9,7 @@ import { formatDistance } from "../geo.ts";
 import { isImage, useAttachments } from "../inbox/import.ts";
 import { anchorOf, hasPosition, labelOf, shortDevice, UNIT_STATUSES } from "../items.ts";
 import { contentLinks } from "../rest.ts";
+import { remarksParts } from "./hashtags.ts";
 import { unitStatusOfItem } from "./item-actions.ts";
 import { ItemLogEntries } from "./ItemLog.tsx";
 import { VideoFeed } from "./VideoFeed.tsx";
@@ -43,6 +44,29 @@ const ItemLink = ({
   );
 };
 
+/** Remarks with each hashtag a link that lists the items carrying it. */
+const Remarks = ({ text, onTag }: { text: string; onTag: (tag: string) => void }) => (
+  <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+    {remarksParts(text).map((part, i) =>
+      part.tag ? (
+        <Anchor
+          key={i}
+          component="button"
+          type="button"
+          fz="inherit"
+          title={`Show items tagged ${part.text}`}
+          style={{ textAlign: "left", overflowWrap: "anywhere", maxWidth: "100%" }}
+          onClick={() => onTag(part.text)}
+        >
+          {part.text}
+        </Anchor>
+      ) : (
+        part.text
+      ),
+    )}
+  </span>
+);
+
 const absoluteTime = (ms: number) => formatDateTime(ms);
 
 type Props = {
@@ -53,6 +77,7 @@ type Props = {
   /** The picture, for naming and selecting a drone's operator and its sensor point. */
   items: TakItem[];
   onSelectItem: (uid: string) => void;
+  onTag: (tag: string) => void;
   /** Names of the missions (Data Sync) that hold this item. */
   missions: string[];
   /** Opens a BattleLog log entry linked to the item. */
@@ -68,6 +93,7 @@ export const ItemFields = ({
   coordFormat,
   items,
   onSelectItem,
+  onTag,
   missions,
   onOpenEvent,
   geofence,
@@ -174,7 +200,7 @@ export const ItemFields = ({
       {item.creator && <Field label="Placed by">{item.creator}</Field>}
       {item.remarks && (
         <Field label="Remarks">
-          <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{item.remarks}</span>
+          <Remarks text={item.remarks} onTag={onTag} />
         </Field>
       )}
       {photos.length > 0 && (
