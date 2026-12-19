@@ -2121,3 +2121,49 @@ body:has(.tak-workspace[data-mobile] .tak-sos-own)
 .tak-workspace[data-mobile] .tak-redx .tak-redx-menu {
   top: 56px;
 }
+
+/* Routes (slice 14) */
+.tak-route {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+
+.tak-route-checkpoints {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tak-route-checkpoint {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  padding: 4px 0;
+}
+
+.tak-route-number {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: #000;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+}
+
+.tak-route-checkpoint .mantine-TextInput-input {
+  height: auto;
+  min-height: 0;
+  padding: 0 4px;
+  margin-left: -4px;
+  border-radius: var(--mantine-radius-sm);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.tak-route-checkpoint .mantine-TextInput-input:hover,
+.tak-route-checkpoint .mantine-TextInput-input:focus {
+  --tak-route-name-bg: var(--mantine-color-dark-5);
+}

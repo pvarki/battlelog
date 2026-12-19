@@ -19,6 +19,7 @@ import { isPointItem, itemActions } from "./item-actions.ts";
 import { headerFacts, typeLine } from "./item-summary.ts";
 import { ItemActionBar } from "./ItemActionBar.tsx";
 import { ItemFields } from "./ItemFields.tsx";
+import { RouteSection } from "./RouteSection.tsx";
 
 type Props = {
   item: TakItem;
@@ -201,6 +202,9 @@ export const ItemDetails = ({
 
       <ScrollArea style={{ flex: 1 }} offsetScrollbars="present">
         <Stack gap="sm">
+          {item.type === "b-m-r" && !editing && (
+            <RouteSection item={item} readOnly={!!readOnlyReason} onSubmit={onSubmit} />
+          )}
           <ItemFields
             item={item}
             now={now}
