@@ -34,7 +34,6 @@ import type { DashboardResponse } from "../api.ts";
 import { MOD } from "../platform.ts";
 import { useStoredSetting } from "../stored-setting.ts";
 import { FAVORITES_KEY, type Filter, NAV_FILTER_KEY } from "./nav-prefs.ts";
-import { RuleManager } from "./RuleManager.tsx";
 import { buildTree, splitPath, type TreeNode } from "./tree.ts";
 import { useDashboardManager } from "./useDashboardManager.tsx";
 
@@ -93,9 +92,12 @@ const pathOf = (name: string) =>
 export const DashboardNav = ({
   dashboards,
   onCollapse,
+  onShowRules,
 }: {
   dashboards: DashboardResponse[];
   onCollapse: () => void;
+  /** The dialog lives outside the panel, so it stays when the layout drops the panel. */
+  onShowRules: () => void;
 }) => {
   const router = useRouter();
   // Edit mode: stars, row menus and dragging appear only here, so the list reads as plain links otherwise.
@@ -344,47 +346,38 @@ export const DashboardNav = ({
         >
           {editing ? <IconCheck size={16} /> : <IconPencil size={16} />}
         </ActionIcon>
-        <RuleManager>
-          {(showRules) => (
-            // Choosing Search puts focus in the search field; the menu must not take it back.
-            <Menu position="bottom-start" shadow="md" returnFocus={!searching}>
-              <Menu.Target>
-                <ActionIcon
-                  variant="subtle"
-                  color="gray"
-                  aria-label="Views menu"
-                  title="Views menu"
-                  loading={creating}
-                >
-                  <IconDots size={16} />
-                </ActionIcon>
-              </Menu.Target>
-              <Menu.Dropdown>
-                {newItems}
-                <Menu.Divider />
-                <Menu.Item
-                  leftSection={<IconSearch size={14} />}
-                  onClick={() => setSearching(true)}
-                >
-                  Search views
-                </Menu.Item>
-                <Menu.Item
-                  // Editing lists every view, so the filter has nothing to do there.
-                  disabled={editing}
-                  leftSection={
-                    onlyFavorites ? <IconStarFilled size={14} /> : <IconStar size={14} />
-                  }
-                  onClick={toggleFilter}
-                >
-                  {onlyFavorites ? "Show all views" : "Show only favorites"}
-                </Menu.Item>
-                <Menu.Item leftSection={<IconBolt size={14} />} onClick={showRules}>
-                  Event rules
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-          )}
-        </RuleManager>
+        {/* Let Search keep focus when the menu closes. */}
+        <Menu position="bottom-start" shadow="md" returnFocus={!searching}>
+          <Menu.Target>
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              aria-label="Views menu"
+              title="Views menu"
+              loading={creating}
+            >
+              <IconDots size={16} />
+            </ActionIcon>
+          </Menu.Target>
+          <Menu.Dropdown>
+            {newItems}
+            <Menu.Divider />
+            <Menu.Item leftSection={<IconSearch size={14} />} onClick={() => setSearching(true)}>
+              Search views
+            </Menu.Item>
+            <Menu.Item
+              // Editing lists every view, so the filter has nothing to do there.
+              disabled={editing}
+              leftSection={onlyFavorites ? <IconStarFilled size={14} /> : <IconStar size={14} />}
+              onClick={toggleFilter}
+            >
+              {onlyFavorites ? "Show all views" : "Show only favorites"}
+            </Menu.Item>
+            <Menu.Item leftSection={<IconBolt size={14} />} onClick={onShowRules}>
+              Event rules
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
         {/* A mode the menu turned on stays visible, and one click away from off. */}
         {!editing && onlyFavorites && (
           <ActionIcon
