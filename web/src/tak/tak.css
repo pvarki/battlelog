@@ -2121,3 +2121,113 @@ body:has(.tak-workspace[data-mobile] .tak-sos-own)
 .tak-workspace[data-mobile] .tak-redx .tak-redx-menu {
   top: 56px;
 }
+
+/* Video: floating player and ATAK's Video tool list, right of the chrome. */
+.tak-video-dock {
+  position: absolute;
+  top: calc(var(--tak-chrome-size) + 10px);
+  right: 0;
+  width: min(420px, 100%);
+  /* Clear of the page header, the status bar and SOS below. */
+  max-height: calc(100dvh - var(--tak-chrome-size) - 200px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.tak-video-dock[data-mobile] {
+  left: 0;
+  width: auto;
+  /* The mobile bottom bar takes more room. */
+  max-height: calc(100dvh - var(--tak-chrome-size) - 250px);
+}
+
+.tak-video-player,
+.tak-video-list {
+  pointer-events: auto;
+  border: 1px solid var(--tak-chrome-bd);
+  border-radius: var(--tak-chrome-radius);
+  background: var(--tak-chrome-bg);
+  box-shadow: var(--tak-chrome-shadow);
+}
+
+.tak-video-player {
+  display: flex;
+  flex-direction: column;
+  min-width: 280px;
+  max-width: calc(100vw - 20px);
+  overflow: hidden;
+  resize: both;
+}
+
+.tak-video-dock[data-mobile] .tak-video-player {
+  resize: none;
+}
+
+.tak-video-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: 16 / 9;
+  background: black;
+}
+
+.tak-video-caption {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.6);
+  color: white;
+  pointer-events: none;
+}
+
+.tak-video-bar {
+  padding: 6px 8px;
+  border-top: 1px solid var(--tak-chrome-bd);
+}
+
+.tak-video-bar[data-movable] {
+  cursor: move;
+  touch-action: none;
+}
+
+.tak-video-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px 12px 12px;
+}
+
+.tak-video-rows {
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.tak-video-row {
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.tak-video-row[data-playing] {
+  border-color: var(--mantine-color-accent-5);
+  background: var(--mantine-color-dark-6);
+}
+
+.tak-video-row[data-disabled] {
+  opacity: 0.6;
+}
+
+.tak-video-row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.tak-video-add {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--mantine-color-dark-4);
+}
