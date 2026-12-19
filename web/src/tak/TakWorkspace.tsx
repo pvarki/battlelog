@@ -1,12 +1,16 @@
 import "./tak.css";
-import { Button, Drawer, UnstyledButton } from "@mantine/core";
+import { Button, Drawer, Group, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconPencil } from "@tabler/icons-react";
+import { IconMapPin, IconRoute, IconX } from "@tabler/icons-react";
 import { type Map as MapLibreMap, Marker } from "maplibre-gl";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useStoredSetting } from "../stored-setting.ts";
 import { ACCENT } from "../theme.ts";
+import { useNow } from "../use-now.ts";
 import { useIsMobile } from "../viewport.ts";
+import { NEEDS_POSITION } from "./bloodhound/bloodhound.ts";
+import { BloodhoundChip } from "./bloodhound/BloodhoundChip.tsx";
+import { useBloodhound } from "./bloodhound/useBloodhound.ts";
 import { type ChatRoom, directRoom, isUnread, newChatEvent, READ_AT_KEY } from "./chat/chat.ts";
 import { ChatDrawer } from "./chat/ChatDrawer.tsx";
 import { useChatMessages } from "./chat/store.ts";
@@ -17,18 +21,34 @@ import { CommandBar, openCommandBar } from "./commands/CommandBar.tsx";
 import { useTakSession } from "./connect.ts";
 import { ContactsDrawer } from "./contacts/ContactsDrawer.tsx";
 import { recipientGroups } from "./contacts/SendTo.tsx";
+import { formatCoord } from "./coords.ts";
 import { type Position, type TakItem, toChange } from "./cot.ts";
 import { sendTestMarker } from "./dev-test-write.ts";
+import { nextBrightness } from "./display.ts";
+import { TouchDensity } from "./DisplayControls.tsx";
+import { DrawMenu } from "./drawing/DrawMenu.tsx";
+import { DrawReadout } from "./drawing/DrawReadout.tsx";
 import { DrawToolbar, UndoButton } from "./drawing/DrawToolbar.tsx";
 import { editGeometryEvent, editTarget } from "./drawing/edit-geometry.ts";
+import { MarkButton } from "./drawing/MarkPalette.tsx";
 import { MeasurePanel } from "./drawing/MeasurePanel.tsx";
 import { centreOfItems, movedEvent, offsetBetween } from "./drawing/move-items.ts";
-import { newRangeBearingEvent } from "./drawing/new-items.ts";
+import { endAt, positionsOf } from "./drawing/rab.ts";
+import { RabCard } from "./drawing/RabCard.tsx";
+import { canHaveRings } from "./drawing/rings-look.ts";
 import { SelectionPanel } from "./drawing/SelectionPanel.tsx";
+import type { TacticalGraphic } from "./drawing/tactical-graphics.ts";
 import { type Drawn, type Tool, useDrawing } from "./drawing/useDrawing.ts";
 import { useDrawingWorkflow } from "./drawing/useDrawingWorkflow.tsx";
 import { useMeasure } from "./drawing/useMeasure.ts";
+import { useRabLine } from "./drawing/useRabLine.ts";
+import { ownEmergencyUid } from "./emergency/emergency.ts";
 import { EmergencyBanner } from "./emergency/EmergencyBanner.tsx";
+import {
+  EmergencyCorner,
+  PickEmergencyBanner,
+  useRaiseEmergency,
+} from "./emergency/RaiseEmergency.tsx";
 import { EventDetails } from "./event-layers/EventDetails.tsx";
 import { EventLayerFeeds } from "./event-layers/EventLayerFeeds.tsx";
 import { useShownEventLayers } from "./event-layers/useShownEventLayers.ts";
@@ -36,32 +56,66 @@ import { breachEvent } from "./geofence/geofence.ts";
 import { GeofenceBanner } from "./geofence/GeofenceBanner.tsx";
 import { useGeofenceAlerts } from "./geofence/useGeofenceAlerts.ts";
 import { takSender, useCallsign } from "./identity.ts";
-import { useInbox } from "./inbox/store.ts";
-import { labelOf } from "./items.ts";
+import { withAges } from "./item-ages.ts";
+import { anchorOf, hasPosition, labelOf } from "./items.ts";
+import { useItemListSettings } from "./items/FilterControls.tsx";
+import { tagKey } from "./items/hashtags.ts";
+import {
+  type ActionExtra,
+  isPointItem,
+  itemActions,
+  type MoreAction,
+  type RingAction,
+  ringActions,
+} from "./items/item-actions.ts";
 import { ItemDetails } from "./items/ItemDetails.tsx";
 import { ItemsDrawer } from "./items/ItemsDrawer.tsx";
+import { tagEvents } from "./items/tagging.ts";
+import { TrackDetails } from "./items/TrackDetails.tsx";
+import { OWN_TRACK, useTrackView } from "./items/use-track-view.ts";
 import { useKeymap } from "./keys/useKeymap.ts";
+import { AreaSelection } from "./layers/AreaSelection.tsx";
 import { LayersDrawer } from "./layers/LayersDrawer.tsx";
-import { DEFAULT_BASEMAP, type MapSource, useMapSources } from "./map/basemaps.ts";
+import { nextViewName, viewOf } from "./layers/saved-views.ts";
+import { ActionRing } from "./map/ActionRing.tsx";
+import { DEFAULT_BASEMAP, type MapSource, projectionOf, useMapSources } from "./map/basemaps.ts";
 import { centreOnItem, flyToPosition } from "./map/camera.ts";
+import { CentreDesignator } from "./map/CentreDesignator.tsx";
 import { createCursor } from "./map/cursor.ts";
+import { lockPosition, useLockOn } from "./map/follow.ts";
+import { GoToCard } from "./map/GoToCard.tsx";
+import { LockChip } from "./map/LockChip.tsx";
+import { drawnOverlays } from "./map/map-overlays.ts";
 import { MapCanvas } from "./map/MapCanvas.tsx";
+import { MapMenu } from "./map/MapMenu.tsx";
+import { OffscreenIndicators } from "./map/OffscreenIndicators.tsx";
 import { PickChooser } from "./map/PickChooser.tsx";
+import { redXLabel } from "./map/redx.ts";
+import { RedX } from "./map/RedX.tsx";
+import { demMap, terrainProblem } from "./map/terrain.ts";
+import { useTerrain } from "./map/terrain-layer.ts";
 import { ConnectionBanner, MapButtons } from "./MapButtons.tsx";
+import { MapChrome } from "./MapChrome.tsx";
 import { MissionsDrawer } from "./missions/MissionsDrawer.tsx";
+import { OnlyFeedChip } from "./missions/OnlyFeedChip.tsx";
 import { feedItemUids, useMissions, useMissionsSync } from "./missions/store.ts";
 import { useMissionSubscriptions } from "./missions/writes.ts";
-import { DETAILS_WIDTH, DRAWER_WIDTH, Panel, ResizeHandle } from "./panel.tsx";
+import { isUnreadNotice, type Notice } from "./notifications/notices.ts";
+import { NoticeSources } from "./notifications/NoticeSources.tsx";
+import { NotificationsDrawer } from "./notifications/NotificationsDrawer.tsx";
+import { useNotices } from "./notifications/store.ts";
+import { SidePanel } from "./panel.tsx";
 import { draftItems, workspacePicture } from "./picture.ts";
 import { usePlans } from "./plans/plans.ts";
 import { PlansDrawer } from "./plans/PlansDrawer.tsx";
+import { positionSharing } from "./position/own-position.ts";
 import { OwnPositionPanel } from "./position/OwnPositionPanel.tsx";
 import { useOwnPosition } from "./position/useOwnPosition.ts";
+import { replayMarks } from "./replay/replay.ts";
 import { ReplayBanner, ReplayBar } from "./replay/ReplayBar.tsx";
 import { DEFAULT_REPLAY_WINDOW_MS, useReplay } from "./replay/useReplay.ts";
 import {
   holdPositionSharing,
-  loadTrack,
   sendCot,
   setTakPresence,
   useTakItems,
@@ -73,20 +127,24 @@ import { SettingsDrawer, type SettingsPage } from "./SettingsDrawer.tsx";
 import { ShortcutsDialog } from "./ShortcutsDialog.tsx";
 import { StatusBar } from "./StatusBar.tsx";
 import type { MapView } from "./tools.ts";
-import { trackFeatures } from "./tracks.ts";
 import { describeStep } from "./undo.ts";
 import { useMapTools } from "./use-map-tools.ts";
 import { type Selection, useCentreWhenReady, useSelection } from "./use-selection.ts";
 import { useTakWrites } from "./use-tak-writes.ts";
 import { useWorkspaceKeys } from "./use-workspace-keys.ts";
+import { VideoDock } from "./video/VideoDock.tsx";
 import { workspaceCommands } from "./workspace-commands.tsx";
 import {
   DRAWER_IDS,
   type DrawerId,
   DRAWERS,
   focusRailButton,
+  panelTitle,
   WorkspaceRail,
 } from "./WorkspaceRail.tsx";
+
+/** What the map is locked on: an item's uid, or the user's own. */
+type Lock = { uid: string; name: string };
 
 type Props = {
   /** Where the map opens, e.g. from an "Open in Map" link; absent = where this browser left it. */
@@ -104,8 +162,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   useTakSession();
   const picture = useTakItems();
   const tracks = useTakTracks();
-  const [trackedUids, setTrackedUids] = useState<ReadonlySet<string>>(new Set());
   const status = useTakStatus();
+  const now = useNow(60_000);
   const callsign = useCallsign();
   // Other tabs announce this same user; BattleLog never lists itself.
   const liveItems = picture.filter((i) => i.uid !== takSender(callsign).uid);
@@ -114,27 +172,35 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const mapSources = useMapSources(settings.customSources, clientUid);
   const sourceById = (id: string | null) => mapSources.find((s) => s.id === id);
   const basemap = sourceById(settings.basemap) ?? (sourceById(DEFAULT_BASEMAP) as MapSource);
-  const overlaySource = sourceById(settings.overlay);
   const hidden = settings.hidden;
   const shownMissions = new Set(settings.shownMissions);
   const isMobile = useIsMobile();
   const [drawer, setDrawer] = useState<DrawerId | null>(isMobile ? null : "items");
-  const [drawerWidth, setDrawerWidth] = useStoredSetting({
-    key: "battlelog.tak.drawerWidth",
-    defaultValue: DRAWER_WIDTH,
-  });
-  const [detailsWidth, setDetailsWidth] = useStoredSetting({
-    key: "battlelog.tak.detailsWidth",
-    defaultValue: DETAILS_WIDTH,
-  });
+  // `[` folds the panel to the rail; opening a drawer or selecting something unfolds it.
+  const [collapsed, setCollapsed] = useState(false);
   const {
     selectedUid,
     selectedEventId,
-    selectUid: setSelectedUid,
-    selectEvent,
+    selectUid,
+    selectEvent: selectEventId,
     pendingCentre,
   } = useSelection({ selection, onSelect });
-  const [chooser, setChooser] = useState<{ uids: string[]; at: { x: number; y: number } }>();
+  const setSelectedUid = (uid: string | undefined) => {
+    if (uid) {
+      setCollapsed(false);
+      trackView.close();
+    }
+    selectUid(uid);
+  };
+  const selectEvent = (eventId: string | undefined) => {
+    if (eventId) setCollapsed(false);
+    selectEventId(eventId);
+  };
+  const [chooser, setChooser] = useState<{
+    uids: string[];
+    at: { x: number; y: number };
+    position: Position;
+  }>();
   const [openMission, setOpenMission] = useState<string>();
   const [openPlan, setOpenPlan] = useState<string>();
   const [settingsPage, setSettingsPage] = useState<SettingsPage>();
@@ -173,6 +239,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     missions,
     shownMissions,
     activePlan,
+    onlyFeed: settings.onlyFeed,
   });
   const { submitAll, submit, readOnlyReason, canChange, latestStep, undoReason, undo } =
     useTakWrites({
@@ -186,6 +253,20 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const submitLabel = activePlan ? `Add to ${activePlan.name}` : "Save to TAK";
   const mapRef = useRef<MapLibreMap>(undefined);
   const [map, setMap] = useState<MapLibreMap>();
+  const dem = settings.dems.find(
+    (d) =>
+      settings.terrain.enabled &&
+      d.id === settings.terrain.source &&
+      !terrainProblem(d, projectionOf(basemap)),
+  );
+  useTerrain(map, dem, settings.terrain, () => {
+    settings.setTerrain({ ...settings.terrain, enabled: false });
+    notifications.show({
+      color: "warning",
+      message:
+        "Elevation unavailable here. Showing the flat map. Re-enable terrain in Maps to retry.",
+    });
+  });
   const drawing = useDrawing(map);
   const [cursor] = useState(createCursor);
   const measure = useMeasure(map, cursor);
@@ -210,8 +291,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     key: READ_AT_KEY,
     defaultValue: {},
   });
-  const unreadChats =
-    drawer === "chat" ? 0 : chatMessages.filter((m) => isUnread(m, chatReadAt, sender.uid)).length;
+  // Under open details the chat is out of sight: its messages stay unread.
+  const chatShown = drawer === "chat" && !collapsed && !selectedUid && !selectedEventId;
+  const unreadChats = chatShown
+    ? 0
+    : chatMessages.filter((m) => isUnread(m, chatReadAt, sender.uid)).length;
   const [chatWith, setChatWith] = useState<ChatRoom>();
   const sharing = settings.sharePosition && !!callsign;
   useEffect(() => {
@@ -219,21 +303,42 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     setTakPresence(callsign ? { ...self, team: settings.team, role: settings.role } : undefined);
   }, [callsign, settings.team, settings.role]);
   useEffect(() => (sharing ? holdPositionSharing() : undefined), [sharing]);
+  const [ownCardOpen, setOwnCardOpen] = useState(false);
   const ownPosition = useOwnPosition(
     map,
     settings.sharePosition && callsign
       ? { ...sender, team: settings.team, role: settings.role }
       : undefined,
+    {
+      hidden: settings.hidePosition,
+      watch: ownCardOpen,
+      onMarkerClick: () => setOwnCardOpen(true),
+    },
   );
-  const receivedPackages = useInbox().length;
+  const raiseEmergency = useRaiseEmergency(map, sender, ownPosition.fix);
+  const trackView = useTrackView({
+    items,
+    tracks: replayFrame?.tracks ?? tracks,
+    liveTracks: tracks,
+    hidden,
+    showAll: settings.showAllTracks,
+    ownFix: ownPosition.gpsFix?.position,
+    replaying,
+  });
+  const hound = useBloodhound(map, ownPosition.fix, items);
+  const self = { uid: sender.uid, position: ownPosition.fix?.position };
+  const rabPositionOf = positionsOf(items, self);
+  const rab = useRabLine(map, cursor, items, self, rabPositionOf, settings.units);
+  const ownEmergency = callsign ? ownEmergencyUid(sender) : undefined;
+  const notices = useNotices();
   const badges: Partial<Record<DrawerId, number>> = {
     chat: unreadChats,
-    plans: receivedPackages,
+    notifications: drawer === "notifications" ? 0 : notices.filter(isUnreadNotice).length,
   };
   const chatContacts = liveItems
     .flatMap((i) =>
       i.team && i.callsign && i.callsign !== callsign
-        ? [{ uid: i.uid, callsign: i.callsign, team: i.team }]
+        ? [{ uid: i.uid, callsign: i.callsign, team: i.team, role: i.role }]
         : [],
     )
     .sort((a, b) => a.callsign.localeCompare(b.callsign));
@@ -244,16 +349,19 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     dialog: drawingDialog,
     setTacticalLook,
     setRingsLook,
-  } = useDrawingWorkflow({ drawing, sender, nameFor, submit, submitLabel });
+    startRingsOn,
+    ringsEditedUid,
+  } = useDrawingWorkflow({ map, drawing, sender, nameFor, submit, submitLabel });
   const tools = useMapTools({
     drawing,
     measure,
+    rab,
     nameFor,
     setRingsLook,
     selectedUid,
     setSelectedUid,
   });
-  const { grouped, toggleGrouped, addToGroup, clearGroup, setDrawOpen } = tools;
+  const { grouped, toggleGrouped, addToGroup, clearGroup } = tools;
   const groupItems = items.filter((i) => grouped.has(i.uid));
   const movableItems = groupItems.filter((i) => canChange(i) && editTarget(i));
   const deletableItems = groupItems.filter(canChange);
@@ -275,7 +383,85 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const missionsOf = (uid: string) =>
     (missions.missions ?? []).filter((m) => m.itemUids.includes(uid)).map((m) => m.name);
 
-  const flyTo = (position: Position) => mapRef.current && flyToPosition(mapRef.current, position);
+  // ATAK's lock: kept centred until something else moves the map, then offered back.
+  const [lock, setLock] = useState<Lock>();
+  const [relock, setRelock] = useState<Lock>();
+  const lockOn = (target: Lock) => {
+    setRelock(undefined);
+    setLock(target);
+  };
+  const unlock = (offerRelock: boolean) => {
+    if (!lock) return;
+    setRelock(offerRelock ? lock : undefined);
+    setLock(undefined);
+  };
+  const lockedItemGone =
+    !!lock && lock.uid !== sender.uid && !items.some((i) => i.uid === lock.uid);
+  useEffect(() => {
+    if (!lockedItemGone || !lock) return;
+    notifications.show({ message: `Stopped following ${lock.name}: no longer on the map` });
+    setLock(undefined);
+  }, [lockedItemGone, lock]);
+  useLockOn(
+    map,
+    lock && lockPosition(lock.uid, items, { uid: sender.uid, position: ownPosition.fix?.position }),
+  );
+  const lockOnSelf = () => lockOn({ uid: sender.uid, name: "my position" });
+  const lockOnItem = (item: TakItem) => lockOn({ uid: item.uid, name: labelOf(item) });
+  /** ATAK's Bloodhound tracks from the user's own position, so it needs one first. */
+  const needsPosition = () => {
+    if (ownPosition.fix) return false;
+    notifications.show({ color: "warning", message: NEEDS_POSITION });
+    return true;
+  };
+  const houndOf = (item: TakItem) => {
+    if (!isPointItem(item) || !hasPosition(item) || item.uid === sender.uid) return undefined;
+    const active = hound.item?.uid === item.uid;
+    return {
+      active,
+      onToggle: () => {
+        if (active) return hound.stop();
+        if (needsPosition()) return;
+        if (tools.pickingHoundTarget) tools.stopMode();
+        hound.houndItem(item.uid);
+      },
+    };
+  };
+  const toggleHound = () => {
+    if (hound.target) return hound.stop();
+    if (tools.pickingHoundTarget) return tools.stopMode();
+    if (needsPosition()) return;
+    setPlacingSelf(false);
+    tools.pickHoundTarget();
+    if (isMobile) setDrawer(null);
+  };
+  const [placingSelf, setPlacingSelf] = useState(false);
+  const placeSelf = () => {
+    // One click, one meaning: no tool may take the placing click too.
+    tools.stopMode();
+    measure.stop();
+    if (drawing.tool && !drawing.drawn) drawing.clear();
+    setPlacingSelf(true);
+    if (isMobile) setDrawer(null);
+  };
+  const shareReason = callsign
+    ? undefined
+    : "No callsign: open BattleLog from the deploy app to share";
+  const sharingState = positionSharing({
+    sharing,
+    hidden: settings.hidePosition,
+    gpsFix: ownPosition.gpsFix,
+    fix: ownPosition.fix,
+  });
+  const locate = () => {
+    if (!ownPosition.locating && lock?.uid !== sender.uid) unlock(true);
+    ownPosition.toggleLocate();
+  };
+
+  const flyTo = (position: Position) => {
+    unlock(true);
+    return mapRef.current && flyToPosition(mapRef.current, position);
+  };
 
   // A searched coordinate keeps a pin until the next search, Esc, or a click on it.
   const goToPin = useRef<Marker>(undefined);
@@ -294,7 +480,31 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     goToPin.current = pin;
   };
 
-  const centreOn = (item: TakItem) => mapRef.current && centreOnItem(mapRef.current, item);
+  // ATAK's Red X: one at a time, in this browser only.
+  const [redX, setRedX] = useState<Position>();
+  const [goToCard, setGoToCard] = useState<{ initial?: Position }>();
+  const toggleRedX = () => {
+    if (tools.placingRedX) return tools.stopMode();
+    setPlacingSelf(false);
+    tools.placeRedX();
+    if (isMobile) setDrawer(null);
+  };
+  const markAt = (position: Position) => {
+    const reason = activePlan ? blockedReason : drawReason;
+    if (reason) return notifications.show({ color: "warning", message: reason });
+    tools.beforeDrawing();
+    drawing.markAt(position);
+  };
+  const houndTo = (position: Position) => {
+    if (needsPosition()) return;
+    tools.stopMode();
+    hound.houndPoint(position);
+  };
+
+  const centreOn = (item: TakItem) => {
+    if (lock?.uid !== item.uid) unlock(true);
+    return mapRef.current && centreOnItem(mapRef.current, item);
+  };
 
   useCentreWhenReady(pendingCentre, (target) => {
     if (!mapRef.current) return false;
@@ -313,22 +523,28 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     if (isMobile) setDrawer(null);
   };
 
-  const toggleTrack = (uid: string) => {
-    const next = new Set(trackedUids);
-    if (next.delete(uid)) return setTrackedUids(next);
-    setTrackedUids(next.add(uid));
-    void loadTrack(uid);
-  };
-
   const toggleReplay = () => {
     if (replaying) return replay.stop();
     drawing.clear();
     measure.stop();
     replay.setWindowMs(DEFAULT_REPLAY_WINDOW_MS);
   };
+  const openNotice = (notice: Notice) => {
+    const item = notice.uid ? currentItem(notice.uid) : undefined;
+    if (item) return pick(item);
+    if (!notice.feed) return;
+    setOpenMission(notice.feed);
+    openDrawer("missions");
+  };
+  const { setFilters: setItemFilters } = useItemListSettings();
+  const showTagged = (tag: string) => {
+    setItemFilters({ tags: [tagKey(tag)] });
+    setChatWith(undefined);
+    openDrawer("items");
+  };
   const openChatWith = (item: TakItem) => {
     setChatWith(directRoom(item.uid, item.callsign ?? item.uid));
-    setDrawer("chat");
+    openDrawer("chat");
   };
   const editShape = (item: TakItem) => {
     if (tools.laser) tools.stopMode();
@@ -336,6 +552,81 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     if (drawing.edit(item) && isMobile) setSelectedUid(undefined);
   };
 
+  // ATAK's radial menu: a tap, right-click or long press on an item opens it.
+  // A shape's ring opens where it was pressed, as ATAK's does; a point's on the point.
+  const [ring, setRing] = useState<{ uid: string; at?: Position }>();
+  const ringUid = ring?.uid;
+  const ringItem = ringUid ? currentItem(ringUid) : undefined;
+  const ringAnchor = ringItem && (ring?.at ?? anchorOf(ringItem));
+  const [mapMenu, setMapMenu] = useState<{ at: { x: number; y: number }; position: Position }>();
+  /** A ring choice the details panel carries out with its own dialogs. */
+  const [detailsRequest, setDetailsRequest] = useState<MoreAction>();
+  const writeReason = activePlan ? blockedReason : drawReason;
+  const actionExtra = (item: TakItem): ActionExtra => ({
+    canMove: !!editTarget(item),
+    bloodhound: !!houndOf(item),
+    rangeBearing: true,
+    rings: !drawReason && canHaveRings(item),
+    track: !settings.showAllTracks,
+  });
+  const openRing = (item: TakItem, pressedAt?: Position) => {
+    setChooser(undefined);
+    setMapMenu(undefined);
+    setRing({ uid: item.uid, at: isPointItem(item) ? undefined : pressedAt });
+  };
+  const runRing = (item: TakItem, anchor: Position, action: RingAction) => {
+    setRing(undefined);
+    switch (action) {
+      case "details":
+        return setSelectedUid(item.uid);
+      case "chat":
+        return openChatWith(item);
+      case "track":
+        return trackView.toggleListed(item.uid);
+      case "follow":
+        return lock?.uid === item.uid ? unlock(false) : lockOnItem(item);
+      case "bloodhound":
+        return houndOf(item)?.onToggle();
+      case "move":
+        setSelectedUid(item.uid);
+        return editShape(item);
+      case "rangeBearing":
+        return tools.rabFrom(endAt(anchor, item));
+      case "rings":
+        return startRingsOn("rings", item, items);
+      default:
+        setSelectedUid(item.uid);
+        return setDetailsRequest(action);
+    }
+  };
+  /** Right-click or long press: the ring on an item, the map's own menu elsewhere. */
+  const openMenu = (uids: string[], at: { x: number; y: number }, position: Position) => {
+    if (tools.busy || tools.mode || raiseEmergency.picking || placingSelf) return;
+    // A marker over an area is what was meant, as ATAK hit-tests points first.
+    const under = uids.flatMap((uid) => currentItem(uid) ?? []);
+    const item = under.find(isPointItem) ?? under[0];
+    if (item) return openRing(item, position);
+    setChooser(undefined);
+    setRing(undefined);
+    setMapMenu({ at, position });
+  };
+  /** The menu key: the ring on the selection, or the map's menu at its centre. */
+  const openMenuByKey = () => {
+    const item = selectedUid ? currentItem(selectedUid) : undefined;
+    if (item && hasPosition(item)) return openRing(item);
+    const m = mapRef.current;
+    if (!m) return;
+    const { lng, lat } = m.getCenter();
+    openMenu([], m.project([lng, lat]), [lng, lat]);
+  };
+
+  /** A drawer asked for is shown: details covering it close. */
+  const openDrawer = (id: DrawerId) => {
+    setCollapsed(false);
+    setSelectedUid(undefined);
+    selectEvent(undefined);
+    setDrawer(id);
+  };
   /** Closes the drawer, handing focus back to its rail button rather than losing it to the page. */
   const closeDrawer = () => {
     if (drawer) focusRailButton(drawer);
@@ -343,22 +634,33 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   };
   const toggleDrawer = (id: DrawerId) => {
     setChatWith(undefined);
-    setDrawer((open) => (open === id ? null : id));
+    const covered = !!(selectedUid || selectedEventId);
+    if (drawer === id && !collapsed && !covered) return setDrawer(null);
+    openDrawer(id);
   };
 
+  const [markOpen, setMarkOpen] = useState(false);
+  const openMark = () => {
+    const reason = activePlan ? blockedReason : drawReason;
+    if (reason) return notifications.show({ color: "warning", message: reason });
+    setMarkOpen(true);
+  };
   const startTool = (tool: Tool) => {
     const reason = activePlan ? blockedReason : drawReason;
     if (reason) return notifications.show({ color: "warning", message: reason });
-    setDrawOpen(true);
     tools.chooseTool(drawing.tool === tool ? undefined : tool);
   };
+  const chooseGraphic = (graphic: TacticalGraphic) => {
+    tools.beforeDrawing();
+    drawing.choose(graphic.shape === "line" ? "line" : "polygon", graphic);
+    setTacticalLook({ name: nameFor(graphic.name), affiliation: "friendly", remarks: "" });
+  };
   const keyActions: Record<string, () => void> = {
+    itemMenu: openMenuByKey,
     commandBar: openCommandBar,
+    panel: () => setCollapsed((folded) => !folded),
     shortcuts: () => setShowShortcuts((open) => !open),
-    undo: () => {
-      setDrawOpen(true);
-      undo();
-    },
+    undo,
     centre: () => {
       if (selected) centreOn(selected);
       else if (selectedEvent?.locationPoint)
@@ -366,22 +668,19 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     },
     laser: tools.toggleLaser,
     drawingTools: tools.toggleDrawing,
-    "draw.marker": () => startTool("marker"),
+    "draw.marker": () => (markOpen ? setMarkOpen(false) : openMark()),
     "draw.route": () => startTool("route"),
     "draw.polygon": () => startTool("polygon"),
-    measure: () => {
-      setDrawOpen(true);
-      tools.toggleMeasure();
-    },
-    lasso: () => {
-      setDrawOpen(true);
-      tools.toggleLasso();
-    },
+    measure: tools.toggleMeasure,
+    rab: tools.toggleRab,
+    lasso: tools.toggleLasso,
     mgrsGrid: () => settings.setMgrsGrid(!settings.mgrsGrid),
     tracks: () => settings.setShowAllTracks(!settings.showAllTracks),
-    dim: () => settings.setDim(!settings.dim),
+    dim: () => settings.setBrightness(nextBrightness(settings.brightness)),
     replay: toggleReplay,
-    locate: ownPosition.toggleLocate,
+    locate,
+    goTo: () => setGoToCard({}),
+    redX: toggleRedX,
     ...Object.fromEntries(DRAWER_IDS.map((id) => [`drawer.${id}`, () => toggleDrawer(id)])),
   };
 
@@ -389,10 +688,17 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     keymap,
     actions: keyActions,
     onEscape: () => {
-      if (chooser) setChooser(undefined);
+      if (markOpen) setMarkOpen(false);
+      else if (raiseEmergency.picking) raiseEmergency.stopPicking();
+      else if (placingSelf) setPlacingSelf(false);
+      else if (chooser) setChooser(undefined);
+      else if (ring) setRing(undefined);
+      else if (mapMenu) setMapMenu(undefined);
       else if (goToPin.current) clearGoToPin();
+      else if (replaying) replay.stop();
       else if (tools.laser) tools.stopMode();
       else if (measure.active) measure.stop();
+      else if (rab.shown) rab.close();
       else if (drawing.editing) drawing.clear();
       else if (drawing.tool && !drawing.drawn) drawing.clear();
       else if (tools.mode) tools.stopMode();
@@ -408,28 +714,33 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     shortcutOf,
     openDrawer: (id) => {
       setChatWith(undefined);
-      setDrawer(id as DrawerId);
+      openDrawer(id as DrawerId);
     },
-    chooseTool: (tool) => {
-      setDrawOpen(true);
-      tools.chooseTool(tool);
-    },
+    chooseTool: tools.chooseTool,
     drawReason: activePlan ? blockedReason : drawReason,
     measuring: measure.active,
     toggleMeasure: tools.toggleMeasure,
+    rabPicking: rab.picking,
+    toggleRab: tools.toggleRab,
     lassoing: tools.lassoing,
     toggleLasso: tools.toggleLasso,
     laser: tools.laser,
     toggleLaser: tools.toggleLaser,
     toggleDrawing: tools.toggleDrawing,
-    undo: () => {
-      setDrawOpen(true);
-      undo();
-    },
+    undo,
     undoReason,
     replaying,
     toggleReplay,
-    toggleLocate: ownPosition.toggleLocate,
+    toggleLocate: locate,
+    lockedUid: lock?.uid,
+    lockOn: lockOnItem,
+    lockOnSelf,
+    unlock: () => unlock(false),
+    placeSelf,
+    openOwnPosition: () => setOwnCardOpen(true),
+    bloodhound: houndOf,
+    houndActive: !!hound.target || tools.pickingHoundTarget,
+    toggleHound,
     showShortcuts: () => setShowShortcuts(true),
     settings,
     sources: mapSources,
@@ -438,25 +749,32 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     missions: missions.missions ?? [],
     openFeed: (name) => {
       setOpenMission(name);
-      setDrawer("missions");
+      openDrawer("missions");
     },
     plans: plans.plans,
     activePlanId: plans.activeId ?? undefined,
     openPlan: (id) => {
       setOpenPlan(id);
-      setDrawer("plans");
+      openDrawer("plans");
     },
     items,
     currentItem,
     coordFormat: settings.coordFormat,
+    units: settings.units,
     ownPosition: ownPosition.fix?.position,
     selfCallsign: callsign ?? undefined,
     pick,
     centreOn,
     goTo,
+    openGoTo: () => setGoToCard({}),
+    placingRedX: tools.placingRedX,
+    toggleRedX,
+    dropRedX: setRedX,
+    centreDesignator: settings.centreDesignator ?? isMobile,
     chatWith: openChatWith,
-    tracking: (uid) => settings.showAllTracks || trackedUids.has(uid),
-    toggleTrack: settings.showAllTracks ? undefined : toggleTrack,
+    tracking: trackView.tracking,
+    toggleTrack: trackView.toggleTrack,
+    openTracks: () => trackView.open(trackView.listed[0]?.uid ?? OWN_TRACK),
     editShape: (item) =>
       editTarget(item)
         ? {
@@ -467,6 +785,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
             reason: readOnlyReason(item),
           }
         : undefined,
+    map,
   });
 
   const drawerContent = (id: DrawerId) =>
@@ -477,26 +796,36 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         contacts={chatContacts}
         sendReason={sendReason}
         team={settings.team}
-        onSend={(text, room) => sendCot(newChatEvent(text, room, sender))}
+        role={settings.role}
+        onSend={(text, room, links) =>
+          sendCot(newChatEvent(text, room, sender, undefined, undefined, links))
+        }
         initialRoom={chatWith}
+        items={items}
+        onShowItem={isMobile ? pick : centreOn}
+        onShowPosition={(position) => {
+          goTo(position);
+          if (isMobile) setDrawer(null);
+        }}
+        ownPosition={ownPosition.fix?.position}
+        map={map}
+        coordFormat={settings.coordFormat}
       />
     ) : id === "contacts" ? (
       <ContactsDrawer
         contacts={liveItems.filter((i) => i.team && i.uid !== sender.uid)}
         selfUid={sender.uid}
+        team={settings.team}
         map={map}
         ownPosition={ownPosition.fix?.position}
-        onCenter={pick}
+        onOpen={pick}
+        onCenter={centreOn}
         onChat={openChatWith}
-      >
-        <OwnPositionPanel
-          settings={settings}
-          shareReason={
-            callsign ? undefined : "No callsign: open BattleLog from the deploy app to share"
-          }
-          error={ownPosition.error}
-        />
-      </ContactsDrawer>
+        onChatRoom={(room) => {
+          setChatWith(room);
+          openDrawer("chat");
+        }}
+      />
     ) : id === "plans" ? (
       <PlansDrawer
         state={plans}
@@ -516,6 +845,33 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         writer={writerUid ? sender : undefined}
         readOnlyReason={blockedReason ?? NO_CALLSIGN}
       />
+    ) : id === "notifications" ? (
+      <NotificationsDrawer
+        subscribed={shownMissions.size > 0}
+        active={!collapsed}
+        callsignOf={callsignOf}
+        itemOf={currentItem}
+        from={ownPosition.fix?.position}
+        onOpen={openNotice}
+        onShow={(notice) => {
+          const item = notice.uid ? currentItem(notice.uid) : undefined;
+          if (item) centreOn(item);
+        }}
+        onOpenPlan={(id) => {
+          setOpenPlan(id);
+          openDrawer("plans");
+        }}
+        process={{
+          contacts,
+          missions: missions.missions ?? [],
+          clientUid: writerUid,
+          sender,
+          readOnlyReason,
+          sendReason: drawReason,
+          planActive: !!activePlan,
+          onSubmit: submit,
+        }}
+      />
     ) : id === "missions" ? (
       <MissionsDrawer
         state={missions}
@@ -527,6 +883,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         onPick={pick}
         callsignOf={callsignOf}
         clientUid={writerUid}
+        onlyFeed={settings.onlyFeed}
+        onOnlyFeed={settings.setOnlyFeed}
       />
     ) : id === "items" ? (
       <ItemsDrawer
@@ -535,11 +893,15 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         onPick={pick}
         grouped={grouped}
         onToggleGrouped={tools.busy ? undefined : (item) => toggleGrouped(item.uid)}
-        hidden={settings.hidden}
-        onToggleGroup={settings.toggleGroup}
+        settings={settings}
+        eventLayers={eventLayers ?? []}
+        selfUid={writerUid}
+        lassoing={tools.lassoing}
+        onToggleLasso={tools.busy ? undefined : tools.toggleLasso}
         map={map}
         ownPosition={ownPosition.fix?.position}
         feeds={feedItemUids(missions)}
+        onSelectItems={tools.busy ? undefined : tools.selectGroup}
       />
     ) : id === "layers" ? (
       <LayersDrawer
@@ -581,6 +943,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     />
   );
 
+  const closeDetails = () => {
+    trackView.close();
+    setSelectedUid(undefined);
+    selectEvent(undefined);
+  };
   const eventPoint = selectedEvent?.locationPoint;
   const eventDetails = !selected && selectedEvent && (
     <EventDetails
@@ -599,6 +966,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
 
   const details = selected && (
     <ItemDetails
+      map={map}
+      dem={dem}
       key={selected.uid}
       item={selected}
       coordFormat={settings.coordFormat}
@@ -614,61 +983,129 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       onEditShape={editTarget(selected) ? () => editShape(selected) : undefined}
       editShapeLoading={!drawing.ready}
       planActive={!!activePlan}
-      tracking={settings.showAllTracks || trackedUids.has(selected.uid)}
-      onToggleTrack={settings.showAllTracks ? undefined : () => toggleTrack(selected.uid)}
+      tracking={trackView.tracking(selected.uid)}
+      onToggleTrack={trackView.toggleTrack && (() => trackView.toggleTrack?.(selected.uid))}
+      onOpenTrack={() => trackView.open(selected.uid)}
       replayAt={replayFrame?.at}
       onOpenEvent={selectEvent}
       items={items}
       onSelectItem={setSelectedUid}
+      onTag={showTagged}
       onCenter={() => centreOn(selected)}
+      following={lock?.uid === selected.uid}
+      onFollow={() => (lock?.uid === selected.uid ? unlock(false) : lockOnItem(selected))}
+      bloodhound={houndOf(selected)}
+      onRings={
+        !drawReason && canHaveRings(selected)
+          ? (kind) => {
+              startRingsOn(kind, selected, items);
+              // On a phone the details sheet would cover the card.
+              if (isMobile) setSelectedUid(undefined);
+            }
+          : undefined
+      }
+      onChat={() => openChatWith(selected)}
+      from={ownPosition.fix?.position}
       onClose={() => setSelectedUid(undefined)}
+      onRangeBearing={
+        hasPosition(selected) ? () => tools.rabFrom(endAt(anchorOf(selected), selected)) : undefined
+      }
+      request={detailsRequest}
+      onRequestHandled={() => setDetailsRequest(undefined)}
     />
   );
 
+  const trackDetails = trackView.openUid && (
+    <TrackDetails
+      key={trackView.openUid}
+      view={trackView}
+      uid={trackView.openUid}
+      replaying={replaying}
+      distanceUnit={settings.units.distance}
+      onReplay={(start, end) => {
+        drawing.clear();
+        measure.stop();
+        replay.replayRange(start, end);
+        // On a phone the sheet would cover the replayed map.
+        if (isMobile) closeDetails();
+      }}
+      onClose={trackView.close}
+    />
+  );
+  const shownDetails = trackDetails || details || eventDetails;
+  const panelList = drawer && !(drawer === "chat" && shownDetails) && drawerContent(drawer);
+
   return (
-    <div className="tak-workspace" data-mobile={isMobile || undefined}>
+    <div
+      className="tak-workspace"
+      data-mobile={isMobile || undefined}
+      data-connection={status.connection}
+    >
+      <NoticeSources
+        invitations={missions.invitations.filter((name) => !shownMissions.has(name))}
+        onOpenUpdates={() => openDrawer("notifications")}
+      />
       <WorkspaceRail
-        open={drawer}
+        onMoreSettings={
+          isMobile
+            ? () => {
+                setSettingsPage(undefined);
+                openDrawer("settings");
+              }
+            : undefined
+        }
+        open={!isMobile && collapsed ? null : drawer}
         onToggle={toggleDrawer}
         badges={badges}
         shortcutOf={shortcutOf}
       />
 
-      {!isMobile && drawer && (
-        <aside
-          className="tak-drawer"
-          aria-label={DRAWERS[drawer].label}
-          style={{ "--tak-panel-width": `${drawerWidth}px` } as CSSProperties}
-        >
-          <Panel title={DRAWERS[drawer].label} onClose={closeDrawer}>
-            {drawerContent(drawer)}
-          </Panel>
-          <ResizeHandle
-            width={drawerWidth}
-            onWidth={setDrawerWidth}
-            defaultWidth={DRAWER_WIDTH}
-            label="Drawer width"
-          />
-        </aside>
+      {!isMobile && (drawer || shownDetails) && (
+        <SidePanel
+          hidden={collapsed}
+          title={drawer ? panelTitle(drawer) : ""}
+          onClose={closeDrawer}
+          onBack={closeDetails}
+          list={panelList}
+          details={shownDetails}
+        />
       )}
 
       <div className="tak-main">
         <MapCanvas
           cursor={cursor}
           preview={{ sketch: drawing.sketch, build: previewOf }}
-          items={items.filter((i) => i.uid !== drawing.editing?.uid)}
-          tracks={trackFeatures(
-            settings.showAllTracks ? items : items.filter((i) => trackedUids.has(i.uid)),
-            replayFrame?.tracks ?? tracks,
-            hidden,
-          )}
+          items={[
+            ...(status.connection === "down" && !replaying ? withAges(items, now) : items).filter(
+              (i) => i.uid !== drawing.editing?.uid && i.uid !== ringsEditedUid,
+            ),
+            ...(hound.waypoint ? [hound.waypoint] : []),
+          ]}
+          tracks={trackView.features}
           hidden={hidden}
           basemap={basemap}
-          overlay={overlaySource && { source: overlaySource, opacity: settings.overlayOpacity }}
-          dim={settings.dim}
+          overlays={drawnOverlays(settings.overlays, mapSources, basemap)}
+          brightness={settings.brightness}
           mgrsGrid={settings.mgrsGrid}
-          selectedUids={[...(selectedUid ? [selectedUid] : []), ...grouped]}
+          selectedUids={[
+            ...new Set([selectedUid, ringUid].filter((u) => u !== undefined)),
+            ...grouped,
+          ]}
           onPick={({ uids, eventIds, at, position, shift }) => {
+            if (raiseEmergency.picking) return;
+            if (placingSelf) {
+              setPlacingSelf(false);
+              return ownPosition.placeManually(position);
+            }
+            if (tools.pickingHoundTarget) {
+              tools.stopMode();
+              const target = uids.map(currentItem).find((i) => i && houndOf(i));
+              return target ? hound.houndItem(target.uid) : hound.houndPoint(position);
+            }
+            if (tools.placingRedX) {
+              tools.stopMode();
+              return setRedX(position);
+            }
             if (tools.movingGroup) return moveGroupTo(position);
             if (tools.busy) return;
             if (shift) {
@@ -676,11 +1113,15 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
               return;
             }
             clearGroup();
-            setChooser(uids.length > 1 ? { uids, at } : undefined);
-            if (!uids.length && eventIds[0]) return selectEvent(eventIds[0]);
-            setSelectedUid(uids.length > 1 ? selectedUid : uids[0]);
-            if (!uids.length) selectEvent(undefined);
+            setChooser(uids.length > 1 ? { uids, at, position } : undefined);
+            const item = uids.length === 1 && uids[0] ? currentItem(uids[0]) : undefined;
+            if (item) return openRing(item, position);
+            if (uids.length) return;
+            if (eventIds[0]) return selectEvent(eventIds[0]);
+            setSelectedUid(undefined);
+            selectEvent(undefined);
           }}
+          onMenu={({ uids, at, position }) => openMenu(uids, at, position)}
           onBoxSelect={!tools.busy && !tools.movingGroup ? addToGroup : undefined}
           onLasso={tools.lassoing && !tools.busy ? addToGroup : undefined}
           laser={tools.laser}
@@ -700,12 +1141,75 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           replayWindowMs={replay.windowMs ?? 0}
           onEvents={onLayerEvents}
         />
-        <MapButtons
+        {map && redX && (
+          <RedX
+            key={redX.join()}
+            map={map}
+            at={redX}
+            label={redXLabel(redX, ownPosition.fix?.position, settings.coordFormat, settings.units)}
+            coordinates={formatCoord(redX, settings.coordFormat)}
+            onMark={() => markAt(redX)}
+            onRangeBearing={() => tools.rabFrom({ at: redX })}
+            onBloodhound={() => houndTo(redX)}
+            onAdjust={() => setGoToCard({ initial: redX })}
+            onRemove={() => setRedX(undefined)}
+          />
+        )}
+        {map && (settings.centreDesignator ?? isMobile) && (
+          <CentreDesignator map={map} coordFormat={settings.coordFormat} />
+        )}
+        {map && settings.offscreenIndicators && !replaying && (
+          <OffscreenIndicators
+            map={map}
+            items={liveItems}
+            team={settings.team}
+            selfUid={sender.uid}
+            houndUid={hound.item?.uid}
+            ownPosition={ownPosition.fix?.position}
+            distanceUnit={settings.units.distance}
+            now={now}
+            onShow={centreOn}
+          />
+        )}
+        <MapButtons map={map} locating={ownPosition.locating} onLocate={locate} />
+        <AreaSelection
+          terrain={dem && demMap(dem)}
           map={map}
-          locating={ownPosition.locating}
-          onLocate={ownPosition.toggleLocate}
-          replaying={replaying}
-          onReplay={toggleReplay}
+          sources={mapSources}
+          basemap={basemap}
+          onOpen={() => isMobile && setDrawer(null)}
+        />
+        {ownCardOpen && (
+          <OwnPositionPanel
+            settings={settings}
+            callsign={callsign}
+            shareReason={shareReason}
+            error={ownPosition.error}
+            gpsFix={ownPosition.gpsFix}
+            manualFix={ownPosition.manualFix}
+            lastFixAt={ownPosition.lastFixAt}
+            coordFormat={settings.coordFormat}
+            onPlace={placeSelf}
+            onUseGps={ownPosition.retryGps}
+            onCentre={() => ownPosition.fix && flyTo(ownPosition.fix.position)}
+            onClose={() => setOwnCardOpen(false)}
+          />
+        )}
+        <EmergencyCorner
+          // SOS is the one action replay keeps: it goes back to live first.
+          raise={
+            replaying
+              ? {
+                  ...raiseEmergency,
+                  choose: () => {
+                    replay.stop();
+                    raiseEmergency.choose();
+                  },
+                }
+              : raiseEmergency
+          }
+          own={liveItems.find((i) => i.uid === ownEmergency)}
+          reason={sendReason}
           coordFormat={settings.coordFormat}
         />
         <ShortcutsDialog
@@ -714,28 +1218,146 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           onEdit={() => {
             setShowShortcuts(false);
             setSettingsPage("shortcuts");
-            setDrawer("settings");
+            openDrawer("settings");
           }}
         />
         <div className="tak-overlay">
           {/* Search and draw together: the tools open right under the button that opens them. */}
-          <div className="tak-command-row">
-            <div className="tak-search-slot">
-              <CommandBar {...commandBar} shortcut={shortcutOf("commandBar")} />
-            </div>
-            <UnstyledButton
-              className="tak-draw-toggle"
-              aria-pressed={tools.toolbarShown}
-              aria-label="Drawing tools"
-              onClick={tools.toggleDrawing}
-              title="Drawing tools (D)"
-            >
-              <IconPencil size={18} stroke={1.5} />
-              {!isMobile && <span>Draw</span>}
-            </UnstyledButton>
-          </div>
+          <MapChrome
+            search={<CommandBar {...commandBar} shortcut={shortcutOf("commandBar")} />}
+            mark={
+              !replaying && (
+                <MarkButton
+                  opened={markOpen}
+                  onChange={(open) => (open ? openMark() : setMarkOpen(false))}
+                  value={drawing.tool === "marker" ? drawing.mark : undefined}
+                  onPick={(mark) => {
+                    tools.beforeDrawing();
+                    drawing.choose("marker", undefined, mark);
+                  }}
+                  markKey={shortcutOf("draw.marker")}
+                  compact={isMobile}
+                />
+              )
+            }
+            draw={
+              !replaying && (
+                <DrawMenu
+                  opened={tools.menuOpen}
+                  onChange={tools.setMenuOpen}
+                  active={tools.toolbarShown || rab.shown}
+                  disabledReason={activePlan ? blockedReason : drawReason}
+                  onChoose={startTool}
+                  onChooseGraphic={chooseGraphic}
+                  onMeasure={tools.toggleMeasure}
+                  onRab={tools.toggleRab}
+                  onLasso={tools.toggleLasso}
+                  onLaser={tools.toggleLaser}
+                  mapImage={commandBar.byId("action:map-image")}
+                  undo={{ run: undo, reason: undoReason }}
+                  shortcut={shortcutOf("drawingTools")}
+                  compact={isMobile}
+                />
+              )
+            }
+            plans={plans.plans}
+            activePlan={activePlan}
+            onManagePlans={() => openDrawer("plans")}
+            compact={isMobile}
+          />
+          {placingSelf ? (
+            <Group className="tak-map-prompt" gap="xs" wrap="nowrap">
+              <IconMapPin size={14} color="var(--mantine-color-accent-4)" />
+              <Text fz="sm" role="status">
+                {isMobile ? "Tap" : "Click"} the map to set your position
+              </Text>
+              <Button size="compact-sm" variant="default" onClick={() => setPlacingSelf(false)}>
+                Cancel
+              </Button>
+            </Group>
+          ) : tools.pickingHoundTarget ? (
+            <Group className="tak-map-prompt" gap="xs" wrap="nowrap">
+              <IconRoute size={14} color="var(--mantine-color-accent-4)" />
+              <Text fz="sm" role="status">
+                {isMobile ? "Tap" : "Click"} an item or the map to set the Bloodhound target
+              </Text>
+              <Button size="compact-sm" variant="default" onClick={tools.stopMode}>
+                Cancel
+              </Button>
+            </Group>
+          ) : tools.placingRedX ? (
+            <Group className="tak-map-prompt" gap="xs" wrap="nowrap">
+              <IconX size={14} color="var(--mantine-color-danger-5)" />
+              <Text fz="sm" role="status">
+                {isMobile ? "Tap" : "Click"} the map to drop the Red X
+              </Text>
+              <Button size="compact-sm" variant="default" onClick={tools.stopMode}>
+                Cancel
+              </Button>
+            </Group>
+          ) : (
+            (lock ?? relock) && (
+              <LockChip
+                name={(lock ?? relock)?.name ?? ""}
+                locked={!!lock}
+                onUnlock={() => unlock(false)}
+                onRelock={() => relock && lockOn(relock)}
+                onDismiss={() => setRelock(undefined)}
+              />
+            )
+          )}
+          {settings.onlyFeed && (
+            <OnlyFeedChip name={settings.onlyFeed} onShowAll={() => settings.setOnlyFeed(null)} />
+          )}
+          {rab.shown && (
+            <RabCard
+              rab={rab}
+              positionOf={rabPositionOf}
+              name={nameFor("R&B")}
+              keepReason={activePlan ? blockedReason : drawReason}
+              onKeep={submit}
+              contacts={contacts}
+              sendReason={sendReason}
+              hound={hound}
+              selfUid={sender.uid}
+              isMobile={isMobile}
+              northRef={settings.northRef}
+            />
+          )}
+          {goToCard && (
+            <GoToCard
+              initial={goToCard.initial}
+              near={() => {
+                const centre = mapRef.current?.getCenter();
+                return centre && [centre.lng, centre.lat];
+              }}
+              coordFormat={settings.coordFormat}
+              onGo={goTo}
+              onMark={markAt}
+              onRedX={setRedX}
+              onClose={() => setGoToCard(undefined)}
+            />
+          )}
+          {hound.target && (
+            <BloodhoundChip
+              hound={hound}
+              coordFormat={settings.coordFormat}
+              hasPosition={!!ownPosition.fix}
+            />
+          )}
           <div className="tak-banners">
-            <EmergencyBanner items={liveItems} map={map} onCenter={pick} />
+            <EmergencyBanner
+              items={liveItems}
+              map={map}
+              onCenter={pick}
+              onMessage={(uid, name) => {
+                setChatWith(directRoom(uid, name));
+                openDrawer("chat");
+              }}
+              ownUid={ownEmergency}
+              ownPosition={(ownPosition.fix ?? raiseEmergency.last?.fix)?.position}
+            />
+            <PickEmergencyBanner raise={raiseEmergency} />
             <GeofenceBanner
               alerts={fenceAlerts.alerts}
               unwatched={fenceAlerts.unwatched}
@@ -762,33 +1384,29 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
             {replaying && <ReplayBanner replay={replay} />}
             <ConnectionBanner status={status} />
           </div>
+          <VideoDock
+            items={liveItems}
+            contacts={contacts}
+            sender={sender}
+            sendReason={sendReason}
+            submitReason={activePlan ? blockedReason : drawReason}
+            onSubmit={submit}
+            onShowItem={pick}
+            coordFormat={settings.coordFormat}
+            map={map}
+            isMobile={isMobile}
+          />
           {tools.toolbarShown && (
             <DrawToolbar
               tool={drawing.tool}
-              onChoose={tools.chooseTool}
               graphic={drawing.graphic}
-              symbol={drawing.symbol}
-              onChooseSymbol={(symbol) => {
-                tools.beforeDrawing();
-                drawing.choose("marker", undefined, symbol);
-              }}
-              onChooseGraphic={(graphic) => {
-                tools.beforeDrawing();
-                drawing.choose(graphic && (graphic.shape === "line" ? "line" : "polygon"), graphic);
-                if (graphic)
-                  setTacticalLook({
-                    name: nameFor(graphic.name),
-                    affiliation: "friendly",
-                    remarks: "",
-                  });
-              }}
-              disabledReason={activePlan ? blockedReason : drawReason}
-              planName={activePlan?.name}
+              onStop={tools.stopTool}
               editing={
                 drawing.editing && {
                   name: labelOf(drawing.editing),
                   saveLabel: submitLabel,
                   onCancel: drawing.clear,
+                  onRotate: drawing.rotate,
                   onSave: () => {
                     const uid = drawing.editing?.uid;
                     const edited = drawing.edited();
@@ -808,7 +1426,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
               selection={
                 groupItems.length > 0 ? (
                   <SelectionPanel
-                    count={groupItems.length}
+                    items={groupItems}
                     movable={movableItems.length}
                     deletable={deletableItems.length}
                     moving={tools.movingGroup}
@@ -819,108 +1437,155 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                       clearGroup();
                     }}
                     onClear={clearGroup}
+                    onTag={(tag) => submitAll(tagEvents(deletableItems, tag))}
                     planName={activePlan?.name}
+                    contacts={contacts}
+                    sendReason={drawReason}
+                    allMissions={missions.missions ?? []}
+                    clientUid={writerUid}
                   >
                     {undoButton}
                   </SelectionPanel>
                 ) : undefined
               }
-              undo={undoButton}
               measuring={measure.active}
               lassoing={tools.lassoing}
-              onToggleLasso={tools.toggleLasso}
               laser={tools.laser}
-              onToggleLaser={tools.toggleLaser}
-              onToggleMeasure={tools.toggleMeasure}
             >
               <MeasurePanel
+                map={map}
+                dem={dem}
                 points={measure.points}
                 closed={measure.closed}
                 onClosedChange={measure.setClosed}
                 cursor={cursor}
                 onClear={measure.clear}
-                onSave={() => {
+                onRab={() => {
                   const [from, to] = measure.points;
-                  if (from && to) submit(newRangeBearingEvent([from, to], nameFor("R&B")));
                   measure.stop();
+                  if (from && to) rab.open({ from: { at: from }, to: { at: to } });
                 }}
-                saveDisabledReason={activePlan ? blockedReason : drawReason}
               />
             </DrawToolbar>
           )}
         </div>
-        {replaying && <ReplayBar replay={replay} />}
+        {map && drawing.tool && !drawing.drawn && (
+          <DrawReadout
+            map={map}
+            tool={drawing.tool}
+            sketch={drawing.sketch}
+            onUndoPoint={drawing.undoPoint}
+            onFinish={drawing.finish}
+            compact={isMobile}
+          />
+        )}
+        {replaying && <ReplayBar replay={replay} marks={replayMarks(layerEvents, chatMessages)} />}
         {chooser && (
           <PickChooser
             items={chooser.uids.flatMap((uid) => items.find((i) => i.uid === uid) ?? [])}
             at={chooser.at}
-            onPick={(item) => {
-              setChooser(undefined);
-              setSelectedUid(item.uid);
-            }}
+            onPick={(item) => openRing(item, chooser.position)}
             onClose={() => setChooser(undefined)}
+          />
+        )}
+        {map && ringItem && ringAnchor && hasPosition(ringItem) && (
+          <ActionRing
+            key={ringItem.uid}
+            map={map}
+            item={ringItem}
+            anchor={ringAnchor}
+            slots={ringActions(
+              ringItem,
+              itemActions(ringItem, {
+                readOnlyReason: readOnlyReason(ringItem),
+                callsign,
+                planActive: !!activePlan,
+                clientUid: writerUid,
+                missionCount: missions.missions?.length ?? 0,
+              }),
+              actionExtra(ringItem),
+            )}
+            following={lock?.uid === ringItem.uid}
+            houndActive={!!houndOf(ringItem)?.active}
+            tracking={trackView.tracking(ringItem.uid)}
+            onRun={(action) => runRing(ringItem, ringAnchor, action)}
+            onClose={() => setRing(undefined)}
+            from={ownPosition.fix?.position}
+            units={settings.units}
+            touch={isMobile}
+          />
+        )}
+        {map && mapMenu && (
+          <MapMenu
+            {...mapMenu}
+            coordFormat={settings.coordFormat}
+            onMark={() => markAt(mapMenu.position)}
+            markReason={writeReason}
+            onMeasure={() => tools.measureFrom(mapMenu.position)}
+            onBloodhound={() => {
+              if (needsPosition()) return;
+              tools.stopMode();
+              hound.houndPoint(mapMenu.position);
+            }}
+            onSaveView={() => {
+              const name = nextViewName(settings.savedViews);
+              settings.setSavedViews([
+                ...settings.savedViews,
+                viewOf(map, name, basemap.id, settings.terrain),
+              ]);
+              notifications.show({ color: "success", message: `Saved as ${name}` });
+            }}
+            onClose={() => setMapMenu(undefined)}
           />
         )}
       </div>
 
-      {!isMobile && (details || eventDetails) && (
-        <aside
-          className="tak-details"
-          aria-label="Item details"
-          style={{ "--tak-panel-width": `${detailsWidth}px` } as CSSProperties}
-        >
-          <div className="tak-details-body">{details || eventDetails}</div>
-          <ResizeHandle
-            width={detailsWidth}
-            onWidth={setDetailsWidth}
-            defaultWidth={DETAILS_WIDTH}
-            label="Details width"
-            edge="left"
-          />
-        </aside>
-      )}
-
       {isMobile && (
-        <>
-          <Drawer
-            opened={drawer !== null}
+        <Drawer
+          opened={drawer !== null || !!shownDetails}
+          onClose={() => {
+            setDrawer(null);
+            closeDetails();
+          }}
+          position="bottom"
+          size={drawer ? "70%" : "60%"}
+          // The panel shows the title; Mantine's stays, hidden, to name the dialog.
+          title={drawer ? panelTitle(drawer) : "Details"}
+          styles={{ header: { display: "none" }, body: { height: "100%", padding: 0 } }}
+        >
+          <SidePanel
+            sheet
+            title={drawer ? panelTitle(drawer) : ""}
             onClose={() => setDrawer(null)}
-            position="bottom"
-            size="70%"
-            // The panel shows the title; Mantine's stays, hidden, to name the dialog.
-            title={drawer ? DRAWERS[drawer].label : undefined}
-            styles={{ header: { display: "none" }, body: { height: "100%" } }}
-          >
-            {drawer && (
-              <Panel title={DRAWERS[drawer].label} onClose={() => setDrawer(null)}>
-                {drawerContent(drawer)}
-              </Panel>
-            )}
-          </Drawer>
-          <Drawer
-            opened={!!(details || eventDetails)}
-            onClose={() => {
-              setSelectedUid(undefined);
-              selectEvent(undefined);
-            }}
-            position="bottom"
-            size="60%"
-            withCloseButton={false}
-          >
-            {details || eventDetails}
-          </Drawer>
-        </>
+            onBack={closeDetails}
+            list={panelList}
+            details={shownDetails}
+          />
+        </Drawer>
       )}
 
       {drawingDialog}
       <StatusBar
+        elevationMap={map}
+        dem={dem}
         cursor={cursor}
         status={status}
         callsign={callsign}
         coordFormat={settings.coordFormat}
         itemCount={items.length}
         planName={activePlan?.name}
+        sharing={sharingState}
+        accuracy={ownPosition.gpsFix?.accuracy}
+        manualAt={ownPosition.manualFix?.time}
+        shareReason={shareReason}
+        onOpenSharing={() => setOwnCardOpen(true)}
+        onSetPosition={placeSelf}
+        brightness={settings.brightness}
+        onBrightness={settings.setBrightness}
+        brightnessKey={shortcutOf("dim")}
+        replayAt={replayFrame?.at}
       />
+      <TouchDensity density={settings.density} />
     </div>
   );
 };

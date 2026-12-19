@@ -12,7 +12,15 @@ const media: React.CSSProperties = {
   backgroundColor: "black",
 };
 
-export const Player = ({ url, type }: { url: string; type: Exclude<SourceType, "auto"> }) => {
+export const Player = ({
+  url,
+  type,
+  integrated = false,
+}: {
+  url: string;
+  type: Exclude<SourceType, "auto">;
+  integrated?: boolean;
+}) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
   // Bumping attempt re-runs the player effect (and remounts the mjpeg <img>).
@@ -40,7 +48,15 @@ export const Player = ({ url, type }: { url: string; type: Exclude<SourceType, "
 
     if (type === "whep") {
       const pc = new RTCPeerConnection();
-      cleanup = () => pc.close();
+      let session: string | null = null;
+      cleanup = () => {
+        pc.close();
+        if (session?.startsWith(`${url}/`)) {
+          void fetch(session, { method: "DELETE", mode: "same-origin", keepalive: true }).catch(
+            () => {},
+          );
+        }
+      };
       pc.addTransceiver("video", { direction: "recvonly" });
       pc.addTransceiver("audio", { direction: "recvonly" });
       pc.ontrack = (e) => {
@@ -63,10 +79,13 @@ export const Player = ({ url, type }: { url: string; type: Exclude<SourceType, "
         if (cancelled) return;
         const res = await fetch(url, {
           method: "POST",
+          mode: integrated ? "same-origin" : "cors",
           headers: { "content-type": "application/sdp" },
           body: pc.localDescription?.sdp,
         });
         if (!res.ok) throw new Error(`WHEP ${res.status}`);
+        if (integrated) session = res.headers.get("location");
+        if (cancelled) return cleanup();
         await pc.setRemoteDescription({ type: "answer", sdp: await res.text() });
       })().catch(fail);
     } else if (type === "hls" && !video.canPlayType("application/vnd.apple.mpegurl")) {
@@ -94,7 +113,7 @@ export const Player = ({ url, type }: { url: string; type: Exclude<SourceType, "
       video.srcObject = null;
       cleanup();
     };
-  }, [url, type, failed]);
+  }, [url, type, failed, integrated]);
 
   if (failed) {
     return (

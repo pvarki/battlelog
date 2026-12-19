@@ -1,4 +1,5 @@
 import type { TakItem } from "./cot.ts";
+import { hashtagsOf, tagKey } from "./items/hashtags.ts";
 
 /**
  * ATAK's Overlay Manager groups, in display order (after ATAK-CIV
@@ -8,7 +9,7 @@ import type { TakItem } from "./cot.ts";
 export const GROUP_LABEL: Record<string, string> = {
   alerts: "Alerts",
   markers: "Markers",
-  "markers/team": "Team",
+  "markers/team": "Teams",
   "markers/hostile": "Hostile",
   "markers/friendly": "Friendly",
   "markers/friendly/troops": "Troops",
@@ -19,6 +20,7 @@ export const GROUP_LABEL: Record<string, string> = {
   "markers/friendly/other": "Other",
   "markers/neutral": "Neutral",
   "markers/unknown": "Unknown",
+  "markers/casevac": "CASEVAC",
   "markers/spot": "Spot Map",
   navigation: "Navigation",
   "navigation/routes": "Routes",
@@ -53,6 +55,7 @@ export const groupOf = (item: TakItem): string[] => {
   }
   if (isA(t, "a-n")) return ["markers", "neutral"];
   if (isA(t, "a")) return ["markers", "unknown"];
+  if (isA(t, "b-r-f-h-c")) return ["markers", "casevac"];
   if (isA(t, "b-m-p-s")) return ["markers", "spot"];
   if (isA(t, "b-m-r")) return ["navigation", "routes"];
   if (["b-m-p-w", "b-m-p-c", "b-m-p-i"].some((p) => isA(t, p))) return ["navigation", "waypoints"];
@@ -63,6 +66,14 @@ export const groupOf = (item: TakItem): string[] => {
 /** Hidden when the item's group or any group above it is. */
 export const isHidden = (path: string[], hidden: ReadonlySet<string>): boolean =>
   path.some((_, i) => hidden.has(path.slice(0, i + 1).join("/")));
+
+/**
+ * Hidden by its group's eye or by the eye of one of its hashtags. A tag's eye
+ * is kept in the same set under its lower-case tag, which no group key starts
+ * with, so Show all turns tags back on too.
+ */
+export const isItemHidden = (item: TakItem, hidden: ReadonlySet<string>): boolean =>
+  isHidden(groupOf(item), hidden) || hashtagsOf(item.remarks).some((t) => hidden.has(tagKey(t)));
 
 /** The hidden set that leaves only the `shown` groups (and what's in them) on the map. */
 export const hiddenExcept = (shown: readonly string[]): Set<string> =>
@@ -115,4 +126,49 @@ export const groupTree = (items: TakItem[]): Group[] => {
     group?.items.push(item);
   }
   return sortTree(roots);
+};
+
+/** ATAK's three-state eye: partly shown when a group under it is hidden. */
+export type Eye = "on" | "off" | "partial";
+
+/** All on, all off, or some: the eye over several switches. */
+export const eyeOfAll = (on: readonly boolean[]): Eye =>
+  on.every(Boolean) ? "on" : on.some(Boolean) ? "partial" : "off";
+
+const isUnder = (key: string, root: string) => key === root || key.startsWith(`${root}/`);
+
+export const eyeOf = (key: string, hidden: ReadonlySet<string>): Eye => {
+  if (isHidden(key.split("/"), hidden)) return "off";
+  return [...hidden].some((k) => k.startsWith(`${key}/`)) ? "partial" : "on";
+};
+
+/**
+ * Hidden groups after a tap on `key`'s eye. As in ATAK, partly shown counts as
+ * shown, so the tap hides all of it. Showing a group under a hidden parent
+ * opens the parent and keeps its other children (from `keys`) hidden.
+ */
+export const toggleEye = (
+  hidden: ReadonlySet<string>,
+  key: string,
+  keys: readonly string[],
+): Set<string> => {
+  const wasOff = eyeOf(key, hidden) === "off";
+  const next = new Set([...hidden].filter((k) => !isUnder(k, key)));
+  if (!wasOff) return next.add(key);
+  const path = key.split("/");
+  let aboveHidden = false;
+  for (let depth = 1; depth < path.length; depth++) {
+    const ancestor = path.slice(0, depth).join("/");
+    aboveHidden = next.delete(ancestor) || aboveHidden;
+    if (!aboveHidden) continue;
+    const onPath = path.slice(0, depth + 1).join("/");
+    for (const k of keys)
+      if (
+        k.startsWith(`${ancestor}/`) &&
+        !k.slice(ancestor.length + 1).includes("/") &&
+        k !== onPath
+      )
+        next.add(k);
+  }
+  return next;
 };

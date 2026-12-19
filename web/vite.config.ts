@@ -116,7 +116,7 @@ export default defineConfig(({ command, mode }) => {
           // The tactical graphics renderer (C5Ren, 7.4 MB) must work offline like the map.
           maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
           navigateFallbackDenylist: [/^\/(api|uploads|rmapi|healthz|openapi\.json)/],
-          // Map tiles seen once stay available offline; "Save this area" fills the same cache.
+          // Map tiles seen once stay available offline for a while; downloaded areas for good.
           runtimeCaching: [
             {
               // Map tiles only: MapLibre fetches them cross-origin, without credentials, asking
@@ -137,12 +137,26 @@ export default defineConfig(({ command, mode }) => {
                   purgeOnQuotaError: true,
                 },
                 cacheableResponse: { statuses: [200] },
+                plugins: [
+                  {
+                    // Downloaded areas (tak/layers/save-area.ts) keep their tiles apart, never expired.
+                    cachedResponseWillBeUsed: async ({ cachedResponse, request }) =>
+                      cachedResponse ??
+                      (await caches.match(request.url, {
+                        cacheName: "offline-areas",
+                        ignoreVary: true,
+                      })) ??
+                      null,
+                  },
+                ],
               },
             },
           ],
         },
       }),
     ],
+    // The TM35FIN worker script is imported into MapLibre's module workers.
+    worker: { format: "es" },
     build: {
       rollupOptions: {
         output: {

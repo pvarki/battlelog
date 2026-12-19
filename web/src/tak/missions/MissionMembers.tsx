@@ -1,6 +1,7 @@
 import { Box, Button, Group, Loader, PasswordInput, Select, Text, TextInput } from "@mantine/core";
 import { useEffect, useState } from "react";
 import { Placeholder } from "../../components/Placeholder.tsx";
+import { ROLES_EXPLAINED } from "./dashboard.ts";
 import {
   fetchInvitations,
   fetchMembers,
@@ -163,6 +164,9 @@ export const MissionMembers = ({
           New subscribers join as {ROLE_LABELS[mission.defaultRole]}.
         </Text>
       )}
+      <Text fz="xs" c="dimmed" px="xs">
+        {ROLES_EXPLAINED}
+      </Text>
       {members === undefined && <Loader size="xs" m="xs" />}
       {members === "failed" && (
         <Box py="md">

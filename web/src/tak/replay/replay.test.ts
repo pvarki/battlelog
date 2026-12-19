@@ -1,8 +1,19 @@
 import { expect, test } from "vitest";
+import type { EventResponse } from "../../api.ts";
+import type { ChatMessage } from "../chat/chat.ts";
 import type { TakChange, TakItem } from "../cot.ts";
 import { DAY_MS } from "../store.ts";
 import { spansToFetch } from "./archive.ts";
-import { archiveChunks, createReplay, mergeChanges } from "./replay.ts";
+import {
+  archiveChunks,
+  createReplay,
+  fromLocalInput,
+  marksInSpan,
+  mergeChanges,
+  replayMarks,
+  stepToMark,
+  toLocalInput,
+} from "./replay.ts";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -84,4 +95,31 @@ test("trails reach only up to the moment shown", () => {
   expect(trailTimes(20)).toEqual([10, 20]);
   expect(trailTimes(30)).toEqual([10, 20, 30]);
   expect(trailTimes(20)).toEqual([10, 20]);
+});
+
+test("observations and messages become scrubber marks placed along the span", () => {
+  const event = { eventTime: null, createdAt: new Date(5000).toISOString() } as EventResponse;
+  const marks = replayMarks(new Map([["l", { events: [event], truncated: false }]]), [
+    { time: 2000 } as ChatMessage,
+    { time: 99_000 } as ChatMessage,
+  ]);
+  expect(marksInSpan(marks, { start: 0, end: 10_000 })).toEqual([
+    { time: 2000, kind: "message", at: 0.2 },
+    { time: 5000, kind: "observation", at: 0.5 },
+  ]);
+});
+
+test("stepping moves to the next or previous mark, leaving the one it's on", () => {
+  const marks = [2000, 5000, 9000].map((time) => ({ time, kind: "message" as const }));
+  expect(stepToMark(marks, 2000, 1)).toBe(5000);
+  expect(stepToMark(marks, 2500, -1)).toBeUndefined();
+  expect(stepToMark(marks, 5000, -1)).toBe(2000);
+  expect(stepToMark(marks, 9000, 1)).toBeUndefined();
+});
+
+test("a custom range round-trips through datetime-local inputs in local time", () => {
+  const ms = new Date(2026, 11, 19, 12, 5).getTime();
+  expect(toLocalInput(ms)).toBe("2026-12-19T12:05");
+  expect(fromLocalInput("2026-12-19T12:05")).toBe(ms);
+  expect(fromLocalInput("")).toBeUndefined();
 });

@@ -2,7 +2,7 @@ import { Badge, Group, Stack, Text, UnstyledButton } from "@mantine/core";
 import type { MouseEvent } from "react";
 import { formatAge } from "../../time.ts";
 import type { Position, TakItem } from "../cot.ts";
-import { bearing, distance, formatDistance } from "../geo.ts";
+import { bearing, distance } from "../geo.ts";
 import {
   anchorOf,
   describeType,
@@ -13,6 +13,8 @@ import {
   statusOf,
   teamColor,
 } from "../items.ts";
+import { useUnits } from "../settings.ts";
+import { formatBearingIn, formatRange } from "../units.ts";
 
 /** Stale or disconnected; nothing while online. */
 export const StatusBadge = ({ status }: { status: ItemStatus }) =>
@@ -34,6 +36,7 @@ export const ItemRow = ({
   now,
   from,
   compact,
+  unread,
   onPick,
 }: {
   item: TakItem;
@@ -43,9 +46,12 @@ export const ItemRow = ({
   from?: Position;
   /** One line: name, distance and age. */
   compact?: boolean;
+  /** New since the user last looked, e.g. just added to a feed. */
+  unread?: boolean;
   onPick: (event: MouseEvent) => void;
 }) => {
   const status = statusOf(item, now);
+  const units = useUnits();
   const at = from && hasPosition(item) ? anchorOf(item) : undefined;
   if (compact)
     return (
@@ -53,16 +59,17 @@ export const ItemRow = ({
         className="tak-row"
         data-selected={selected || undefined}
         data-faded={status !== "online" || undefined}
+        data-unread={unread || undefined}
         onClick={onPick}
         aria-current={selected || undefined}
         title={item.team ? `${item.team}${item.role ? ` · ${item.role}` : ""}` : describeType(item)}
       >
         <Group gap="xs" wrap="nowrap">
-          <Text fz="sm" fw={500} truncate style={{ flex: 1, minWidth: 0 }}>
+          <Text fz="sm" fw={unread ? 700 : 500} truncate style={{ flex: 1, minWidth: 0 }}>
             {labelOf(item)}
           </Text>
           <Text fz="xs" c="dimmed" className="tak-mono" style={{ flexShrink: 0 }}>
-            {from && at ? `${formatDistance(distance(from, at))} · ` : ""}
+            {from && at ? `${formatRange(distance(from, at), units.distance)} · ` : ""}
             {formatAge(now - item.time)}
           </Text>
           <StatusBadge status={status} />
@@ -74,12 +81,13 @@ export const ItemRow = ({
       className="tak-row"
       data-selected={selected || undefined}
       data-faded={status !== "online" || undefined}
+      data-unread={unread || undefined}
       onClick={onPick}
       aria-current={selected || undefined}
     >
       <Group gap="xs" wrap="nowrap" justify="space-between">
         <Stack gap={0} style={{ minWidth: 0 }}>
-          <Text fz="sm" fw={500} truncate>
+          <Text fz="sm" fw={unread ? 700 : 500} truncate>
             {labelOf(item)}
           </Text>
           <Text fz="xs" c="dimmed" truncate>
@@ -97,7 +105,8 @@ export const ItemRow = ({
         <Stack gap={2} align="flex-end" style={{ flexShrink: 0 }}>
           {from && at && (
             <Text fz="xs" c="dimmed" className="tak-mono">
-              {formatDistance(distance(from, at))} · {Math.round(bearing(from, at)) % 360}°
+              {formatRange(distance(from, at), units.distance)} ·{" "}
+              {formatBearingIn(bearing(from, at), units, from)}
             </Text>
           )}
           <Group gap={4} wrap="nowrap">

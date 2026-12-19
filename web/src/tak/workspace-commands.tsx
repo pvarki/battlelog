@@ -1,8 +1,10 @@
 import { notifications } from "@mantine/notifications";
 import {
   IconArrowBackUp,
+  IconCamera,
   IconClipboardList,
   IconCrosshair,
+  IconCurrentLocation,
   IconFolders,
   IconHistory,
   IconKeyboard,
@@ -10,19 +12,31 @@ import {
   IconMapPin,
   IconPencil,
   IconPlus,
+  IconPrinter,
+  IconRoute,
+  IconVideo,
+  IconX,
 } from "@tabler/icons-react";
+import type { Map as MapLibreMap } from "maplibre-gl";
 import type { ComponentType } from "react";
 import type { Command } from "./commands/commands.ts";
 import { type CoordFormat, formatCoord, parseCoord } from "./coords.ts";
 import type { Position, TakItem } from "./cot.ts";
+import { BRIGHTNESS, nextBrightness } from "./display.ts";
+import { download } from "./download.ts";
 import { type Tool, TOOLS } from "./drawing/useDrawing.ts";
 import type { EventLayer } from "./event-layers/layers.ts";
-import { bearing, distance, formatDistance } from "./geo.ts";
+import { bearing, distance } from "./geo.ts";
 import { anchorOf, describeType, hasPosition, labelOf } from "./items.ts";
+import { startAreaSelection } from "./layers/save-area.ts";
+import { goToView } from "./layers/saved-views.ts";
 import type { MapSource } from "./map/basemaps.ts";
+import { mapImageBlob, printImage } from "./map/map-image.ts";
 import type { Mission } from "./missions/missions.ts";
 import { createPlan, type Plan, setActivePlan } from "./plans/plans.ts";
 import type { MapSettings } from "./settings.ts";
+import { formatBearingIn, formatRange, type Units } from "./units.ts";
+import { openVideoList } from "./video/store.ts";
 
 const ICON = 16;
 const MAX_ITEMS = 20;
@@ -40,6 +54,9 @@ export type WorkspaceCommands = {
   drawReason: string | undefined;
   measuring: boolean;
   toggleMeasure: () => void;
+  /** The R&B line tool is waiting for its ends. */
+  rabPicking: boolean;
+  toggleRab: () => void;
   lassoing: boolean;
   toggleLasso: () => void;
   laser: boolean;
@@ -50,6 +67,20 @@ export type WorkspaceCommands = {
   replaying: boolean;
   toggleReplay: () => void;
   toggleLocate: () => void;
+  /** The uid the map is locked on, if any. */
+  lockedUid: string | undefined;
+  lockOn: (item: TakItem) => void;
+  lockOnSelf: () => void;
+  unlock: () => void;
+  /** Starts placing the user's own position with a map click. */
+  placeSelf: () => void;
+  /** Opens the My position card. */
+  openOwnPosition: () => void;
+  /** Bloodhound on an item: whether it's the target and how to toggle; undefined where it can't be one. */
+  bloodhound: (item: TakItem) => { active: boolean; onToggle: () => void } | undefined;
+  /** Starts Bloodhound with the next map click choosing the target, or stops it. */
+  houndActive: boolean;
+  toggleHound: () => void;
   showShortcuts: () => void;
   settings: MapSettings;
   sources: MapSource[];
@@ -63,16 +94,37 @@ export type WorkspaceCommands = {
   items: TakItem[];
   currentItem: (uid: string) => TakItem | undefined;
   coordFormat: CoordFormat;
+  units: Units;
   ownPosition: Position | undefined;
   selfCallsign: string | undefined;
   pick: (item: TakItem) => void;
   centreOn: (item: TakItem) => void;
   goTo: (position: Position) => void;
+  /** Opens the Go to coordinates card. */
+  openGoTo: () => void;
+  /** The next map click drops the Red X. */
+  placingRedX: boolean;
+  toggleRedX: () => void;
+  dropRedX: (position: Position) => void;
+  /** Whether the centre designator is shown now, the device's default included. */
+  centreDesignator: boolean;
   chatWith: (item: TakItem) => void;
   tracking: (uid: string) => boolean;
   toggleTrack: ((uid: string) => void) | undefined;
+  /** Opens Track details: the track list and the user's own track. */
+  openTracks: () => void;
   editShape: (item: TakItem) => { run: () => void; reason: string | undefined } | undefined;
+  map: MapLibreMap | undefined;
 };
+
+const fileStamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
+
+const imageFailed = (err: unknown) =>
+  notifications.show({
+    color: "danger",
+    title: "Couldn't make the map image",
+    message: err instanceof Error ? err.message : String(err),
+  });
 
 const onOff = (on: boolean) => (on ? "On" : "Off");
 
@@ -87,12 +139,13 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
   const where = (item: TakItem) => {
     if (!w.ownPosition || !hasPosition(item)) return "";
     const at = anchorOf(item);
-    return ` · ${formatDistance(distance(w.ownPosition, at))} ${Math.round(bearing(w.ownPosition, at)) % 360}°`;
+    return ` · ${formatRange(distance(w.ownPosition, at), w.units.distance)} ${formatBearingIn(bearing(w.ownPosition, at), w.units, w.ownPosition)}`;
   };
 
   const itemActions = (item: TakItem): Command[] => {
     const name = labelOf(item);
     const edit = w.editShape(item);
+    const hound = w.bloodhound(item);
     const isContact = !!item.team && !!item.callsign && item.callsign !== w.selfCallsign;
     return [
       { id: "details", group: "Items" as const, label: "Show details", run: () => w.pick(item) },
@@ -103,6 +156,30 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
         shortcut: w.shortcutOf("centre"),
         run: () => w.centreOn(item),
       },
+      ...(hasPosition(item)
+        ? [
+            w.lockedUid === item.uid
+              ? { id: "follow", group: "Items" as const, label: "Stop following", run: w.unlock }
+              : {
+                  id: "follow",
+                  group: "Items" as const,
+                  label: "Follow it",
+                  keywords: ["lock"],
+                  run: () => w.lockOn(item),
+                },
+          ]
+        : []),
+      ...(hound
+        ? [
+            {
+              id: "bloodhound",
+              group: "Items" as const,
+              label: hound.active ? "Stop Bloodhound" : "Bloodhound it",
+              keywords: ["eta", "navigate", "goto"],
+              run: hound.onToggle,
+            },
+          ]
+        : []),
       ...(isContact
         ? [
             {
@@ -166,7 +243,8 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
 
   const search = (query: string): Command[] => {
     const q = query.trim().toLowerCase();
-    const position = parseCoord(query);
+    const centre = w.map?.getCenter();
+    const position = parseCoord(query, centre && [centre.lng, centre.lat]);
     const coordinate: Command[] = position
       ? [
           {
@@ -177,6 +255,14 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
             // Matched by parsing, not by label.
             keywords: [q],
             run: () => w.goTo(position),
+          },
+          {
+            id: "redx-at",
+            group: "Coordinates",
+            label: `Red X at ${formatCoord(position, w.coordFormat)}`,
+            icon: <IconX size={ICON} />,
+            keywords: [q],
+            run: () => w.dropRedX(position),
           },
         ]
       : [];
@@ -219,6 +305,15 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       run: w.toggleMeasure,
     },
     {
+      id: "draw:rab",
+      group: "Draw",
+      label: w.rabPicking ? "Stop R&B line" : "R&B line",
+      shortcut: w.shortcutOf("rab"),
+      keywords: ["range", "bearing", "distance", "measure"],
+      icon: drawIcon,
+      run: w.toggleRab,
+    },
+    {
       id: "draw:lasso",
       group: "Draw",
       label: w.lassoing ? "Stop lasso select" : "Lasso select",
@@ -247,6 +342,14 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       run: () => settings.setMgrsGrid(!settings.mgrsGrid),
     },
     {
+      id: "map:download-area",
+      group: "Map",
+      label: "Download a map area",
+      keywords: ["offline", "save", "tiles", "cache"],
+      icon: mapIcon,
+      run: () => startAreaSelection(),
+    },
+    {
       id: "map:tracks",
       group: "Map",
       label: "Tracks",
@@ -256,14 +359,58 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       run: () => settings.setShowAllTracks(!settings.showAllTracks),
     },
     {
+      id: "map:trackDetails",
+      group: "Map",
+      label: "Track details",
+      keywords: ["track", "record", "my track", "breadcrumbs", "export"],
+      icon: mapIcon,
+      run: w.openTracks,
+    },
+    {
       id: "map:dim",
       group: "Map",
-      label: "Dim background map",
+      label: "Map brightness",
       shortcut: w.shortcutOf("dim"),
-      detail: onOff(settings.dim),
-      keywords: ["night", "dark"],
+      detail: `${BRIGHTNESS[settings.brightness]} · next ${BRIGHTNESS[nextBrightness(settings.brightness)]}`,
+      keywords: ["day", "dim", "night", "dark"],
       icon: mapIcon,
-      run: () => settings.setDim(!settings.dim),
+      run: () => settings.setBrightness(nextBrightness(settings.brightness)),
+    },
+    {
+      id: "map:goto",
+      group: "Map",
+      label: "Go to coordinates…",
+      shortcut: w.shortcutOf("goTo"),
+      keywords: ["mgrs", "utm", "lat", "lon", "coordinate"],
+      icon: <IconCrosshair size={ICON} />,
+      run: w.openGoTo,
+    },
+    {
+      id: "map:redx",
+      group: "Map",
+      label: w.placingRedX ? "Stop dropping the Red X" : "Red X",
+      shortcut: w.shortcutOf("redX"),
+      keywords: ["point", "range", "bearing"],
+      icon: <IconX size={ICON} />,
+      run: w.toggleRedX,
+    },
+    {
+      id: "map:centre-designator",
+      group: "Map",
+      label: "Centre designator",
+      detail: onOff(w.centreDesignator),
+      keywords: ["crosshair", "centre", "center"],
+      icon: mapIcon,
+      run: () => settings.setCentreDesignator(!w.centreDesignator),
+    },
+    {
+      id: "map:offscreen",
+      group: "Map",
+      label: "Off-screen indicators",
+      detail: onOff(settings.offscreenIndicators),
+      keywords: ["edge", "team", "alerts"],
+      icon: mapIcon,
+      run: () => settings.setOffscreenIndicators(!settings.offscreenIndicators),
     },
     ...w.sources.map((source) => ({
       id: `map:basemap:${source.id}`,
@@ -273,6 +420,16 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       keywords: ["background", "basemap"],
       icon: mapIcon,
       run: () => settings.setBasemap(source.id),
+    })),
+    ...settings.savedViews.map((view) => ({
+      id: `map:view:${view.id}`,
+      group: "Map" as const,
+      label: view.name,
+      detail: "Saved view",
+      keywords: ["favourite", "view", "go"],
+      icon: mapIcon,
+      run: () =>
+        w.map && goToView(w.map, view, w.sources, settings.setBasemap, settings.setTerrain),
     })),
     ...(w.eventLayers ?? []).map((layer) => ({
       id: `map:layer:${layer.eventId}`,
@@ -347,6 +504,15 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       run: w.toggleReplay,
     },
     {
+      id: "action:video",
+      group: "Actions",
+      label: "Video",
+      detail: "Saved streams and video links",
+      keywords: ["stream", "camera", "drone", "uas", "alias", "webrtc", "hls"],
+      icon: <IconVideo size={ICON} />,
+      run: openVideoList,
+    },
+    {
       id: "action:locate",
       group: "Actions",
       label: "Locate me",
@@ -354,6 +520,73 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       keywords: ["gps", "position"],
       icon: <IconCrosshair size={ICON} />,
       run: w.toggleLocate,
+    },
+    w.lockedUid
+      ? {
+          id: "action:follow",
+          group: "Actions",
+          label: "Stop following",
+          keywords: ["lock", "unlock"],
+          icon: <IconCrosshair size={ICON} />,
+          run: w.unlock,
+        }
+      : {
+          id: "action:follow",
+          group: "Actions",
+          label: "Follow my position",
+          keywords: ["lock", "self"],
+          icon: <IconCrosshair size={ICON} />,
+          disabledReason: w.ownPosition
+            ? undefined
+            : "Your position is unknown: share it, use Locate me or set it on the map",
+          run: w.lockOnSelf,
+        },
+    {
+      id: "action:bloodhound",
+      group: "Actions",
+      label: w.houndActive ? "Stop Bloodhound" : "Bloodhound…",
+      keywords: ["eta", "navigate", "goto", "target"],
+      icon: <IconRoute size={ICON} />,
+      run: w.toggleHound,
+    },
+    {
+      id: "action:my-position",
+      group: "Actions",
+      label: "My position",
+      keywords: ["gps", "callsign", "team", "role", "share", "hide", "self"],
+      icon: <IconCurrentLocation size={ICON} />,
+      run: w.openOwnPosition,
+    },
+    {
+      id: "action:place-self",
+      group: "Actions",
+      label: "Set my position on the map",
+      keywords: ["gps", "manual", "position"],
+      icon: <IconMapPin size={ICON} />,
+      run: w.placeSelf,
+    },
+    {
+      id: "action:map-image",
+      group: "Actions",
+      label: "Save the map as an image",
+      keywords: ["screenshot", "picture", "png", "export"],
+      icon: <IconCamera size={ICON} />,
+      disabledReason: w.map ? undefined : "The map is still loading",
+      run: () =>
+        w.map &&
+        void mapImageBlob(w.map, w.coordFormat).then(
+          (blob) => download(blob, `battlelog-map-${fileStamp()}.png`),
+          imageFailed,
+        ),
+    },
+    {
+      id: "action:print-map",
+      group: "Actions",
+      label: "Print the map",
+      keywords: ["paper", "image"],
+      icon: <IconPrinter size={ICON} />,
+      disabledReason: w.map ? undefined : "The map is still loading",
+      run: () => w.map && void mapImageBlob(w.map, w.coordFormat).then(printImage, imageFailed),
     },
     {
       id: "action:shortcuts",

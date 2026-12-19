@@ -1,5 +1,5 @@
 import "./tak.css";
-import { ActionIcon, Alert, Button, Group, Text } from "@mantine/core";
+import { ActionIcon, Alert, Button, Group, Modal, Text } from "@mantine/core";
 import {
   IconCrosshair,
   IconCurrentLocation,
@@ -13,16 +13,18 @@ import { answerPick, cancelPick, usePickRequest } from "../map-pick.ts";
 import { useNow } from "../use-now.ts";
 import { useTakSession } from "./connect.ts";
 import type { Position, TakItem } from "./cot.ts";
+import type { Brightness } from "./display.ts";
 import { EmergencyBanner } from "./emergency/EmergencyBanner.tsx";
 import { EventLayerFeeds } from "./event-layers/EventLayerFeeds.tsx";
 import { useShownEventLayers } from "./event-layers/useShownEventLayers.ts";
 import { takSender, useCallsign } from "./identity.ts";
 import { hasPosition } from "./items.ts";
-import { LogItemDialog } from "./items/ItemLog.tsx";
+import { LogThis } from "./items/LogThis.tsx";
 import { DEFAULT_BASEMAP, type MapSource, useMapSources } from "./map/basemaps.ts";
 import { centreOnItem, flyToPosition } from "./map/camera.ts";
 import { createCursor } from "./map/cursor.ts";
 import { type Follow, followedItems, positionsOf, useFollow } from "./map/follow.ts";
+import { drawnOverlays } from "./map/map-overlays.ts";
 import { MapCanvas, viewOf } from "./map/MapCanvas.tsx";
 import { PickChooser } from "./map/PickChooser.tsx";
 import { useMissions, useMissionsSync } from "./missions/store.ts";
@@ -47,7 +49,7 @@ type Props = {
   basemap?: string;
   /** Absent = this browser's overlay map. */
   overlay?: { source: string; opacity: number };
-  dim?: boolean;
+  brightness?: Brightness;
   mgrsGrid?: boolean;
   /** Every moving item's track; absent = as this browser has it. */
   tracks?: boolean;
@@ -82,7 +84,7 @@ export const TakMapView = ({
   view,
   basemap: basemapId,
   overlay: overlayConfig,
-  dim,
+  brightness,
   mgrsGrid,
   tracks: allTracks,
   hiddenGroups,
@@ -125,8 +127,13 @@ export const TakMapView = ({
     sourceById(ownBasemap ?? basemapId) ??
     sourceById(settings.basemap) ??
     (sourceById(DEFAULT_BASEMAP) as MapSource);
-  const overlaySource = sourceById(overlayConfig ? overlayConfig.source : settings.overlay);
-  const overlayOpacity = overlayConfig?.opacity ?? settings.overlayOpacity;
+  const overlays = drawnOverlays(
+    overlayConfig
+      ? [{ id: overlayConfig.source, opacity: overlayConfig.opacity, on: true }]
+      : settings.overlays,
+    sources,
+    basemap,
+  );
   const hidden = ownHidden ?? hiddenGroups ?? settings.hidden;
   const shownLayerIds =
     ownLayers ?? (fixedEventLayers ? new Set(fixedEventLayers) : settings.shownEventLayers);
@@ -264,8 +271,8 @@ export const TakMapView = ({
         tracks={trackFeatures(showTracks ? items : [], takTracks, hidden)}
         hidden={hidden}
         basemap={basemap}
-        overlay={overlaySource && { source: overlaySource, opacity: overlayOpacity }}
-        dim={dim ?? settings.dim}
+        overlays={overlays}
+        brightness={brightness ?? settings.brightness}
         mgrsGrid={mgrsGrid ?? settings.mgrsGrid}
         selectedUids={selectedUid ? [selectedUid] : []}
         onPick={({ uids, eventIds, at, position }) => {
@@ -397,7 +404,22 @@ export const TakMapView = ({
       </div>
 
       {logging && (
-        <LogItemDialog item={logging.item} at={logging.at} onClose={() => setLogging(undefined)} />
+        <Modal
+          opened
+          onClose={() => setLogging(undefined)}
+          withCloseButton={false}
+          centered
+          size="md"
+          classNames={{ body: "tak-log-this-modal" }}
+        >
+          <LogThis
+            item={logging.item}
+            at={logging.at}
+            coordFormat={settings.coordFormat}
+            chat={undefined}
+            onClose={() => setLogging(undefined)}
+          />
+        </Modal>
       )}
     </div>
   );

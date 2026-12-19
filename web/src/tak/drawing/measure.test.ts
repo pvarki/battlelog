@@ -1,6 +1,9 @@
 import { expect, test } from "vitest";
 import { bearing, distance } from "../geo.ts";
-import { formatArea, formatBearing, legsOf, perimeter, totalDistance } from "./measure.ts";
+import type { Units } from "../units.ts";
+import { formatArea, legsOf, perimeter, sketchReadout, totalDistance } from "./measure.ts";
+
+const TRUE_DEGREES: Units = { northRef: "T", angle: "degrees", distance: "metric" };
 
 test("bearings are degrees true from the first point", () => {
   expect(bearing([25, 60], [25, 61])).toBeCloseTo(0);
@@ -9,8 +12,9 @@ test("bearings are degrees true from the first point", () => {
   expect(bearing([25, 60], [24, 60])).toBeCloseTo(270.43, 1);
 });
 
-test("a degree of latitude is about 111 km", () => {
-  expect(distance([25, 60], [25, 61])).toBeCloseTo(111_195, -1);
+// WGS84 meridian arc, as ATAK measures it; the mean-radius sphere would say 111 195 m.
+test("a degree of latitude from 60°N is 111.42 km", () => {
+  expect(distance([25, 60], [25, 61])).toBeCloseTo(111_420.7, 0);
 });
 
 test("legs measure each segment and the total adds them up", () => {
@@ -20,7 +24,7 @@ test("legs measure each segment and the total adds them up", () => {
     [25, 60],
   ]);
   expect(legs.map((l) => Math.round(l.bearing))).toEqual([0, 180]);
-  expect(totalDistance(legs)).toBeCloseTo(2 * 111_195, -1);
+  expect(totalDistance(legs)).toBeCloseTo(2 * 111_420.7, 0);
   expect(legsOf([[25, 60]])).toEqual([]);
 });
 
@@ -41,9 +45,70 @@ test("areas read in square metres, hectares or square kilometres", () => {
   expect(formatArea(2_500_000)).toBe("2.50 km²");
 });
 
-test("bearings read in degrees and Finnish 6000 mils, wrapping at north", () => {
-  expect(formatBearing(45)).toBe("45°T · 07-50 mils");
-  expect(formatBearing(359.9)).toBe("0°T · 59-98 mils");
-  expect(formatBearing(359.99)).toBe("0°T · 00-00 mils");
-  expect(formatBearing(270)).toBe("270°T · 45-00 mils");
+test("while drawing a line the readout is the leg to the pointer, with the total once there are two", () => {
+  expect(sketchReadout({ kind: "line", points: [[25, 60]] }, TRUE_DEGREES)).toEqual({});
+  expect(
+    sketchReadout(
+      {
+        kind: "line",
+        points: [
+          [25, 60],
+          [25, 60.001],
+        ],
+      },
+      TRUE_DEGREES,
+    ),
+  ).toEqual({ leg: { at: [25, 60.001], text: "111 m · 0°T" } });
+  expect(
+    sketchReadout(
+      {
+        kind: "route",
+        points: [
+          [25, 60],
+          [25, 60.001],
+          [25, 60],
+        ],
+      },
+      TRUE_DEGREES,
+    ).leg?.text,
+  ).toBe("111 m · 180°T · total 223 m");
+});
+
+test("an area being drawn reads its area and perimeter in the middle", () => {
+  const { leg, summary } = sketchReadout(
+    {
+      kind: "polygon",
+      points: [
+        [25, 60],
+        [25.002, 60],
+        [25.002, 60.001],
+      ],
+    },
+    TRUE_DEGREES,
+  );
+  expect(leg?.text).toBe("111 m · 0°T");
+  expect(summary?.text).toMatch(/^Area \d+ m² · perimeter \d+ m$/);
+  expect(summary?.at[0]).toBeCloseTo(25.00133, 4);
+});
+
+test("a rectangle reads its sides and area, a circle its radius and area", () => {
+  const rectangle = sketchReadout(
+    {
+      kind: "rectangle",
+      points: [
+        [25, 60],
+        [25.002, 60],
+        [25.002, 60.001],
+        [25, 60.001],
+      ],
+    },
+    TRUE_DEGREES,
+  );
+  expect(rectangle.summary?.text).toMatch(/^112 m × 111 m · 1\.\d\d ha$/);
+  expect(
+    sketchReadout({ kind: "circle", centre: [25, 60], radius: 100 }, TRUE_DEGREES).summary,
+  ).toEqual({
+    at: [25, 60],
+    text: "Radius 100 m · 3.14 ha",
+  });
 });

@@ -54,6 +54,45 @@ describe("parseAtakMapSource", () => {
     expect(() => parseAtakMapSource(wms("EPSG:3067"), "id")).toThrow(/Web Mercator/);
   });
 
+  it("reads ATAK's lowercase coordinatesystem as the tile grid", () => {
+    const tiles = (crs: string) => `<customMapSource>
+        <name>Kartta</name><url>https://t.example/{$z}/{$x}/{$y}.png</url>
+        <minZoom>0</minZoom><maxZoom>16</maxZoom><coordinatesystem>${crs}</coordinatesystem>
+      </customMapSource>`;
+    expect(() => parseAtakMapSource(tiles("EPSG:4326"), "id")).toThrow(/not EPSG:4326/);
+    expect(parseAtakMapSource(tiles("EPSG:3857"), "id").tiles).toEqual([
+      "https://t.example/{z}/{x}/{y}.png",
+    ]);
+  });
+
+  it("refuses tile sources whose srid isn't Web Mercator", () => {
+    const xyz = (srid: string) => `<customMapSource>
+        <name>Ortho</name><url>https://t.example/{$z}/{$x}/{$y}.png</url>${srid}
+      </customMapSource>`;
+    for (const ok of ["", "<srid>3857</srid>", "<srid>900913</srid>", "<srid>EPSG:102100</srid>"])
+      expect(parseAtakMapSource(xyz(ok), "id").tiles).toHaveLength(1);
+    expect(() => parseAtakMapSource(xyz("<srid>4326</srid>"), "id")).toThrow(
+      "Only Web Mercator tile sources work here, not EPSG:4326.",
+    );
+    expect(() => parseAtakMapSource(xyz("<srid>EPSG:3067</srid>"), "id")).toThrow(/EPSG:3067/);
+  });
+
+  it("names the WMS projection CRS on 1.3.0 and SRS before it", () => {
+    const wms = (version: string) => `<customWmsMapSource>
+        <url>https://wms.example/ows</url><layers>l</layers>${version}
+      </customWmsMapSource>`;
+    const query = (xml: string) =>
+      new URL(parseAtakMapSource(xml, "id").tiles[0] ?? "").searchParams;
+    const v13 = query(wms("<version>1.3.0</version>"));
+    expect([v13.get("CRS"), v13.has("SRS")]).toEqual(["EPSG:3857", false]);
+    const v11 = query(wms(""));
+    expect([v11.get("VERSION"), v11.get("SRS"), v11.has("CRS")]).toEqual([
+      "1.1.1",
+      "EPSG:3857",
+      false,
+    ]);
+  });
+
   it("rejects files that aren't map sources", () => {
     expect(() => parseAtakMapSource("<kml/>", "id")).toThrow(MapSourceError);
   });

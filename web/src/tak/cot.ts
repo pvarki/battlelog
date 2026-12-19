@@ -1,3 +1,5 @@
+import { type Medevac, medevacOf } from "./casevac.ts";
+import { destination } from "./geo.ts";
 import { childNamed, type CotEvent } from "./protocol/cot-event.ts";
 
 export type { CotEvent };
@@ -38,6 +40,8 @@ export type TakItem = {
   course?: number;
   /** Callsign of whoever placed the item. */
   creator?: string;
+  /** TAK uid of whoever placed the item, from the `p-p` link or a shape's `<creator>`. */
+  creatorUid?: string;
   stroke?: TakColor;
   strokeWidth?: number;
   fill?: TakColor;
@@ -66,12 +70,23 @@ export type TakItem = {
   rangeRings?: number[];
   /** ATAK's bullseye: a bearing circle around the point that positions are called from. */
   bullseye?: Bullseye;
-  /** Range-and-bearing line from the item's point; the geometry runs to its end. */
-  rangeBearing?: { range: number; bearing: number; northRef: "T" | "M" | "G" };
+  /**
+   * The item range rings or a bullseye are centred on, which they follow as it
+   * moves: ATAK's `p-p-CenterAnchor` shape link, or a bullseye's `centerMarkerUID`.
+   */
+  anchorUid?: string;
+  /**
+   * Range-and-bearing line from the item's point; the geometry runs to its end.
+   * ATAK writes the bearing true whatever north its user reads it against.
+   * `anchorUid` and `rangeUid` name the items its start and end follow (ATAK's dynamic R&B).
+   */
+  rangeBearing?: { range: number; bearing: number; anchorUid?: string; rangeUid?: string };
   /** ATAK's `__geofence`: the shape is a fence that alerts when watched items cross it. */
   geofence?: Geofence;
-  /** An ATAK emergency alert (b-a-*): what kind, and the callsign of who raised it. */
-  emergency?: { kind: string; from: string };
+  /** An ATAK emergency alert (b-a-*): what kind, and the callsign and uid of who raised it. */
+  emergency?: { kind: string; from: string; senderUid?: string };
+  /** ATAK's CASEVAC 9-line (`b-r-f-h-c` with `_medevac_`). */
+  medevac?: Medevac;
   /** The user disconnected from TAK; ATAK keeps them, greyed out. */
   offline?: true;
   /** A change in a plan in this browser, not (yet) on TAK. */
@@ -119,7 +134,6 @@ export type Bullseye = {
   radius: number;
   /** Bearings labelled in mils instead of degrees. */
   mils: boolean;
-  northRef: "T" | "M" | "G";
   /** Bearings read from the edge in to the centre, i.e. reversed. */
   edgeToCenter: boolean;
   /** Range rings inside the circle, when shown. */
@@ -131,7 +145,17 @@ export type TakChange =
   | { kind: "delete"; uid: string; time: number }
   | { kind: "offline"; uid: string; time: number };
 
-const MAP_TYPE_PREFIXES = ["a-", "b-a-", "b-m-p", "b-m-r", "u-d-", "u-rb-a", "u-r-b-"];
+export const CASEVAC_TYPE = "b-r-f-h-c";
+const MAP_TYPE_PREFIXES = [
+  "a-",
+  "b-a-",
+  CASEVAC_TYPE,
+  "b-m-p",
+  "b-m-r",
+  "u-d-",
+  "u-rb-a",
+  "u-r-b-",
+];
 export const RANGE_RINGS_TYPE = "u-r-b-c-c";
 export const BULLSEYE_TYPE = "u-r-b-bullseye";
 const EMERGENCY_CANCEL = "b-a-o-can";
@@ -140,11 +164,10 @@ export const GEOFENCE_BREACH_TYPE = "b-a-g";
 const EMERGENCY_KIND: Record<string, string> = {
   "b-a-o-tbl": "911 Alert",
   "b-a-o-pan": "Ring The Bell",
-  "b-a-o-opn": "Troops In Contact",
+  "b-a-o-opn": "In Contact",
   [GEOFENCE_BREACH_TYPE]: "Geo-fence Breached",
 };
 const STROKE_STYLES: StrokeStyle[] = ["solid", "dashed", "dotted", "outlined"];
-const EARTH_RADIUS_M = 6_371_008.8;
 const CIRCLE_TYPES = ["u-d-c-c", "u-d-c-e"];
 const UNKNOWN_HAE = 9_999_999;
 const SPI_TYPE = "b-m-p-s-p-i";
@@ -194,42 +217,18 @@ const geometryFor = (type: string, point: Position, links: Element[]): TakGeomet
   return { type: "LineString", coordinates: vertices };
 };
 
-/** The point `range` metres from `from` along `bearing` degrees, on a sphere. */
-export const destination = ([lon, lat]: Position, range: number, bearing: number): Position => {
-  const rad = Math.PI / 180;
-  const d = range / EARTH_RADIUS_M;
-  const b = bearing * rad;
-  const lat1 = lat * rad;
-  const lat2 = Math.asin(Math.sin(lat1) * Math.cos(d) + Math.cos(lat1) * Math.sin(d) * Math.cos(b));
-  const lon2 =
-    lon * rad +
-    Math.atan2(
-      Math.sin(b) * Math.sin(d) * Math.cos(lat1),
-      Math.cos(d) - Math.sin(lat1) * Math.sin(lat2),
-    );
-  return [lon2 / rad, lat2 / rad];
-};
-
-// ponytail: northRef 0/1/2 → true/magnetic/grid is inferred from ATAK's settings order, unverified on the wire.
-const NORTH_REF = ["T", "M", "G"] as const;
-/** Metres per unit, by the abbreviations of ATAK's distance units (`Span`). */
-const METRES_PER_UNIT: Record<string, number> = {
-  m: 1,
-  km: 1000,
-  nm: 1852,
-  mi: 1609.344,
-  yd: 0.9144,
-  ft: 0.3048,
-};
-
+/**
+ * Semi-axes in metres. ATAK writes a circle's radius as major and minor, but
+ * an ellipse's full axes, and reads any circle that isn't round and unturned
+ * as an ellipse (DrawingCircleImporter, DrawingEllipseImporter).
+ */
 const ellipseOf = (type: string, el: Element | undefined): TakItem["ellipse"] => {
   const major = num(el?.getAttribute("major"));
   if (!CIRCLE_TYPES.includes(type) || !major) return undefined;
-  return {
-    major,
-    minor: num(el?.getAttribute("minor")) ?? major,
-    angle: num(el?.getAttribute("angle")) ?? 0,
-  };
+  const minor = num(el?.getAttribute("minor")) ?? major;
+  const angle = num(el?.getAttribute("angle")) ?? 0;
+  const round = type === "u-d-c-c" && minor === major && angle % 360 === 0;
+  return round ? { major, minor, angle } : { major: major / 2, minor: minor / 2, angle };
 };
 
 /** ATAK writes one `<ellipse>` per ring inside `<shape>`. */
@@ -250,24 +249,36 @@ const rangeRingsOf = (type: string, shape: Element | undefined): number[] | unde
 const bullseyeOf = (type: string, el: Element | undefined): Bullseye | undefined => {
   if (type !== BULLSEYE_TYPE || !el) return undefined;
   const flag = (name: string) => el.getAttribute(name) === "true";
-  // ponytail: distances read as given in distanceUnits (metres when absent); unverified against ATAK's own units.
+  // Metres whatever distanceUnits says: that is only how ATAK shows them.
   const radius = num(el.getAttribute("distance"));
-  const toMetres = METRES_PER_UNIT[el.getAttribute("distanceUnits")?.toLowerCase() ?? "m"] ?? 1;
   if (!radius || radius <= 0) return undefined;
   const spacing = num(el.getAttribute("ringDist"));
-  const count = num(el.getAttribute("ringNumber"));
+  // ATAK's is ringNum; ringNumber is what this app wrote before.
+  const count = num(el.getAttribute("ringNum") ?? el.getAttribute("ringNumber"));
   const showRings = flag("hasRangeRings") && flag("rangeRingVisible");
-  const northRef = el.getAttribute("bearingRef");
+  // bearingRef is left out as ATAK does (BullseyeDetailHandler): spokes follow the viewer's north.
   return {
-    radius: radius * toMetres,
+    radius,
     mils: flag("mils"),
-    northRef: northRef === "M" || northRef === "G" ? northRef : "T",
     edgeToCenter: flag("edgeToCenter"),
     rings:
       showRings && spacing && spacing > 0 && count && count >= 1
-        ? { spacing: spacing * toMetres, count: Math.min(Math.floor(count), MAX_RINGS) }
+        ? { spacing, count: Math.min(Math.floor(count), MAX_RINGS) }
         : undefined,
   };
+};
+
+const centreAnchorOf = (
+  type: string,
+  shape: Element | undefined,
+  bullseye: Element | undefined,
+) => {
+  if (type === BULLSEYE_TYPE) return bullseye?.getAttribute("centerMarkerUID") || undefined;
+  if (type !== RANGE_RINGS_TYPE || !shape) return undefined;
+  const link = Array.from(shape.children).find(
+    (el) => el.tagName === "link" && el.getAttribute("relation") === "p-p-CenterAnchor",
+  );
+  return link?.getAttribute("uid") || undefined;
 };
 
 const geofenceOf = (el: Element | undefined): Geofence | undefined => {
@@ -328,7 +339,7 @@ const vehicleOf = (
 };
 
 /** As ATAK's ConnectionEntryBase.getURL, without the player options it appends. */
-const connectionUrl = (entry: Element): string | undefined => {
+export const connectionUrl = (entry: Element): string | undefined => {
   const address = entry.getAttribute("address");
   if (!address) return undefined;
   const protocol = entry.getAttribute("protocol") ?? "raw";
@@ -339,14 +350,14 @@ const connectionUrl = (entry: Element): string | undefined => {
   return `${protocol}://${address}${port === -1 ? "" : `:${port}`}${separator}${path}`;
 };
 
-const videoOf = (el: Element | undefined): TakItem["video"] => {
+export const videoOf = (el: Element | undefined): TakItem["video"] => {
   if (!el) return undefined;
   const entry = childNamed(el, "ConnectionEntry");
   const url = el.getAttribute("url") || (entry && connectionUrl(entry));
   return url ? { url, alias: entry?.getAttribute("alias") || undefined } : undefined;
 };
 
-const parseDetail = (xml: string): Element | undefined => {
+export const parseDetail = (xml: string): Element | undefined => {
   const doc = new DOMParser().parseFromString(`<detail>${xml}</detail>`, "application/xml");
   return doc.getElementsByTagName("parsererror").length > 0 ? undefined : doc.documentElement;
 };
@@ -389,7 +400,7 @@ export const toChange = (event: CotEvent): TakChange | null => {
   const bearing = num(value("bearing"));
   const rangeBearing =
     type.startsWith("u-rb-a") && range !== undefined && bearing !== undefined
-      ? { range, bearing, northRef: NORTH_REF[num(value("northRef")) ?? 0] ?? "T" }
+      ? { range, bearing, anchorUid: value("anchorUID"), rangeUid: value("rangeUID") }
       : undefined;
   const footprint = Array.from(child("shape")?.getElementsByTagName("vertex") ?? []).flatMap(
     (v) => {
@@ -410,6 +421,7 @@ export const toChange = (event: CotEvent): TakChange | null => {
   const device = [attr("takv", "platform"), attr("takv", "version")].filter(Boolean).join(" ");
   const ellipse = child("shape") && childNamed(child("shape") as Element, "ellipse");
   const callsign = attr("contact", "callsign");
+  const medevac = type.startsWith(CASEVAC_TYPE) ? medevacOf(child("_medevac_")) : undefined;
 
   const item: TakItem = {
     uid,
@@ -429,7 +441,7 @@ export const toChange = (event: CotEvent): TakChange | null => {
     callsign,
     team: attr("__group", "name"),
     role: attr("__group", "role"),
-    remarks: child("remarks")?.textContent || undefined,
+    remarks: child("remarks")?.textContent || medevac?.fields.medline_remarks || undefined,
     battery: num(attr("status", "battery")),
     device: device || undefined,
     // ATAK writes single-point symbols to __milicon, multi-point graphics to __milsym.
@@ -438,6 +450,7 @@ export const toChange = (event: CotEvent): TakChange | null => {
     speed: num(attr("track", "speed")),
     course: num(attr("track", "course")),
     creator: parent?.getAttribute("parent_callsign") ?? undefined,
+    creatorUid: parent?.getAttribute("uid") ?? attr("creator", "uid"),
     stroke: argbToColor(
       value("strokeColor") ?? attr("link_attr", "color") ?? attr("color", "argb") ?? value("color"),
     ),
@@ -447,6 +460,7 @@ export const toChange = (event: CotEvent): TakChange | null => {
     ellipse: ellipseOf(type, ellipse),
     rangeRings: rangeRingsOf(type, child("shape")),
     bullseye: bullseyeOf(type, child("bullseye")),
+    anchorUid: centreAnchorOf(type, child("shape"), child("bullseye")),
     // A bare <labels_on/> means on; circles label their radius unless told not to.
     labelsOn: labelsOnEl
       ? labelsOnEl.getAttribute("value") !== "false"
@@ -466,8 +480,10 @@ export const toChange = (event: CotEvent): TakChange | null => {
           kind: attr("emergency", "type") || (EMERGENCY_KIND[type] ?? "Emergency"),
           // ATAK names the alert "<callsign>-Alert" and puts the plain callsign in <emergency>.
           from: child("emergency")?.textContent?.trim() || callsign || uid,
+          senderUid: parent?.getAttribute("uid") ?? undefined,
         }
       : undefined,
+    medevac,
     event,
   };
   for (const key of Object.keys(item) as (keyof TakItem)[]) {

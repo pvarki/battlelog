@@ -1,11 +1,12 @@
 import type { Feature, FeatureCollection } from "geojson";
 import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
-import { destination, type Position, type Sensor, type TakItem } from "../cot.ts";
-import { distance, EARTH_RADIUS_M, formatDistance } from "../geo.ts";
-import { hasPosition, labelOf, statusOf } from "../items.ts";
-import { groupOf, isHidden } from "../overlays.ts";
+import type { Position, Sensor, TakItem } from "../cot.ts";
+import { bearing as bearingOf, destination, distance } from "../geo.ts";
+import { anchorOf, hasPosition, labelOf, statusOf } from "../items.ts";
+import { groupOf, isItemHidden } from "../overlays.ts";
+import { formatBearingIn, formatRange, type Units } from "../units.ts";
 import { iconsetsVersion } from "./iconsets.ts";
-import { BETWEEN_SPOKES, bullseyeMarks, bullseyeRadii, circleLine } from "./rings.ts";
+import { BETWEEN_SPOKES, bullseyeMarks, bullseyeRadii, circleLine, ellipseLine } from "./rings.ts";
 import { geoJsonSource, SOURCE_NAMES, type SourceName } from "./sources.ts";
 import {
   arrowhead,
@@ -22,6 +23,7 @@ import {
   tacticalFeatures,
   tacticalReady,
 } from "./tactical.ts";
+import { inTm35fin, tm35finConvergence } from "./tm35fin.ts";
 
 // ATAK hides marker names beyond 10 m per pixel, about zoom 12 at Finnish latitudes.
 const MARKER_LABEL_MIN_ZOOM = 12;
@@ -45,7 +47,6 @@ export type Sources = Record<SourceName, FeatureCollection> & {
   graphicsPending: boolean;
 };
 
-const CIRCLE_STEPS = 64;
 const DEFAULT_STROKE = "#ffffff";
 const RANGE_BEARING_COLOR = "#ff0000";
 const SPI_LINE = "#cccccc";
@@ -67,13 +68,19 @@ const DRAW_ORDER = [
 const RAD = Math.PI / 180;
 
 /**
- * Rotation for text along a segment on a map turned to `bearing`, flipped so
- * it never reads upside down on screen.
+ * Rotation for text along a segment on a map turned to `bearing`, whose up is
+ * `gridNorth` degrees from true north, flipped so it never reads upside down on screen.
  */
-const textAngle = ([lon1, lat1]: Position, [lon2, lat2]: Position, bearing: number) => {
+const textAngle = (
+  [lon1, lat1]: Position,
+  [lon2, lat2]: Position,
+  bearing: number,
+  gridNorth: number,
+) => {
   const east = (lon2 - lon1) * Math.cos(((lat1 + lat2) / 2) * RAD);
   const north = lat2 - lat1;
-  const onScreen = ((((-Math.atan2(north, east) / RAD - bearing + 540) % 360) + 360) % 360) - 180;
+  const onScreen =
+    ((((-Math.atan2(north, east) / RAD - gridNorth - bearing + 540) % 360) + 360) % 360) - 180;
   const upright = onScreen > 90 ? onScreen - 180 : onScreen < -90 ? onScreen + 180 : onScreen;
   return upright + bearing;
 };
@@ -107,28 +114,38 @@ const midpoint = ([lon1, lat1]: Position, [lon2, lat2]: Position): Position => [
   (lat1 + lat2) / 2,
 ];
 
+/** An R&B line's label from `from`, e.g. "→ 45°M   1.20 km"; the arrow is which way it runs on the map. */
+export const rangeBearingText = (
+  { range, bearing }: NonNullable<TakItem["rangeBearing"]>,
+  units: Units,
+  from: Position,
+) =>
+  `${bearing >= 180 ? "←" : "→"} ${formatBearingIn(bearing, units, from)}   ${formatRange(range, units.distance)}`;
+
+const samePosition = (a: Position, b: Position) => a[0] === b[0] && a[1] === b[1];
+
 /**
- * An ellipse as a polygon: `major` and `minor` are semi-axes in metres, `angle`
- * turns the major axis clockwise from north. Equirectangular is accurate
- * enough at drawing sizes.
+ * An R&B line drawn where its ends are now: ATAK keeps a dynamic line on the
+ * items it names (anchorUID, rangeUID) and only re-sends it when edited. The
+ * same item comes back while its ends are where it was sent, so its drawing stays cached.
  */
-const ellipseRing = (
-  [lon, lat]: Position,
-  { major, minor, angle }: NonNullable<TakItem["ellipse"]>,
-) => {
-  const metresPerDegLat = (EARTH_RADIUS_M * Math.PI) / 180;
-  const metresPerDegLon = metresPerDegLat * Math.cos(lat * RAD);
-  const turn = angle * RAD;
-  const ring: Position[] = [];
-  for (let i = 0; i <= CIRCLE_STEPS; i++) {
-    const a = (i / CIRCLE_STEPS) * 2 * Math.PI;
-    const alongMajor = major * Math.cos(a);
-    const alongMinor = minor * Math.sin(a);
-    const north = alongMajor * Math.cos(turn) - alongMinor * Math.sin(turn);
-    const east = alongMajor * Math.sin(turn) + alongMinor * Math.cos(turn);
-    ring.push([lon + east / metresPerDegLon, lat + north / metresPerDegLat]);
-  }
-  return ring;
+export const followingEnds = (item: TakItem, byUid: ReadonlyMap<string, TakItem>): TakItem => {
+  const rb = item.rangeBearing;
+  if (!rb || item.geometry.type !== "LineString") return item;
+  const [start, end] = item.geometry.coordinates;
+  if (!start || !end) return item;
+  const at = (uid: string | undefined) => {
+    const followed = uid ? byUid.get(uid) : undefined;
+    return followed && hasPosition(followed) ? anchorOf(followed) : undefined;
+  };
+  const from = at(rb.anchorUid) ?? start;
+  const to = at(rb.rangeUid) ?? end;
+  if (samePosition(from, start) && samePosition(to, end)) return item;
+  return {
+    ...item,
+    geometry: { type: "LineString", coordinates: [from, to] },
+    rangeBearing: { ...rb, range: distance(from, to), bearing: bearingOf(from, to) },
+  };
 };
 
 /** ATAK's sensor field of view: a wedge from the sensor out to its range, centred on its azimuth. */
@@ -153,17 +170,29 @@ const point = (coordinates: Position, properties: Record<string, unknown>): Feat
   properties,
 });
 
+/** Where an item's rings are centred now: on the point of the item they follow, while it's shown. */
+const followedCentre = (item: TakItem, byUid: ReadonlyMap<string, TakItem>) => {
+  const anchor = item.anchorUid ? byUid.get(item.anchorUid) : undefined;
+  return anchor?.geometry.type === "Point" ? anchor.geometry.coordinates : undefined;
+};
+
 /** One item's share of each source; `pending` while its tactical graphic is still rendering. */
 type ItemFeatures = Record<SourceName, Feature[]> & { pending: boolean };
 
 /** What an item's drawing depends on besides the item itself, which never changes in place. */
-type DrawContext = { now: number; bearing: number; byUid: ReadonlyMap<string, TakItem> };
+type DrawContext = {
+  now: number;
+  bearing: number;
+  units: Units;
+  tm35fin: boolean;
+  byUid: ReadonlyMap<string, TakItem>;
+};
 
 const featuresOf = (
   map: MapLibreMap,
   item: TakItem,
   group: string[],
-  { now, bearing, byUid }: DrawContext,
+  { now, bearing, units, tm35fin, byUid }: DrawContext,
 ): ItemFeatures => {
   const out: ItemFeatures = {
     points: [],
@@ -177,6 +206,7 @@ const featuresOf = (
   const { points, shapes, markerLabels, lineLabels, decorations, tactical } = out;
   // Drafts get a dashed outline so they can't pass for what TAK has.
   const draft = item.draft === true;
+  const gridNorth = (at: Position) => (tm35fin ? tm35finConvergence(at) : 0);
   const icon = (uid: string, at: Position, image: MapImage, order: number) =>
     points.push(point(at, { uid, icon: image.id, offset: image.offset, order, draft }));
 
@@ -212,7 +242,7 @@ const featuresOf = (
       point(midpoint(from, to), {
         uid,
         icon: labelImage(text, style).id,
-        rotate: textAngle(from, to, bearing),
+        rotate: textAngle(from, to, bearing, gridNorth(from)),
         minZoom,
       }),
     );
@@ -232,7 +262,7 @@ const featuresOf = (
 
   const radii = item.rangeRings ?? (item.bullseye ? bullseyeRadii(item.bullseye) : undefined);
   if (g.type === "Point" && radii) {
-    const centre = g.coordinates;
+    const centre = followedCentre(item, byUid) ?? g.coordinates;
     const strokeLine = (coordinates: Position[], strokeWidth: number) =>
       shapes.push({
         type: "Feature",
@@ -255,13 +285,15 @@ const featuresOf = (
     const ringLabelBearing = item.bullseye ? BETWEEN_SPOKES : 0;
     for (const radius of radii) {
       strokeLine(circleLine(centre, radius), item.strokeWidth ?? 2);
-      label(destination(centre, radius, ringLabelBearing), formatDistance(radius));
+      label(destination(centre, radius, ringLabelBearing), formatRange(radius, units.distance));
     }
     if (item.bullseye) {
-      const marks = bullseyeMarks(centre, item.bullseye);
+      const marks = bullseyeMarks(centre, item.bullseye, units.northRef);
       for (const spoke of marks.lines) strokeLine(spoke, 1);
       for (const bearingLabel of marks.labels) label(bearingLabel.at, bearingLabel.text);
     }
+    // On an item, the item is the centre: its own icon and name stand for the rings'.
+    if (item.anchorUid) return out;
     const dot = referenceDot(stroke);
     icon(uid, centre, dot, -1);
     nameUnder(uid, centre, name, dot, labelsFrom);
@@ -329,7 +361,7 @@ const featuresOf = (
 
   const ring =
     g.type === "Point" && item.ellipse
-      ? ellipseRing(g.coordinates, item.ellipse)
+      ? ellipseLine(g.coordinates, item.ellipse)
       : g.type === "Polygon"
         ? (g.coordinates[0] ?? [])
         : undefined;
@@ -385,8 +417,8 @@ const featuresOf = (
       const { major, minor } = item.ellipse;
       const text =
         major === minor
-          ? formatDistance(major)
-          : `W: ${formatDistance(minor * 2)}  L: ${formatDistance(major * 2)}`;
+          ? formatRange(major, units.distance)
+          : `W: ${formatRange(minor * 2, units.distance)}  L: ${formatRange(major * 2, units.distance)}`;
       const top = ring.reduce((a, b) => (b[1] > a[1] ? b : a));
       lineLabels.push(
         point(top, { uid, icon: labelImage(text).id, rotate: 0, minZoom: labelsFrom }),
@@ -395,7 +427,7 @@ const featuresOf = (
     if (item.labelsOn && item.type === "u-d-r") {
       for (let i = 0; i + 1 < ring.length; i++) {
         const [a, b] = [ring[i] as Position, ring[i + 1] as Position];
-        alongLine(uid, a, b, formatDistance(distance(a, b)), "marker", labelsFrom);
+        alongLine(uid, a, b, formatRange(distance(a, b), units.distance), "marker", labelsFrom);
       }
     }
     return out;
@@ -403,17 +435,15 @@ const featuresOf = (
 
   if (!line || line.length < 2) return out;
   if (item.rangeBearing) {
-    const { range, bearing: heading, northRef } = item.rangeBearing;
     const [from, to] = [line[0] as Position, line[1] as Position];
-    const arrow = heading >= 180 ? "←" : "→";
-    alongLine(
-      uid,
-      from,
-      to,
-      `${arrow} ${Math.round(heading)}°${northRef}   ${formatDistance(range)}`,
-      "emphasis",
+    alongLine(uid, from, to, rangeBearingText(item.rangeBearing, units, from), "emphasis");
+    decorations.push(
+      point(to, {
+        uid,
+        icon: arrowhead(stroke).id,
+        rotate: item.rangeBearing.bearing - gridNorth(to),
+      }),
     );
-    decorations.push(point(to, { uid, icon: arrowhead(stroke).id, rotate: heading }));
     return out;
   }
   if (item.labelsOn) {
@@ -435,13 +465,18 @@ type Cached = ItemFeatures & { context: string };
 const drawings = new WeakMap<MapLibreMap, WeakMap<TakItem, Cached>>();
 
 /** The inputs besides the item that change its drawing: when they're the same, so is the drawing. */
-const contextOf = (item: TakItem, { now, bearing, byUid }: DrawContext) => {
+const contextOf = (item: TakItem, { now, bearing, units, tm35fin, byUid }: DrawContext) => {
   const sensor = item.sensorUid ? byUid.get(item.sensorUid) : undefined;
   return [
     statusOf(item, now),
     bearing,
+    units.northRef,
+    units.angle,
+    units.distance,
+    tm35fin,
     iconsetsVersion(),
     sensor ? `${statusOf(sensor, now)}${JSON.stringify(sensor.geometry.coordinates)}` : "",
+    JSON.stringify(followedCentre(item, byUid) ?? ""),
   ].join("|");
 };
 
@@ -477,17 +512,18 @@ const pictureOf = (
   hidden: ReadonlySet<string>,
   now: number,
   bearing: number,
+  units: Units,
   cached: boolean,
 ) => {
   const shown = items.flatMap((item) => {
-    const group = groupOf(item);
-    return isHidden(group, hidden) || !hasPosition(item) ? [] : [{ item, group }];
+    return isItemHidden(item, hidden) || !hasPosition(item) ? [] : [{ item, group: groupOf(item) }];
   });
   // Only shown items, so a hidden drone takes its SPI line with it.
   const byUid = new Map(shown.map(({ item }) => [item.uid, item]));
-  const context: DrawContext = { now, bearing, byUid };
+  const context: DrawContext = { now, bearing, units, tm35fin: inTm35fin(map), byUid };
   const drawn = new Map<string, ItemFeatures>();
-  for (const { item, group } of shown) {
+  for (const { item: sent, group } of shown) {
+    const item = followingEnds(sent, byUid);
     drawn.set(
       item.uid,
       cached ? cachedFeaturesOf(map, item, group, context) : featuresOf(map, item, group, context),
@@ -516,7 +552,8 @@ export const toSources = (
   now: number,
   /** The map's rotation, so line labels stay readable when it turns. */
   bearing: number,
-): Sources => sourcesOf(pictureOf(map, items, hidden, now, bearing, false));
+  units: Units,
+): Sources => sourcesOf(pictureOf(map, items, hidden, now, bearing, units, false));
 
 /** A feature's id in its source: the item's uid and its place among that item's features there. */
 const featureId = (uid: string, index: number) => `${uid}\u0000${index}`;
@@ -561,8 +598,9 @@ export const createPictureDrawer = (map: MapLibreMap, prefix: string) => {
     hidden: ReadonlySet<string>,
     now: number,
     bearing: number,
+    units: Units,
   ): { graphicsPending: boolean } => {
-    const drawn = pictureOf(map, items, hidden, now, bearing, true);
+    const drawn = pictureOf(map, items, hidden, now, bearing, units, true);
     pruneTactical();
     const source = (name: SourceName) => geoJsonSource(map, `${prefix}-${name}`);
     if (!started) {

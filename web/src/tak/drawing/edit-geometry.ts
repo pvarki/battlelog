@@ -1,5 +1,6 @@
 import { editEvent } from "../commands.ts";
-import { type CotEvent, destination, type Position, type TakItem } from "../cot.ts";
+import type { CotEvent, Position, TakItem } from "../cot.ts";
+import { destination } from "../geo.ts";
 import { childNamed } from "../protocol/cot-event.ts";
 import type { Drawn, Tool } from "./useDrawing.ts";
 
@@ -13,10 +14,35 @@ const UNKNOWN = 9_999_999;
 /** Terra-draw refuses coordinates more precise than this. */
 const PRECISION = 9;
 
-const rounded = (p: Position): Position => [
+export const rounded = (p: Position): Position => [
   Number(p[0].toFixed(PRECISION)),
   Number(p[1].toFixed(PRECISION)),
 ];
+
+const RAD = Math.PI / 180;
+const mercatorY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * RAD) / 2));
+const latitudeOf = (y: number) => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) / RAD;
+
+/**
+ * The centre of a circle drawn as a ring of points. Averaged on the Web
+ * Mercator plane: there terra-draw's circles are round and ours nearly so,
+ * where averaging latitudes would pull the centre towards the equator (by 2 m
+ * for a 5 km circle at 65°N, growing with the square of the radius) every
+ * time the circle is saved.
+ */
+export const circleCentre = (ring: Position[]): Position => {
+  const [x, y] = ring.reduce(
+    ([sx, sy], [lon, lat]) => [sx + lon / ring.length, sy + mercatorY(lat) / ring.length],
+    [0, 0],
+  );
+  return [x, latitudeOf(y)];
+};
+
+/** Only a round u-d-c-c carries its radius; an ellipse's axes are whole, so it is moved, never resized. */
+export const isRoundCircle = (item: TakItem) =>
+  item.type === "u-d-c-c" &&
+  item.ellipse?.major === item.ellipse?.minor &&
+  (item.ellipse?.angle ?? 0) % 360 === 0;
 
 export type EditTarget =
   | { tool: Tool; geometry: { type: "Point"; coordinates: Position } }
@@ -218,7 +244,7 @@ export const editGeometryEvent = (item: TakItem, drawn: Drawn, now = Date.now())
       if (drawn.kind === "marker") return;
       if (drawn.kind !== "circle") return relink(detail, verticesOf(drawn), item.type === "b-m-r");
       const ellipse = childNamed(childNamed(detail, "shape") ?? detail, "ellipse");
-      if (ellipse && item.ellipse?.major === item.ellipse?.minor) {
+      if (ellipse && isRoundCircle(item)) {
         ellipse.setAttribute("major", String(drawn.radius));
         ellipse.setAttribute("minor", String(drawn.radius));
       }

@@ -91,6 +91,11 @@
   :root {
     font-size: 18px;
   }
+
+  /* Keep the active dialog above even a tall stack of notifications. */
+  body:has(.mantine-Modal-content) .mantine-Notifications-root {
+    z-index: calc(var(--mantine-z-index-modal) - 1);
+  }
 }
 
 /*

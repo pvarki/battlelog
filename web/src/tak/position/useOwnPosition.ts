@@ -2,11 +2,12 @@ import { notifications } from "@mantine/notifications";
 import { type Map as MapLibreMap, Marker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import type { Position } from "../cot.ts";
-import { sendCot } from "../session.ts";
+import { sendCot, withdrawPosition } from "../session.ts";
 import {
   type Fix,
   IDLE_INTERVAL_MS,
   isSendDue,
+  manualFix,
   newSelfSaEvent,
   type SelfIdentity,
 } from "./self-sa.ts";
@@ -15,14 +16,15 @@ const FOCUS_ZOOM = 14;
 
 type BatteryNavigator = Navigator & { getBattery?: () => Promise<{ level: number }> };
 
-const fixOf = ({ coords }: GeolocationPosition): Fix => ({
-  position: [coords.longitude, coords.latitude],
-  hae: coords.altitude ?? undefined,
-  accuracy: coords.accuracy,
-  altitudeAccuracy: coords.altitudeAccuracy ?? undefined,
-  speed: coords.speed ?? undefined,
+export const fixOf = (p: GeolocationPosition): Fix => ({
+  position: [p.coords.longitude, p.coords.latitude],
+  hae: p.coords.altitude ?? undefined,
+  accuracy: p.coords.accuracy,
+  altitudeAccuracy: p.coords.altitudeAccuracy ?? undefined,
+  speed: p.coords.speed ?? undefined,
   // Browsers report NaN for a device standing still.
-  course: Number.isFinite(coords.heading) ? (coords.heading as number) : undefined,
+  course: Number.isFinite(p.coords.heading) ? (p.coords.heading as number) : undefined,
+  time: p.timestamp,
 });
 
 const batteryPercent = async () => {
@@ -45,19 +47,40 @@ const selfMarkerElement = () => {
  * Nothing is sent while the page is hidden: the report then goes stale on
  * TAK, as a silent ATAK's does.
  */
-export const useOwnPosition = (map: MapLibreMap | undefined, self: SelfIdentity | undefined) => {
+export const useOwnPosition = (
+  map: MapLibreMap | undefined,
+  self: SelfIdentity | undefined,
+  {
+    hidden = false,
+    watch = false,
+    onMarkerClick,
+  }: {
+    /** ATAK's "Hide my position": still on TAK as a contact, but with no position. */
+    hidden?: boolean;
+    /** Watch the device's position though it isn't shared, e.g. while the card shows it. */
+    watch?: boolean;
+    onMarkerClick?: () => void;
+  } = {},
+) => {
   const [locating, setLocating] = useState(false);
-  const [fix, setFix] = useState<Fix>();
+  const [gpsFix, setFix] = useState<Fix>();
+  // Kept for this page only, as ATAK keeps it until restart: a stale spot must not outlive the visit.
+  const [manual, setManual] = useState<Fix>();
+  // A fallback, as ATAK's manual provider has the lowest priority: real GPS wins.
+  const fix = gpsFix ?? manual;
   const [error, setError] = useState<string>();
+  const [lastFixAt, setLastFixAt] = useState<number>();
+  const [attempt, setAttempt] = useState(0);
   const flyPending = useRef(false);
   const lastSent = useRef<{ position: Position; time: number }>(undefined);
-  const watching = !!self || locating;
+  const watching = !!self || locating || watch;
 
   useEffect(() => {
     if (!watching) return;
     const id = navigator.geolocation.watchPosition(
       (p) => {
         setFix(fixOf(p));
+        setLastFixAt(p.timestamp);
         setError(undefined);
       },
       (e) => {
@@ -75,14 +98,28 @@ export const useOwnPosition = (map: MapLibreMap | undefined, self: SelfIdentity 
       navigator.geolocation.clearWatch(id);
       setFix(undefined);
     };
-  }, [watching]);
+  }, [watching, attempt]);
 
   useEffect(() => {
     if (!map || !fix) return;
-    const marker = new Marker({ element: selfMarkerElement(), rotationAlignment: "map" })
+    const element = selfMarkerElement();
+    if (fix.manual) {
+      element.dataset.manual = "";
+      element.title = "Manual position";
+    }
+    const marker = new Marker({ element, rotationAlignment: "map" })
       .setLngLat(fix.position)
       .setRotation(fix.course ?? 0)
       .addTo(map);
+    const click = (e: MouseEvent) => {
+      // The map under the marker would take the click as a pick too.
+      e.stopPropagation();
+      onMarkerClick?.();
+    };
+    if (onMarkerClick) {
+      element.addEventListener("click", click);
+      element.style.cursor = "pointer";
+    }
     if (flyPending.current) {
       flyPending.current = false;
       map.flyTo({ center: fix.position, zoom: Math.max(map.getZoom(), FOCUS_ZOOM) });
@@ -90,10 +127,17 @@ export const useOwnPosition = (map: MapLibreMap | undefined, self: SelfIdentity 
     return () => {
       marker.remove();
     };
-  }, [map, fix]);
+  }, [map, fix, onMarkerClick]);
 
   useEffect(() => {
-    if (!self || !fix) return;
+    if (!self || !hidden) return;
+    withdrawPosition();
+    // Shown again: the next fix goes out at once, not at the next heartbeat.
+    lastSent.current = undefined;
+  }, [self, hidden]);
+
+  useEffect(() => {
+    if (!self || !fix || hidden) return;
     // Sharing switched off (or a newer fix) while the battery was read: send nothing.
     let current = true;
     const send = async (force: boolean) => {
@@ -110,7 +154,7 @@ export const useOwnPosition = (map: MapLibreMap | undefined, self: SelfIdentity 
       current = false;
       clearInterval(heartbeat);
     };
-  }, [self, fix]);
+  }, [self, fix, hidden]);
 
   // Locate me shows why it found nothing, instead of staying pressed with no position.
   useEffect(() => {
@@ -135,5 +179,29 @@ export const useOwnPosition = (map: MapLibreMap | undefined, self: SelfIdentity 
     setLocating(!locating);
   };
 
-  return { fix, error, locating, toggleLocate };
+  const placeManually = (at: Position | undefined) => {
+    // Cleared while it was what TAK saw: take it back now, not when it goes stale.
+    if (!at && !gpsFix && self) withdrawPosition();
+    setManual(at && manualFix(at));
+  };
+
+  /** Back to the device's GPS: the manual spot goes and a failed watch starts over. */
+  const retryGps = () => {
+    placeManually(undefined);
+    setError(undefined);
+    setAttempt((n) => n + 1);
+  };
+
+  return {
+    fix,
+    gpsFix,
+    manualFix: manual,
+    manual: manual?.position,
+    lastFixAt,
+    placeManually,
+    retryGps,
+    error,
+    locating,
+    toggleLocate,
+  };
 };

@@ -1,5 +1,5 @@
 import { ActionIcon, CloseButton, Group, Menu, Stack, Switch, Text } from "@mantine/core";
-import { IconCheck, IconDots } from "@tabler/icons-react";
+import { IconArrowLeft, IconCheck, IconDots } from "@tabler/icons-react";
 import { createContext, type ReactNode, useContext, useId, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -141,79 +141,62 @@ export const SettingRow = ({
   </Group>
 );
 
-const PANEL_MIN = 260;
-const PANEL_MAX = 640;
-export const DRAWER_WIDTH = 320;
-export const DETAILS_WIDTH = 340;
-const KEY_STEP = 16;
-
-const clampWidth = (w: number) => Math.round(Math.min(PANEL_MAX, Math.max(PANEL_MIN, w)));
-
 /**
- * The drag handle on a side panel's inner edge. Dragging sets the width on the
- * panel itself and saves it on release, so the workspace doesn't re-render per move.
+ * The one side panel: a drawer's list, with details opened over it. The list
+ * stays laid out underneath, so going back finds it where it was scrolled to.
  */
-export const ResizeHandle = ({
-  width,
-  onWidth,
-  defaultWidth,
-  label,
-  edge = "right",
+export const SidePanel = ({
+  title,
+  onClose,
+  onBack,
+  list,
+  details,
+  sheet,
+  hidden,
 }: {
-  width: number;
-  onWidth: (width: number) => void;
-  defaultWidth: number;
-  label: string;
-  /** Which edge of the panel it sits on: the drawer's right, the details panel's left. */
-  edge?: "left" | "right";
-}) => {
-  // Towards the map widens the panel.
-  const outwards = edge === "right" ? 1 : -1;
-  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
-    const panel = e.currentTarget.parentElement;
-    if (!panel) return;
-    e.preventDefault();
-    const startX = e.clientX;
-    let next = width;
-    const onMove = (m: PointerEvent) => {
-      next = clampWidth(width + outwards * (m.clientX - startX));
-      panel.style.setProperty("--tak-panel-width", `${next}px`);
-    };
-    const onUp = () => {
-      document.removeEventListener("pointermove", onMove);
-      document.removeEventListener("pointerup", onUp);
-      document.removeEventListener("pointercancel", onUp);
-      document.body.style.cursor = "";
-      onWidth(next);
-    };
-    // The whole page, so the drag keeps going when the pointer outruns the thin handle.
-    document.body.style.cursor = "col-resize";
-    document.addEventListener("pointermove", onMove);
-    document.addEventListener("pointerup", onUp);
-    document.addEventListener("pointercancel", onUp);
-  };
-  return (
-    // biome-ignore lint/a11y/useSemanticElements: a focusable separator is the ARIA pattern for a resize handle.
-    <div
-      className="tak-resize"
-      data-edge={edge}
-      role="separator"
-      aria-orientation="vertical"
-      aria-label={label}
-      aria-valuenow={width}
-      aria-valuemin={PANEL_MIN}
-      aria-valuemax={PANEL_MAX}
-      tabIndex={0}
-      title="Drag to resize · double-click to reset"
-      onPointerDown={onPointerDown}
-      onDoubleClick={() => onWidth(defaultWidth)}
-      onKeyDown={(e) => {
-        const step = e.key === "ArrowRight" ? KEY_STEP : e.key === "ArrowLeft" ? -KEY_STEP : 0;
-        if (!step) return;
-        e.preventDefault();
-        onWidth(clampWidth(width + outwards * step));
-      }}
-    />
-  );
-};
+  title: string;
+  onClose: () => void;
+  onBack: () => void;
+  list: ReactNode;
+  details: ReactNode;
+  /** Inside the phone's bottom sheet rather than beside the map. */
+  sheet?: boolean;
+  /** Folded to the rail: kept mounted, so drafts and scroll survive. */
+  hidden?: boolean;
+}) => (
+  <aside
+    className="tak-panel"
+    hidden={hidden}
+    data-sheet={sheet || undefined}
+    aria-label={details ? "Details" : title}
+  >
+    {list && (
+      <div className="tak-panel-layer" data-covered={details ? true : undefined} inert={!!details}>
+        <Panel title={title} onClose={onClose}>
+          {list}
+        </Panel>
+      </div>
+    )}
+    {details && (
+      <div className="tak-panel-layer tak-panel-details">
+        {list && (
+          <Group gap={4} wrap="nowrap" className="tak-panel-back">
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              aria-label={`Back to ${title}`}
+              title={`Back to ${title}`}
+              onClick={onBack}
+            >
+              <IconArrowLeft size={16} />
+            </ActionIcon>
+            <Text fz="xs" c="dimmed" truncate>
+              {title}
+            </Text>
+          </Group>
+        )}
+        {details}
+      </div>
+    )}
+  </aside>
+);

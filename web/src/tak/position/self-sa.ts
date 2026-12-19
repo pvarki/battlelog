@@ -19,6 +19,10 @@ export type Fix = {
   /** Metres per second and degrees true. */
   speed?: number;
   course?: number;
+  /** Placed on the map by the user, for a device without GPS (ATAK's `SpecifySelfLocationTool`). */
+  manual?: boolean;
+  /** When the fix was taken (or set by hand), in ms. */
+  time?: number;
 };
 
 export type SelfIdentity = Sender & { team: string; role: string };
@@ -46,6 +50,17 @@ export const MAX_FIX_AGE_MS = STALE_MS;
 const MOVED_M = 10;
 const UNKNOWN = 9_999_999;
 
+const geopointSource = (fix: Fix) =>
+  fix.manual ? "USER" : fix.accuracy >= UNKNOWN ? "???" : "GPS";
+
+/** A position the user set by hand: its accuracy is unknown, as ATAK sends a map tap. */
+export const manualFix = (position: Position, now = Date.now()): Fix => ({
+  position,
+  time: now,
+  accuracy: UNKNOWN,
+  manual: true,
+});
+
 export const newSelfSaEvent = (
   fix: Fix,
   self: SelfIdentity,
@@ -58,7 +73,7 @@ export const newSelfSaEvent = (
     `<takv device="browser" platform="BattleLog" os="${escapeXml(device.os)}"/>`,
     `<contact endpoint="*:-1:stcp" callsign="${callsign}"/>`,
     `<uid Droid="${callsign}"/>`,
-    `<precisionlocation geopointsrc="${fix.accuracy >= UNKNOWN ? "???" : "GPS"}" altsrc="${fix.hae === undefined ? "???" : "GPS"}"/>`,
+    `<precisionlocation geopointsrc="${geopointSource(fix)}" altsrc="${fix.hae === undefined ? "???" : "GPS"}"/>`,
     `<__group name="${escapeXml(self.team)}" role="${escapeXml(self.role)}"/>`,
     device.battery === undefined ? "" : `<status battery="${device.battery}"/>`,
     `<track course="${fix.course ?? 0}" speed="${fix.speed ?? 0}"/>`,
@@ -66,7 +81,8 @@ export const newSelfSaEvent = (
   return {
     uid: self.uid,
     type: SELF_TYPE,
-    how: "m-g",
+    // ATAK's self SA without a location provider: human-estimated.
+    how: fix.manual ? "h-e" : "m-g",
     time: now,
     start: now,
     stale: now + STALE_MS,

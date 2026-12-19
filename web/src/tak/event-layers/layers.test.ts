@@ -20,6 +20,7 @@ const event = (patch: Partial<EventResponse>): EventResponse => ({
   eventId: "ev-1",
   createdBy: "alpha",
   updatedBy: null,
+  diaryNumber: null,
   createdAt: new Date(NOW - HOUR).toISOString(),
   header: "Drone seen",
   eventTime: null,

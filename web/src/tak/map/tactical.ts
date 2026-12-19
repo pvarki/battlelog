@@ -4,6 +4,7 @@ import type { Position, TakItem } from "../cot.ts";
 import { distance } from "../geo.ts";
 import { boundsOf } from "./follow.ts";
 import { labelImage } from "./symbols.ts";
+import { inTm35fin, tm35finConvergence } from "./tm35fin.ts";
 
 /**
  * MIL-STD-2525 tactical graphics for drawings that carry a `__milsym` code, as
@@ -340,14 +341,17 @@ export const tacticalFeatures = (
   }
   drawn.add(key);
   const shape = item.geometry;
-  const minZoom = labelMinZoom(
-    shape.type === "Polygon" ? shape.coordinates.flat() : shape.coordinates,
-  );
+  const points = shape.type === "Polygon" ? shape.coordinates.flat() : shape.coordinates;
+  const minZoom = labelMinZoom(points);
+  const gridNorth = inTm35fin(map) ? tm35finConvergence(points[0] as Position) : 0;
   return graphic?.map((f) => {
     const p = register(map, f.properties as Properties);
-    if (typeof p.label !== "string") return { ...f, properties: { ...p, uid: item.uid } };
+    if (typeof p.label !== "string") {
+      const angle = typeof p.angle === "number" ? { angle: p.angle - gridNorth } : {};
+      return { ...f, properties: { ...p, ...angle, uid: item.uid } };
+    }
     // Upright on screen: the label turns with the map, so correct for its bearing.
-    const turned = upright(Number(p.angle) - bearing, String(p.anchor));
+    const turned = upright(Number(p.angle) - gridNorth - bearing, String(p.anchor));
     return {
       ...f,
       properties: {

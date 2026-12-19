@@ -16,11 +16,14 @@ const SETTINGS = new Set([
   "battlelog.explorer.sort",
 ]);
 const TAK_PREFIX = "battlelog.tak.";
-/** Map-page state that means nothing in another browser: its plans, last view and recent commands. */
+/** Map-page state that means nothing in another browser: its plans, last view, recent commands, marks and downloaded areas. */
 const TAK_LOCAL = new Set([
   "battlelog.tak.activePlan",
   "battlelog.tak.view",
   "battlelog.tak.recentCommands",
+  "battlelog.tak.markRecent",
+  "battlelog.tak.markPalette",
+  "battlelog.tak.offlineAreas",
 ]);
 
 const isSetting = (key: string) =>
@@ -67,5 +70,8 @@ export const readSettingsFile = (text: string): Record<string, string> => {
 };
 
 export const applySettings = (storage: Storage, settings: Record<string, string>) => {
+  // A backup from before the overlay list has only the one overlay, which the list is made from.
+  if ("battlelog.tak.overlay" in settings && !("battlelog.tak.overlays" in settings))
+    storage.removeItem("battlelog.tak.overlays");
   for (const [key, value] of Object.entries(settings)) storage.setItem(key, value);
 };

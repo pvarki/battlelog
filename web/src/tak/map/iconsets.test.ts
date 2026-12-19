@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { strToU8, zipSync } from "fflate";
 import { expect, test, vi } from "vitest";
-import { iconsetImage, iconsetPath, parseIconset } from "./iconsets.ts";
+import { iconsetImage, iconsetPath, parseIconset, parseIconsets } from "./iconsets.ts";
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
@@ -143,4 +143,61 @@ test("more TAK icons in use than the cache holds are each fetched once, not roun
   expect(fetch.mock.calls.length).toBeLessThanOrEqual(2001);
   stop();
   vi.unstubAllGlobals();
+});
+
+const DELTA_UID = "bead22505c9ac60e4d28648529a8e3a60351da7d116667d22e53138a7851d09e"; // pragma: allowlist secret
+const manifest = (contents: string) =>
+  strToU8(
+    `<MissionPackageManifest version="2"><Configuration><Parameter name="name" value="Delta.zip"/></Configuration><Contents>${contents}</Contents></MissionPackageManifest>`,
+  );
+/** Shaped like Delta-Icon_DP.zip: the iconset zip under a hash folder, listed by a manifest. */
+const deltaPackage = () =>
+  zipSync({
+    "cb572d9e24c2a1d99973234b53a851a0/Delta.zip": zipSync({
+      "iconset.xml": strToU8(
+        `<iconset version="1" name="Delta" skipResize="false" uid="${DELTA_UID}"><icon name="car_red.png"/></iconset>`,
+      ),
+      "Yleiset/car_red.png": PNG,
+    }),
+    "MANIFEST/manifest.xml": manifest(
+      '<Content ignore="false" zipEntry="cb572d9e24c2a1d99973234b53a851a0/Delta.zip"/>',
+    ),
+  });
+
+test("a data package holding an icon set imports the set, and its icons draw by iconsetpath", async () => {
+  vi.resetModules();
+  const fresh = await import("./iconsets.ts");
+  class FakeBitmap {
+    close() {}
+  }
+  vi.stubGlobal("ImageBitmap", FakeBitmap);
+  vi.stubGlobal("createImageBitmap", async () => new FakeBitmap());
+  const [delta] = await fresh.importIconsets(new File([deltaPackage()], "Delta-Icon_DP.zip"));
+  expect(delta).toMatchObject({ uid: DELTA_UID, name: "Delta" });
+  const path = `${DELTA_UID}/Yleiset/car_red.png`;
+  await vi.waitFor(() => expect(fresh.iconsetImage(path)).toMatchObject({ natural: false }));
+  vi.unstubAllGlobals();
+});
+
+test("a data package's other contents are skipped, a typed icon set must parse", () => {
+  const set = zipSync({ "iconset.xml": XML, "A/ok.png": PNG });
+  const pkg = (contentType: string) =>
+    zipSync({
+      "x/set.zip": set,
+      "x/notes.zip": zipSync({ "a.txt": strToU8("x") }),
+      "x/broken.zip": strToU8("not a zip"),
+      "MANIFEST/manifest.xml": manifest(
+        `<Content zipEntry="x/set.zip"><Parameter name="contentType" value="${contentType}"/></Content><Content zipEntry="x/notes.zip"/>`,
+      ),
+    });
+  expect(parseIconsets(pkg("User Icon Set")).map((s) => s.uid)).toEqual([UID]);
+  expect(() => parseIconsets(pkg("KML"))).toThrow("Data package has no icon set");
+  const typedBroken = zipSync({
+    "x/broken.zip": strToU8("not a zip"),
+    "MANIFEST/manifest.xml": manifest(
+      '<Content zipEntry="x/broken.zip"><Parameter name="contentType" value="User Icon Set"/></Content>',
+    ),
+  });
+  expect(() => parseIconsets(typedBroken)).toThrow("Not a zip file");
+  expect(parseIconsets(set).map((s) => s.uid)).toEqual([UID]);
 });

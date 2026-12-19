@@ -1,6 +1,8 @@
-import type { Map as MapLibreMap } from "maplibre-gl";
+import type { Map as MapLibreMap, ProjectionSpecification } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import type { TakItem } from "../cot.ts";
+import { useUnits } from "../settings.ts";
+import type { Units } from "../units.ts";
 import { onIconsetsChanged } from "./iconsets.ts";
 import { createPictureDrawer } from "./layers.ts";
 import { onTacticalRendered } from "./tactical.ts";
@@ -15,7 +17,10 @@ export const usePictureLayer = (
   hidden: ReadonlySet<string>,
   now: number,
   bearing: number,
+  /** Directions are drawn from grid north in TM35FIN, so a switch redraws them. */
+  projection: ProjectionSpecification["type"],
 ) => {
+  const units = useUnits();
   // What the picture was last drawn from. Every upload makes MapLibre's worker re-tile the
   // whole picture, so a render that changed nothing on the map must not reach it.
   const drawnFrom = useRef<{
@@ -23,6 +28,8 @@ export const usePictureLayer = (
     hidden: ReadonlySet<string>;
     now: number;
     bearing: number;
+    units: Units;
+    projection: ProjectionSpecification["type"];
   }>(undefined);
   const awaitingGraphics = useRef(false);
 
@@ -36,8 +43,9 @@ export const usePictureLayer = (
         hidden,
         now,
         bearing,
+        units,
       );
-      drawnFrom.current = { items, hidden, now, bearing };
+      drawnFrom.current = { items, hidden, now, bearing, units, projection };
       awaitingGraphics.current = graphicsPending;
     };
     const last = drawnFrom.current;
@@ -45,6 +53,8 @@ export const usePictureLayer = (
       last &&
       last.now === now &&
       last.bearing === bearing &&
+      last.units === units &&
+      last.projection === projection &&
       sameMembers(last.items, items) &&
       sameMembers([...last.hidden], [...hidden]);
     // A redraw re-tiles the whole picture; mid-drag that costs frames, so it waits for the map to stop.
@@ -69,5 +79,5 @@ export const usePictureLayer = (
       offTactical();
       offIconsets();
     };
-  }, [map, items, hidden, now, bearing]);
+  }, [map, items, hidden, now, bearing, units, projection]);
 };

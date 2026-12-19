@@ -5,16 +5,17 @@ import type { TerraDraw, TerraDrawSelectMode } from "terra-draw";
 import { ACCENT } from "../../theme.ts";
 import type { Position, TakItem } from "../cot.ts";
 import { distance } from "../geo.ts";
-import { editTarget } from "./edit-geometry.ts";
+import { isNorthAligned, rotated } from "./building-sides.ts";
+import { circleCentre, editTarget, isRoundCircle, rounded } from "./edit-geometry.ts";
+import type { Mark } from "./mark-palette.ts";
 import type { NewShape } from "./new-items.ts";
-import type { SymbolChoice } from "./symbol-catalogue.ts";
 import type { TacticalGraphic } from "./tactical-graphics.ts";
 
 export const TOOLS = {
   marker: { label: "Marker", mode: "point" },
   line: { label: "Line", mode: "linestring" },
   polygon: { label: "Area", mode: "polygon" },
-  rectangle: { label: "Rectangle", mode: "rectangle" },
+  rectangle: { label: "Rectangle", mode: "angled-rectangle" },
   circle: { label: "Circle", mode: "circle" },
   route: { label: "Route", mode: "linestring" },
   rings: { label: "Range rings", mode: "point" },
@@ -41,8 +42,7 @@ const drawnFrom = (
   if (geometry.type !== "Polygon") return undefined;
   const ring = ((geometry.coordinates as Position[][])[0] ?? []).slice(0, -1);
   if (tool === "circle") {
-    const sum = ring.reduce(([x, y], [lon, lat]) => [x + lon, y + lat], [0, 0]);
-    const centre: Position = [sum[0] / ring.length, sum[1] / ring.length];
+    const centre = circleCentre(ring);
     return { kind: "circle", centre, radius: Math.round(distance(centre, ring[0] as Position)) };
   }
   return { kind: tool === "rectangle" ? "rectangle" : "polygon", points: ring };
@@ -72,10 +72,25 @@ export const closedAtStart = (
   return points.length >= 3 ? [...points, start] : undefined;
 };
 
+const cornersOf = (coordinates: unknown) => ((coordinates as Position[][])[0] ?? []).slice(0, 4);
+
+/** Resizing scales along north and east, which would skew a turned rectangle: that one only moves and turns. */
+const rectangleFlags = (corners: Position[]) => ({
+  feature: {
+    draggable: true,
+    coordinates: isNorthAligned(corners)
+      ? { draggable: true, resizable: "opposite" as const }
+      : undefined,
+  },
+});
+
+// Edited as the plain rectangle mode: angled-rectangle only draws.
+const editMode = (tool: Tool) => (tool === "rectangle" ? "rectangle" : TOOLS[tool].mode);
+
 const selectFlags = (tool: Tool, item: TakItem) => {
   if (tool === "marker") return { feature: { draggable: true } };
   if (tool === "circle") {
-    const resizable = item.ellipse?.major === item.ellipse?.minor;
+    const resizable = isRoundCircle(item);
     return {
       feature: {
         draggable: true,
@@ -85,13 +100,7 @@ const selectFlags = (tool: Tool, item: TakItem) => {
       },
     };
   }
-  if (tool === "rectangle")
-    return {
-      feature: {
-        draggable: true,
-        coordinates: { draggable: true, resizable: "opposite" as const },
-      },
-    };
+  if (tool === "rectangle") return rectangleFlags(cornersOf(item.geometry.coordinates));
   // A tactical graphic's points carry meaning by position: they may move, not come or go.
   const reshape = !item.sidc;
   return {
@@ -145,8 +154,8 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
   const [tool, setTool] = useState<Tool>();
   const [drawn, setDrawn] = useState<Drawn>();
   const [graphic, setGraphic] = useState<TacticalGraphic>();
-  /** The 2525 symbol the marker tool places, chosen before clicking the map. */
-  const [symbol, setSymbol] = useState<SymbolChoice>();
+  /** What the marker tool places, chosen in the Mark palette before clicking the map. */
+  const [mark, setMark] = useState<Mark>();
   /** A tactical graphic's shape while it's being drawn, so it can be previewed. */
   const [sketch] = useState(createSketch);
   const [editing, setEditing] = useState<{ item: TakItem; tool: Tool; featureId: string }>();
@@ -170,19 +179,24 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
           TerraDrawPointMode,
           TerraDrawPolygonMode,
           TerraDrawRectangleMode,
+          TerraDrawAngledRectangleMode,
           TerraDrawSelectMode,
+          TerraDrawModeUndoRedo,
         },
         { TerraDrawMapLibreGLAdapter },
       ] = await Promise.all([import("terra-draw"), import("terra-draw-maplibre-gl-adapter")]);
       if (stopped) return;
       const loaded = new TerraDraw({
         adapter: new TerraDrawMapLibreGLAdapter({ map }),
+        // Only Undo point uses it: the user's own Ctrl+Z undoes whole changes sent to TAK.
+        undoRedo: { modeLevel: new TerraDrawModeUndoRedo() },
         modes: [
           new TerraDrawPointMode({ styles: { pointColor: ACCENT } }),
           // Thin guides only: the preview layer shows the shape as it will look.
           new TerraDrawLineStringMode({ styles: { lineStringColor: ACCENT, lineStringWidth: 1 } }),
           new TerraDrawPolygonMode({ styles: { ...GUIDE_STYLE } }),
           new TerraDrawRectangleMode({ styles: { ...GUIDE_STYLE } }),
+          new TerraDrawAngledRectangleMode({ styles: { ...GUIDE_STYLE } }),
           new TerraDrawCircleMode({ styles: { ...GUIDE_STYLE } }),
           new TerraDrawSelectMode({
             // Only the item being edited is on the layer, and Save or Cancel ends the edit.
@@ -269,23 +283,26 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
     sketch.set(undefined);
     setTool(undefined);
     setGraphic(undefined);
-    setSymbol(undefined);
+    setMark(undefined);
     setEditing(undefined);
   };
 
-  const choose = (
-    next: Tool | undefined,
-    nextGraphic?: TacticalGraphic,
-    nextSymbol?: SymbolChoice,
-  ) => {
+  const choose = (next: Tool | undefined, nextGraphic?: TacticalGraphic, nextMark?: Mark) => {
     draw.current?.clear();
     setDrawn(undefined);
     sketch.set(undefined);
     setEditing(undefined);
     setTool(next);
     setGraphic(next && nextGraphic);
-    setSymbol(next && nextSymbol);
+    setMark(next && nextMark);
     draw.current?.setMode(next ? TOOLS[next].mode : "static");
+  };
+
+  /** A marker at `position` without a map click, as from the Red X: straight to its dialog. */
+  const markAt = (position: Position) => {
+    choose("marker");
+    draw.current?.setMode("static");
+    setDrawn({ kind: "marker", position });
   };
 
   /** False when the item's geometry can't be edited here. */
@@ -294,7 +311,7 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
     const target = editTarget(item);
     if (!terra || !target) return false;
     choose(undefined);
-    const mode = TOOLS[target.tool].mode;
+    const mode = editMode(target.tool);
     const featureId = crypto.randomUUID();
     terra.updateModeOptions<typeof TerraDrawSelectMode>("select", {
       flags: { [mode]: selectFlags(target.tool, item) },
@@ -309,6 +326,28 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
     return true;
   };
 
+  /** Turns the edited rectangle clockwise about its centre, its front edge staying first. */
+  const rotate = (degrees: number) => {
+    const terra = draw.current;
+    const feature = editing && terra?.getSnapshotFeature(editing.featureId);
+    if (!terra || !feature || editing?.tool !== "rectangle") return;
+    const corners = rotated(cornersOf(feature.geometry.coordinates), degrees).map(rounded);
+    terra.updateModeOptions<typeof TerraDrawSelectMode>("select", {
+      flags: { rectangle: rectangleFlags(corners) },
+    });
+    terra.updateFeatureGeometry(editing.featureId, {
+      type: "Polygon",
+      coordinates: [[...corners, corners[0] as Position]],
+    });
+    terra.selectFeature(editing.featureId);
+  };
+
+  /** Takes back the last point of the line or area being drawn. */
+  const undoPoint = () => draw.current?.undo();
+
+  /** Ends the line or area being drawn, as Enter on the map does. */
+  const finish = () => map?.getCanvas().dispatchEvent(new KeyboardEvent("keyup", { key: "Enter" }));
+
   /** Where the edited item's geometry is now; undefined when not editing. */
   const edited = (): Drawn | undefined => {
     const feature = editing && draw.current?.getSnapshotFeature(editing.featureId);
@@ -316,17 +355,23 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
   };
 
   return {
+    map,
     /** The drawing engine has loaded; until then `edit` can't start. */
     ready,
     tool,
     graphic,
-    symbol,
+    mark,
     drawn,
     sketch,
     choose,
+    markAt,
     clear,
     editing: editing?.item,
+    /** Turns the edited item; undefined when it isn't a rectangle. */
+    rotate: editing?.tool === "rectangle" ? rotate : undefined,
     edit,
     edited,
+    undoPoint,
+    finish,
   };
 };

@@ -1,8 +1,21 @@
 import { expect, test } from "vitest";
 import type { TakItem } from "./cot.ts";
-import { groupOf, groupPathLabel, groupTree, hiddenExcept, isHidden } from "./overlays.ts";
+import {
+  eyeOf,
+  eyeOfAll,
+  groupOf,
+  groupPathLabel,
+  groupTree,
+  hiddenExcept,
+  isHidden,
+  isItemHidden,
+  toggleEye,
+} from "./overlays.ts";
 
-const item = (type: string, extra: { team?: string; callsign?: string } = {}): TakItem => ({
+const item = (
+  type: string,
+  extra: { team?: string; callsign?: string; remarks?: string } = {},
+): TakItem => ({
   uid: `${type}-${extra.callsign ?? ""}`,
   type,
   time: 1000,
@@ -87,10 +100,49 @@ test("the tree follows ATAK's order, counts its items and sorts teams by name", 
     ["shapes", 1],
   ]);
   const [markers] = tree;
-  expect(markers?.children.map((g) => g.label)).toEqual(["Team", "Hostile"]);
+  expect(markers?.children.map((g) => g.label)).toEqual(["Teams", "Hostile"]);
   const teams = markers?.children[0]?.children;
   expect(teams?.map((g) => [g.label, g.items.length])).toEqual([
     ["Cyan", 2],
     ["Yellow", 1],
   ]);
+});
+
+test("the eye is partly on when a group under it is hidden", () => {
+  const hidden = new Set(["markers/hostile"]);
+  expect(eyeOf("markers", hidden)).toBe("partial");
+  expect(eyeOf("markers/hostile", hidden)).toBe("off");
+  expect(eyeOf("markers/friendly", hidden)).toBe("on");
+  expect(eyeOf("markers/friendly/air", new Set(["markers"]))).toBe("off");
+});
+
+test("a tap on a partly shown eye hides all of it, as in ATAK", () => {
+  const next = toggleEye(new Set(["markers/hostile"]), "markers", []);
+  expect([...next]).toEqual(["markers"]);
+  expect([...toggleEye(next, "markers", [])]).toEqual([]);
+});
+
+test("showing a child of a hidden group keeps its siblings hidden", () => {
+  const keys = ["markers", "markers/hostile", "markers/friendly", "markers/friendly/air"];
+  const next = toggleEye(new Set(["markers"]), "markers/friendly/air", [
+    ...keys,
+    "markers/friendly/ships",
+  ]);
+  expect([...next].sort()).toEqual(["markers/friendly/ships", "markers/hostile"]);
+  expect(eyeOf("markers/friendly/air", next)).toBe("on");
+  expect(eyeOf("markers", next)).toBe("partial");
+});
+
+test("a section's eye sums its switches", () => {
+  expect(eyeOfAll([true, true])).toBe("on");
+  expect(eyeOfAll([true, false])).toBe("partial");
+  expect(eyeOfAll([false, false])).toBe("off");
+});
+
+test("a tag's eye hides the items carrying it, whatever their group", () => {
+  const tagged = item("a-h-G", { remarks: "Seen at the #Silta" });
+  expect(isItemHidden(tagged, new Set(["#silta"]))).toBe(true);
+  expect(isItemHidden(tagged, new Set(["#kohde"]))).toBe(false);
+  expect(isItemHidden(tagged, new Set(["markers/hostile"]))).toBe(true);
+  expect(isItemHidden(item("a-h-G"), new Set(["#silta"]))).toBe(false);
 });

@@ -1,4 +1,6 @@
-import { destination, GEOFENCE_BREACH_TYPE, type Position, type TakItem } from "./cot.ts";
+import { patientCount } from "./casevac.ts";
+import { CASEVAC_TYPE, GEOFENCE_BREACH_TYPE, type Position, type TakItem } from "./cot.ts";
+import { destination } from "./geo.ts";
 
 export type ItemStatus = "online" | "stale" | "offline";
 
@@ -66,9 +68,14 @@ export const extentOf = (item: TakItem): [Position, Position] | undefined => {
   ];
 };
 
-/** Emergency alerts still in force, newest first; an alert nobody renews goes stale. */
+/**
+ * Alerts still in force, newest first. ATAK sends an emergency once, stale in
+ * seconds, and keeps it up until cancelled; a breach alert lasts until stale.
+ */
 const activeAlerts = (items: TakItem[], now: number): TakItem[] =>
-  items.filter((i) => i.emergency && i.stale > now).sort((a, b) => b.time - a.time);
+  items
+    .filter((i) => i.emergency && (i.stale > now || i.type !== GEOFENCE_BREACH_TYPE))
+    .sort((a, b) => b.time - a.time);
 
 export const activeEmergencies = (items: TakItem[], now: number): TakItem[] =>
   activeAlerts(items, now).filter((i) => i.type !== GEOFENCE_BREACH_TYPE);
@@ -77,11 +84,18 @@ export const activeEmergencies = (items: TakItem[], now: number): TakItem[] =>
 export const activeBreachAlerts = (items: TakItem[], now: number): TakItem[] =>
   activeAlerts(items, now).filter((i) => i.type === GEOFENCE_BREACH_TYPE);
 
-export const labelOf = (item: TakItem): string =>
-  `${item.callsign ?? item.uid}${item.draft ? " (draft)" : ""}`;
+export const isEmergency = (item: TakItem): boolean =>
+  !!item.emergency && item.type !== GEOFENCE_BREACH_TYPE;
+
+export const labelOf = (item: TakItem): string => {
+  if (item.emergency && isEmergency(item)) return `${item.emergency.from} · ${item.emergency.kind}`;
+  // ATAK names a CASEVAC by its title; the callsign is line 2, who to call.
+  const name = item.medevac?.fields.title ?? item.callsign ?? item.uid;
+  return `${name}${item.draft ? " (draft)" : ""}`;
+};
 
 /** ATAK's team colours, as its team markers are tinted. */
-const TEAM_COLOR: Record<string, string> = {
+export const TEAM_COLOR: Record<string, string> = {
   White: "#ffffff",
   Yellow: "#ffff00",
   Orange: "#ff7700",
@@ -151,6 +165,8 @@ const DIMENSION_NAME: Record<string, string> = {
 
 // Most specific prefix first.
 const OTHER_TYPE_NAME: [prefix: string, name: string][] = [
+  [GEOFENCE_BREACH_TYPE, "Geofence breach"],
+  ["b-a-", "Emergency"],
   ["b-m-p-s-p-i", "Sensor point of interest"],
   ["b-m-p-s-m", "Spot marker"],
   ["b-m-p-w", "Waypoint"],
@@ -178,6 +194,10 @@ export const describeType = (item: TakItem): string => {
   }
   // ATAK draws lines and areas as the same type; a closed one is an area.
   if (t.startsWith("u-d-f") && item.geometry.type === "Polygon") return "Area";
+  if (t.startsWith(CASEVAC_TYPE)) {
+    const patients = item.medevac ? patientCount(item.medevac) : 0;
+    return patients ? `CASEVAC · ${count(patients, "patient")}` : "CASEVAC";
+  }
   return OTHER_TYPE_NAME.find(([prefix]) => t.startsWith(prefix))?.[1] ?? "Map item";
 };
 
@@ -203,7 +223,7 @@ export const UNIT_STATUSES = {
 
 export type UnitStatus = keyof typeof UNIT_STATUSES;
 
-const isNumericSidc = (sidc: string) => /^\d{20,30}$/.test(sidc);
+export const isNumericSidc = (sidc: string) => /^\d{20,30}$/.test(sidc);
 
 export const unitStatusOf = (sidc: string): UnitStatus => {
   const at = isNumericSidc(sidc) ? sidc[6] : sidc[3];

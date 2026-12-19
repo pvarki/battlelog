@@ -7,8 +7,11 @@ import {
 } from "../cot.ts";
 import { bearing, distance } from "../geo.ts";
 import type { Sender } from "../identity.ts";
+import { ceOf, type LocationErrorCat } from "../location-error.ts";
 import { ringRadii } from "../map/rings.ts";
+import { NORTH_REFS, type NorthRef } from "../north.ts";
 import { escapeXml } from "../protocol/cot-xml.ts";
+import { withFront } from "./building-sides.ts";
 
 /**
  * New TAK items written the way ATAK writes them (compared against ATAK's own
@@ -28,6 +31,10 @@ export type ShapeStyle = {
   remarks: string;
   /** 2525 tactical graphic code, e.g. G*G*GLB---****X. */
   sidc?: string;
+  /** A rectangle's ATAK tactical overlay: its sides coloured by the approach. */
+  tacticalOverlay?: boolean;
+  /** Which of a rectangle's edges is the front, 0–3; its corners are listed from it. */
+  front?: number;
 };
 
 export type NewShape =
@@ -51,6 +58,8 @@ export type NewMarker = {
   icon?: { path: string; type?: string };
   /** For "symbol": the 2525D code and the CoT type ATAK derives from it. */
   symbol?: { sidc: string; type: string };
+  /** How accurate the position is; unknown when not given. */
+  locationError?: LocationErrorCat;
 };
 
 const DAY_MS = 86_400_000;
@@ -109,7 +118,12 @@ export const newShapeEvent = (
   const vertices =
     shape.kind === "circle"
       ? ""
-      : (shape.kind === "polygon" ? [...shape.points, shape.points[0] as Position] : shape.points)
+      : (shape.kind === "polygon"
+          ? [...shape.points, shape.points[0] as Position]
+          : shape.kind === "rectangle"
+            ? withFront(shape.points, style.front ?? 0)
+            : shape.points
+        )
           .map(link)
           .join("");
   const geometry =
@@ -127,6 +141,7 @@ export const newShapeEvent = (
     closed ? `<fillColor value="${toArgb(style.stroke, style.fillOpacity)}"/>` : "",
     `<color value="${stroke}"/>`,
     `<labels_on value="${style.labelsOn}"/>`,
+    shape.kind === "rectangle" && style.tacticalOverlay ? `<tog enabled="1"/>` : "",
     `<__shapeExtras cpvis="true" editable="true"/>`,
     creatorXml(sender, now),
     remarksXml(style.remarks),
@@ -166,26 +181,36 @@ export const newMarkerEvent = (
     remarksXml(marker.remarks),
     "<archive/>",
   ].join("");
-  return { ...base(uid, type, marker.position, now, 365 * DAY_MS), detail };
+  return {
+    ...base(uid, type, marker.position, now, 365 * DAY_MS),
+    ce: ceOf(marker.locationError),
+    detail,
+  };
 };
 
 /**
  * A range-and-bearing line from `from` to `to`, as ATAK's R&B tool writes it
- * (takcot "Range & Bearing - Line"): metres, degrees, true north.
+ * (takcot "Range & Bearing - Line"): metres and degrees true, with the north
+ * the sender reads it in as `northRef`. An end
+ * attached to an item names it, so ATAK draws the line following that item.
  */
 export const newRangeBearingEvent = (
   [from, to]: [Position, Position],
   name: string,
+  northRef: NorthRef,
   now = Date.now(),
   uid: string = crypto.randomUUID(),
+  { anchorUid, rangeUid }: { anchorUid?: string; rangeUid?: string } = {},
 ): CotEvent => {
   const detail = [
     `<range value="${distance(from, to)}"/>`,
     `<bearing value="${bearing(from, to)}"/>`,
     `<inclination value="0.0"/>`,
+    rangeUid ? `<rangeUID value="${escapeXml(rangeUid)}"/>` : "",
+    anchorUid ? `<anchorUID value="${escapeXml(anchorUid)}"/>` : "",
     `<rangeUnits value="1"/>`,
     `<bearingUnits value="0"/>`,
-    `<northRef value="0"/>`,
+    `<northRef value="${NORTH_REFS[northRef].cotValue}"/>`,
     `<strokeColor value="${RANGE_BEARING_RED}"/>`,
     `<strokeWeight value="3.0"/>`,
     `<contact callsign="${escapeXml(name)}"/>`,
@@ -206,9 +231,19 @@ export type NewRangeRings = {
   /** Metres between rings, and from the centre to the first. */
   spacing: number;
   count: number;
+  /** Each ring's radius written on it. */
+  labelsOn: boolean;
+  /** The item the rings are centred on and follow as it moves. */
+  anchor?: RingsAnchor;
 };
 
-/** Range rings as ATAK's R&B circle: one `<ellipse>` per ring in `<shape>`. */
+/** An item rings or a bullseye are centred on. */
+export type RingsAnchor = { uid: string; type: string };
+
+/**
+ * Range rings as ATAK's R&B circle: one `<ellipse>` per ring in `<shape>`, and
+ * on an item the `p-p-CenterAnchor` link ATAK's `DrawingCircle` follows it by.
+ */
 export const newRangeRingsEvent = (
   rings: NewRangeRings,
   sender: Sender,
@@ -219,14 +254,17 @@ export const newRangeRingsEvent = (
   const ellipses = ringRadii(rings.spacing, rings.count)
     .map((radius) => `<ellipse major="${radius}" minor="${radius}" angle="360"/>`)
     .join("");
+  const anchor = rings.anchor
+    ? `<link relation="p-p-CenterAnchor" type="${escapeXml(rings.anchor.type)}" uid="${escapeXml(rings.anchor.uid)}"/>`
+    : "";
   const detail = [
     `<contact callsign="${escapeXml(rings.name)}"/>`,
-    `<shape>${ellipses}</shape>`,
+    `<shape>${ellipses}${anchor}</shape>`,
     `<strokeColor value="${stroke}"/>`,
     `<strokeWeight value="2.0"/>`,
     `<fillColor value="${toArgb(rings.color, 0)}"/>`,
     `<color value="${stroke}"/>`,
-    `<labels_on value="true"/>`,
+    `<labels_on value="${rings.labelsOn}"/>`,
     `<__shapeExtras cpvis="true" editable="true"/>`,
     creatorXml(sender, now),
     remarksXml(rings.remarks),
@@ -246,9 +284,13 @@ export type NewBullseye = {
   mils: boolean;
   edgeToCenter: boolean;
   rings?: { spacing: number; count: number };
+  /** The north its spokes are drawn from here; receivers use their own. */
+  northRef: NorthRef;
+  /** The item it's centred on, as ATAK's `centerMarkerUID`. */
+  anchor?: RingsAnchor;
 };
 
-/** ATAK's bullseye: a `<bullseye>` detail on the centre point, metres and true north. */
+/** ATAK's bullseye: a `<bullseye>` detail on the centre point, in metres. */
 export const newBullseyeEvent = (
   bullseye: NewBullseye,
   sender: Sender,
@@ -259,14 +301,15 @@ export const newBullseyeEvent = (
   const attributes = [
     `mils="${bullseye.mils}"`,
     `distance="${bullseye.radius}"`,
-    `bearingRef="T"`,
+    `bearingRef="${bullseye.northRef}"`,
     `bullseyeUID="${crypto.randomUUID()}"`,
     `distanceUnits="m"`,
     `edgeToCenter="${bullseye.edgeToCenter}"`,
     `rangeRingVisible="${!!rings}"`,
     `hasRangeRings="${!!rings}"`,
-    rings ? `ringDist="${rings.spacing}" ringNumber="${rings.count}"` : "",
+    rings ? `ringDist="${rings.spacing}" ringNum="${rings.count}"` : "",
     `title="${escapeXml(bullseye.name)}"`,
+    bullseye.anchor ? `centerMarkerUID="${escapeXml(bullseye.anchor.uid)}"` : "",
   ].filter(Boolean);
   const detail = [
     `<contact callsign="${escapeXml(bullseye.name)}"/>`,

@@ -5,6 +5,7 @@ import {
   activeEmergencies,
   describeType,
   extentOf,
+  labelOf,
   unitStatusOf,
   withUnitStatus,
 } from "./items.ts";
@@ -21,21 +22,24 @@ test("status goes in the 7th digit of a 2525D code", () => {
   expect(unitStatusOf("10061040001211000000")).toBe("destroyed");
 });
 
-test("only emergencies that haven't gone stale are active, newest first", () => {
-  const item = (uid: string, time: number, stale: number, emergency = true) =>
+test("emergencies stay active past stale until cancelled, newest first; breaches go stale", () => {
+  const item = (uid: string, type: string, time: number, stale: number, emergency = true) =>
     ({
       uid,
+      type,
       time,
       stale,
       ...(emergency && { emergency: { kind: "911 Alert", from: uid } }),
     }) as TakItem;
   const items = [
-    item("old", 100, 2000),
-    item("stale", 300, 900),
-    item("new", 200, 2000),
-    item("marker", 400, 2000, false),
+    item("old", "b-a-o-tbl", 100, 2000),
+    item("stale", "b-a-o-tbl", 300, 900),
+    item("new", "b-a-o-pan", 200, 2000),
+    item("marker", "a-f-G", 400, 2000, false),
+    item("breach", "b-a-g", 50, 900),
   ];
-  expect(activeEmergencies(items, 1000).map((i) => i.uid)).toEqual(["new", "old"]);
+  expect(activeEmergencies(items, 1000).map((i) => i.uid)).toEqual(["stale", "new", "old"]);
+  expect(activeBreachAlerts(items, 1000)).toEqual([]);
 });
 
 test("geofence breaches are alerts apart from emergencies", () => {
@@ -86,4 +90,23 @@ test("a shape's extent covers its vertices, a circle its radius, and a marker no
   expect(east).toBeGreaterThan(25);
   expect(west).toBeLessThan(25);
   expect(extentOf(item({ type: "Point", coordinates: [25, 60] }))).toBeUndefined();
+});
+
+test("an emergency is named for who raised it and what kind, not ATAK's alert uid", () => {
+  const alert = {
+    uid: "eversti-BL-9-1-1",
+    type: "b-a-o-tbl",
+    callsign: "eversti-BL-Alert",
+    emergency: { kind: "911 Alert", from: "eversti-BL" },
+  } as TakItem;
+  const breach = {
+    uid: "f",
+    type: "b-a-g",
+    callsign: "Fence",
+    emergency: { kind: "Breach", from: "B" },
+  };
+  expect(labelOf(alert)).toBe("eversti-BL · 911 Alert");
+  expect(describeType(alert)).toBe("Emergency");
+  expect(labelOf(breach as TakItem)).toBe("Fence");
+  expect(describeType(breach as TakItem)).toBe("Geofence breach");
 });

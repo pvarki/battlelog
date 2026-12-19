@@ -1,6 +1,14 @@
 import { expect, test } from "vitest";
 import type { TakItem } from "../cot.ts";
-import { type ActionContext, isPointItem, itemActions, unitStatusOfItem } from "./item-actions.ts";
+import {
+  type ActionContext,
+  isPointItem,
+  itemActions,
+  itemSlots,
+  moreActions,
+  ringActions,
+  unitStatusOfItem,
+} from "./item-actions.ts";
 
 const item = (type: string, extra: Partial<TakItem> = {}): TakItem => ({
   uid: "x",
@@ -30,7 +38,6 @@ test("a writable unit offers everything", () => {
     exportTrack: true,
     markDestroyed: true,
     delete: true,
-    more: true,
   });
 });
 
@@ -93,8 +100,116 @@ test("tracks are for single points, not ellipses or shapes", () => {
   expect(itemActions(line, ctx).exportTrack).toBe(false);
 });
 
-test("a draft with nothing writable has an empty More menu", () => {
-  expect(itemActions(item("a-h-G", { draft: true }), { ...ctx, readOnlyReason: "x" }).more).toBe(
-    false,
-  );
+test("markers and TAK users keep their three buttons in the same places", () => {
+  expect(itemSlots(item("a-h-G"))).toEqual(["send", "centre", "edit"]);
+  expect(itemSlots(item("a-f-G-U-C", { team: "Cyan" }))).toEqual(["chat", "centre", "follow"]);
+});
+
+test("More holds the rest, Delete last, nothing that is already a button", () => {
+  const marker = item("a-h-G");
+  expect(
+    moreActions(marker, itemActions(marker, ctx), { canMove: true, bloodhound: true }),
+  ).toEqual([
+    "follow",
+    "move",
+    "bloodhound",
+    "attachPhoto",
+    "log",
+    "exportTrack",
+    "markDestroyed",
+    "delete",
+  ]);
+  const user = item("a-f-G-U-C", { team: "Cyan" });
+  const userActions = itemActions(user, { ...ctx, readOnlyReason: "their device" });
+  expect(moreActions(user, userActions, { canMove: false, bloodhound: true })).toEqual([
+    "bloodhound",
+    "send",
+    "log",
+    "exportTrack",
+  ]);
+});
+
+test("a read-only draft offers only following in More", () => {
+  const draft = item("a-h-G", { draft: true });
+  const actions = itemActions(draft, { ...ctx, readOnlyReason: "x" });
+  expect(moreActions(draft, actions, { canMove: true, bloodhound: false })).toEqual(["follow"]);
+});
+
+test("More lists R&B and range rings after Move when the workspace offers them", () => {
+  const marker = item("a-h-G");
+  const extra = { canMove: true, bloodhound: false, rangeBearing: true, rings: true };
+  expect(moreActions(marker, itemActions(marker, ctx), extra).slice(0, 4)).toEqual([
+    "follow",
+    "move",
+    "rangeBearing",
+    "rings",
+  ]);
+});
+
+const all = { canMove: true, bloodhound: true, rangeBearing: true, rings: true, track: true };
+
+test("a marker's ring: Details on top, Send to at one, Delete last", () => {
+  const marker = item("a-h-G");
+  expect(ringActions(marker, itemActions(marker, ctx), all)).toEqual([
+    "details",
+    "send",
+    "move",
+    "rangeBearing",
+    "rings",
+    "bloodhound",
+    "follow",
+    "delete",
+  ]);
+});
+
+test("what doesn't apply leaves its place empty", () => {
+  const marker = item("a-h-G");
+  const readOnly = itemActions(marker, { ...ctx, readOnlyReason: "not yours" });
+  expect(ringActions(marker, readOnly, { canMove: true, bloodhound: false })).toEqual([
+    "details",
+    "send",
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    "follow",
+    undefined,
+  ]);
+});
+
+test("a TAK user's ring has Chat in Send's place and a track instead of rings", () => {
+  const user = item("a-f-G-U-C", { team: "Cyan", callsign: "KETTU-1" });
+  const actions = itemActions(user, { ...ctx, readOnlyReason: "their device" });
+  expect(ringActions(user, actions, all)).toEqual([
+    "details",
+    "chat",
+    undefined,
+    "rangeBearing",
+    "track",
+    "bloodhound",
+    "follow",
+    undefined,
+  ]);
+});
+
+test("a shape's ring edits its shape and has no rings, track or lock", () => {
+  const line = item("u-d-f", {
+    geometry: {
+      type: "LineString",
+      coordinates: [
+        [25, 60],
+        [25.1, 60.1],
+      ],
+    },
+  });
+  expect(ringActions(line, itemActions(line, ctx), all)).toEqual([
+    "details",
+    "send",
+    "move",
+    "rangeBearing",
+    undefined,
+    undefined,
+    undefined,
+    "delete",
+  ]);
 });

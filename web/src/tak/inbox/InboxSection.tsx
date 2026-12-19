@@ -1,13 +1,12 @@
 import { ActionIcon, Anchor, Button, Group, Loader, Stack, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconChevronDown, IconChevronRight, IconTrash, IconX } from "@tabler/icons-react";
+import { IconChevronDown, IconChevronRight, IconTrash } from "@tabler/icons-react";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
-import { formatClockTime, formatDateTime } from "../../time.ts";
+import { formatDateTime } from "../../time.ts";
 import { useCallsign } from "../identity.ts";
 import { notifyFailure } from "../notify.ts";
-import { takBaseUrl, takPublicUrl } from "../rest.ts";
-import { isOnTak, type PackageRef } from "./fileshare.ts";
+import type { PackageRef } from "./fileshare.ts";
 import {
   deleteTakPackage,
   fetchTakPackages,
@@ -16,45 +15,45 @@ import {
   type TakPackage,
   useImported,
 } from "./import.ts";
-import { dismissShare, useInbox } from "./store.ts";
 
-const formatSize = (bytes: number) =>
+export const formatSize = (bytes: number) =>
   bytes >= 1_048_576 ? `${(bytes / 1_048_576).toFixed(1)} MB` : `${Math.ceil(bytes / 1024)} kB`;
+
+/** Imports `pkg`, says what it made, and opens the plan of its map items if there is one. */
+export const importAndReport = async (pkg: PackageRef, onOpenPlan: (id: string) => void) => {
+  try {
+    const { planId, attached, files } = await importPackage(pkg);
+    const made = [
+      planId && "a plan of its map items",
+      attached && `${attached} attachment${attached > 1 ? "s" : ""} shown in item details`,
+      files.length && `${files.length} file${files.length > 1 ? "s" : ""} to save`,
+    ].filter(Boolean);
+    notifications.show({
+      color: made.length ? "teal" : "orange",
+      title: `Imported ${pkg.name}`,
+      message: made.length ? `Made ${made.join(", ")}.` : "The package held nothing to show.",
+    });
+    if (planId) onOpenPlan(planId);
+  } catch (err) {
+    notifications.show({ color: "danger", title: "Couldn't import", message: String(err) });
+  }
+};
 
 type RowProps = {
   pkg: PackageRef;
   detail: string;
-  /** Why it can't be imported, or undefined when it can. */
-  unavailable?: string;
-  onDismiss?: () => void;
   onDelete?: () => void;
   onOpenPlan: (id: string) => void;
 };
 
-const PackageRow = ({ pkg, detail, unavailable, onDismiss, onDelete, onOpenPlan }: RowProps) => {
+const PackageRow = ({ pkg, detail, onDelete, onOpenPlan }: RowProps) => {
   const [busy, setBusy] = useState(false);
   const result = useImported(pkg.hash);
 
   const runImport = async () => {
     setBusy(true);
-    try {
-      const { planId, attached, files } = await importPackage(pkg);
-      const made = [
-        planId && "a plan of its map items",
-        attached && `${attached} attachment${attached > 1 ? "s" : ""} shown in item details`,
-        files.length && `${files.length} file${files.length > 1 ? "s" : ""} to save`,
-      ].filter(Boolean);
-      notifications.show({
-        color: made.length ? "teal" : "orange",
-        title: `Imported ${pkg.name}`,
-        message: made.length ? `Made ${made.join(", ")}.` : "The package held nothing to show.",
-      });
-      if (planId) onOpenPlan(planId);
-    } catch (err) {
-      notifications.show({ color: "danger", title: "Couldn't import", message: String(err) });
-    } finally {
-      setBusy(false);
-    }
+    await importAndReport(pkg, onOpenPlan);
+    setBusy(false);
   };
 
   return (
@@ -68,23 +67,10 @@ const PackageRow = ({ pkg, detail, unavailable, onDismiss, onDelete, onOpenPlan 
             size="compact-xs"
             variant="default"
             loading={busy}
-            disabled={!!unavailable}
-            title={unavailable}
             onClick={() => void runImport()}
           >
             Import
           </Button>
-        )}
-        {onDismiss && (
-          <ActionIcon
-            variant="subtle"
-            color="gray"
-            size="sm"
-            aria-label={`Dismiss ${pkg.name}`}
-            onClick={onDismiss}
-          >
-            <IconX size={16} />
-          </ActionIcon>
         )}
         {onDelete && (
           <ActionIcon
@@ -100,7 +86,7 @@ const PackageRow = ({ pkg, detail, unavailable, onDismiss, onDelete, onOpenPlan 
         )}
       </Group>
       <Text fz="xs" c="dimmed">
-        {unavailable ?? detail}
+        {detail}
       </Text>
       {result?.planId && (
         <Anchor component="button" fz="xs" onClick={() => onOpenPlan(result.planId as string)}>
@@ -116,7 +102,7 @@ const PackageRow = ({ pkg, detail, unavailable, onDismiss, onDelete, onOpenPlan 
   );
 };
 
-/** Data packages sent to us, and those anyone put on TAK Server, ready to import. */
+/** Data packages anyone put on TAK Server, ready to import; those sent to us are in Updates. */
 export const InboxSection = ({
   onOpenPlan,
   clientUid,
@@ -125,11 +111,9 @@ export const InboxSection = ({
   /** Who this browser writes to TAK as; undefined when it may not change TAK. */
   clientUid: string | undefined;
 }) => {
-  const shares = useInbox();
   const callsign = useCallsign();
   const [onTak, setOnTak] = useState<TakPackage[] | "loading" | "failed">();
   const [deleting, setDeleting] = useState<TakPackage>();
-  const takUrls = [takBaseUrl(), takPublicUrl()];
 
   const deletePackage = (pkg: TakPackage) =>
     deleteTakPackage(pkg.hash).then(setOnTak, notifyFailure("Data package not deleted"));
@@ -145,25 +129,6 @@ export const InboxSection = ({
 
   return (
     <Stack gap={4}>
-      {shares.length > 0 && (
-        <Text fz="xs" fw={600} c="dimmed">
-          Received data packages
-        </Text>
-      )}
-      {shares.map((share) => (
-        <PackageRow
-          key={share.id}
-          pkg={share}
-          detail={`From ${share.senderCallsign || "unknown"} · ${formatSize(share.size)} · ${formatClockTime(share.time)}`}
-          unavailable={
-            isOnTak(share.senderUrl, takUrls)
-              ? undefined
-              : "Offered from the sender's device, not through TAK Server"
-          }
-          onDismiss={() => dismissShare(share.id)}
-          onOpenPlan={onOpenPlan}
-        />
-      ))}
       <Button
         size="xs"
         variant="subtle"

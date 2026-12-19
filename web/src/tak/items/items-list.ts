@@ -1,22 +1,24 @@
 import type { Position, TakItem } from "../cot.ts";
 import { describeType, labelOf } from "../items.ts";
-import { type Group as OverlayGroup, groupOf, groupTree, isHidden } from "../overlays.ts";
+import { type Group as OverlayGroup, groupOf, groupTree, isItemHidden } from "../overlays.ts";
+import { hashtagsOf, tagKey } from "./hashtags.ts";
 import { byName, type ItemSort, sortFlat } from "./item-filters.ts";
 
 // Groups holding more items than this start collapsed: thousands of rows bury the handful that matter.
 export const BIG_GROUP = 300;
 
+/** A `#tag` query matches tags only; any other matches names, types and remarks. */
 export const matchesQuery = (item: TakItem, query: string) => {
   const q = query.trim().toLowerCase();
   if (!q) return true;
-  return [labelOf(item), item.team, describeType(item), item.uid].some((s) =>
+  if (q.startsWith("#")) return hashtagsOf(item.remarks).some((tag) => tagKey(tag).includes(q));
+  return [labelOf(item), item.team, describeType(item), item.uid, item.remarks].some((s) =>
     s?.toLowerCase().includes(q),
   );
 };
 
 export type Row = { key: string; depth: number; dimmed: boolean } & (
-  | { kind: "group"; group: OverlayGroup; open: boolean; ownHidden: boolean }
-  | { kind: "item"; item: TakItem }
+  { kind: "group"; group: OverlayGroup; open: boolean } | { kind: "item"; item: TakItem }
 );
 
 /** Open while searching; otherwise as the user left it, or by the BIG_GROUP rule. */
@@ -38,14 +40,18 @@ const flatten = (
     const ownHidden = hidden.has(group.key);
     const open = isOpen(group);
     const dimmed = ownHidden || parentHidden;
-    const header: Row = { kind: "group", key: group.key, group, open, ownHidden, depth, dimmed };
+    const header: Row = { kind: "group", key: group.key, group, open, depth, dimmed };
     if (!open) return [header];
     return [
       header,
       ...flatten(group.children, isOpen, hidden, depth + 1, dimmed),
-      ...group.items
-        .sort(byName)
-        .map((item): Row => ({ kind: "item", key: item.uid, item, depth: depth + 1, dimmed })),
+      ...group.items.sort(byName).map((item): Row => ({
+        kind: "item",
+        key: item.uid,
+        item,
+        depth: depth + 1,
+        dimmed: dimmed || isItemHidden(item, hidden),
+      })),
     ];
   });
 
@@ -71,7 +77,7 @@ export const listRows = (
         key: item.uid,
         item,
         depth: 0,
-        dimmed: isHidden(groupOf(item), hidden),
+        dimmed: isItemHidden(item, hidden),
       }));
 
 export const groupKeys = (groups: OverlayGroup[]): string[] =>

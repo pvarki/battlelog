@@ -4,6 +4,7 @@ import {
   Map as MapLibreMap,
   NavigationControl,
   Popup,
+  type ProjectionSpecification,
   ScaleControl,
   setWorkerUrl,
 } from "maplibre-gl";
@@ -11,14 +12,18 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useRef, useState } from "react";
 import { useNow } from "../../use-now.ts";
 import type { Position, TakItem } from "../cot.ts";
+import type { Brightness } from "../display.ts";
 import type { EventFeature } from "../event-layers/layers.ts";
 import { labelOf } from "../items.ts";
 import type { MapView } from "../tools.ts";
 import type { MapSource } from "./basemaps.ts";
+import { compassClicks } from "./camera.ts";
 import type { Cursor } from "./cursor.ts";
 import { addEventLayers, eventsAt, useEventFeatures } from "./event-layers.ts";
+import { DRAG_THRESHOLD, followCameraGestures } from "./gestures.ts";
 import { addItemLayers } from "./item-layers.ts";
 import { followLaser } from "./laser.ts";
+import { followMenuPress } from "./map-context-menu.ts";
 import { addMgrsGridLayers, useMgrsGrid } from "./mgrs-grid-layer.ts";
 import { usePictureLayer } from "./picture-layer.ts";
 import { type Preview, PreviewLayer } from "./PreviewLayer.tsx";
@@ -42,10 +47,10 @@ type Props = {
   tracks: FeatureCollection;
   hidden: ReadonlySet<string>;
   basemap: MapSource;
-  /** A second map drawn see-through over the background, like orthophoto over topographic. */
-  overlay?: { source: MapSource; opacity: number };
-  /** Night use: the bright MML maps glare next to a dark UI. */
-  dim: boolean;
+  /** Maps drawn see-through over the background, like orthophoto over topographic; bottom first. */
+  overlays: readonly { source: MapSource; opacity: number }[];
+  /** Night use: the bright MML maps glare next to a dark UI; ATAK dims the rasters only. */
+  brightness: Brightness;
   mgrsGrid: boolean;
   selectedUids: readonly string[];
   /** Every item under a click, topmost first, where on the screen and map it was, and whether Shift was held. */
@@ -57,6 +62,8 @@ type Props = {
     position: Position;
     shift: boolean;
   }) => void;
+  /** Right-click or a long press: the items there, topmost first, and where it was. */
+  onMenu?: (press: { uids: string[]; at: { x: number; y: number }; position: Position }) => void;
   /** Shift-dragging draws a box and picks every item in it; without this, Shift-drag zooms. */
   onBoxSelect?: (uids: string[]) => void;
   /** While set, dragging draws a lasso (mouse or finger) instead of panning, and hands over the items inside. */
@@ -118,11 +125,12 @@ export const MapCanvas = ({
   tracks,
   hidden,
   basemap,
-  overlay,
-  dim,
+  overlays,
+  brightness,
   mgrsGrid: showMgrsGrid,
   selectedUids,
   onPick,
+  onMenu,
   onBoxSelect,
   onLasso,
   laser = false,
@@ -142,19 +150,25 @@ export const MapCanvas = ({
   const liveNow = useNow(FADE_CHECK_MS);
   const now = replayAt ?? liveNow;
   const [bearing, setBearing] = useState(0);
+  const [projection, setProjection] = useState<ProjectionSpecification["type"]>();
   const itemsByUid = useRef(new Map<string, TakItem>());
   itemsByUid.current = new Map(items.map((i) => [i.uid, i]));
-  const callbacks = useRef({ onPick, onBoxSelect, onReady, passive, cursor });
-  callbacks.current = { onPick, onBoxSelect, onReady, passive, cursor };
+  const callbacks = useRef({ onPick, onMenu, onBoxSelect, onReady, passive, cursor });
+  callbacks.current = { onPick, onMenu, onBoxSelect, onReady, passive, cursor };
   // The map is created once; pinning a new view applies on the next open.
   const startView = useRef(view);
   const remember = useRef(rememberView ?? !view);
   const showZoomButtons = useRef(zoomButtons);
+  const cameraDragged = useRef(false);
 
   useEffect(() => {
     const m = new MapLibreMap({
       // Labels and symbols appear at once, like tiles (raster-fade-duration in rasters.ts).
       fadeDuration: 0,
+      maxPitch: 0,
+      touchPitch: false,
+      clickTolerance: DRAG_THRESHOLD,
+      dragRotate: false,
       container: container.current as HTMLDivElement,
       style: { version: 8, sources: {}, layers: [] },
       ...(startView.current ?? savedView()),
@@ -162,7 +176,9 @@ export const MapCanvas = ({
     });
     serveMapImages(m);
     if (showZoomButtons.current)
-      m.addControl(new NavigationControl({ visualizePitch: false }), "top-right");
+      m.addControl(new NavigationControl({ visualizePitch: true }), "top-right");
+    const compass = m.getContainer().querySelector<HTMLElement>(".maplibregl-ctrl-compass");
+    const stopCompass = compass && compassClicks(m, compass);
     m.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
     m.keyboard.enable();
     // Compact attribution opens expanded until the first drag; on a small widget it hides the map.
@@ -186,8 +202,16 @@ export const MapCanvas = ({
     });
     if (remember.current) m.on("moveend", () => saveView(m));
     m.on("rotateend", () => setBearing(m.getBearing()));
+    m.on("projectiontransition", () => setProjection(m.getProjection()?.type));
+    // Off the globe, unproject snaps to the horizon. Never place a TAK item there.
+    const offGlobe = (point: { x: number; y: number }, position: Position) => {
+      if (m.getProjection()?.type !== "globe") return false;
+      const p = m.project(position);
+      return Math.hypot(p.x - point.x, p.y - point.y) > 2;
+    };
     m.on("click", (e) => {
-      if (callbacks.current.passive) return;
+      if (offGlobe(e.point, e.lngLat.toArray())) return;
+      if (callbacks.current.passive || cameraDragged.current) return;
       callbacks.current.onPick({
         uids: uidsAt(m, e.point),
         eventIds: eventsAt(m, e.point).map((p) => p.eventId),
@@ -196,7 +220,14 @@ export const MapCanvas = ({
         shift: e.originalEvent.shiftKey,
       });
     });
+    const stopMenuPress = followMenuPress(m, (at, position) => {
+      const { onMenu, passive } = callbacks.current;
+      if (!passive && !cameraDragged.current && !offGlobe(at, position))
+        onMenu?.({ uids: uidsAt(m, at), at, position });
+    });
     m.on("mousedown", (e) => {
+      if (e.originalEvent.ctrlKey && !e.originalEvent.shiftKey && e.originalEvent.button === 0)
+        e.preventDefault();
       const { onBoxSelect, passive } = callbacks.current;
       if (passive || !onBoxSelect || !e.originalEvent.shiftKey || e.originalEvent.button !== 0)
         return;
@@ -205,6 +236,12 @@ export const MapCanvas = ({
       dragSelectBox(m, e.point, onBoxSelect);
     });
     m.on("mousemove", (e) => {
+      if (offGlobe(e.point, e.lngLat.toArray())) {
+        callbacks.current.cursor.set(undefined);
+        m.getCanvas().style.cursor = "";
+        hover.remove();
+        return;
+      }
       callbacks.current.cursor.set([e.lngLat.lng, e.lngLat.lat]);
       const uid = callbacks.current.passive ? undefined : uidsAt(m, e.point)[0];
       const item = uid ? itemsByUid.current.get(uid) : undefined;
@@ -224,6 +261,8 @@ export const MapCanvas = ({
     });
 
     return () => {
+      stopCompass?.();
+      stopMenuPress();
       callbacks.current.onReady(undefined);
       m.remove();
     };
@@ -231,34 +270,24 @@ export const MapCanvas = ({
 
   useEffect(() => {
     if (!map) return;
-    showRasters(map, basemap, overlay, dim);
-  }, [map, basemap, overlay, dim]);
+    showRasters(map, basemap, overlays, brightness).catch((err: unknown) =>
+      console.error("Background map failed to load", err),
+    );
+  }, [map, basemap, overlays, brightness]);
 
   useEffect(() => {
     if (!map) return;
-    const {
-      dragPan,
-      scrollZoom,
-      boxZoom,
-      dragRotate,
-      keyboard,
-      doubleClickZoom,
-      touchPitch,
-      touchZoomRotate,
-    } = map;
-    for (const handler of [
-      dragPan,
-      scrollZoom,
-      boxZoom,
-      dragRotate,
-      keyboard,
-      doubleClickZoom,
-      touchPitch,
-    ])
+    const { dragPan, scrollZoom, boxZoom, keyboard, doubleClickZoom, touchPitch, touchZoomRotate } =
+      map;
+    if (panZoom && map.getMaxPitch() > 0) touchPitch.enable();
+    else touchPitch.disable();
+    for (const handler of [dragPan, scrollZoom, boxZoom, keyboard, doubleClickZoom])
       if (panZoom) handler.enable();
       else handler.disable();
+
     if (panZoom) touchZoomRotate.enable();
     else touchZoomRotate.disable();
+    if (panZoom) return followCameraGestures(map, cameraDragged);
   }, [map, panZoom]);
 
   const lassoing = !!onLasso;
@@ -274,7 +303,7 @@ export const MapCanvas = ({
   }, [map, laser]);
 
   useMgrsGrid(map, showMgrsGrid);
-  usePictureLayer(map, items, hidden, now, bearing);
+  usePictureLayer(map, items, hidden, now, bearing, projection);
 
   useEffect(() => {
     if (!map) return;

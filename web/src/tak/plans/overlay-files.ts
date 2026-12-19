@@ -1,5 +1,5 @@
 import { TM35FIN } from "../coords.ts";
-import { type CotEvent, destination, type Position, type TakColor, type TakItem } from "../cot.ts";
+import type { CotEvent, Position, TakColor, TakItem } from "../cot.ts";
 import {
   defaultWaypointNames,
   newMarkerEvent,
@@ -8,6 +8,7 @@ import {
   type ShapeStyle,
 } from "../drawing/new-items.ts";
 import type { Sender } from "../identity.ts";
+import { ellipseLine } from "../map/rings.ts";
 import { escapeXml } from "../protocol/cot-xml.ts";
 
 /**
@@ -20,7 +21,6 @@ import { escapeXml } from "../protocol/cot-xml.ts";
 export const MAX_FEATURES = 10_000;
 const DEFAULT_COLOR = "#ffffff";
 const DEFAULT_WEIGHT = 3;
-const CIRCLE_STEPS = 64;
 
 const parseXml = (xml: string): Document => {
   const doc = new DOMParser().parseFromString(xml, "application/xml");
@@ -362,17 +362,6 @@ export const geojsonToEvents = (
   return toEvents(features, sender, now);
 };
 
-const ellipseRing = (item: TakItem, { major, minor, angle }: NonNullable<TakItem["ellipse"]>) => {
-  const centre = item.geometry.coordinates as Position;
-  return Array.from({ length: CIRCLE_STEPS + 1 }, (_, i) => {
-    const t = (2 * Math.PI * i) / CIRCLE_STEPS;
-    // As the map draws it: the major axis points north before turning by `angle`.
-    const [north, east] = [major * Math.cos(t), minor * Math.sin(t)];
-    const bearing = (Math.atan2(east, north) * 180) / Math.PI + angle;
-    return destination(centre, Math.hypot(east, north), bearing);
-  });
-};
-
 const kmlCoords = (positions: Position[]) =>
   positions.map(([lon, lat]) => `${lon},${lat}`).join(" ");
 
@@ -380,7 +369,7 @@ const kmlGeometry = (item: TakItem): string => {
   const ring = (positions: Position[]) =>
     `<Polygon><outerBoundaryIs><LinearRing><coordinates>${kmlCoords(positions)}</coordinates></LinearRing></outerBoundaryIs></Polygon>`;
   const { geometry } = item;
-  if (item.ellipse) return ring(ellipseRing(item, item.ellipse));
+  if (item.ellipse) return ring(ellipseLine(item.geometry.coordinates as Position, item.ellipse));
   if (geometry.type === "Point")
     return `<Point><coordinates>${kmlCoords([geometry.coordinates])}</coordinates></Point>`;
   if (geometry.type === "LineString")
