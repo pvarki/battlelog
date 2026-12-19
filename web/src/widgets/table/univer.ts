@@ -19,8 +19,11 @@ import {
   UniverInstanceType,
 } from "@univerjs/presets";
 import { createElement } from "react";
-import { t } from "../../i18n/index.ts";
+import { language, t } from "../../i18n/index.ts";
 import { colorUncoloredEditorText, REPLACE_TEXT_RUNS_COMMAND } from "./editor-text-color.ts";
+import { univerFi } from "./locales/fi.ts";
+import { overlayLocale } from "./locales/overlay.ts";
+import { univerSv } from "./locales/sv.ts";
 import { ensureReadableDocumentText, makeTextReadable, TABLE_TEXT_COLOR } from "./text-color.ts";
 import { runtimeWorkbookId } from "./workbook.ts";
 
@@ -267,7 +270,12 @@ export const createTableUniver = (
     locale: LocaleType.EN_US,
     theme: TABLE_THEME,
     locales: {
-      [LocaleType.EN_US]: mergeLocales(UniverPresetSheetsCoreEnUS),
+      // Univer has no Finnish or Swedish locale type: the UI language's
+      // strings are laid over en-US, so untranslated ones stay in English.
+      [LocaleType.EN_US]: overlayLocale(
+        mergeLocales(UniverPresetSheetsCoreEnUS),
+        language === "fi" ? univerFi : language === "sv" ? univerSv : {},
+      ),
     },
     presets: [
       UniverSheetsCorePreset({
