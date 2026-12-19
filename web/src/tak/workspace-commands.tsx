@@ -25,6 +25,7 @@ import { type Tool, TOOLS } from "./drawing/useDrawing.ts";
 import type { EventLayer } from "./event-layers/layers.ts";
 import { bearing, distance, formatDistance } from "./geo.ts";
 import { anchorOf, describeType, hasPosition, labelOf } from "./items.ts";
+import { goToView } from "./layers/saved-views.ts";
 import type { MapSource } from "./map/basemaps.ts";
 import { mapImageBlob, printImage } from "./map/map-image.ts";
 import type { Mission } from "./missions/missions.ts";
@@ -341,6 +342,15 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       keywords: ["background", "basemap"],
       icon: mapIcon,
       run: () => settings.setBasemap(source.id),
+    })),
+    ...settings.savedViews.map((view) => ({
+      id: `map:view:${view.id}`,
+      group: "Map" as const,
+      label: view.name,
+      detail: "Saved view",
+      keywords: ["favourite", "view", "go"],
+      icon: mapIcon,
+      run: () => w.map && goToView(w.map, view, w.sources, settings.setBasemap),
     })),
     ...(w.eventLayers ?? []).map((layer) => ({
       id: `map:layer:${layer.eventId}`,

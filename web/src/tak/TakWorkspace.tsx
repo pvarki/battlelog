@@ -65,6 +65,7 @@ import { centreOnItem, flyToPosition } from "./map/camera.ts";
 import { createCursor } from "./map/cursor.ts";
 import { lockPosition, useLockOn } from "./map/follow.ts";
 import { LockChip } from "./map/LockChip.tsx";
+import { drawnOverlays } from "./map/map-overlays.ts";
 import { MapCanvas } from "./map/MapCanvas.tsx";
 import { PickChooser } from "./map/PickChooser.tsx";
 import { ConnectionBanner, MapButtons } from "./MapButtons.tsx";
@@ -144,7 +145,6 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const mapSources = useMapSources(settings.customSources, clientUid);
   const sourceById = (id: string | null) => mapSources.find((s) => s.id === id);
   const basemap = sourceById(settings.basemap) ?? (sourceById(DEFAULT_BASEMAP) as MapSource);
-  const overlaySource = sourceById(settings.overlay);
   const hidden = settings.hidden;
   const shownMissions = new Set(settings.shownMissions);
   const isMobile = useIsMobile();
@@ -875,7 +875,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           )}
           hidden={hidden}
           basemap={basemap}
-          overlay={overlaySource && { source: overlaySource, opacity: settings.overlayOpacity }}
+          overlays={drawnOverlays(settings.overlays, mapSources, basemap)}
           brightness={settings.brightness}
           mgrsGrid={settings.mgrsGrid}
           selectedUids={[...(selectedUid ? [selectedUid] : []), ...grouped]}
