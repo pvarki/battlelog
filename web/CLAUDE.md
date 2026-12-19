@@ -10,6 +10,8 @@ All UI text goes through `t("key")` from `src/i18n/index.ts`; add each key to `e
 
 Write the Finnish and Swedish texts as a native speaker would, not word for word from the English: natural word order and idiom, Finnish case endings and verb forms instead of English sentence structure (not "Avaa oppaan sivulle, jolla olet" but "Painike avaa kulloisenkin sivun oppaan"), full sentences where English uses fragments or semicolons. Name buttons and pages exactly as they read in that language's UI (`Mallin pohjalta…`, `Käytä`, `Tapahtumat`). Guide bodies stay within about 170 characters in every language.
 
+Finnish map and TAK terms follow the Finnish ATAK-CIV localization (its glossary follows Puolustusvoimat publications), so that BattleLog and ATAK use the same words on the same device: geofence = _alueraja_, overlay = _karttataso_ (layer = _taso_), affiliation = _tunnistetieto_, friendly / hostile / neutral / unknown = _oma / vihollinen / puolueeton / tuntematon_, echelon = _johtotaso_, anticipated / planned = _ennakoitu / suunniteltu_, callsign = _kutsutunnus_, marker = _merkki_, data package = _datapaketti_, icon set = _kuvakesarja_, bearing = _suunta_, Range & Bearing = _etäisyys ja suunta_, mils = _piirut_, map grid lines = _koordinaattiviivat_ (_ruudukko_ only for a drawn grid), certificate = _varmenne_. BattleLog's own choice stays: a TAK mission is _syöte_. That glossary is not public: do not copy it or the ATAK string files into this repository.
+
 ## Widget system
 
 - The registry auto-discovers `src/widgets/*/widget.ts` via `import.meta.glob` — a new widget is one folder (descriptor with a `.strict()` Zod config schema, lazy `View.tsx` / `Config.tsx`, `widget.test.ts`), no registration step. Copy an existing widget.

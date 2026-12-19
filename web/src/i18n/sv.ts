@@ -1386,6 +1386,9 @@ export const sv: Messages = {
   "tak.layers.loadingBattlelogLayers": "Läser in BattleLog-lager…",
   "tak.layers.aBattlelogLayerSharedWith": "Ett BattleLog-lager, delat med alla",
   "tak.layers.mgrsGrid": "MGRS-rutnät",
+  "tak.layers.fromTak": "Från TAK",
+  "tak.layers.offlineNote": "Offline",
+  "tak.layers.overlayNote": "Överlagring {percent} %",
   "tak.layers.tracks": "Spår",
   "tak.layers.whereMovingUsersAndUnits":
     "Vart rörliga användare och enheter tog vägen de senaste 2 timmarna",
@@ -1575,25 +1578,28 @@ export const sv: Messages = {
   "tak.workspacecommands.keyboardShortcuts": "Kortkommandon",
   "widgets.chat.couldnTLoadThisThread": "Det gick inte att läsa in tråden",
   "widgets.chat.itsMessagesCouldNotBe": "Dess meddelanden kunde inte hämtas från servern.",
-  "widgets.chat.matrixChatRoomAsYour": "Matrix-chattrum, med ditt eget Matrix-konto.",
+  "widgets.chat.matrixChatRoomAsYour":
+    "Ett Matrix-chattrum där du skriver med ditt eget Matrix-konto.",
   "widgets.chat.readAndSendMessagesReplies": "Läs och skicka meddelanden, svar och reaktioner",
-  "widgets.chat.useItReadOnlyAs": "Använd den skrivskyddat som väggskärm",
-  "widgets.chat.getASoundOrNotification": "Få ett ljud eller en avisering vid omnämnanden",
+  "widgets.chat.useItReadOnlyAs": "Visa chatten på en väggskärm utan att kunna skriva",
+  "widgets.chat.getASoundOrNotification": "Få en ljudsignal eller avisering när någon nämner dig",
   "widgets.chat.talksToTheMatrixServer":
-    "Pratar med Matrix-servern direkt från den här webbläsaren, inloggad som du",
+    "Webbläsaren ansluter direkt till Matrix-servern och är inloggad som du",
   "widgets.chat.messagesStayInMatrixBattlelog":
-    "Meddelanden stannar i Matrix; BattleLog lagrar dem inte",
+    "Meddelandena finns kvar i Matrix, och BattleLog lagrar dem inte",
   "widgets.chat.worksInEndToEnd":
-    "Fungerar i end-to-end-krypterade rum när krypteringen är konfigurerad",
+    "Fungerar också i rum med end-to-end-kryptering när krypteringen är konfigurerad",
   "widgets.clock.showsTheCurrentTimeAnd": "Visar aktuell tid och datum.",
   "widgets.clock.showLocalTimeOrAnother":
     "Visa lokal tid eller en annan tidszon som valts i inställningarna",
   "widgets.clock.switchBetween24HourAnd": "Växla mellan 24- och 12-timmarsformat",
-  "widgets.clock.readsThisDeviceSClock": "Läser enhetens klocka: inget lagras eller skickas",
+  "widgets.clock.readsThisDeviceSClock":
+    "Tiden kommer från enhetens klocka, och inget lagras eller skickas",
   "widgets.clock.timezoneAndFormatAreSaved": "Tidszon och format sparas med vyn",
   "widgets.droneweather.hourlyForecastsForASelected": "Timprognoser för en vald plats i Finland.",
   "widgets.droneweather.chooseAForecastLocationIn": "Välj en prognosplats i inställningarna",
-  "widgets.droneweather.compareWindAtDifferentHeights": "Jämför vinden på olika höjder över tid",
+  "widgets.droneweather.compareWindAtDifferentHeights":
+    "Jämför hur vinden förändras på olika höjder",
   "widgets.droneweather.forecastsComeFromTheFinnish":
     "Prognoserna kommer från Meteorologiska institutet och registreras som väderhändelser",
   "widgets.eventtable.dragToResizeOrUse": "Dra för att ändra storlek eller använd piltangenterna",
@@ -1610,38 +1616,41 @@ export const sv: Messages = {
   "widgets.eventtable.searchAllTableCells": "Sök i alla tabellceller",
   "widgets.eventtable.searchAllCells": "Sök i alla celler…",
   "widgets.eventtable.oneRowPerMatchingEvent":
-    "En rad per matchande händelse, med redigerbara kolumner.",
+    "Varje händelse som träffar sökningen får en egen rad, och kolumnerna kan redigeras.",
   "widgets.eventtable.trackASetOfThings":
-    "Följ en mängd saker (fordon, enheter, uppgifter) som rader",
+    "Följ till exempel fordon, enheter eller uppgifter rad för rad",
   "widgets.eventtable.showEventFieldsOrValues":
     "Visa händelsefält eller värden ur händelsedata som kolumner",
   "widgets.eventtable.editCellsMarkedEditableSort":
-    "Redigera celler som markerats som redigerbara; sortera och filtrera per kolumn",
+    "Redigera celler som är markerade som redigerbara, och sortera eller filtrera per kolumn",
   "widgets.eventtable.rowsAreTheEventsThe":
-    "Raderna är händelserna som kortets sökning matchar (typ, taggar, data)",
+    "Raderna är de händelser som träffar kortets sökning (typ, taggar, data)",
   "widgets.eventtable.editingACellSavesA":
-    "Att redigera en cell sparar en ny version av händelsen; den gamla behålls",
-  "widgets.eventtable.updatesLiveWhenAnyoneChanges": "Uppdateras live när någon ändrar händelserna",
+    "När du redigerar en cell sparas en ny version av händelsen, och den gamla finns kvar",
+  "widgets.eventtable.updatesLiveWhenAnyoneChanges":
+    "Uppdateras direkt när någon ändrar händelserna",
   "widgets.feed.followTheMapSelection": "Följ markeringen på kartan",
   "widgets.feed.whileATakItemIs":
     "När ett TAK-objekt är markerat, bara händelser som är länkade till det",
   "widgets.feed.couldnTLoadEvents": "Det gick inte att läsa in händelser",
   "widgets.feed.newOnesWillStillArrive": "Nya kommer ändå via liveströmmen.",
   "widgets.feed.nothingInTheLogMatches": "Inget i loggen matchar flödets filter.",
-  "widgets.feed.liveListOfEventsThat": "Livelista över händelser som matchar ett filter.",
+  "widgets.feed.liveListOfEventsThat":
+    "Händelser som träffar ett filter, i en lista som uppdateras hela tiden.",
   "widgets.feed.followNewReportsAsThey": "Följ nya rapporter när de kommer in",
   "widgets.feed.filterByTypeTagsHeader":
     "Filtrera på typ, taggar, rubriktext, författare eller datavärden",
   "widgets.feed.pickAndResizeColumnsIncluding":
     "Välj kolumner och ändra deras storlek, även fält ur händelsedata",
   "widgets.feed.addTheImageColumnTo":
-    "Lägg till kolumnen Bild för att förhandsgranska bildhändelser",
+    "Lägg till kolumnen Bild, så ser du en förhandsvisning av bildhändelser",
   "widgets.feed.clickARowToOpen":
-    "Klicka på en rad för att öppna händelsen och dess tidigare versioner",
-  "widgets.feed.queriesTheEventLogWith": "Söker i händelseloggen med filtret, nyast först",
+    "Klicka på en rad, så öppnas händelsen och dess tidigare versioner",
+  "widgets.feed.queriesTheEventLogWith":
+    "Hämtar händelser ur loggen enligt filtret, de nyaste först",
   "widgets.feed.staysLiveOverTheServer":
-    "Hålls live via serverns händelseström (SSE); nya rader blinkar kort",
-  "widgets.feed.readOnlyTheFeedNever": "Skrivskyddat: flödet ändrar aldrig händelser",
+    "Hålls uppdaterad via serverns händelseström (SSE), och nya rader blinkar till",
+  "widgets.feed.readOnlyTheFeedNever": "Kortet visar bara händelserna och ändrar dem aldrig",
   "widgets.form.images": "Bilder",
   "widgets.form.takItem": "TAK-objekt",
   "widgets.form.readOnlyImagesShownOn":
@@ -1658,21 +1667,22 @@ export const sv: Messages = {
   "widgets.form.useMyLocation": "Använd min position",
   "widgets.form.pickOnMap": "Välj på kartan",
   "widgets.form.noTakItems": "Inga TAK-objekt",
-  "widgets.form.fillInFieldsAndPost": "Fyll i fälten och skicka en rapport som en händelse.",
+  "widgets.form.fillInFieldsAndPost":
+    "Fyll i fälten och skicka en rapport som sparas som en händelse.",
   "widgets.form.submitAStandardReportWith":
-    "Skicka en standardrapport med fälten som ställts in i inställningarna",
+    "Skicka en standardrapport med de fält som är inställda i inställningarna",
   "widgets.form.viewReferenceImagesAndAttach": "Se referensbilder och bifoga foton till rapporten",
   "widgets.form.pickARelatedEventFrom":
-    "Välj en relaterad händelse i en lista och uppdatera den när du skickar",
+    "Välj i en lista den händelse rapporten gäller och uppdatera den när du skickar",
   "widgets.form.editAReportYouPosted":
-    "Redigera en rapport du skickat tidigare, från händelseflödet",
+    "Redigera en rapport som du skickat tidigare via händelseflödet",
   "widgets.form.printTheForm": "Skriv ut formuläret",
   "widgets.form.eachSubmitCreatesOneEvent":
     "Varje inskickning skapar en händelse av typen form-<rapporttyp>",
   "widgets.form.fieldsMapToTheEvent":
-    "Fälten motsvarar händelsens rubrik, tid, taggar, källbedömning, plats eller data",
+    "Fälten sparas som händelsens rubrik, tid, taggar, källbedömning, plats eller data",
   "widgets.form.writeBackFieldsUpdateThe":
-    "Återskrivningsfält uppdaterar den valda händelsen genom att lägga till en ny version",
+    "Fält som skriver tillbaka sparar en ny version av den valda händelsen",
   "widgets.gallery.galleryLayout": "Gallerilayout",
   "widgets.gallery.grid": "Rutnät",
   "widgets.gallery.carousel": "Karusell",
@@ -1691,21 +1701,21 @@ export const sv: Messages = {
   "widgets.gallery.photosAndCaptionsFromUploads":
     "Foton och bildtexter från uppladdningar eller händelser",
   "widgets.gallery.photosAndCaptionsFromA":
-    "Foton och bildtexter från en samling eller matchande händelser.",
+    "Foton och bildtexter från en egen samling eller från händelser som träffar sökningen.",
   "widgets.gallery.addImagesAndCaptionsIn": "Lägg till bilder och bildtexter i redigeringsläget",
   "widgets.gallery.chooseAnEventTypeAnd2":
-    "Välj en händelsetyp och ett bildfält för att bygga ett livegalleri",
+    "Välj en händelsetyp och ett bildfält, så uppdateras galleriet av sig självt",
   "widgets.gallery.filterByEventNameAnd":
-    "Filtrera på händelsenamn och taggar och bläddra i ett rutnät eller en karusell",
+    "Avgränsa händelserna med namn och taggar och bläddra bland bilderna i rutnät eller karusell",
   "widgets.gallery.curatedImagesBelongToA":
-    "Utvalda bilder hör till en versionerad gallerihändelse",
+    "Bilder du väljer själv sparas i en versionerad gallerihändelse",
   "widgets.gallery.anEventBasedGalleryUpdates":
-    "Ett händelsebaserat galleri uppdateras när matchande händelser kommer in",
+    "Ett galleri som bygger på händelser uppdateras när nya träffar kommer in",
   "widgets.iframe.pageNotShowing": "Visas inte sidan?",
-  "widgets.iframe.anExternalWebPageEmbedded": "En extern webbsida inbäddad i vyn.",
+  "widgets.iframe.anExternalWebPageEmbedded": "En extern webbsida inne i vyn.",
   "widgets.iframe.enterTheAddressOfThe": "Ange adressen till sidan som ska visas",
-  "widgets.iframe.setAnOptionalRefreshInterval": "Ange ett valfritt uppdateringsintervall",
-  "widgets.iframe.thePageOpensInA": "Sidan öppnas i en sandlådad ram",
+  "widgets.iframe.setAnOptionalRefreshInterval": "Ange vid behov hur ofta sidan ska uppdateras",
+  "widgets.iframe.thePageOpensInA": "Sidan öppnas i en isolerad ram",
   "widgets.iframe.theExternalSiteControlsWhether":
     "Den externa webbplatsen bestämmer om den tillåter inbäddning",
   "widgets.map.on": "På",
@@ -1766,78 +1776,78 @@ export const sv: Messages = {
   "widgets.map.theTakPictureAsA":
     "TAK-lägesbilden som en vy du ställer in: vad den visar och vad tittare kan göra",
   "widgets.map.liveTakPictureUnitsDrawings":
-    "Live-TAK-lägesbild: enheter, ritningar, uppdrag och rutter på en karta.",
+    "TAK-lägesbilden på en karta: enheter, ritningar, uppdrag och rutter i realtid.",
   "widgets.map.watchTheSharedSituationalPicture":
     "Följ den gemensamma lägesbilden utan att öppna kartsidan",
   "widgets.map.showAMissionOverlayGroup":
-    "Visa ett uppdrag, en överlagringsgrupp eller valda anropssignaler och följ en",
-  "widgets.map.wallDisplayNoChromeLarger":
-    "Väggskärm: ingen ram, större symboler, för en skärm på väggen",
+    "Visa ett visst uppdrag, en överlagringsgrupp eller valda anropssignaler och följ en av dem",
+  "widgets.map.wallDisplayNoChromeLarger": "Väggskärmsläge: inga menyer och större symboler",
   "widgets.map.connectsToTakWithThe":
     "Ansluter till TAK med användarens eget certifikat via TAK-anslutningen",
-  "widgets.map.readOnlyHereChangingTak": "Skrivskyddat här; att ändra TAK görs på kartsidan",
-  "widgets.map.itsSelectionIsSharedThrough": "Dess markering delas via vyns sökparameter `?tak=`",
-  "widgets.note.freeTextSharedWithEveryone": "Fri text, delad med alla som ser vyn.",
+  "widgets.map.readOnlyHereChangingTak":
+    "Kortet visar bara kartan. Ändringar i TAK görs på kartsidan",
+  "widgets.map.itsSelectionIsSharedThrough":
+    "Urvalet delas med vyns andra kort via sökparametern `?tak=`",
+  "widgets.note.freeTextSharedWithEveryone": "Fri text som alla ser som har vyn öppen.",
   "widgets.note.writeNotesOrdersOrA": "Skriv anteckningar, order eller en överlämningstext",
-  "widgets.note.readTheSameNoteLive": "Läs samma anteckning live på flera skärmar",
+  "widgets.note.readTheSameNoteLive": "Samma anteckning hålls uppdaterad på flera skärmar",
   "widgets.note.printTheNote": "Skriv ut anteckningen",
   "widgets.note.theTextIsStoredAs":
-    "Texten lagras som en anteckningshändelse; varje sparning lägger till en ny version",
-  "widgets.note.savesOnItsOwnA": "Sparas av sig själv en stund efter att du slutat skriva",
+    "Texten sparas som en anteckningshändelse, och varje sparning ger en ny version",
+  "widgets.note.savesOnItsOwnA": "Sparas automatiskt en stund efter att du slutat skriva",
   "widgets.note.aSaveNeverOverwritesA":
     "En sparning skriver aldrig över en nyare version som någon annan sparat",
   "widgets.schedule.noTimers": "Inga timrar",
   "widgets.schedule.addATimerToCount":
     "Lägg till en timer som räknar ned till en tidsfrist eller en daglig tid.",
   "widgets.schedule.countdownsToSetTimes": "Nedräkningar till bestämda tider.",
-  "widgets.schedule.addTimersByClockTime": "Lägg till timrar efter klockslag eller varaktighet",
+  "widgets.schedule.addTimersByClockTime": "Lägg till timrar efter klockslag eller tidslängd",
   "widgets.schedule.makeATimerRepeatEvery": "Låt en timer upprepas varje dag",
-  "widgets.schedule.shareOneTimerListBetween": "Dela en timerlista mellan kort",
+  "widgets.schedule.shareOneTimerListBetween": "Använd samma timerlista i flera kort",
   "widgets.schedule.timersAreStoredAsA":
-    "Timrarna lagras som en schemahändelse; varje ändring lägger till en version",
-  "widgets.schedule.countdownsRunOnThisDevice": "Nedräkningarna går på enhetens klocka",
+    "Timrarna sparas som en schemahändelse, och varje ändring ger en ny version",
+  "widgets.schedule.countdownsRunOnThisDevice": "Nedräkningen följer enhetens klocka",
   "widgets.schedule.widgetsBoundToTheSame":
-    "Kort som är bundna till samma händelse visar samma lista",
+    "Kort som är kopplade till samma händelse visar samma lista",
   "widgets.status.useToGroupEG": "Gruppera med /, t.ex. 1:a plutonen/Alfa (högst 3 nivåer)",
   "widgets.status.couldnTLoadEvents": "Det gick inte att läsa in händelser",
   "widgets.status.newOnesWillStillArrive": "Nya kommer ändå via liveströmmen.",
   "widgets.status.nothingInTheLogMatches": "Inget i loggen matchar gruppens sökning.",
-  "widgets.status.statusChipsAndCountersFor":
-    "Statuschips och räknare för enheter eller uppgifter.",
+  "widgets.status.statusChipsAndCountersFor": "Status och räknare för enheter eller uppgifter.",
   "widgets.status.clickAChipToChange":
-    "Klicka på ett chip för att ändra status; använd −/+ på räknare",
+    "Klicka på en status för att byta den, och ändra räknarna med −/+",
   "widgets.status.bindARowToA":
-    "Bind en rad till ett fält i en annan händelse för att visa och redigera det där",
+    "Koppla en rad till ett fält i en annan händelse, så visas och ändras statusen även där",
   "widgets.status.listEveryEventThatMatches":
-    "Lista alla händelser som matchar en sökning som rader",
+    "Visa varje händelse som träffar sökningen på en egen rad",
   "widgets.status.theBoardSOwnValues":
-    "Tavlans egna värden lagras som en statushändelse; varje ändring lägger till en version",
-  "widgets.status.boundRowsReadAndWrite": "Bundna rader läser och skriver källhändelsens data",
-  "widgets.status.updatesLiveForEveryone": "Uppdateras live för alla",
+    "Tavlans egna värden sparas som en statushändelse, och varje ändring ger en ny version",
+  "widgets.status.boundRowsReadAndWrite": "Kopplade rader läser och ändrar källhändelsens data",
+  "widgets.status.updatesLiveForEveryone": "Ändringarna syns direkt för alla",
   "widgets.streams.liveVideoFromACamera": "Livevideo från en kamera eller mediaserver.",
-  "widgets.streams.watchADroneCameraOr": "Titta på en drönar-, kamera- eller MediaMTX-ström",
+  "widgets.streams.watchADroneCameraOr": "Titta på video från en drönare, en kamera eller MediaMTX",
   "widgets.streams.pasteAStreamUrlIn":
-    "Klistra in en ström-URL i inställningarna; spelaren väljs utifrån URL:en",
+    "Klistra in videons adress i inställningarna, så väljs spelaren utifrån adressen",
   "widgets.streams.playsWhepWebrtcHlsMjpeg":
-    "Spelar WHEP (WebRTC), HLS, MJPEG och vanliga video-URL:er",
+    "Spelar upp WHEP (WebRTC), HLS, MJPEG och vanliga videofiler",
   "widgets.streams.videoGoesStraightFromThe":
-    "Videon går direkt från källan till den här webbläsaren, inte via BattleLog",
-  "widgets.streams.nothingIsRecordedOrStored": "Inget spelas in eller lagras",
+    "Videon går direkt från källan till webbläsaren och passerar inte BattleLog",
+  "widgets.streams.nothingIsRecordedOrStored": "Videon spelas inte in och lagras inte",
   "widgets.table.spreadsheetStyleTableSharedThrough":
-    "Kalkylbladsliknande tabell, delad via händelseloggen.",
+    "En tabell som fungerar som ett kalkylblad och delas via händelseloggen.",
   "widgets.table.typeIntoCellsLikeA": "Skriv i cellerna som i ett kalkylblad",
-  "widgets.table.useNumberAndFormulaColumns": "Använd tal- och formelkolumner för summor",
+  "widgets.table.useNumberAndFormulaColumns": "Räkna ut summor med tal- och formelkolumner",
   "widgets.table.printTheTable": "Skriv ut tabellen",
   "widgets.table.rowsAreStoredAsA":
-    "Raderna lagras som en tabellhändelse; varje sparning lägger till en version",
+    "Raderna sparas som en tabellhändelse, och varje sparning ger en ny version",
   "widgets.table.formulaCellsAreCalculatedIn":
-    "Formelceller beräknas i webbläsaren och lagras aldrig",
+    "Formelceller räknas ut i webbläsaren, och resultaten sparas inte",
   "widgets.table.savesAboutSixSecondsAfter":
     "Sparas ungefär sex sekunder efter den senaste ändringen",
   "widgets.tabs.severalWidgetsInOneSlot": "Flera kort på en plats, ett per flik.",
-  "widgets.tabs.groupRelatedWidgetsToSave": "Gruppera relaterade kort för att spara utrymme",
+  "widgets.tabs.groupRelatedWidgetsToSave": "Samla kort som hör ihop och spara utrymme",
   "widgets.tabs.addRemoveAndReorderTabs":
-    "Lägg till, ta bort och ordna flikar i inställningarna; en fliks namn är dess korts titel",
+    "Lägg till, ta bort och ordna flikar i inställningarna. Fliken heter som kortets titel",
   "widgets.tabs.eachTabHoldsAnOrdinary":
     "Varje flik innehåller ett vanligt kort med egna inställningar",
   "widgets.tabs.onlyTheTabOnShow": "Bara fliken som visas läses in",
@@ -1845,14 +1855,15 @@ export const sv: Messages = {
   "widgets.todo.typeATaskBelowAnd":
     "Skriv en uppgift nedan och tryck Enter för att lägga till den.",
   "widgets.todo.sharedChecklistTapAnItem":
-    "Delad checklista: tryck på en punkt för att markera den som klar.",
+    "Gemensam checklista: tryck på en punkt för att bocka av den.",
   "widgets.todo.addItemsAndTickThem": "Lägg till punkter och bocka av dem",
   "widgets.todo.shareOneListBetweenWidgets": "Dela en lista mellan kort",
   "widgets.todo.printTheList": "Skriv ut listan",
   "widgets.todo.itemsAreStoredAsA":
-    "Punkterna lagras som en att göra-händelse; varje ändring lägger till en version",
-  "widgets.todo.theEventSHeaderShows": "Händelsens rubrik visar förloppet, som Todo 3/5",
-  "widgets.todo.updatesLiveForEveryone": "Uppdateras live för alla",
+    "Punkterna sparas som en att göra-händelse, och varje ändring ger en ny version",
+  "widgets.todo.theEventSHeaderShows":
+    "I händelsens rubrik syns hur långt man kommit, till exempel Todo 3/5",
+  "widgets.todo.updatesLiveForEveryone": "Ändringarna syns direkt för alla",
   "time.ago": "för {age} sedan",
   "guide.stepOf": "{guide} · Steg {step} av {total}",
   "pages.rssFeeds.stopMonitoring": "Sluta bevaka {name}? Dess händelser stannar i BattleLog.",
@@ -1993,37 +2004,37 @@ export const sv: Messages = {
   "guides.guides.battlelogIsTheSharedEvent":
     "BattleLog är den gemensamma händelseloggen bakom din lägesbild. Den här korta rundturen går igenom skärmen en numrerad del i taget.",
   "guides.guides.yourViewsClickOneTo":
-    "Dina vyer. Klicka på en för att öppna den; stjärnmärk den för att fästa den under Favoriter. Menyknappen uppe till vänster döljer och visar panelen.",
+    "Dina vyer. Klicka på en vy för att öppna den och på stjärnan för att lägga den under Favoriter. Menyknappen uppe till vänster döljer och visar panelen.",
   "guides.guides.createsAViewAnEmpty":
     "+ skapar en vy: en tom, en från en mall eller en importerad från en fil som någon delat.",
   "guides.guides.clickAndChooseFromTemplate":
     "Klicka på + och välj Från mall… för att börja från en färdig vy i stället för en tom.",
   "guides.guides.theListShowsTheReady":
-    "Listan visar de färdiga vyerna: en del följde med BattleLog, andra har någon i ditt förband sparat. Du får en egen kopia; mallen förblir som den var.",
+    "Listan visar färdiga vyer. En del följde med BattleLog, andra har någon i ditt förband sparat. Du får en egen kopia, och mallen förblir oförändrad.",
   "guides.guides.everyWidgetHasAnI":
-    "Varje kort har ett (i). Håll pekaren över det för en sammanfattning på en rad; klicka för att se vad du kan göra med kortet och hur det fungerar.",
+    "Varje kort har ett (i). Håll pekaren över det för en kort sammanfattning, eller klicka för att läsa vad kortet gör och hur det fungerar.",
   "guides.guides.theDotInTheTop":
     "Punkten uppe till höger visar om du är ansluten till servern och ser aktuell information. Grön: nya händelser visas när de sker.",
   "guides.guides.opensTheGuideForThe":
-    "Öppnar guiden för sidan du är på: den här rundturen i en vy, redigeringsguiden i redigeringsläge och hur händelser fungerar i Händelseutforskaren.",
+    "Öppnar guiden för sidan du är på: den här rundturen i en vy, redigeringsguiden i redigeringsläget och guiden om händelser i Händelseutforskaren.",
   "guides.guides.widgetsGetADashedOutline":
     "Korten får en streckad kant när vyn kan redigeras. Ändringar sparas av sig själva, och alla som har vyn öppen ser dem.",
   "guides.guides.dragAWidgetByIts":
-    "Dra ett kort i rubriken för att flytta det. Dra i nedre högra hörnet för att ändra storlek.",
+    "Flytta ett kort genom att dra i rubriken. Ändra storleken genom att dra i nedre högra hörnet.",
   "guides.guides.opensTheWidgetSMenu":
     "… öppnar kortets meny: Inställningar (rubrik, datakälla, kolumner och så vidare), Duplicera, Återställ storlek och Ta bort.",
   "guides.guides.inEditModeTheButton":
     "I redigeringsläge öppnar knappen i hörnet den här guiden. Utanför redigeringsläget öppnar den rundturen på skärmen.",
   "guides.guides.formsNotesListsAndTables":
-    "Formulär, anteckningar, listor och tabeller sparar poster i loggen som händelser. Välj Ladda upp bilder för att publicera varje bild som en egen händelse.",
+    "Formulär, anteckningar, listor och tabeller sparar sina poster i loggen som händelser. Med Ladda upp bilder blir varje bild en egen händelse.",
   "guides.guides.matchesEventHeadersAndApplies":
     "Söker i händelserubriker och filtrerar medan du skriver.",
   "guides.guides.narrowsByTypeTagsTime":
-    "Avgränsar efter typ, taggar, tid, område, källans tillförlitlighet eller författare. Ändringar gäller när du trycker på Tillämpa; × på ett filterchip tar bort det.",
+    "Avgränsa efter typ, taggar, tid, område, källans tillförlitlighet eller författare. Filtren gäller när du trycker på Tillämpa, och × på ett filter tar bort det.",
   "guides.guides.newestFirstNewEventsAppear":
     "Nyaste först. Nya händelser visas här direkt, utan omladdning. Klicka på en rad för att öppna hela händelsen.",
   "guides.guides.editingAnEventAddsA":
-    "Att redigera en händelse lägger till en ny version och behåller de tidigare; ”Visa alla versioner av händelsen” listar dem. Om två redigerar samtidigt vinner den första som sparar.",
+    "När du redigerar en händelse sparas en ny version och de tidigare finns kvar. ”Visa alla versioner av händelsen” listar dem. Redigerar två samtidigt vinner den som sparar först.",
   "guides.guides.onThisPageTheButton":
     "På den här sidan öppnar knappen i hörnet den här guiden om händelser.",
   "media.imageViewer.fullSizeImage": "Bild i full storlek",
@@ -2094,5 +2105,5 @@ export const sv: Messages = {
   "guides.guides.editModeBody":
     "Slår på redigeringsläget, där du lägger till, flyttar och ändrar storlek på kort ({mod}+E). Första gången visar en kort guide hur.",
   "guides.guides.addWidgetBody":
-    "Lägg till kort placerar ett nytt kort på första lediga plats; Klar avslutar redigeringen. {mod}+Z och {mod}+Shift+Z ångrar och gör om ändringar i layout och inställningar.",
+    "Lägg till kort placerar ett nytt kort på första lediga plats, och Klar avslutar redigeringen. {mod}+Z och {mod}+Shift+Z ångrar och gör om ändringar i layout och inställningar.",
 };

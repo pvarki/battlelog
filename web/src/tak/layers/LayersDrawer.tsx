@@ -48,10 +48,12 @@ type Props = {
   truncated: ReadonlySet<string>;
 };
 
-const ORIGIN_NOTE: Partial<Record<MapSource["origin"], string>> = {
-  tak: "From TAK",
-  offline: "Offline",
-};
+const originNote = (origin: MapSource["origin"]): string | undefined =>
+  origin === "tak"
+    ? t("tak.layers.fromTak")
+    : origin === "offline"
+      ? t("tak.layers.offlineNote")
+      : undefined;
 
 /** What the map shows: BattleLog layers and the grid over it, and the background maps under it. */
 export const LayersDrawer = ({
@@ -235,8 +237,8 @@ const MapRow = ({
   const isOverlay = settings.overlay === source.id && !isBasemap;
   const removable = source.origin === "custom" || source.origin === "offline";
   const note = isOverlay
-    ? `Overlay ${Math.round(settings.overlayOpacity * 100)} %`
-    : ORIGIN_NOTE[source.origin];
+    ? t("tak.layers.overlayNote", { percent: Math.round(settings.overlayOpacity * 100) })
+    : originNote(source.origin);
   return (
     <>
       <Group className="tak-row" gap={6} wrap="nowrap" data-selected={isBasemap || undefined}>
