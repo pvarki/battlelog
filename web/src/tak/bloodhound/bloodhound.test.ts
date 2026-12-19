@@ -31,12 +31,12 @@ test("within 6 min the line blinks black on one tick in nine", () => {
 });
 
 test("readout: range, bearing, relative bearing against heading, ETA from speed", () => {
-  // About 1113 m due north.
+  // About 1115 m due north on WGS84.
   const r = readout({ position: [25, 64], speed: 10, course: 90 }, [25, 64.01]);
-  expect(r.range).toBeCloseTo(1112, 0);
+  expect(r.range).toBeCloseTo(1114.8, 0);
   expect(r.bearing).toBeCloseTo(0, 5);
   expect(r.relative).toBeCloseTo(270, 5);
-  expect(r.eta).toBeCloseTo(111.2, 1);
+  expect(r.eta).toBeCloseTo(111.48, 1);
 });
 
 test("without heading or while still, no relative bearing and no ETA", () => {

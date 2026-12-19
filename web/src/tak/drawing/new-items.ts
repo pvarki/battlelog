@@ -9,6 +9,7 @@ import { bearing, distance } from "../geo.ts";
 import type { Sender } from "../identity.ts";
 import { ceOf, type LocationErrorCat } from "../location-error.ts";
 import { ringRadii } from "../map/rings.ts";
+import { NORTH_REFS, type NorthRef } from "../north.ts";
 import { escapeXml } from "../protocol/cot-xml.ts";
 import { withFront } from "./building-sides.ts";
 
@@ -189,11 +190,13 @@ export const newMarkerEvent = (
 
 /**
  * A range-and-bearing line from `from` to `to`, as ATAK's R&B tool writes it
- * (takcot "Range & Bearing - Line"): metres, degrees, true north.
+ * (takcot "Range & Bearing - Line"): metres and degrees true, with the north
+ * the sender reads it in as `northRef`.
  */
 export const newRangeBearingEvent = (
   [from, to]: [Position, Position],
   name: string,
+  northRef: NorthRef,
   now = Date.now(),
   uid: string = crypto.randomUUID(),
 ): CotEvent => {
@@ -203,7 +206,7 @@ export const newRangeBearingEvent = (
     `<inclination value="0.0"/>`,
     `<rangeUnits value="1"/>`,
     `<bearingUnits value="0"/>`,
-    `<northRef value="0"/>`,
+    `<northRef value="${NORTH_REFS[northRef].cotValue}"/>`,
     `<strokeColor value="${RANGE_BEARING_RED}"/>`,
     `<strokeWeight value="3.0"/>`,
     `<contact callsign="${escapeXml(name)}"/>`,
@@ -264,9 +267,11 @@ export type NewBullseye = {
   mils: boolean;
   edgeToCenter: boolean;
   rings?: { spacing: number; count: number };
+  /** The north its spokes are drawn from here; receivers use their own. */
+  northRef: NorthRef;
 };
 
-/** ATAK's bullseye: a `<bullseye>` detail on the centre point, metres and true north. */
+/** ATAK's bullseye: a `<bullseye>` detail on the centre point, in metres. */
 export const newBullseyeEvent = (
   bullseye: NewBullseye,
   sender: Sender,
@@ -277,7 +282,7 @@ export const newBullseyeEvent = (
   const attributes = [
     `mils="${bullseye.mils}"`,
     `distance="${bullseye.radius}"`,
-    `bearingRef="T"`,
+    `bearingRef="${bullseye.northRef}"`,
     `bullseyeUID="${crypto.randomUUID()}"`,
     `distanceUnits="m"`,
     `edgeToCenter="${bullseye.edgeToCenter}"`,

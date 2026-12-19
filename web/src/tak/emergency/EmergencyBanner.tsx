@@ -7,12 +7,14 @@ import { useNow } from "../../use-now.ts";
 import type { Position, TakItem } from "../cot.ts";
 import { bearing, distance, formatDistance } from "../geo.ts";
 import { activeEmergencies, anchorOf } from "../items.ts";
+import { formatDegrees, type NorthRef } from "../north.ts";
+import { useNorthRef } from "../settings.ts";
 import { useEmergencyPulse } from "./useEmergencyPulse.ts";
 
 const AGE_REFRESH_MS = 10_000;
 
-const rangeAndBearing = (from: Position, to: Position) =>
-  `${formatDistance(distance(from, to))} ${Math.round(bearing(from, to)) % 360}° · `;
+const rangeAndBearing = (from: Position, to: Position, northRef: NorthRef) =>
+  `${formatDistance(distance(from, to))} ${formatDegrees(bearing(from, to), northRef, from)} · `;
 
 // A received alert re-sent later under the same uid is a new one, so it shows again.
 const receivedKey = (item: TakItem) => `${item.uid} ${item.time}`;
@@ -37,6 +39,7 @@ export const EmergencyBanner = ({
   ownPosition?: Position;
 }) => {
   const now = useNow(AGE_REFRESH_MS);
+  const [northRef] = useNorthRef();
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
   const isOwn = (item: TakItem) => item.uid === own?.uid;
   const emergencies = activeEmergencies(items, now)
@@ -58,7 +61,9 @@ export const EmergencyBanner = ({
             <Text fz="sm" fw={600} truncate>
               {isOwn(item) ? "You" : item.emergency?.from} · {item.emergency?.kind}{" "}
               <Text span fz="xs" fw={400} className="tak-mono">
-                {ownPosition && !isOwn(item) && rangeAndBearing(ownPosition, anchorOf(item))}
+                {ownPosition &&
+                  !isOwn(item) &&
+                  rangeAndBearing(ownPosition, anchorOf(item), northRef)}
                 {formatAge(now - item.time)} ago
               </Text>
             </Text>

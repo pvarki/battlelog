@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import type { Feature } from "geojson";
 import { expect, test } from "vitest";
-import { toChange } from "../cot.ts";
+import { type Position, toChange } from "../cot.ts";
+import { declination } from "../north.ts";
 import { rangeBearingText, sensorCone, sourceDiff } from "./layers.ts";
 
 test("a sensor cone is a closed wedge from the sensor, its edges fov apart around the azimuth", () => {
@@ -72,7 +73,7 @@ test("a source diff sends only what changed: new and changed items, and ids an i
   expect(sourceDiff(after, after, "points")).toEqual({ add: [], remove: [] });
 });
 
-test("an R&B line from an ATAK set to magnetic north still reads true: the CoT bearing is true", () => {
+test("an R&B line's CoT bearing is true whatever northRef says, and reads in the viewer's north", () => {
   const item = toChange({
     uid: "rb",
     type: "u-rb-a",
@@ -88,5 +89,11 @@ test("an R&B line from an ATAK set to magnetic north still reads true: the CoT b
     detail: '<range value="1200"/><bearing value="45"/><northRef value="1"/>',
   });
   if (item?.kind !== "upsert" || !item.item.rangeBearing) throw new Error("expected R&B");
-  expect(rangeBearingText(item.item.rangeBearing)).toBe("→ 45°T   1.20 km");
+  const from: Position = [25, 60];
+  expect(rangeBearingText(item.item.rangeBearing, "T", from)).toBe("→ 45°T   1.20 km");
+  // ATAK's bearing is true whatever northRef says; it shows in the viewer's north.
+  const magnetic = 45 - declination(from);
+  expect(rangeBearingText(item.item.rangeBearing, "M", from)).toBe(
+    `→ ${Math.round(magnetic)}°M   1.20 km`,
+  );
 });

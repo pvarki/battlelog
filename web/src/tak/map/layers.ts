@@ -3,6 +3,7 @@ import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
 import type { Position, Sensor, TakItem } from "../cot.ts";
 import { destination, distance, formatDistance } from "../geo.ts";
 import { hasPosition, labelOf, statusOf } from "../items.ts";
+import { formatDegrees, type NorthRef } from "../north.ts";
 import { groupOf, isHidden } from "../overlays.ts";
 import { iconsetsVersion } from "./iconsets.ts";
 import { BETWEEN_SPOKES, bullseyeMarks, bullseyeRadii, circleLine, ellipseLine } from "./rings.ts";
@@ -106,9 +107,13 @@ const midpoint = ([lon1, lat1]: Position, [lon2, lat2]: Position): Position => [
   (lat1 + lat2) / 2,
 ];
 
-/** An R&B line's label, e.g. "→ 45°T   1.20 km". */
-export const rangeBearingText = ({ range, bearing }: NonNullable<TakItem["rangeBearing"]>) =>
-  `${bearing >= 180 ? "←" : "→"} ${Math.round(bearing)}°T   ${formatDistance(range)}`;
+/** An R&B line's label from `from`, e.g. "→ 45°M   1.20 km"; the arrow is which way it runs on the map. */
+export const rangeBearingText = (
+  { range, bearing }: NonNullable<TakItem["rangeBearing"]>,
+  northRef: NorthRef,
+  from: Position,
+) =>
+  `${bearing >= 180 ? "←" : "→"} ${formatDegrees(bearing, northRef, from)}   ${formatDistance(range)}`;
 
 /** ATAK's sensor field of view: a wedge from the sensor out to its range, centred on its azimuth. */
 export const sensorCone = (origin: Position, { azimuth, fov, range }: Sensor): Position[] => {
@@ -136,13 +141,18 @@ const point = (coordinates: Position, properties: Record<string, unknown>): Feat
 type ItemFeatures = Record<SourceName, Feature[]> & { pending: boolean };
 
 /** What an item's drawing depends on besides the item itself, which never changes in place. */
-type DrawContext = { now: number; bearing: number; byUid: ReadonlyMap<string, TakItem> };
+type DrawContext = {
+  now: number;
+  bearing: number;
+  northRef: NorthRef;
+  byUid: ReadonlyMap<string, TakItem>;
+};
 
 const featuresOf = (
   map: MapLibreMap,
   item: TakItem,
   group: string[],
-  { now, bearing, byUid }: DrawContext,
+  { now, bearing, northRef, byUid }: DrawContext,
 ): ItemFeatures => {
   const out: ItemFeatures = {
     points: [],
@@ -237,7 +247,7 @@ const featuresOf = (
       label(destination(centre, radius, ringLabelBearing), formatDistance(radius));
     }
     if (item.bullseye) {
-      const marks = bullseyeMarks(centre, item.bullseye);
+      const marks = bullseyeMarks(centre, item.bullseye, northRef);
       for (const spoke of marks.lines) strokeLine(spoke, 1);
       for (const bearingLabel of marks.labels) label(bearingLabel.at, bearingLabel.text);
     }
@@ -383,7 +393,7 @@ const featuresOf = (
   if (!line || line.length < 2) return out;
   if (item.rangeBearing) {
     const [from, to] = [line[0] as Position, line[1] as Position];
-    alongLine(uid, from, to, rangeBearingText(item.rangeBearing), "emphasis");
+    alongLine(uid, from, to, rangeBearingText(item.rangeBearing, northRef, from), "emphasis");
     decorations.push(
       point(to, { uid, icon: arrowhead(stroke).id, rotate: item.rangeBearing.bearing }),
     );
@@ -408,11 +418,12 @@ type Cached = ItemFeatures & { context: string };
 const drawings = new WeakMap<MapLibreMap, WeakMap<TakItem, Cached>>();
 
 /** The inputs besides the item that change its drawing: when they're the same, so is the drawing. */
-const contextOf = (item: TakItem, { now, bearing, byUid }: DrawContext) => {
+const contextOf = (item: TakItem, { now, bearing, northRef, byUid }: DrawContext) => {
   const sensor = item.sensorUid ? byUid.get(item.sensorUid) : undefined;
   return [
     statusOf(item, now),
     bearing,
+    northRef,
     iconsetsVersion(),
     sensor ? `${statusOf(sensor, now)}${JSON.stringify(sensor.geometry.coordinates)}` : "",
   ].join("|");
@@ -450,6 +461,7 @@ const pictureOf = (
   hidden: ReadonlySet<string>,
   now: number,
   bearing: number,
+  northRef: NorthRef,
   cached: boolean,
 ) => {
   const shown = items.flatMap((item) => {
@@ -458,7 +470,7 @@ const pictureOf = (
   });
   // Only shown items, so a hidden drone takes its SPI line with it.
   const byUid = new Map(shown.map(({ item }) => [item.uid, item]));
-  const context: DrawContext = { now, bearing, byUid };
+  const context: DrawContext = { now, bearing, northRef, byUid };
   const drawn = new Map<string, ItemFeatures>();
   for (const { item, group } of shown) {
     drawn.set(
@@ -489,7 +501,8 @@ export const toSources = (
   now: number,
   /** The map's rotation, so line labels stay readable when it turns. */
   bearing: number,
-): Sources => sourcesOf(pictureOf(map, items, hidden, now, bearing, false));
+  northRef: NorthRef,
+): Sources => sourcesOf(pictureOf(map, items, hidden, now, bearing, northRef, false));
 
 /** A feature's id in its source: the item's uid and its place among that item's features there. */
 const featureId = (uid: string, index: number) => `${uid}\u0000${index}`;
@@ -534,8 +547,9 @@ export const createPictureDrawer = (map: MapLibreMap, prefix: string) => {
     hidden: ReadonlySet<string>,
     now: number,
     bearing: number,
+    northRef: NorthRef,
   ): { graphicsPending: boolean } => {
-    const drawn = pictureOf(map, items, hidden, now, bearing, true);
+    const drawn = pictureOf(map, items, hidden, now, bearing, northRef, true);
     pruneTactical();
     const source = (name: SourceName) => geoJsonSource(map, `${prefix}-${name}`);
     if (!started) {

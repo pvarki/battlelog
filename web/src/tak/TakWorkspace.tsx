@@ -578,6 +578,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     items,
     currentItem,
     coordFormat: settings.coordFormat,
+    northRef: settings.northRef,
     ownPosition: ownPosition.fix?.position,
     selfCallsign: callsign ?? undefined,
     pick,
@@ -1054,7 +1055,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                 onClear={measure.clear}
                 onSave={() => {
                   const [from, to] = measure.points;
-                  if (from && to) submit(newRangeBearingEvent([from, to], nameFor("R&B")));
+                  if (from && to)
+                    submit(newRangeBearingEvent([from, to], nameFor("R&B"), settings.northRef));
                   measure.stop();
                 }}
                 saveDisabledReason={activePlan ? blockedReason : drawReason}
