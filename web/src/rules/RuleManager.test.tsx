@@ -4,6 +4,7 @@ import type { RuleInput } from "@server/routes/rules/rules.apiSchema.ts";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, test, vi } from "vitest";
+import { MOBILE_QUERY } from "../viewport.ts";
 import { RuleManager } from "./RuleManager.tsx";
 
 const cleanups: (() => void)[] = [];
@@ -218,4 +219,30 @@ test("a new rule is filled left to right from the form definitions", async () =>
       },
     },
   ]);
+});
+
+test("a narrow screen says where to edit, and the draft is there when it widens", async () => {
+  let narrow = false;
+  const listeners = new Set<(e: { matches: boolean }) => void>();
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    media: query,
+    get matches() {
+      return query === MOBILE_QUERY && narrow;
+    },
+    addEventListener: (_: string, f: (e: { matches: boolean }) => void) =>
+      query === MOBILE_QUERY && listeners.add(f),
+    removeEventListener: (_: string, f: (e: { matches: boolean }) => void) => listeners.delete(f),
+  }));
+  const resize = (next: boolean) => {
+    narrow = next;
+    flushSync(() => listeners.forEach((f) => f({ matches: next })));
+  };
+  const ui = await open(stored);
+  await ui.choose("Form", "Tasks");
+  resize(true);
+  expect(document.body.textContent).toContain("Event rules are edited on a wider screen.");
+  expect(ui.blank("Form")).toBeUndefined();
+  expect(ui.button("Save rule")).toBeUndefined();
+  resize(false);
+  expect(ui.blank("Form")?.textContent).toBe("Tasks");
 });
