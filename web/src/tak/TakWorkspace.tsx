@@ -237,8 +237,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     key: READ_AT_KEY,
     defaultValue: {},
   });
-  const unreadChats =
-    drawer === "chat" ? 0 : chatMessages.filter((m) => isUnread(m, chatReadAt, sender.uid)).length;
+  // Under open details the chat is out of sight: its messages stay unread.
+  const chatShown = drawer === "chat" && !collapsed && !selectedUid && !selectedEventId;
+  const unreadChats = chatShown
+    ? 0
+    : chatMessages.filter((m) => isUnread(m, chatReadAt, sender.uid)).length;
   const [chatWith, setChatWith] = useState<ChatRoom>();
   const sharing = settings.sharePosition && !!callsign;
   useEffect(() => {
@@ -462,8 +465,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     if (drawing.edit(item) && isMobile) setSelectedUid(undefined);
   };
 
+  /** A drawer asked for is shown: details covering it close. */
   const openDrawer = (id: DrawerId) => {
     setCollapsed(false);
+    setSelectedUid(undefined);
+    selectEvent(undefined);
     setDrawer(id);
   };
   /** Closes the drawer, handing focus back to its rail button rather than losing it to the page. */
@@ -473,8 +479,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   };
   const toggleDrawer = (id: DrawerId) => {
     setChatWith(undefined);
-    setCollapsed(false);
-    setDrawer((open) => (open === id && !collapsed ? null : id));
+    const covered = !!(selectedUid || selectedEventId);
+    if (drawer === id && !collapsed && !covered) return setDrawer(null);
+    openDrawer(id);
   };
 
   const startTool = (tool: Tool) => {
@@ -542,8 +549,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     shortcutOf,
     openDrawer: (id) => {
       setChatWith(undefined);
-      setCollapsed(false);
-      setDrawer(id as DrawerId);
+      openDrawer(id as DrawerId);
     },
     chooseTool: (tool) => {
       setDrawOpen(true);
@@ -787,6 +793,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   );
 
   const shownDetails = details || eventDetails;
+  const panelList = drawer && !(drawer === "chat" && shownDetails) && drawerContent(drawer);
 
   return (
     <div
@@ -801,12 +808,13 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         shortcutOf={shortcutOf}
       />
 
-      {!isMobile && !collapsed && (drawer || shownDetails) && (
+      {!isMobile && (drawer || shownDetails) && (
         <SidePanel
+          hidden={collapsed}
           title={drawer ? panelTitle(drawer) : ""}
           onClose={closeDrawer}
           onBack={closeDetails}
-          list={drawer && drawerContent(drawer)}
+          list={panelList}
           details={shownDetails}
         />
       )}
@@ -816,7 +824,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           cursor={cursor}
           preview={{ sketch: drawing.sketch, build: previewOf }}
           items={[
-            ...(status.connection === "down" ? withAges(items, now) : items).filter(
+            ...(status.connection === "down" && !replaying ? withAges(items, now) : items).filter(
               (i) => i.uid !== drawing.editing?.uid,
             ),
             ...(hound.waypoint ? [hound.waypoint] : []),
@@ -1103,7 +1111,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
             title={drawer ? panelTitle(drawer) : ""}
             onClose={() => setDrawer(null)}
             onBack={closeDetails}
-            list={drawer && drawerContent(drawer)}
+            list={panelList}
             details={shownDetails}
           />
         </Drawer>
