@@ -677,12 +677,26 @@ test("when the end isn't confirmed, nothing new goes out", async () => {
   expect(text()).toContain("the new one wasn't sent");
 });
 
-test("replacing is refused in a plan", async () => {
+test("in a plan, replacing stages the end and the new corridor and writes to no feed", async () => {
   const item = corridorItem();
   await open({ item }, { ...heldIn(item, "UAV"), planName: "Alpha" });
   await daily();
-  expect(text()).toContain("Switch to Live to make this change.");
-  expect(button("Add to Alpha").disabled).toBe(true);
+  expect(text()).toContain("Phones will see this as a new corridor");
+  await press(button("Add to Alpha"));
+  const [end, create] = sentEvents();
+  expect(end?.uid).toBe(item.uid);
+  expect(Number(corridorAttr(end as CotEvent, "t1"))).toBeLessThan(nowS);
+  expect(create?.uid).not.toBe(item.uid);
+  expect(mocks.addItem).not.toHaveBeenCalled();
+});
+
+test("a plan with an empty name still only stages: no feed is written", async () => {
+  const item = corridorItem();
+  await open({ item }, { ...heldIn(item, "UAV"), planName: "" });
+  await daily();
+  await press(button("Add to"));
+  expect(sentEvents().length).toBeGreaterThan(0);
+  expect(mocks.addItem).not.toHaveBeenCalled();
 });
 
 test("a corridor only drafted in the plan, never on TAK, turns v2 as an ordinary edit", async () => {

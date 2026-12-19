@@ -54,6 +54,9 @@ export const sendItemWithFiles = async (
   sender: Sender,
   callsigns: string[],
 ) => {
+  // Before the package goes: the item inside it is stamped as the plain send is.
+  const clock = areaClockProblem([item.event]);
+  if (clock) throw new Error(clock);
   const packed = await Promise.all(
     files.map(async (file) => ({
       name: file.name,

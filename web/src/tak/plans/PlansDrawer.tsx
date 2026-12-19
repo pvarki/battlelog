@@ -44,6 +44,7 @@ import {
   publishPlan,
   removeFromPlan,
   renamePlan,
+  replacementProblem,
   setActivePlan,
 } from "./plans.ts";
 
@@ -230,7 +231,11 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
           contacts={props.contacts}
           note="It arrives as a data package; the drafts stay here. Photos stay in this browser: send an item from its details to include them."
           disabledReason={drafts.length === 0 ? "The plan is empty" : props.publishReason}
-          onSend={(callsigns) => sendPlan(planSubset(plan, uids), props.sender, callsigns)}
+          onSend={async (callsigns) => {
+            const problem = replacementProblem(plan, uids);
+            if (problem) throw new Error(problem);
+            await sendPlan(planSubset(plan, uids), props.sender, callsigns);
+          }}
         />
         <Text fz="xs" c="dimmed">
           Sends {scope}. Only the people you pick get a copy; TAK keeps the package for them.

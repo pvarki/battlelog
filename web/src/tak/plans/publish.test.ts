@@ -2,7 +2,13 @@
 import { expect, test, vi } from "vitest";
 import { corridorDetail, corridorUid, nowS, stopClock } from "../corridors/test-corridor.ts";
 import type { CotEvent } from "../cot.ts";
-import { bindPlanAccount, createPlan, type PlanEntry, publishPlan } from "./plans.ts";
+import {
+  bindPlanAccount,
+  createPlan,
+  type PlanEntry,
+  publishPlan,
+  replacementProblem,
+} from "./plans.ts";
 
 const mocks = vi.hoisted(() => ({
   publish: vi.fn<(e: CotEvent) => Promise<boolean>>(),
@@ -76,4 +82,36 @@ test("an end TAK doesn't confirm holds back every new corridor, and nothing else
   expect(sent).not.toContain(corridorUid(2));
   expect(sent).toEqual(expect.arrayContaining([corridorUid(1), "marker-1", corridorUid(3)]));
   expect(result).toMatchObject({ sent: 2, kept: 2 });
+});
+
+test("broadcasting only the new corridor holds it back while the plan still holds the end", async () => {
+  mocks.publish.mockReset().mockResolvedValue(true);
+  const whole = {
+    ...createPlan("K"),
+    entries: [{ event: draft(corridorUid(2)) }, ended(corridorUid(1))],
+  };
+  const result = await publishPlan(whole, new Set([corridorUid(2)]));
+  expect(mocks.publish).not.toHaveBeenCalled();
+  expect(result).toMatchObject({ sent: 0, kept: 1 });
+});
+
+test("an end imported from a file, without its base, still goes first and gates the new one", async () => {
+  mocks.publish.mockReset().mockImplementation(async (e) => e.uid !== corridorUid(1));
+  const { event } = ended(corridorUid(1));
+  const result = await publishPlan({
+    ...createPlan("K"),
+    entries: [{ event: draft(corridorUid(2)) }, { event }],
+  });
+  expect(mocks.publish.mock.calls.map(([e]) => e.uid)).toEqual([corridorUid(1)]);
+  expect(result).toMatchObject({ sent: 0, kept: 2 });
+});
+
+test("sending to people refuses a new corridor chosen without the end the plan holds", () => {
+  const whole = {
+    ...createPlan("K"),
+    entries: [{ event: draft(corridorUid(2)) }, ended(corridorUid(1))],
+  };
+  expect(replacementProblem(whole, new Set([corridorUid(2)]))).toMatch(/corridor's end too/);
+  expect(replacementProblem(whole, new Set([corridorUid(1), corridorUid(2)]))).toBeUndefined();
+  expect(replacementProblem(whole)).toBeUndefined();
 });

@@ -5,7 +5,7 @@ import { corridorDetail, corridorUid, stopClock } from "./corridors/test-corrido
 import { toChange } from "./cot.ts";
 import { bindPlanAccount, createPlan, type Plan } from "./plans/plans.ts";
 import type { CotEvent } from "./protocol/cot-event.ts";
-import { addressedEvent, sendItem, sendPlan } from "./send.ts";
+import { addressedEvent, sendItem, sendItemWithFiles, sendPlan } from "./send.ts";
 
 const mocks = vi.hoisted(() => ({
   sendCot: vi.fn<(event: CotEvent, options?: { local?: boolean }) => boolean>(() => true),
@@ -129,4 +129,18 @@ test("a plan without an area is sent whatever the clock says", async () => {
   serverSays(-30 * 60_000);
   await sendPlan(planOf(item.event), { uid: "BattleLog-Eetu", callsign: "Eetu-BL" }, ["Kilo"]);
   expect(mocks.sendCot).toHaveBeenCalledOnce();
+});
+
+test("an area with photos isn't packaged for people while the clock is off", async () => {
+  const upload = vi.fn(async () => new Response("", { status: 200 }));
+  vi.stubGlobal("fetch", upload);
+  serverSays(-30 * 60_000);
+  const photo = new File([new Uint8Array([1])], "p.jpg");
+  await expect(
+    sendItemWithFiles(areaItem(), [photo], { uid: "BattleLog-Eetu", callsign: "Eetu-BL" }, [
+      "Kilo",
+    ]),
+  ).rejects.toThrow(/clock is 30 min ahead/);
+  expect(upload).not.toHaveBeenCalled();
+  expect(mocks.sendCot).not.toHaveBeenCalled();
 });

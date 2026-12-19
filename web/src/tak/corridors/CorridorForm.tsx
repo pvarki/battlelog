@@ -141,6 +141,8 @@ export const CorridorForm = ({
   submitAll,
   forget,
 }: Props) => {
+  // Any plan name, even an empty one, means the change is only staged.
+  const staged = planName !== undefined;
   // As opened: ending the old corridor, or someone else's change, must not swap the form's subject.
   const [opened] = useState("item" in subject ? subject.item : undefined);
   const reopen = "item" in subject && !!subject.reopen;
@@ -225,7 +227,7 @@ export const CorridorForm = ({
   );
   const holding = opened ? feedsHolding(missions.missions ?? [], opened.uid) : [];
   const unwritable = holding.filter((feed) => !writable.includes(feed) && !pending.includes(feed));
-  const needsFeed = !planName && holding.length === 0;
+  const needsFeed = !staged && holding.length === 0;
   // Roles arrive one by one: UAV isn't preselected while the last feed used may still turn up.
   const preselected =
     pending.includes(lastFeed) && !late ? undefined : defaultFeed(writable, lastFeed);
@@ -258,10 +260,8 @@ export const CorridorForm = ({
     disabledReason ??
     (opened && !item && !endedOld
       ? "This corridor was deleted on TAK while the form was open."
-      : planName
-        ? replacing
-          ? "Switch to Live to make this change."
-          : undefined
+      : staged
+        ? undefined
         : unanswered.length > 0
           ? late
             ? noAnswer
@@ -283,7 +283,7 @@ export const CorridorForm = ({
     if (!ready || !units || blocked || (changedBy && !overrule)) return;
     // Disabling the fields drops the focus to the page, where keys are map shortcuts.
     form.current?.focus();
-    const feeds = planName
+    const feeds = staged
       ? []
       : holding.length > 0
         ? holding.filter((f) => writable.includes(f))
@@ -297,12 +297,12 @@ export const CorridorForm = ({
       unsent,
       feeds,
       units,
-      staged: !!planName,
+      staged,
     });
     if (!sent) return;
     if (!opened) {
       setLastUnit(ready.unit);
-      if (!planName && draft.feed) setLastFeed(draft.feed);
+      if (!staged && draft.feed) setLastFeed(draft.feed);
     }
     const missing = sent.missingFeeds;
     const added = feeds.filter((f) => !missing.includes(f));
@@ -320,7 +320,7 @@ export const CorridorForm = ({
         color: "warning",
         message: `${ready.name} sent to TAK but not added to ${missing.join(", ")}`,
       });
-    else if (!planName)
+    else if (!staged)
       notifications.show({
         color: "success",
         message: `${ready.name} sent to TAK${!sent.edited && added.length > 0 ? ` and added to ${added.join(", ")}` : ""}`,
@@ -468,7 +468,7 @@ export const CorridorForm = ({
               onChange={change}
               onTouched={() => touch("periods")}
             />
-            {!planName &&
+            {!staged &&
               (holding.length > 0 ? (
                 <TextInput
                   size="xs"
@@ -579,7 +579,7 @@ export const CorridorForm = ({
                 loading={sending}
                 disabled={!fields || !!blocked || !!changedBy}
               >
-                {problem ? "Retry" : planName ? `Add to ${planName}` : "Send"}
+                {problem ? "Retry" : staged ? `Add to ${planName}` : "Send"}
               </Button>
             </Group>
           </Stack>

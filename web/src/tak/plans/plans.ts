@@ -300,15 +300,17 @@ export const reissuePlan = (plan: Plan, now = Date.now()): Plan => ({
 });
 
 /** Sends every draft to TAK, re-issued now; resolves to the drafts TAK confirmed. */
-const sendDrafts = async (plan: Plan): Promise<PlanEntry[]> => {
+const sendDrafts = async (plan: Plan, whole: Plan = plan): Promise<PlanEntry[]> => {
   const nowS = Math.floor(Date.now() / 1000);
-  const ends = plan.entries.filter((entry) => endsHeldCorridor(entry, nowS));
+  const ends = plan.entries.filter((entry) => endsCorridor(entry, nowS));
   const endsSent = await publishAll(plan, ends);
   // Old phones keep a version 1 corridor they hold and refuse its version 2 replacement, so a new
-  // corridor goes out only once TAK has confirmed every end in this send.
-  const allEnded = endsSent.length === ends.length;
+  // corridor goes out only once TAK has confirmed every end the plan holds, chosen or not.
+  const allEnded =
+    endsSent.length === ends.length &&
+    whole.entries.every((entry) => plan.entries.includes(entry) || !endsCorridor(entry, nowS));
   const rest = plan.entries.filter(
-    (entry) => !ends.includes(entry) && (allEnded || !isNewCorridor(entry)),
+    (entry) => !ends.includes(entry) && (allEnded || !isNewCorridor(entry, nowS)),
   );
   return [...endsSent, ...(await publishAll(plan, rest))];
 };
@@ -325,13 +327,29 @@ const corridorOf = (entry: PlanEntry) => {
   return change?.kind === "upsert" ? change.item.corridor : undefined;
 };
 
-/** The draft ends a corridor TAK already has. */
-const endsHeldCorridor = (entry: PlanEntry, nowS: number) => {
+// By content alone: a plan imported from a file has lost what each draft was based on.
+const endsCorridor = (entry: PlanEntry, nowS: number) => {
   const corridor = corridorOf(entry);
-  return !!corridor && entry.basedOn !== undefined && stateAt(corridor, nowS) === "ended";
+  return !!corridor && stateAt(corridor, nowS) === "ended";
 };
 
-const isNewCorridor = (entry: PlanEntry) => !!corridorOf(entry) && entry.basedOn === undefined;
+const isNewCorridor = (entry: PlanEntry, nowS: number) =>
+  !!corridorOf(entry) && entry.basedOn === undefined && !endsCorridor(entry, nowS);
+
+/**
+ * Why the drafts of `uids` can't go to people as chosen, or undefined when they can: a new corridor
+ * without the end of one the plan holds would leave old phones with both open.
+ */
+export const replacementProblem = (whole: Plan, uids?: ReadonlySet<string>): string | undefined => {
+  if (!uids) return undefined;
+  const nowS = Math.floor(Date.now() / 1000);
+  const chosen = (entry: PlanEntry) => uids.has(entry.event.uid);
+  const endLeft = whole.entries.some((entry) => !chosen(entry) && endsCorridor(entry, nowS));
+  const newChosen = whole.entries.some((entry) => chosen(entry) && isNewCorridor(entry, nowS));
+  return endLeft && newChosen
+    ? "Choose the corridor's end too: a new corridor goes out only with the end of the one it replaces."
+    : undefined;
+};
 
 // The whole draft: two tabs can make different edits of an item in the same millisecond.
 const draftKey = ({ photos, ...entry }: PlanEntry) =>
@@ -375,12 +393,13 @@ export const publishPlan = async (
   const plan = planSubset(whole, uids);
   if (!(await planAccountVerified(plan)))
     return { sent: 0, kept: plan.entries.length, published: [] };
-  const published = await sendDrafts(plan);
+  const published = await sendDrafts(plan, whole);
   if (!locked) dropFromPlan(plan, new Set(published));
   return {
     sent: published.length,
     kept: plan.entries.length - published.length,
-    published: published.map((entry) => entry.event),
+    // A changed account must not have feeds written in the old one's name.
+    published: locked ? [] : published.map((entry) => entry.event),
   };
 };
 
