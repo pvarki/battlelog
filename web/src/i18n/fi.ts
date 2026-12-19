@@ -48,7 +48,7 @@ export const fi: Messages = {
   "field.lat": "Lat",
   "field.lng": "Lon",
   "field.location": "Sijainti",
-  "field.logged": "Kirjattu",
+  "field.logged": "Kirjausajankohta",
   "field.longitude": "Pituusaste",
   "field.reliability": "Luotettavuus",
   "field.source": "Lähde",
@@ -2043,7 +2043,7 @@ export const fi: Messages = {
   "pages.dashboardsPage.noFavorites": "Ei suosikkeja",
   "pages.dashboardsPage.starAViewOnA":
     "Merkitse näkymä tähdellä tietokoneen näytöllä, niin se kiinnittyy tähän.",
-  "pages.eventExplorerPage.happened": "Tapahtui",
+  "pages.eventExplorerPage.happened": "Tapahtuma-aika",
   "pages.rssFeedsPage.noSuccessfulPullsYet": "Ei vielä onnistuneita hakuja",
   "pages.rssFeedsPage.pullPending": " · Haku odottaa",
   "pages.rssFeedsPage.resume": "Jatka",
