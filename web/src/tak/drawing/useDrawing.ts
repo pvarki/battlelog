@@ -298,6 +298,12 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
     draw.current?.setMode(next ? TOOLS[next].mode : "static");
   };
 
+  /** The chosen point tool placed at `position` without a click, as if the map had been clicked there. */
+  const placeAt = (position: Position) => {
+    setDrawn({ kind: "marker", position });
+    draw.current?.setMode("static");
+  };
+
   /** False when the item's geometry can't be edited here. */
   const edit = (item: TakItem): boolean => {
     const terra = draw.current;
@@ -357,6 +363,7 @@ export const useDrawing = (map: MapLibreMap | undefined) => {
     drawn,
     sketch,
     choose,
+    placeAt,
     clear,
     editing: editing?.item,
     /** Turns the edited item; undefined when it isn't a rectangle. */

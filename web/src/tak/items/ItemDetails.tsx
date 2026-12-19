@@ -1,6 +1,6 @@
 import { Badge, CloseButton, Group, ScrollArea, Stack, Switch, Text, Title } from "@mantine/core";
 import { useFileDialog } from "@mantine/hooks";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { useNow } from "../../use-now.ts";
 import { useWrites, type WriteState } from "../commands.ts";
 import type { RecipientGroup } from "../contacts/SendTo.tsx";
@@ -70,7 +70,7 @@ type Props = {
   /** Opens the range rings or bullseye card on the item; undefined where it can't have them. */
   onRings?: (kind: RingsKind) => void;
   onClose: () => void;
-};
+} & Pick<ComponentProps<typeof ItemActionBar>, "onRangeBearing" | "request" | "onRequestHandled">;
 
 const WRITE_BADGE: Record<WriteState, { label: string; color: string }> = {
   sending: { label: "Sending…", color: "gray" },
@@ -110,6 +110,7 @@ export const ItemDetails = ({
   bloodhound,
   onRings,
   onClose,
+  ...fromMap
 }: Props) => {
   const liveNow = useNow(10_000);
   const now = replayAt ?? liveNow;
@@ -192,6 +193,7 @@ export const ItemDetails = ({
         onMarkDestroyed={() => setEditing({ status: "destroyed" })}
         onEditShape={onEditShape}
         editShapeLoading={editShapeLoading}
+        {...fromMap}
       />
       {readOnlyReason && !editing && (
         <Text fz="xs" c="dimmed" role="note">

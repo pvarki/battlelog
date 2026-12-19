@@ -113,7 +113,11 @@ export const useMeasure = (map: MapLibreMap | undefined, cursor: Cursor) => {
     points,
     closed,
     setClosed,
-    start: () => setActive(true),
+    /** Starts measuring, from `from` when given. */
+    start: (from?: Position) => {
+      setActive(true);
+      if (from) setPoints([from]);
+    },
     stop,
     clear: () => setPoints([]),
   };

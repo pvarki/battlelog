@@ -21,6 +21,7 @@ import type { Cursor } from "./cursor.ts";
 import { addEventLayers, eventsAt, useEventFeatures } from "./event-layers.ts";
 import { addItemLayers } from "./item-layers.ts";
 import { followLaser } from "./laser.ts";
+import { followMenuPress } from "./map-context-menu.ts";
 import { addMgrsGridLayers, useMgrsGrid } from "./mgrs-grid-layer.ts";
 import { usePictureLayer } from "./picture-layer.ts";
 import { type Preview, PreviewLayer } from "./PreviewLayer.tsx";
@@ -59,6 +60,8 @@ type Props = {
     position: Position;
     shift: boolean;
   }) => void;
+  /** Right-click or a long press: the items there, topmost first, and where it was. */
+  onMenu?: (press: { uids: string[]; at: { x: number; y: number }; position: Position }) => void;
   /** Shift-dragging draws a box and picks every item in it; without this, Shift-drag zooms. */
   onBoxSelect?: (uids: string[]) => void;
   /** While set, dragging draws a lasso (mouse or finger) instead of panning, and hands over the items inside. */
@@ -125,6 +128,7 @@ export const MapCanvas = ({
   mgrsGrid: showMgrsGrid,
   selectedUids,
   onPick,
+  onMenu,
   onBoxSelect,
   onLasso,
   laser = false,
@@ -147,8 +151,8 @@ export const MapCanvas = ({
   const [projection, setProjection] = useState<ProjectionSpecification["type"]>();
   const itemsByUid = useRef(new Map<string, TakItem>());
   itemsByUid.current = new Map(items.map((i) => [i.uid, i]));
-  const callbacks = useRef({ onPick, onBoxSelect, onReady, passive, cursor });
-  callbacks.current = { onPick, onBoxSelect, onReady, passive, cursor };
+  const callbacks = useRef({ onPick, onMenu, onBoxSelect, onReady, passive, cursor });
+  callbacks.current = { onPick, onMenu, onBoxSelect, onReady, passive, cursor };
   // The map is created once; pinning a new view applies on the next open.
   const startView = useRef(view);
   const remember = useRef(rememberView ?? !view);
@@ -200,6 +204,10 @@ export const MapCanvas = ({
         shift: e.originalEvent.shiftKey,
       });
     });
+    const stopMenuPress = followMenuPress(m, (at, position) => {
+      const { onMenu, passive } = callbacks.current;
+      if (!passive) onMenu?.({ uids: uidsAt(m, at), at, position });
+    });
     m.on("mousedown", (e) => {
       const { onBoxSelect, passive } = callbacks.current;
       if (passive || !onBoxSelect || !e.originalEvent.shiftKey || e.originalEvent.button !== 0)
@@ -228,6 +236,7 @@ export const MapCanvas = ({
     });
 
     return () => {
+      stopMenuPress();
       callbacks.current.onReady(undefined);
       m.remove();
     };

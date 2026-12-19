@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { Position } from "./cot.ts";
 import { defaultRingsLook, type RingsLook } from "./drawing/rings-look.ts";
 import { type Tool, TOOLS, type useDrawing } from "./drawing/useDrawing.ts";
 import type { useMeasure } from "./drawing/useMeasure.ts";
@@ -126,6 +127,17 @@ export const useMapTools = ({
       stopMeasuring();
       drawing.choose(undefined);
       setMode("bloodhound");
+    },
+    /** An R&B line measured from `from`, its far end following the pointer. */
+    measureFrom: (from: Position) => {
+      stopMode();
+      drawing.choose(undefined);
+      measure.start(from);
+    },
+    /** The new marker dialog for a point already chosen, as if the map had been clicked there. */
+    markAt: (position: Position) => {
+      chooseTool("marker");
+      drawing.placeAt(position);
     },
     startMove: () => {
       chooseTool(undefined);
