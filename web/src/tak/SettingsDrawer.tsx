@@ -8,6 +8,7 @@ import {
   IconDownload,
   IconIcons,
   IconKeyboard,
+  IconTrash,
   IconUpload,
   IconUsersGroup,
 } from "@tabler/icons-react";
@@ -15,6 +16,7 @@ import { type ComponentType, type ReactNode, useState } from "react";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { SectionHeading } from "../components/SectionHeading.tsx";
 import { applySettings, readSettingsFile, settingsFile } from "../settings-file.ts";
+import { clearAllTakData } from "./clear-content.ts";
 import { COORD_FORMATS, type CoordFormat } from "./coords.ts";
 import { download } from "./download.ts";
 import { ShortcutsSection } from "./keys/ShortcutsSection.tsx";
@@ -91,6 +93,7 @@ const General = ({ settings }: { settings: MapSettings }) => (
 /** How this browser's TAK client behaves: an index of settings pages, each opened on its own. */
 export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: setPage }: Props) => {
   const [importing, setImporting] = useState<Record<string, string>>();
+  const [clearing, setClearing] = useState(false);
   const { overrides } = useKeymap();
   const { sets } = useIconsets();
   const changedKeys = Object.keys(overrides).length;
@@ -138,6 +141,15 @@ export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: se
           <Menu.Item leftSection={<IconUpload size={14} />} onClick={importDialog.open}>
             Import settings…
           </Menu.Item>
+          <Menu.Divider />
+          <Menu.Item
+            color="danger"
+            leftSection={<IconTrash size={14} />}
+            title="Plans, icon sets, offline maps, chat history and settings stored in this browser"
+            onClick={() => setClearing(true)}
+          >
+            Clear all TAK data…
+          </Menu.Item>
         </PanelMenu>
       </PanelActions>
       <ConfirmDialog
@@ -152,6 +164,18 @@ export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: se
       >
         The file's {Object.keys(importing ?? {}).length} settings replace this browser's, and the
         page reloads to use them.
+      </ConfirmDialog>
+      <ConfirmDialog
+        opened={clearing}
+        onClose={() => setClearing(false)}
+        title="Clear all TAK data in this browser?"
+        confirmLabel="Clear now"
+        typeToConfirm="CLEAR"
+        onConfirm={clearAllTakData}
+      >
+        Plans, imported icon sets, offline maps, chat history, the saved picture, notices and all
+        map settings are permanently erased from this browser. Events on the BattleLog server and
+        data on the TAK server are not touched. Every open BattleLog tab reloads.
       </ConfirmDialog>
 
       {page ? (
