@@ -47,6 +47,9 @@ export type WorkspaceCommands = {
   drawReason: string | undefined;
   measuring: boolean;
   toggleMeasure: () => void;
+  /** The R&B line tool is waiting for its ends. */
+  rabPicking: boolean;
+  toggleRab: () => void;
   lassoing: boolean;
   toggleLasso: () => void;
   laser: boolean;
@@ -272,6 +275,15 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       keywords: ["distance", "range", "bearing"],
       icon: drawIcon,
       run: w.toggleMeasure,
+    },
+    {
+      id: "draw:rab",
+      group: "Draw",
+      label: w.rabPicking ? "Stop R&B line" : "R&B line",
+      shortcut: w.shortcutOf("rab"),
+      keywords: ["range", "bearing", "distance", "measure"],
+      icon: drawIcon,
+      run: w.toggleRab,
     },
     {
       id: "draw:lasso",

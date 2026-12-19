@@ -3,6 +3,7 @@ import { useStoredSetting } from "../stored-setting.ts";
 import { defaultRingsLook, type RingsLook } from "./drawing/RingsDialog.tsx";
 import { type Tool, TOOLS, type useDrawing } from "./drawing/useDrawing.ts";
 import type { useMeasure } from "./drawing/useMeasure.ts";
+import type { RabTool } from "./drawing/useRabLine.ts";
 
 /** What a map click does besides selecting, apart from drawing and measuring, which own their state. */
 type Mode = "lasso" | "laser" | "move" | "bloodhound";
@@ -15,6 +16,7 @@ type Mode = "lasso" | "laser" | "move" | "bloodhound";
 export const useMapTools = ({
   drawing,
   measure,
+  rab,
   nameFor,
   setRingsLook,
   selectedUid,
@@ -22,6 +24,7 @@ export const useMapTools = ({
 }: {
   drawing: ReturnType<typeof useDrawing>;
   measure: ReturnType<typeof useMeasure>;
+  rab: RabTool;
   nameFor: (label: string) => string;
   setRingsLook: (look: RingsLook) => void;
   selectedUid: string | undefined;
@@ -36,6 +39,11 @@ export const useMapTools = ({
   const [grouped, setGrouped] = useState<ReadonlySet<string>>(new Set());
 
   const stopMode = () => setMode(undefined);
+  /** Measure and the R&B line both take map clicks: one ends when anything else starts. */
+  const stopMeasuring = () => {
+    measure.stop();
+    rab.stopPicking();
+  };
   const toggleMode = (next: Mode) => setMode((current) => (current === next ? undefined : next));
 
   /** The item selected on its own becomes the first of the group. */
@@ -57,11 +65,17 @@ export const useMapTools = ({
 
   // Whatever is under way keeps its tools in view, whether or not they were opened.
   const toolbarShown =
-    drawOpen || !!drawing.tool || !!drawing.editing || measure.active || !!mode || grouped.size > 0;
+    drawOpen ||
+    !!drawing.tool ||
+    !!drawing.editing ||
+    measure.active ||
+    rab.picking ||
+    !!mode ||
+    grouped.size > 0;
 
   const chooseTool = (tool: Tool | undefined) => {
     stopMode();
-    measure.stop();
+    stopMeasuring();
     drawing.choose(tool);
     if (tool === "rings" || tool === "bullseye")
       setRingsLook(defaultRingsLook(nameFor(TOOLS[tool].label)));
@@ -76,7 +90,7 @@ export const useMapTools = ({
     pickingHoundTarget: mode === "bloodhound",
     stopMode,
     /** A tool is in the middle of something: map clicks belong to it. */
-    busy: !!(drawing.tool || drawing.editing || measure.active || mode === "laser"),
+    busy: !!(drawing.tool || drawing.editing || measure.active || rab.picking || mode === "laser"),
     drawOpen,
     setDrawOpen,
     toolbarShown,
@@ -88,27 +102,35 @@ export const useMapTools = ({
     /** Drawing from the symbol or graphic pickers, which choose the tool themselves. */
     beforeDrawing: () => {
       stopMode();
-      measure.stop();
+      stopMeasuring();
     },
     toggleMeasure: () => {
       stopMode();
       if (measure.active) return measure.stop();
+      rab.stopPicking();
       drawing.choose(undefined);
       measure.start();
     },
-    toggleLasso: () => {
+    toggleRab: () => {
+      if (rab.picking) return rab.close();
+      stopMode();
       measure.stop();
+      drawing.choose(undefined);
+      rab.start();
+    },
+    toggleLasso: () => {
+      stopMeasuring();
       drawing.choose(undefined);
       toggleMode("lasso");
     },
     toggleLaser: () => {
-      measure.stop();
+      stopMeasuring();
       drawing.choose(undefined);
       setDrawOpen(true);
       toggleMode("laser");
     },
     pickHoundTarget: () => {
-      measure.stop();
+      stopMeasuring();
       drawing.choose(undefined);
       setMode("bloodhound");
     },
@@ -120,7 +142,7 @@ export const useMapTools = ({
     toggleDrawing: () => {
       if (!toolbarShown) return setDrawOpen(true);
       setDrawOpen(false);
-      measure.stop();
+      stopMeasuring();
       stopMode();
       setGrouped(new Set());
       if (drawing.editing || !drawing.drawn) drawing.clear();

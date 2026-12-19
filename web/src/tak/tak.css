@@ -1184,3 +1184,48 @@ body:has(.tak-workspace[data-mobile]) .mantine-Notifications-root[data-position=
 .tak-tech .tak-facts {
   border-top: 0;
 }
+
+/* Slice 10: R&B line card and the reading on the line. */
+.tak-rab-card {
+  width: min(360px, 100%);
+  padding: 6px 6px 8px 10px;
+  border-left: 3px solid var(--mantine-color-warning-6);
+  display: grid;
+  gap: 8px;
+}
+
+.tak-rab-ends {
+  min-width: 0;
+}
+
+.tak-rab-end {
+  flex: 1;
+  min-width: 0;
+}
+
+.tak-rab-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.tak-rab-number {
+  padding: 6px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-7);
+  text-align: center;
+}
+
+.tak-rab-label {
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: rgb(0 0 0 / 80%);
+  color: #ff8c1a;
+  font:
+    600 13px "Inter Variable",
+    Inter,
+    system-ui,
+    sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}

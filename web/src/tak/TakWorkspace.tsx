@@ -28,11 +28,13 @@ import { editGeometryEvent, editTarget } from "./drawing/edit-geometry.ts";
 import { MarkButton } from "./drawing/MarkPalette.tsx";
 import { MeasurePanel } from "./drawing/MeasurePanel.tsx";
 import { centreOfItems, movedEvent, offsetBetween } from "./drawing/move-items.ts";
-import { newRangeBearingEvent } from "./drawing/new-items.ts";
+import { positionsOf } from "./drawing/rab.ts";
+import { RabCard } from "./drawing/RabCard.tsx";
 import { SelectionPanel } from "./drawing/SelectionPanel.tsx";
 import { type Drawn, type Tool, useDrawing } from "./drawing/useDrawing.ts";
 import { useDrawingWorkflow } from "./drawing/useDrawingWorkflow.tsx";
 import { useMeasure } from "./drawing/useMeasure.ts";
+import { useRabLine } from "./drawing/useRabLine.ts";
 import { ownEmergencyUid } from "./emergency/emergency.ts";
 import { EmergencyBanner } from "./emergency/EmergencyBanner.tsx";
 import {
@@ -258,6 +260,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   );
   const raiseEmergency = useRaiseEmergency(map, sender, ownPosition.fix);
   const hound = useBloodhound(map, ownPosition.fix, items);
+  const self = { uid: sender.uid, position: ownPosition.fix?.position };
+  const rabPositionOf = positionsOf(items, self);
+  const rab = useRabLine(map, cursor, items, self, rabPositionOf, settings.northRef);
   const ownEmergency = callsign ? ownEmergencyUid(sender) : undefined;
   const notices = useNotices();
   const badges: Partial<Record<DrawerId, number>> = {
@@ -282,6 +287,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
   const tools = useMapTools({
     drawing,
     measure,
+    rab,
     nameFor,
     setRingsLook,
     selectedUid,
@@ -518,6 +524,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       setDrawOpen(true);
       tools.toggleMeasure();
     },
+    rab: tools.toggleRab,
     lasso: () => {
       setDrawOpen(true);
       tools.toggleLasso();
@@ -540,6 +547,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       else if (goToPin.current) clearGoToPin();
       else if (tools.laser) tools.stopMode();
       else if (measure.active) measure.stop();
+      else if (rab.shown) rab.close();
       else if (drawing.editing) drawing.clear();
       else if (drawing.tool && !drawing.drawn) drawing.clear();
       else if (tools.mode) tools.stopMode();
@@ -564,6 +572,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     drawReason: activePlan ? blockedReason : drawReason,
     measuring: measure.active,
     toggleMeasure: tools.toggleMeasure,
+    rabPicking: rab.picking,
+    toggleRab: tools.toggleRab,
     lassoing: tools.lassoing,
     toggleLasso: tools.toggleLasso,
     laser: tools.laser,
@@ -978,6 +988,21 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
               />
             )
           )}
+          {rab.shown && (
+            <RabCard
+              rab={rab}
+              positionOf={rabPositionOf}
+              name={nameFor("R&B")}
+              keepReason={activePlan ? blockedReason : drawReason}
+              onKeep={submit}
+              contacts={contacts}
+              sendReason={sendReason}
+              hound={hound}
+              selfUid={sender.uid}
+              isMobile={isMobile}
+              northRef={settings.northRef}
+            />
+          )}
           {hound.target && (
             <BloodhoundChip
               hound={hound}
@@ -1100,13 +1125,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                 onClosedChange={measure.setClosed}
                 cursor={cursor}
                 onClear={measure.clear}
-                onSave={() => {
+                onRab={() => {
                   const [from, to] = measure.points;
-                  if (from && to)
-                    submit(newRangeBearingEvent([from, to], nameFor("R&B"), settings.northRef));
                   measure.stop();
+                  if (from && to) rab.open({ from: { at: from }, to: { at: to } });
                 }}
-                saveDisabledReason={activePlan ? blockedReason : drawReason}
               />
             </DrawToolbar>
           )}
