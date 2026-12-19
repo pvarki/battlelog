@@ -135,7 +135,7 @@ export const receiveAlias = (
   now = Date.now(),
 ): VideoAlias[] => {
   const known = aliases.find((a) => a.uid === alias.uid);
-  if (known && known.from !== alias.from) return aliases;
+  if (known && (!known.from || known.from !== alias.from)) return aliases;
   return mergeAlias(aliases, { ...alias, time: Math.min(alias.time, now) });
 };
 
