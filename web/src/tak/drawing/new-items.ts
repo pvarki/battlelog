@@ -191,7 +191,8 @@ export const newMarkerEvent = (
 /**
  * A range-and-bearing line from `from` to `to`, as ATAK's R&B tool writes it
  * (takcot "Range & Bearing - Line"): metres and degrees true, with the north
- * the sender reads it in as `northRef`.
+ * the sender reads it in as `northRef`. An end
+ * attached to an item names it, so ATAK draws the line following that item.
  */
 export const newRangeBearingEvent = (
   [from, to]: [Position, Position],
@@ -199,11 +200,14 @@ export const newRangeBearingEvent = (
   northRef: NorthRef,
   now = Date.now(),
   uid: string = crypto.randomUUID(),
+  { anchorUid, rangeUid }: { anchorUid?: string; rangeUid?: string } = {},
 ): CotEvent => {
   const detail = [
     `<range value="${distance(from, to)}"/>`,
     `<bearing value="${bearing(from, to)}"/>`,
     `<inclination value="0.0"/>`,
+    rangeUid ? `<rangeUID value="${escapeXml(rangeUid)}"/>` : "",
+    anchorUid ? `<anchorUID value="${escapeXml(anchorUid)}"/>` : "",
     `<rangeUnits value="1"/>`,
     `<bearingUnits value="0"/>`,
     `<northRef value="${NORTH_REFS[northRef].cotValue}"/>`,
