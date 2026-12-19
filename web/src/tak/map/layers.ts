@@ -3,7 +3,7 @@ import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
 import type { Position, Sensor, TakItem } from "../cot.ts";
 import { bearing as bearingOf, destination, distance } from "../geo.ts";
 import { anchorOf, hasPosition, labelOf, statusOf } from "../items.ts";
-import { groupOf, isHidden } from "../overlays.ts";
+import { groupOf, isItemHidden } from "../overlays.ts";
 import { formatBearingIn, formatRange, type Units } from "../units.ts";
 import { iconsetsVersion } from "./iconsets.ts";
 import { BETWEEN_SPOKES, bullseyeMarks, bullseyeRadii, circleLine, ellipseLine } from "./rings.ts";
@@ -516,8 +516,7 @@ const pictureOf = (
   cached: boolean,
 ) => {
   const shown = items.flatMap((item) => {
-    const group = groupOf(item);
-    return isHidden(group, hidden) || !hasPosition(item) ? [] : [{ item, group }];
+    return isItemHidden(item, hidden) || !hasPosition(item) ? [] : [{ item, group: groupOf(item) }];
   });
   // Only shown items, so a hidden drone takes its SPI line with it.
   const byUid = new Map(shown.map(({ item }) => [item.uid, item]));

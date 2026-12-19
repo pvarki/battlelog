@@ -63,6 +63,7 @@ import { tagKey } from "./items/hashtags.ts";
 import { isPointItem } from "./items/item-actions.ts";
 import { ItemDetails } from "./items/ItemDetails.tsx";
 import { ItemsDrawer } from "./items/ItemsDrawer.tsx";
+import { tagEvents } from "./items/tagging.ts";
 import { useKeymap } from "./keys/useKeymap.ts";
 import { LayersDrawer } from "./layers/LayersDrawer.tsx";
 import { DEFAULT_BASEMAP, type MapSource, useMapSources } from "./map/basemaps.ts";
@@ -783,6 +784,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         map={map}
         ownPosition={ownPosition.fix?.position}
         feeds={feedItemUids(missions)}
+        onSelectItems={tools.busy ? undefined : tools.selectGroup}
       />
     ) : id === "layers" ? (
       <LayersDrawer
@@ -1231,6 +1233,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                       clearGroup();
                     }}
                     onClear={clearGroup}
+                    onTag={(tag) => submitAll(tagEvents(deletableItems, tag))}
                     planName={activePlan?.name}
                     contacts={contacts}
                     sendReason={drawReason}

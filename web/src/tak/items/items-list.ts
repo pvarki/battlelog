@@ -1,6 +1,6 @@
 import type { Position, TakItem } from "../cot.ts";
 import { describeType, labelOf } from "../items.ts";
-import { type Group as OverlayGroup, groupOf, groupTree, isHidden } from "../overlays.ts";
+import { type Group as OverlayGroup, groupOf, groupTree, isItemHidden } from "../overlays.ts";
 import { hashtagsOf, tagKey } from "./hashtags.ts";
 import { byName, type ItemSort, sortFlat } from "./item-filters.ts";
 
@@ -45,9 +45,13 @@ const flatten = (
     return [
       header,
       ...flatten(group.children, isOpen, hidden, depth + 1, dimmed),
-      ...group.items
-        .sort(byName)
-        .map((item): Row => ({ kind: "item", key: item.uid, item, depth: depth + 1, dimmed })),
+      ...group.items.sort(byName).map((item): Row => ({
+        kind: "item",
+        key: item.uid,
+        item,
+        depth: depth + 1,
+        dimmed: dimmed || isItemHidden(item, hidden),
+      })),
     ];
   });
 
@@ -73,7 +77,7 @@ export const listRows = (
         key: item.uid,
         item,
         depth: 0,
-        dimmed: isHidden(groupOf(item), hidden),
+        dimmed: isItemHidden(item, hidden),
       }));
 
 export const groupKeys = (groups: OverlayGroup[]): string[] =>

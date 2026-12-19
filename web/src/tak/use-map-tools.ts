@@ -54,6 +54,10 @@ export const useMapTools = ({
     setGrouped(new Set([...groupBase(), ...uids]));
     setSelectedUid(undefined);
   };
+  const selectGroup = (uids: string[]) => {
+    setGrouped(new Set(uids));
+    setSelectedUid(undefined);
+  };
   const clearGroup = () => {
     setGrouped(new Set());
     if (mode === "move") stopMode();
@@ -94,6 +98,7 @@ export const useMapTools = ({
     grouped,
     toggleGrouped,
     addToGroup,
+    selectGroup,
     clearGroup,
     chooseTool,
     /** Drawing from the symbol or graphic pickers, which choose the tool themselves. */
