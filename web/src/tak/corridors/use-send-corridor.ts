@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
+import { clockProblem } from "../../server-clock.ts";
 import { type CotEvent, type Position, type TakItem, toChange } from "../cot.ts";
 import type { Sender } from "../identity.ts";
 import { addItem } from "../missions/writes.ts";
+import { stateAt } from "../protocol/corridor-card.ts";
 import type { useTakWrites } from "../use-tak-writes.ts";
 import {
   changesVersion,
@@ -24,6 +26,8 @@ type Request = {
   unsent?: boolean;
   /** Where it goes once TAK has it; none in a plan. */
   feeds: string[];
+  /** It only goes into a plan's drafts, which no phone sees yet. */
+  staged?: boolean;
   units: Unit[];
 };
 
@@ -102,8 +106,11 @@ export const useSendCorridor = ({
     const previous = item && !endedOld ? item : tried.current;
     const before = previous?.corridor;
     const replacing = !unsent && !!previous && !!before && needsReplacing(before, fields);
+    // One that has ended is not ended again: that would keep its old start, which no phone reads past
+    // seven days, and it has nothing left to end.
+    const endsOld = replacing && stateAt(before, Math.floor(Date.now() / 1000)) !== "ended";
     // Ending an unconfirmed try uses up its uid.
-    if (!newUid.current || (replacing && previous === tried.current))
+    if (!newUid.current || (endsOld && previous === tried.current))
       newUid.current = newCorridorUid();
     const uid = newUid.current;
     const create = () => {
@@ -115,8 +122,8 @@ export const useSendCorridor = ({
       return { event, remember };
     };
 
-    if (replacing) {
-      forget(previous.uid);
+    if (replacing) forget(previous.uid);
+    if (endsOld) {
       const end = endCorridorEvent(previous, sender, unitLabel(units, before.unit));
       const { event, remember } = create();
       const result = await replaceCorridor(end, event, feeds, io(false));
@@ -128,7 +135,7 @@ export const useSendCorridor = ({
       setEndedOld(true);
       return ENDED_ONLY;
     }
-    if (item && !endedOld) {
+    if (item && !endedOld && !replacing) {
       const undoable = unsent || !before || !changesVersion(before, fields);
       if (!undoable) forget(item.uid);
       const event = editCorridorEvent(item, fields, sender, unitName);
@@ -148,6 +155,12 @@ export const useSendCorridor = ({
   /** Resolves to what landed, or undefined with `problem` saying why nothing did. */
   const send = async (request: Request): Promise<Sent | undefined> => {
     if (busy.current) return undefined;
+    // Phones order changes by the stamp this computer's clock gives.
+    const clock = request.staged ? undefined : clockProblem();
+    if (clock) {
+      setProblem(clock);
+      return undefined;
+    }
     busy.current = true;
     setSending(true);
     setProblem(undefined);

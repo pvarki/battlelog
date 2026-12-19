@@ -4,6 +4,7 @@ import { Notifications, notifications } from "@mantine/notifications";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { noteServerDate } from "../../server-clock.ts";
 import { theme } from "../../theme.ts";
 import { type CotEvent, type Position, type TakItem, toChange } from "../cot.ts";
 import type { Mission } from "../missions/missions.ts";
@@ -165,10 +166,14 @@ const daily = async () => {
   await type("Period 1 closes", "1000");
 };
 const sentEvents = () => submitAll.mock.calls.map(([events]) => events[0] as CotEvent);
+/** BattleLog's server clock reads this much ahead of this computer's, as its latest answer said. */
+const serverAhead = (ms: number) =>
+  noteServerDate({ headers: new Headers({ Date: new Date(NOW + ms).toUTCString() }) }, NOW);
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 beforeEach(() => {
   vi.setSystemTime(NOW);
+  serverAhead(0);
   localStorage.clear();
   localStorage.setItem("battlelog.tak.corridorUnit", JSON.stringify("k-j1"));
   mocks.units = { units, failed: false, refused: false, retry: vi.fn() };
@@ -186,12 +191,35 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(async () => {
+  serverAhead(0);
   await act(async () => {
     notifications.clean();
     root.unmount();
   });
   document.body.innerHTML = "";
   vi.useRealTimers();
+});
+
+test("a clock more than five minutes off the server's sends nothing, and says which way and by how much", async () => {
+  await open();
+  serverAhead(12 * 60_000);
+  await press(button("Send"));
+  expect(submitAll).not.toHaveBeenCalled();
+  expect(text()).toContain("This computer's clock is 12 min behind BattleLog's server");
+  expect(onClose).not.toHaveBeenCalled();
+  serverAhead(-90 * 60_000);
+  await press(button("Retry"));
+  expect(text()).toContain("This computer's clock is 90 min ahead of BattleLog's server");
+  serverAhead(4 * 60_000);
+  await press(button("Retry"));
+  expect(sentEvents()).toHaveLength(1);
+});
+
+test("in a plan the clock doesn't stop a draft: nothing reaches phones until it is published", async () => {
+  await open(undefined, { planName: "Alpha" });
+  serverAhead(12 * 60_000);
+  await press(button("Add to Alpha"));
+  expect(sentEvents()).toHaveLength(1);
 });
 
 test("a new corridor opens ready to send, with the last unit and the UAV feed", async () => {
@@ -474,6 +502,37 @@ test("replacing warns, ends the old one, and sends a new one to the same feed wi
   ]);
   expect(forget).toHaveBeenCalledWith(item.uid);
   expect(mocks.addItem.mock.calls).toEqual([["UAV", create?.uid, sender.uid]]);
+});
+
+test("reopening an ended v1 area with daily hours sends only the new one: nothing is ended again", async () => {
+  // Ended eight days ago: ending it again would give it a window no phone reads.
+  const item = corridorItem({ t0: nowS - 9 * 86_400, t1: nowS - 8 * 86_400 });
+  await open({ item, reopen: true }, heldIn(item, "UAV"));
+  await daily();
+  await press(button("Send"));
+  const events = sentEvents();
+  expect(events).toHaveLength(1);
+  const [create] = events;
+  expect(create?.uid).not.toBe(item.uid);
+  expect(corridorAttr(create as CotEvent, "v")).toBe("2");
+  expect(corridorAttr(create as CotEvent, "day")).toBe("0600-1000");
+  expect(forget).toHaveBeenCalledWith(item.uid);
+  expect(mocks.addItem.mock.calls).toEqual([["UAV", create?.uid, sender.uid]]);
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+test("an ended area replaced and not confirmed is retried under the same uid, still without an end", async () => {
+  const item = corridorItem({ t0: nowS - 9000, t1: nowS - 10 });
+  submitAll.mockResolvedValueOnce([false]);
+  await open({ item, reopen: true }, heldIn(item, "UAV"));
+  await daily();
+  await press(button("Send"));
+  expect(text()).toContain("TAK didn't confirm the corridor");
+  await press(button("Retry"));
+  const uids = sentEvents().map((e) => e.uid);
+  expect(uids).toHaveLength(2);
+  expect(uids[1]).toBe(uids[0]);
+  expect(uids[0]).not.toBe(item.uid);
 });
 
 test("when only the end lands, the form says so and Retry sends only the new one", async () => {

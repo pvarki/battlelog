@@ -109,9 +109,14 @@ test("anything but plain air is v2 with its type, hours and zone", () => {
   );
 });
 
-test("by is cut to 24 characters, and is ? for a callsign that isn't text", () => {
+test("by is cut to 24 characters, the callsign before the -BL tag, and is ? for what isn't text", () => {
   const long = { uid: "u", callsign: "A".repeat(30) };
   expect(attrs(newCorridorEvent(fields, square, long, "1K", NOW)).by).toBe("A".repeat(24));
+  for (const length of [20, 21, 22, 24, 40]) {
+    const tagged = { uid: "u", callsign: `${"A".repeat(length)}-BL` };
+    const by = attrs(newCorridorEvent(fields, square, tagged, "1K", NOW)).by as string;
+    expect(by, String(length)).toBe(`${"A".repeat(Math.min(length, 21))}-BL`);
+  }
   const bad = { uid: "u", callsign: "a|b" };
   expect(attrs(newCorridorEvent(fields, square, bad, "1K", NOW)).by).toBe("?");
   const none = { uid: "u", callsign: "" };
@@ -152,7 +157,7 @@ test("areaProblem", () => {
   expect(areaProblem(concave)).toBeUndefined();
 });
 
-test("an edit keeps uid, vertices and other detail, and raises mod", () => {
+test("an edit keeps uid, vertices and other detail, writes only the attributes the format knows, and raises mod", () => {
   const made = newCorridorEvent(fields, square, sender, "1K", NOW);
   const withExtra = {
     ...made,
@@ -171,7 +176,9 @@ test("an edit keeps uid, vertices and other detail, and raises mod", () => {
   expect(edited.uid).toBe(made.uid);
   expect(itemOf(edited).geometry).toEqual(item.geometry);
   expect(edited.detail).toContain('<__other a="b"/>');
-  expect(attrs(edited)).toMatchObject({ zz: "keep", by: "Other-BL", v: "2", typ: "road" });
+  expect(attrs(edited)).toMatchObject({ by: "Other-BL", v: "2", typ: "road" });
+  expect(attrs(edited).zz).toBeUndefined();
+  expect(Object.keys(attrs(edited))).toEqual(["v", "k", "on", "t0", "t1", "by", "mod", "typ"]);
   expect(Number(attrs(edited).mod)).toBeGreaterThan(Number(attrs(withExtra).mod));
   expect(itemOf(edited).callsign).toBe("K1b");
   expect(itemOf(edited).stroke?.color).toBe("#ff9f0a");
@@ -242,4 +249,56 @@ test("remarks start with the date-time group and hold unit, type and hours", () 
     expect(text).toContain(part);
   }
   expect(remarksOf(fields, "1K", NOW)).toContain("Air");
+});
+
+const withAttributes = (event: CotEvent, extra: string): CotEvent => ({
+  ...event,
+  detail: event.detail.replace(/<__uavops ([^/]*)\/>/, `<__uavops $1 ${extra}/>`),
+});
+
+test("an edit adding hours to a corridor with 20 unknown attributes still reads", () => {
+  const made = newCorridorEvent(fields, square, sender, "1K", NOW);
+  const crowded = withAttributes(made, Array.from({ length: 20 }, (_, i) => `x${i}="1"`).join(" "));
+  expect(Object.keys(attrs(crowded))).toHaveLength(27);
+  const edited = editCorridorEvent(itemOf(crowded), daily, sender, "1K", NOW + 1000);
+  expect(Object.keys(attrs(edited))).toHaveLength(10);
+  expect(itemOf(edited).corridor).toMatchObject({ type: "under" });
+  expect(itemOf(edited).corridor?.daily?.zone).toBe("Europe/Helsinki");
+});
+
+test("an edit to dates far from the held mod is stamped near now and still reads", () => {
+  // Held three days: an edit to 23 to 29 days ahead is more than 30 days from the old mod.
+  const made = newCorridorEvent(fields, square, sender, "1K", NOW - 3 * 86_400_000);
+  const held = itemOf({ ...made, time: NOW });
+  expect(held.corridor?.mod).toBe(nowS - 3 * 86_400);
+  const later = NOW + 5000;
+  const far = { ...fields, t0: nowS + 23 * 86_400, t1: nowS + 29 * 86_400 };
+  const edited = editCorridorEvent(held, far, sender, "1K", later);
+  expect(itemOf(edited).corridor).toMatchObject({ t0: far.t0, t1: far.t1, by: "Eversti-BL" });
+  expect(Number(attrs(edited).mod)).toBeGreaterThanOrEqual(later / 1000);
+});
+
+test("a rewrite is stamped past the held mod when that is ahead of the clock", () => {
+  const made = newCorridorEvent(fields, square, sender, "1K", NOW + 1_800_000);
+  const held = itemOf(made);
+  expect(held.corridor?.mod).toBe(nowS + 1800);
+  const edited = editCorridorEvent(held, { ...fields, name: "K2" }, sender, "1K", NOW);
+  expect(Number(attrs(edited).mod)).toBeGreaterThan(nowS + 1800);
+  expect(itemOf(edited).corridor).toBeDefined();
+});
+
+test("reopening an area that ended weeks ago still reads", () => {
+  const then = NOW - 35 * 86_400_000;
+  const old = newCorridorEvent(
+    { ...fields, t0: nowS - 35 * 86_400, t1: nowS - 29 * 86_400 },
+    square,
+    sender,
+    "1K",
+    then,
+  );
+  const held = itemOf(old);
+  expect(held.corridor?.mod).toBe(nowS - 35 * 86_400);
+  const editor = { uid: "BattleLog-Other", callsign: "Other-BL" };
+  const reopened = editCorridorEvent(held, fields, editor, "1K", NOW);
+  expect(itemOf(reopened).corridor).toMatchObject({ t0: fields.t0, t1: fields.t1, by: "Other-BL" });
 });
