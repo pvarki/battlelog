@@ -7,6 +7,7 @@ import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
 import { setPath } from "../../event-binding/paths.ts";
 import { eventQueryShape } from "../../event-binding/query.ts";
 import type { CREDIBILITY, RELIABILITY } from "../../events/admiralty.ts";
+import { imageItem } from "../../media/images.ts";
 import type { TakLink } from "../../tak/links.ts";
 
 /** Built-in event columns the form can expose, with their input labels. */
@@ -105,6 +106,13 @@ const fieldSchema = z.discriminatedUnion("kind", [
   eventFieldSchema,
   dataFieldSchema,
   fixedFieldSchema,
+  z.object({
+    id: idSchema,
+    kind: z.literal("referenceImages"),
+    label: z.string().max(60),
+    description: z.string().max(200).optional(),
+    images: z.array(imageItem).default([]),
+  }),
 ]);
 export type FormField = z.infer<typeof fieldSchema>;
 
@@ -147,8 +155,7 @@ export type FormEventPatch = { [K in keyof FormEventPayload]?: FormEventPayload[
   header: string;
 };
 
-/** A field the user fills in, as opposed to a hidden fixed value. */
-export type VisibleField = Extract<FormField, { kind: "event" | "data" }>;
+export type VisibleField = Exclude<FormField, { kind: "fixed" }>;
 
 type DataField = Extract<FormField, { kind: "data" }>;
 
@@ -161,7 +168,12 @@ export const dataKey = (f: DataField): string =>
 
 /** Input label: the configured override, else the built-in name of an event field. */
 export const fieldLabel = (f: VisibleField): string =>
-  f.label?.trim() || (f.kind === "event" ? EVENT_FIELDS[f.field] : "");
+  f.label?.trim() ||
+  (f.kind === "event"
+    ? EVENT_FIELDS[f.field]
+    : f.kind === "referenceImages"
+      ? "Reference images"
+      : "");
 
 /** Fallback data key for a custom field with no explicit key. Colliding keys: last one wins. */
 export const slugify = (label: string): string =>
@@ -200,6 +212,7 @@ export const buildEvent = (config: FormConfig, values: FormValues): FormEventPay
   let fixedHeader = "";
 
   for (const f of config.fields) {
+    if (f.kind === "referenceImages") continue;
     if (f.kind === "fixed") {
       if (!f.value) continue;
       if (f.target === "tags") tags.push(f.value);
@@ -316,7 +329,7 @@ export const eventToValues = (config: FormConfig, event: EventResponse): FormVal
   const data = isRecord(event.data) ? event.data : {};
   const values: FormValues = {};
   for (const f of config.fields) {
-    if (f.kind === "fixed") continue;
+    if (f.kind === "fixed" || f.kind === "referenceImages") continue;
     const v =
       f.kind === "data"
         ? data[dataKey(f)]
@@ -382,7 +395,7 @@ export const missingRequired = (
 ): { id: string; label: string }[] => {
   const missing: { id: string; label: string }[] = [];
   for (const f of config.fields) {
-    if (f.kind === "fixed" || !f.required) continue;
+    if (!("required" in f) || !f.required) continue;
     const v = values[f.id];
     const empty =
       f.kind === "event" && f.field === "locationPoint" ? point(v) === undefined : isEmpty(v);
@@ -400,6 +413,7 @@ const descriptor: WidgetDescriptor<FormConfig> = {
     summary: "Fill in fields and post a report as an event.",
     uses: [
       "Submit a standard report with the fields set up in Settings",
+      "View reference images and attach photos to your report",
       "Pick a related event from a list, and update it on submit",
       "Edit a report you posted earlier, from the event feed",
       "Print the form",

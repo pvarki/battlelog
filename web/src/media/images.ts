@@ -6,6 +6,8 @@ export const imageItem = z.object({
   caption: z.string().max(1000),
 });
 export type ImageItem = z.infer<typeof imageItem>;
+/** Tags belong to the event when published, never to the stored attachment. */
+export type ImageDraft = ImageItem & { tags?: string[] };
 export const readImages = (value: unknown): ImageItem[] =>
   Array.isArray(value)
     ? value.flatMap((item) => {

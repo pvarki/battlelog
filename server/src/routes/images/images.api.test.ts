@@ -63,15 +63,42 @@ describe.runIf(await checkDbUp("image attachments"))("PostgreSQL images", () => 
     expect(rows.map((row) => row.data.images)).toEqual([[second], [first]]);
     expect(rows[0]!.eventId).not.toBe(rows[1]!.eventId);
     const latest = rows[0]!;
-    const patch = (change: object) =>
+    const patch = (change: object, baseId = latest.id) =>
       app.request("/api/events/" + latest.eventId, {
         method: "PATCH",
         headers: json,
-        body: JSON.stringify({ baseId: latest.id, ...change }),
+        body: JSON.stringify({ baseId, ...change }),
       });
     expect((await patch({ data: { images: [] } })).status).toBe(400);
     expect((await patch({ header: "South gate" })).status).toBe(200);
-    expect((await list())[0]).toMatchObject({ header: "South gate", data: { images: [second] } });
+    const edited = (await list())[0]!;
+    expect(edited).toMatchObject({ header: "South gate", data: { images: [second] } });
+    expect((await patch({ tags: ["river"] }, edited.id)).status).toBe(200);
+    expect((await patch({ tags: ["stale"] }, edited.id)).status).toBe(409);
+    const tagged = await list();
+    expect(tagged).toHaveLength(2);
+    expect(tagged[0]).toMatchObject({
+      eventId: latest.eventId,
+      header: "South gate",
+      tags: ["river"],
+      data: { images: [second] },
+    });
+    expect(tagged[1]).toEqual(rows[1]);
+    const photos = async (q: string, tag: string) => {
+      const res = await app.request("/api/v1/images/library?" + new URLSearchParams({ q, tag }), {
+        headers: identity,
+      });
+      expect(res.status).toBe(200);
+      return res.json();
+    };
+    expect(await photos("SOUTH", "IVE")).toMatchObject({
+      items: [{ imageId: second.imageId, header: "South gate", tags: ["river"] }],
+    });
+    expect(await photos("Field report", "river")).toMatchObject({ items: [] });
+    expect(await photos("South", "%")).toMatchObject({ items: [] });
+    expect((await patch({ tags: null }, tagged[0]!.id)).status).toBe(200);
+    expect((await list())[0]).toMatchObject({ tags: null, data: { images: [second] } });
+    expect(await photos("South", "river")).toMatchObject({ items: [] });
   });
   test("stores original and thumbnail once, preserves historical captions and rejects dangling references", async () => {
     const bytes = await sharp({

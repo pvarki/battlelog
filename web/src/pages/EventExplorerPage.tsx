@@ -259,7 +259,8 @@ export const EventExplorerPage = () => {
     [draft.lat, draft.lng, draft.radiusMeters].filter((v) => v !== "").length % 3 !== 0;
 
   const isMobile = useIsMobile();
-  const upload = <ImageEventUpload onPublished={() => void run({ ...EMPTY, ...applied })} />;
+  const refresh = () => void run({ ...EMPTY, ...applied });
+  const upload = <ImageEventUpload onPublished={refresh} />;
 
   const countText = rows !== null && rows.length > 0 && (
     <Text fz="xs" c="dimmed" role="status" style={{ whiteSpace: "nowrap" }}>
@@ -659,6 +660,14 @@ export const EventExplorerPage = () => {
         {selected && (
           <EventDetail
             event={selected}
+            onUpdated={
+              applied.includeHistory
+                ? undefined
+                : (updated) => {
+                    setSelected(updated);
+                    refresh();
+                  }
+            }
             onShowHistory={() => {
               setSelected(null);
               navigate({ search: { eventId: selected.eventId, includeHistory: true } });
