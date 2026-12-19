@@ -27,7 +27,6 @@ import type { Sender } from "../identity.ts";
 import { InboxSection } from "../inbox/InboxSection.tsx";
 import { count } from "../items.ts";
 import { ItemRow } from "../items/ItemRow.tsx";
-import type { Mission } from "../missions/missions.ts";
 import { PanelActions, PanelFooter, PanelMenu } from "../panel.tsx";
 import { sendPlan } from "../send.ts";
 import { kmlBlob } from "./overlay-files.ts";
@@ -44,7 +43,6 @@ import {
   renamePlan,
   setActivePlan,
 } from "./plans.ts";
-import { PublishToMission } from "./PublishToMission.tsx";
 
 type Props = {
   state: PlansState;
@@ -58,7 +56,6 @@ type Props = {
   sender: Sender;
   /** TAK users a plan can be sent to. */
   contacts: RecipientGroup[];
-  missions: Mission[];
   /** Who this browser writes to TAK missions as; undefined without a callsign. */
   clientUid: string | undefined;
   /** The plan shown in full, or undefined for the list. */
@@ -68,6 +65,7 @@ type Props = {
 
 const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: () => void }) => {
   const now = useNow(10_000);
+  const [confirmBroadcast, setConfirmBroadcast] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   const [removing, setRemoving] = useState<TakItem>();
@@ -76,6 +74,7 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
   const conflicts = drafts.filter((d) => d.conflict).length;
 
   const publishAll = async () => {
+    if (props.publishReason || publishing || !drafts.length) return;
     setPublishing(true);
     const { sent, kept } = await publishPlan(plan);
     setPublishing(false);
@@ -173,31 +172,17 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
       <Stack gap={4}>
         <Button
           size="xs"
-          onClick={() => void publishAll()}
+          onClick={() => setConfirmBroadcast(true)}
           loading={publishing}
           disabled={drafts.length === 0 || !!props.publishReason}
           title={props.publishReason}
         >
-          Publish {drafts.length} to TAK
+          Broadcast {drafts.length} to TAK
         </Button>
         <Text fz="xs" c="dimmed">
-          Everyone on TAK sees the items now, and they leave the plan.
+          Feed-only sharing is unavailable for local drafts.
         </Text>
       </Stack>
-      {props.clientUid && (
-        <Stack gap={4}>
-          <PublishToMission
-            plan={plan}
-            drafts={drafts.map((d) => d.item)}
-            missions={props.missions}
-            clientUid={props.clientUid}
-            disabledReason={props.publishReason}
-          />
-          <Text fz="xs" c="dimmed">
-            Publishes them and files them in a Data Sync feed, for those who follow it.
-          </Text>
-        </Stack>
-      )}
       <Stack gap={4}>
         <SendTo
           what={plan.name}
@@ -247,6 +232,16 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
       >
         Discard plan
       </Button>
+      <ConfirmDialog
+        opened={confirmBroadcast}
+        title={`Broadcast ${drafts.length} changes from ${plan.name} to TAK?`}
+        confirmLabel="Broadcast to TAK"
+        onClose={() => setConfirmBroadcast(false)}
+        onConfirm={() => void publishAll()}
+      >
+        TAK server routing determines who can receive these changes, including users outside any
+        selected feed. Confirmed changes leave the plan.
+      </ConfirmDialog>
       <ConfirmDialog
         opened={!!removing}
         onClose={() => setRemoving(undefined)}

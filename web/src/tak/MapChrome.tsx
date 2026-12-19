@@ -1,11 +1,11 @@
 import { Menu, UnstyledButton } from "@mantine/core";
-import { IconBroadcast, IconCheck, IconChevronDown, IconClipboardList } from "@tabler/icons-react";
+import { IconCheck, IconChevronDown, IconClipboardList, IconEye } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { type Plan, setActivePlan } from "./plans/plans.ts";
 
-/** Who sees a change: everyone on TAK, or nobody until the plan is published. */
+/** The current destination for local drawing edits. */
 export const writeTargetLabel = (planName: string | undefined) =>
-  planName ? `Plan: ${planName}` : "To TAK: everyone";
+  planName ? `Local plan: ${planName}` : "Live · editing off";
 
 /** Where changes go, always in sight, and the switch for it. */
 const WriteTarget = ({
@@ -27,17 +27,17 @@ const WriteTarget = ({
         <UnstyledButton
           className="tak-chrome-chip tak-write-target"
           data-plan={activePlan ? true : undefined}
-          aria-label={`Changes go: ${label}. Switch`}
-          title="Where your changes go: click to switch"
+          aria-label={`${label}. Choose an editing plan`}
+          title="Choose a plan to edit locally"
         >
-          {activePlan ? <IconClipboardList size={16} /> : <IconBroadcast size={16} />}
+          {activePlan ? <IconClipboardList size={16} /> : <IconEye size={16} />}
           {!compact && <span>{label}</span>}
           <IconChevronDown size={14} />
         </UnstyledButton>
       </Menu.Target>
       <Menu.Dropdown>
         <Menu.Item
-          leftSection={<IconBroadcast size={14} />}
+          leftSection={<IconEye size={14} />}
           rightSection={tick(!activePlan)}
           onClick={() => setActivePlan(undefined)}
         >
