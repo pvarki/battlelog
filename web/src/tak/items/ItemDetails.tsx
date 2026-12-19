@@ -61,6 +61,7 @@ type Props = {
   /** Whether the map is locked on this item. */
   following: boolean;
   onFollow: () => void;
+  bloodhound?: { active: boolean; onToggle: () => void };
   onClose: () => void;
 };
 
@@ -96,6 +97,7 @@ export const ItemDetails = ({
   onCenter,
   following,
   onFollow,
+  bloodhound,
   onClose,
 }: Props) => {
   const liveNow = useNow(10_000);
@@ -169,6 +171,7 @@ export const ItemDetails = ({
         onCenter={onCenter}
         following={following}
         onFollow={onFollow}
+        bloodhound={bloodhound}
         onEdit={() => setEditing({})}
         onMarkDestroyed={() => setEditing({ status: "destroyed" })}
         onEditShape={onEditShape}

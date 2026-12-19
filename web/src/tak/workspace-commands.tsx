@@ -10,6 +10,7 @@ import {
   IconMapPin,
   IconPencil,
   IconPlus,
+  IconRoute,
 } from "@tabler/icons-react";
 import type { ComponentType } from "react";
 import type { Command } from "./commands/commands.ts";
@@ -57,6 +58,11 @@ export type WorkspaceCommands = {
   unlock: () => void;
   /** Starts placing the user's own position with a map click. */
   placeSelf: () => void;
+  /** Bloodhound on an item: whether it's the target and how to toggle; undefined where it can't be one. */
+  bloodhound: (item: TakItem) => { active: boolean; onToggle: () => void } | undefined;
+  /** Starts Bloodhound with the next map click choosing the target, or stops it. */
+  houndActive: boolean;
+  toggleHound: () => void;
   showShortcuts: () => void;
   settings: MapSettings;
   sources: MapSource[];
@@ -100,6 +106,7 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
   const itemActions = (item: TakItem): Command[] => {
     const name = labelOf(item);
     const edit = w.editShape(item);
+    const hound = w.bloodhound(item);
     const isContact = !!item.team && !!item.callsign && item.callsign !== w.selfCallsign;
     return [
       { id: "details", group: "Items" as const, label: "Show details", run: () => w.pick(item) },
@@ -121,6 +128,17 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
                   keywords: ["lock"],
                   run: () => w.lockOn(item),
                 },
+          ]
+        : []),
+      ...(hound
+        ? [
+            {
+              id: "bloodhound",
+              group: "Items" as const,
+              label: hound.active ? "Stop Bloodhound" : "Bloodhound it",
+              keywords: ["eta", "navigate", "goto"],
+              run: hound.onToggle,
+            },
           ]
         : []),
       ...(isContact
@@ -395,6 +413,14 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
             : "Your position is unknown: share it, use Locate me or set it on the map",
           run: w.lockOnSelf,
         },
+    {
+      id: "action:bloodhound",
+      group: "Actions",
+      label: w.houndActive ? "Stop Bloodhound" : "Bloodhound…",
+      keywords: ["eta", "navigate", "goto", "target"],
+      icon: <IconRoute size={ICON} />,
+      run: w.toggleHound,
+    },
     {
       id: "action:place-self",
       group: "Actions",
