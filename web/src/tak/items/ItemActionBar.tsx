@@ -37,7 +37,6 @@ import {
   type MoreAction,
   moreActions,
 } from "./item-actions.ts";
-import { LogItemDialog } from "./ItemLog.tsx";
 
 type Props = {
   item: TakItem;
@@ -67,6 +66,8 @@ type Props = {
   /** Why the item can't be edited, shown on the disabled Edit button. */
   readOnlyReason: string | undefined;
   onAttachPhoto: () => void;
+  /** Opens "Log this…" on the item as it is at that moment. */
+  onLog: (at: number) => void;
   onEdit: () => void;
   onMarkDestroyed: () => void;
   /** Starts moving or reshaping the item on the map; undefined when its geometry can't be edited. */
@@ -100,13 +101,13 @@ export const ItemActionBar = ({
   onChat,
   readOnlyReason,
   onAttachPhoto,
+  onLog,
   onEdit,
   onMarkDestroyed,
   onEditShape,
   editShapeLoading,
   hidden,
 }: Props) => {
-  const [loggingAt, setLoggingAt] = useState<number>();
   const [dialog, setDialog] = useState<"delete" | "send">();
   const attachments = useItemAttachments(item);
   const send = async (callsigns: string[], withAttachments: boolean) => {
@@ -264,7 +265,7 @@ export const ItemActionBar = ({
       <Menu.Item
         key="log"
         leftSection={<IconNotes size={14} />}
-        onClick={() => setLoggingAt(replayAt ?? Date.now())}
+        onClick={() => onLog(replayAt ?? Date.now())}
       >
         Log this…
       </Menu.Item>
@@ -331,9 +332,6 @@ export const ItemActionBar = ({
         </Group>
       )}
       {more.includes("send") && sendTo(false, dialog === "send")}
-      {loggingAt !== undefined && (
-        <LogItemDialog item={item} at={loggingAt} onClose={() => setLoggingAt(undefined)} />
-      )}
       <DeleteItem
         item={item}
         onSubmit={onSubmit}

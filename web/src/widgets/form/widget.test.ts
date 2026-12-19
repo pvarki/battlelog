@@ -256,6 +256,7 @@ test("missingRequired reports empty required fields", () => {
 const stored = (overrides: Partial<EventResponse>): EventResponse => ({
   id: "00000000-0000-7000-8000-000000000001",
   eventId: "00000000-0000-7000-8000-000000000002",
+  diaryNumber: null,
   createdBy: "alice",
   updatedBy: null,
   createdAt: "2026-08-22T14:31:00.000Z",
