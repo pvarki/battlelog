@@ -3,11 +3,11 @@ import type { TakItem } from "../cot.ts";
 import {
   activeFilters,
   affiliationOf,
+  domainOf,
   feedSource,
   type FilterContext,
   filterSources,
   filterTags,
-  kindOf,
   matchesFilters,
   NO_FILTERS,
   PLAN_SOURCE,
@@ -30,19 +30,33 @@ const ctx: FilterContext = {
   now: NOW,
   view: { west: 24, south: 59, east: 26, north: 61 },
   feeds: new Map([["RECON", new Set(["fed"])]]),
+  selfUid: "me",
 };
 
 test.each([
-  ["a-f-G-U-C", { team: "Cyan" }, "friendly", "people"],
-  ["a-h-G", {}, "hostile", "markers"],
-  ["a-n-G", {}, "neutral", "markers"],
-  ["a-u-G", {}, "unknown", "markers"],
-  ["b-m-p-s-m", {}, undefined, "markers"],
-  ["u-d-f", {}, undefined, "shapes"],
-  ["b-m-r", {}, undefined, "routes"],
-] as const)("%s is %s, a %s", (type, extra, affiliation, kind) => {
+  ["a-f-G-U-C", { team: "Cyan" }, "friendly", "ground"],
+  ["a-h-A-M-F", {}, "hostile", "air"],
+  ["a-n-S", {}, "neutral", "sea"],
+  ["a-u-U", {}, "unknown", "subsurface"],
+  ["a-f-P", {}, "friendly", "space"],
+  ["a-f-F", {}, "friendly", "ground"],
+  ["b-m-p-s-m", {}, undefined, undefined],
+  ["u-d-f", {}, undefined, undefined],
+] as const)("%s is %s, %s", (type, extra, affiliation, domain) => {
   expect(affiliationOf(item("x", type, extra))).toBe(affiliation);
-  expect(kindOf(item("x", type, extra))).toBe(kind);
+  expect(domainOf(item("x", type, extra))).toBe(domain);
+});
+
+test("self authored keeps what this client placed and its drafts", () => {
+  const mine = item("mine", "a-h-G", { creatorUid: "me" });
+  const theirs = item("theirs", "a-h-G", { creatorUid: "other" });
+  const draft = item("draft", "u-d-f", { draft: true });
+  const pass = (c: FilterContext) =>
+    [mine, theirs, draft]
+      .filter((i) => matchesFilters(i, { ...NO_FILTERS, selfAuthored: true }, c))
+      .map((i) => i.uid);
+  expect(pass(ctx)).toEqual(["mine", "draft"]);
+  expect(pass({ ...ctx, selfUid: undefined })).toEqual(["draft"]);
 });
 
 test("each filter narrows on its own", () => {
@@ -60,6 +74,7 @@ test("each filter narrows on its own", () => {
   expect(pass({ inView: true })).not.toContain("far");
   expect(pass({ statuses: ["stale"] })).toEqual(["stale"]);
   expect(pass({ affiliations: ["hostile"] })).toEqual(["near", "far"]);
+  expect(pass({ domains: ["air"] })).toEqual([]);
   expect(pass({ updatedWithin: 60 })).not.toContain("old");
   expect(pass({ sources: [feedSource("RECON")] })).toEqual(["fed"]);
   expect(pass({ sources: [PLAN_SOURCE] })).toEqual(["draft"]);
@@ -91,9 +106,19 @@ test("nearest first puts unplaced items last; newest first by time", () => {
   expect(sortFlat([a, b, c], "newest").map((i) => i.uid)[0]).toBe("c");
 });
 
+test("by type groups like types, then by name", () => {
+  const route = item("route", "b-m-r", { callsign: "A" });
+  const hostile = item("h", "a-h-G", { callsign: "B" });
+  const hostile2 = item("h2", "a-h-G", { callsign: "A" });
+  const types = sortFlat([hostile, route, hostile2], "type").map((i) => i.uid);
+  expect(types.indexOf("h2")).toBe(types.indexOf("h") - 1);
+});
+
 test("counts the filters in use", () => {
   expect(activeFilters(NO_FILTERS)).toBe(0);
-  expect(activeFilters({ ...NO_FILTERS, inView: true, kinds: ["shapes"] })).toBe(2);
+  expect(activeFilters({ ...NO_FILTERS, inView: true, domains: ["air"], selfAuthored: true })).toBe(
+    3,
+  );
 });
 
 test("a feed named like the plan source is still a feed", () => {
