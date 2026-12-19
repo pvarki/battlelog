@@ -4,6 +4,7 @@ import {
   Map as MapLibreMap,
   NavigationControl,
   Popup,
+  type ProjectionSpecification,
   ScaleControl,
   setWorkerUrl,
 } from "maplibre-gl";
@@ -142,6 +143,7 @@ export const MapCanvas = ({
   const liveNow = useNow(FADE_CHECK_MS);
   const now = replayAt ?? liveNow;
   const [bearing, setBearing] = useState(0);
+  const [projection, setProjection] = useState<ProjectionSpecification["type"]>();
   const itemsByUid = useRef(new Map<string, TakItem>());
   itemsByUid.current = new Map(items.map((i) => [i.uid, i]));
   const callbacks = useRef({ onPick, onBoxSelect, onReady, passive, cursor });
@@ -186,6 +188,7 @@ export const MapCanvas = ({
     });
     if (remember.current) m.on("moveend", () => saveView(m));
     m.on("rotateend", () => setBearing(m.getBearing()));
+    m.on("projectiontransition", () => setProjection(m.getProjection()?.type));
     m.on("click", (e) => {
       if (callbacks.current.passive) return;
       callbacks.current.onPick({
@@ -231,7 +234,9 @@ export const MapCanvas = ({
 
   useEffect(() => {
     if (!map) return;
-    showRasters(map, basemap, overlay, dim);
+    showRasters(map, basemap, overlay, dim).catch((err: unknown) =>
+      console.error("Background map failed to load", err),
+    );
   }, [map, basemap, overlay, dim]);
 
   useEffect(() => {
@@ -274,7 +279,7 @@ export const MapCanvas = ({
   }, [map, laser]);
 
   useMgrsGrid(map, showMgrsGrid);
-  usePictureLayer(map, items, hidden, now, bearing);
+  usePictureLayer(map, items, hidden, now, bearing, projection);
 
   useEffect(() => {
     if (!map) return;

@@ -143,6 +143,8 @@ export default defineConfig(({ command, mode }) => {
         },
       }),
     ],
+    // The TM35FIN worker script is imported into MapLibre's module workers.
+    worker: { format: "es" },
     build: {
       rollupOptions: {
         output: {
