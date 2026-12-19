@@ -645,10 +645,16 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
       <ContactsDrawer
         contacts={liveItems.filter((i) => i.team && i.uid !== sender.uid)}
         selfUid={sender.uid}
+        team={settings.team}
         map={map}
         ownPosition={ownPosition.fix?.position}
-        onCenter={pick}
+        onOpen={pick}
+        onCenter={centreOn}
         onChat={openChatWith}
+        onChatRoom={(room) => {
+          setChatWith(room);
+          openDrawer("chat");
+        }}
       >
         <OwnPositionPanel
           settings={settings}
