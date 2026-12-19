@@ -5,7 +5,7 @@ import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, test } from "vitest";
 import { QUICK_SYMBOLS, sidcOf, type SymbolChoice } from "./symbol-catalogue.ts";
-import { DEFAULT_SYMBOL, SymbolPicker } from "./SymbolPicker.tsx";
+import { DEFAULT_SYMBOL, ON_DARK_STYLE, SymbolPicker } from "./SymbolPicker.tsx";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -60,7 +60,7 @@ test("every quick symbol is drawn in the chosen affiliation", () => {
   const neutral = QUICK_SYMBOLS.map(({ symbol, headquarters }) =>
     new ms.Symbol(
       sidcOf({ ...DEFAULT_SYMBOL, symbol, affiliation: "n", headquarters: !!headquarters }),
-      { size: 16, uniqueDesignation: "" },
+      { size: 16, uniqueDesignation: "", ...ON_DARK_STYLE },
     ).toDataURL(),
   );
   expect(drawn).toEqual(neutral);
