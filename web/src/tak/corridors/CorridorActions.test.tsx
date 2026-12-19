@@ -16,6 +16,7 @@ import {
   type CorridorWrites,
   endCorridor,
   readdCorridors,
+  readdPublished,
 } from "./CorridorActions.tsx";
 import { type CorridorFields, newCorridorEvent } from "./events.ts";
 import { SEND_WAIT_MS } from "./send.ts";
@@ -261,6 +262,26 @@ test("corridors a move or undo changed go back into their feeds, once TAK confir
   mocks.addItem.mockClear();
   await readdCorridors([moved.event], [true], { ...writes, planActive: true });
   expect(mocks.addItem).not.toHaveBeenCalled();
+});
+
+test("a published plan's corridors go into their feeds, all confirmed, whatever plan is active", async () => {
+  const moved = corridorItem();
+  const marker = { ...moved.event, uid: "marker", type: "a-f-G" };
+  const writes = {
+    clientUid: sender.uid,
+    missions: [feed("UAV", [moved.uid, "marker"]), feed("Other", [moved.uid])],
+    // The plan that was just published is still the active one on the page.
+    planActive: true,
+  };
+  await readdPublished([moved.event, marker], writes);
+  expect(mocks.addItem.mock.calls).toEqual([
+    ["UAV", moved.uid, sender.uid],
+    ["Other", moved.uid, sender.uid],
+  ]);
+  mocks.addItem.mockClear();
+  // The feed it was published into has it already.
+  await readdPublished([moved.event], writes, "UAV");
+  expect(mocks.addItem.mock.calls).toEqual([["Other", moved.uid, sender.uid]]);
 });
 
 test("nothing is ended while this computer's clock is more than five minutes off the server's", async () => {

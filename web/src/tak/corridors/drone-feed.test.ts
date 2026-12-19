@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { droneFeed } from "./drone-feed.ts";
+import { droneDrawerFeeds, droneFeed } from "./drone-feed.ts";
 
 test("the feed named exactly UAV, even when case twins exist", () => {
   expect(droneFeed(["fires", "UAV"])).toBe("UAV");
@@ -23,4 +23,15 @@ test("a name that only looks like UAV in one case form is not the feed", () => {
 
 test("a name listed twice is still one feed", () => {
   expect(droneFeed(["uav", "uav"])).toBe("uav");
+});
+
+test("the Drones drawer reads the drone feed and the last feed used while it is open", () => {
+  expect(droneDrawerFeeds(true, ["fires", "uav"], "Recon")).toEqual(["uav", "Recon"]);
+  expect(droneDrawerFeeds(true, ["fires", "UAV"], "")).toEqual(["UAV"]);
+  expect(droneDrawerFeeds(true, ["fires"], "Recon")).toEqual(["Recon"]);
+  expect(droneDrawerFeeds(true, ["fires"], "")).toEqual([]);
+});
+
+test("a closed Drones drawer reads no feed of its own", () => {
+  expect(droneDrawerFeeds(false, ["UAV"], "Recon")).toEqual([]);
 });
