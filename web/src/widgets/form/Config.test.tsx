@@ -13,10 +13,14 @@ import descriptor, { buildEvent, eventToValues, type FormConfig } from "./widget
 const cleanups: (() => void)[] = [];
 afterEach(() => cleanups.splice(0).forEach((c) => c()));
 
-const unkeyed: FormConfig = {
-  reportType: "flight",
-  fields: [{ id: "p", kind: "data", label: "Lentäjä", input: "text", options: [] }],
+const pilotField = {
+  id: "p",
+  kind: "data" as const,
+  label: "Lentäjä",
+  input: "text" as const,
+  options: [],
 };
+const unkeyed: FormConfig = { reportType: "flight", fields: [pilotField] };
 
 /** The settings form as the drawer runs it: every change is stored at once. */
 const openSettings = (initial: FormConfig) => {
@@ -72,6 +76,15 @@ const openSettings = (initial: FormConfig) => {
   };
   return {
     input,
+    /** Picks an option of the first field's Answer type select. */
+    chooseInput: (option: string) => {
+      press(input("Answer type"));
+      press(
+        [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+          (o) => o.textContent === option,
+        )!,
+      );
+    },
     open,
     click,
     byText,
@@ -340,4 +353,27 @@ test("the report type is stored only after the warning is confirmed", async () =
   expect(settings.stored().reportType).toBe("flight");
   settings.click(settings.byText("Change"));
   expect(settings.stored().reportType).toBe("sortie");
+});
+
+test.each([
+  ["the label's own key", "lent-j", undefined],
+  ["the label's numbered key", "lent-j-2", undefined],
+  ["a key that isn't the label's", "pilot", "pilot"],
+])("switching to a TAK item handles %s", (_, key, kept) => {
+  const settings = openSettings({ ...unkeyed, fields: [{ ...pilotField, key }] });
+  settings.chooseInput("TAK item");
+  const closed = settings.close();
+  expect(closed.fields[0]).toMatchObject({ input: "tak" });
+  expect(keyOf(closed)).toBe(kept);
+  const link = { uid: "drone-1" };
+  expect(buildEvent(closed, { p: link }).data).toEqual({ [kept ?? "tak"]: link });
+});
+
+test("the data key input can't produce an over-long key", () => {
+  const long = { ...unkeyed.fields[0]!, label: "a".repeat(70) };
+  const settings = openSettings({ ...unkeyed, fields: [long] });
+  expect(settings.input("Data key").maxLength).toBe(60);
+  settings.type(settings.input("Data key"), "x");
+  settings.type(settings.input("Data key"), "");
+  expect(keyOf(settings.stored())).toBe("a".repeat(60));
 });

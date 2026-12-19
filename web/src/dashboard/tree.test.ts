@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildTree, collectItemIds } from "./tree.ts";
+import { buildTree, collectItemIds, folderOf, folderPaths, joinPath } from "./tree.ts";
 
 describe("buildTree", () => {
   it("nests by path, folders first, natural order", () => {
@@ -51,5 +51,20 @@ describe("collectItemIds", () => {
 
   it("returns the id itself for a leaf", () => {
     expect(collectItemIds({ kind: "item", name: "x", id: "7" })).toEqual(["7"]);
+  });
+});
+
+describe("folder paths", () => {
+  const names = ["Drone/1 - Tilaa", "Drone/Pair/3 - Toteuta", "Rekisterit/Kalusto", "Sää"];
+
+  it("lists every folder, parents included", () => {
+    expect(folderPaths(names)).toEqual(["Drone", "Drone/Pair", "Rekisterit"]);
+  });
+
+  it("splits and joins a name around its folder", () => {
+    expect(folderOf(" Drone / Pair / 3 ")).toBe("Drone/Pair");
+    expect(folderOf("Sää")).toBe("");
+    expect(joinPath(" Drone / Pair ", " 3 ")).toBe("Drone/Pair/3");
+    expect(joinPath("  ", "Sää")).toBe("Sää");
   });
 });

@@ -1,5 +1,5 @@
 import { ActionIcon, Box, Text, Tooltip } from "@mantine/core";
-import { IconInfoCircle } from "@tabler/icons-react";
+import { IconMathFunction } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { DOC_STATUS_LABEL, useWidgetDocument } from "../../dashboard/useEventDocument.ts";
@@ -447,9 +447,11 @@ const TableView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProp
           onShowReferenceHelp={() => setReferenceHelpOpen(true)}
         />
       )}
+      {/* A function sign, not a second (i): the widget's own (i) beside it says
+          what the table is, this one opens formula help. */}
       <WidgetHeaderAction>
         <Tooltip
-          label="Common functions and how to use cells of other tables in a formula"
+          label="Formula help: common functions and how to use cells of other tables"
           openDelay={300}
           multiline
           maw={260}
@@ -461,7 +463,7 @@ const TableView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProp
             aria-label="Formula help"
             onClick={() => setReferenceHelpOpen(true)}
           >
-            <IconInfoCircle size={16} stroke={1.5} />
+            <IconMathFunction size={16} stroke={1.5} />
           </ActionIcon>
         </Tooltip>
       </WidgetHeaderAction>
