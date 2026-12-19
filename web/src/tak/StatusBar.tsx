@@ -5,12 +5,15 @@ import {
   IconLoader2,
   IconMapPin,
   IconMapPinOff,
+  IconMoon,
   IconPlugConnectedX,
   IconPointFilled,
+  IconSun,
 } from "@tabler/icons-react";
 import { formatAge } from "../time.ts";
 import { useNow } from "../use-now.ts";
 import { type CoordFormat, formatCoord } from "./coords.ts";
+import { BRIGHTNESS, type Brightness, nextBrightness } from "./display.ts";
 import { type Cursor, useCursor } from "./map/cursor.ts";
 import { writeTargetLabel } from "./MapChrome.tsx";
 import type { TakStatus } from "./session.ts";
@@ -30,6 +33,10 @@ type Props = {
   /** Why sharing is unavailable, or undefined when it is. */
   shareReason?: string;
   onOpenSharing: () => void;
+  brightness: Brightness;
+  onBrightness: (brightness: Brightness) => void;
+  /** The key that cycles the brightness, if bound. */
+  brightnessKey?: string;
 };
 
 export type PositionSharing = "off" | "gps" | "manual" | "none";
@@ -69,6 +76,9 @@ export const StatusBar = ({
   accuracy,
   shareReason,
   onOpenSharing,
+  brightness,
+  onBrightness,
+  brightnessKey,
 }: Props) => {
   const share = SHARING[sharing];
   const connection = CONNECTION_LOOK[status.connection];
@@ -128,8 +138,27 @@ export const StatusBar = ({
           No callsign: changes to TAK are disabled
         </Text>
       )}
+      {/* One step per click, like the key: Day, Dim, Night. */}
+      <UnstyledButton
+        className="tak-statusbar-brightness"
+        ml="auto"
+        onClick={() => onBrightness(nextBrightness(brightness))}
+        title={`Map brightness${brightnessKey ? ` (${brightnessKey})` : ""}: click for ${BRIGHTNESS[nextBrightness(brightness)]}`}
+        data-keep
+      >
+        <Text
+          fz="xs"
+          fw={600}
+          c={brightness === "day" ? "dark.0" : "accent.4"}
+          span
+          className="tak-status-chip"
+        >
+          {brightness === "day" ? <IconSun {...chipIcon} /> : <IconMoon {...chipIcon} />}
+          Map: {BRIGHTNESS[brightness]}
+        </Text>
+      </UnstyledButton>
       {cursor && (
-        <Text fz="xs" className="tak-mono tak-cursor-readout" ml="auto" title="Under the pointer">
+        <Text fz="xs" className="tak-mono tak-cursor-readout" title="Under the pointer">
           {formatCoord(cursor, coordFormat)}
         </Text>
       )}

@@ -23,6 +23,8 @@ import { ContactsDrawer } from "./contacts/ContactsDrawer.tsx";
 import { recipientGroups } from "./contacts/SendTo.tsx";
 import { type Position, type TakItem, toChange } from "./cot.ts";
 import { sendTestMarker } from "./dev-test-write.ts";
+import { nextBrightness } from "./display.ts";
+import { TouchDensity } from "./DisplayControls.tsx";
 import { DrawToolbar, UndoButton } from "./drawing/DrawToolbar.tsx";
 import { editGeometryEvent, editTarget } from "./drawing/edit-geometry.ts";
 import { MarkButton } from "./drawing/MarkPalette.tsx";
@@ -531,7 +533,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     },
     mgrsGrid: () => settings.setMgrsGrid(!settings.mgrsGrid),
     tracks: () => settings.setShowAllTracks(!settings.showAllTracks),
-    dim: () => settings.setDim(!settings.dim),
+    dim: () => settings.setBrightness(nextBrightness(settings.brightness)),
     replay: toggleReplay,
     locate,
     ...Object.fromEntries(DRAWER_IDS.map((id) => [`drawer.${id}`, () => toggleDrawer(id)])),
@@ -871,7 +873,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
           hidden={hidden}
           basemap={basemap}
           overlay={overlaySource && { source: overlaySource, opacity: settings.overlayOpacity }}
-          dim={settings.dim}
+          brightness={settings.brightness}
           mgrsGrid={settings.mgrsGrid}
           selectedUids={[...(selectedUid ? [selectedUid] : []), ...grouped]}
           onPick={({ uids, eventIds, at, position, shift }) => {
@@ -1184,7 +1186,11 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         accuracy={ownPosition.gpsFix?.accuracy}
         shareReason={shareReason}
         onOpenSharing={() => openDrawer("contacts")}
+        brightness={settings.brightness}
+        onBrightness={settings.setBrightness}
+        brightnessKey={shortcutOf("dim")}
       />
+      <TouchDensity density={settings.density} />
     </div>
   );
 };

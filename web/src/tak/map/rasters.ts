@@ -1,4 +1,5 @@
 import { GeoJSONSource, type Map as MapLibreMap } from "maplibre-gl";
+import { type Brightness, RASTER_PAINT } from "../display.ts";
 import { type MapSource, projectionOf } from "./basemaps.ts";
 import { registerTm35fin, TM35FIN, TM35FIN_BOUNDS } from "./tm35fin.ts";
 
@@ -54,7 +55,7 @@ export const showRasters = async (
   map: MapLibreMap,
   basemap: MapSource,
   overlay: { source: MapSource; opacity: number } | undefined,
-  dim: boolean,
+  brightness: Brightness,
 ) => {
   const call = {};
   latest.set(map, call);
@@ -66,8 +67,9 @@ export const showRasters = async (
   showRaster(map, "overlay", shownOverlay?.source);
   for (const id of ["basemap", "overlay"]) {
     if (!map.getLayer(id)) continue;
-    map.setPaintProperty(id, "raster-brightness-max", dim ? 0.55 : 1);
-    map.setPaintProperty(id, "raster-saturation", dim ? -0.4 : 0);
+    const paint = RASTER_PAINT[brightness];
+    map.setPaintProperty(id, "raster-brightness-max", paint["raster-brightness-max"]);
+    map.setPaintProperty(id, "raster-saturation", paint["raster-saturation"]);
   }
   if (shownOverlay) map.setPaintProperty("overlay", "raster-opacity", shownOverlay.opacity);
 };
