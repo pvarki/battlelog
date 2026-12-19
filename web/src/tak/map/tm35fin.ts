@@ -6,6 +6,7 @@ import {
   type TileMatrixSet,
 } from "maplibre-gl";
 import type { Position } from "../cot.ts";
+import { gridConvergence } from "../north.ts";
 import { utm } from "../utm.ts";
 import workerScriptUrl from "./tm35fin-worker.ts?worker&url";
 
@@ -45,11 +46,8 @@ const zone35 = utm(35, false);
 export const tm35finForward = (lonLat: Position): Position => zone35.forward(lonLat);
 export const tm35finInverse = (en: Position): Position => zone35.inverse(en);
 
-/** How far grid north is turned from true north, clockwise in degrees: the meridian convergence. */
-export const gridConvergence = ([lon, lat]: Position): number => {
-  const rad = Math.PI / 180;
-  return Math.atan(Math.tan((lon - 27) * rad) * Math.sin(lat * rad)) / rad;
-};
+/** The true bearing of TM35FIN's grid north at `at`: zone 35's, all over Finland. */
+export const tm35finConvergence = (at: Position): number => gridConvergence(at, 35);
 
 /** Whether `map` is drawn in TM35FIN, where directions are drawn from grid north. */
 export const inTm35fin = (map: MapLibreMap): boolean => map.getProjection()?.type === TM35FIN;
