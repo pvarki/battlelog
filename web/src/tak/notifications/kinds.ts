@@ -10,7 +10,7 @@ export type NoticeKinds = Record<NoticeSource, { shown: boolean; sound: boolean 
 export const NOTICE_KINDS_KEY = "battlelog.tak.noticeKinds";
 
 export const DEFAULT_NOTICE_KINDS: NoticeKinds = {
-  direct: { shown: true, sound: true },
+  received: { shown: true, sound: false },
   feed: { shown: true, sound: false },
   package: { shown: true, sound: false },
   invite: { shown: true, sound: false },
@@ -18,7 +18,10 @@ export const DEFAULT_NOTICE_KINDS: NoticeKinds = {
 };
 
 export const KIND_LABELS: Record<NoticeSource, { label: string; hint: string }> = {
-  direct: { label: "Sent to me", hint: "Items sent to you or your role" },
+  received: {
+    label: "New map items",
+    hint: "Items someone placed or sent you, the first time they arrive",
+  },
   feed: { label: "Feed changes", hint: "New items and files in your feeds" },
   package: { label: "Packages", hint: "Data packages sent to you" },
   invite: { label: "Feed invitations", hint: "Feeds you are invited to" },
