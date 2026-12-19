@@ -40,6 +40,8 @@ export type TakItem = {
   course?: number;
   /** Callsign of whoever placed the item. */
   creator?: string;
+  /** TAK uid of whoever placed the item, from the `p-p` link or a shape's `<creator>`. */
+  creatorUid?: string;
   stroke?: TakColor;
   strokeWidth?: number;
   fill?: TakColor;
@@ -430,6 +432,7 @@ export const toChange = (event: CotEvent): TakChange | null => {
     speed: num(attr("track", "speed")),
     course: num(attr("track", "course")),
     creator: parent?.getAttribute("parent_callsign") ?? undefined,
+    creatorUid: parent?.getAttribute("uid") ?? attr("creator", "uid"),
     stroke: argbToColor(
       value("strokeColor") ?? attr("link_attr", "color") ?? attr("color", "argb") ?? value("color"),
     ),

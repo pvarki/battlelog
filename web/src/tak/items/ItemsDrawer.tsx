@@ -14,24 +14,41 @@ import {
   IconChevronRight,
   IconDownload,
   IconEye,
-  IconEyeOff,
+  IconLasso,
   IconSearch,
 } from "@tabler/icons-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
-import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { type Components, Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import { Placeholder } from "../../components/Placeholder.tsx";
 import { useStoredSetting } from "../../stored-setting.ts";
 import { useNow } from "../../use-now.ts";
 import type { Position, TakItem } from "../cot.ts";
 import { download } from "../download.ts";
+import type { EventLayer } from "../event-layers/layers.ts";
 import { teamColor } from "../items.ts";
 import { useMapView } from "../map/camera.ts";
-import { groupOf, groupTree, isHidden } from "../overlays.ts";
+import {
+  type Eye,
+  eyeOf,
+  GROUP_LABEL,
+  groupOf,
+  groupTree,
+  isHidden,
+  toggleEye,
+} from "../overlays.ts";
 import { PanelActions, PanelFooter, PanelMenu, ViewOption } from "../panel.tsx";
 import { kmlBlob } from "../plans/overlay-files.ts";
-import { FilterPills, FiltersMenu, SortMenu, useItemListSettings } from "./FilterControls.tsx";
-import { filterSources, filterTags, matchesFilters } from "./item-filters.ts";
+import type { MapSettings } from "../settings.ts";
+import { FilterPills, SortAndFilter, useItemListSettings } from "./FilterControls.tsx";
+import { filterSources, filterTags, inBounds, matchesFilters } from "./item-filters.ts";
 import { ItemRow } from "./ItemRow.tsx";
 import {
   ancestorKeys,
@@ -41,6 +58,7 @@ import {
   matchesQuery,
   type Row,
 } from "./items-list.ts";
+import { EyeIcon, MapOverlaysSection } from "./MapOverlaysSection.tsx";
 
 type Props = {
   items: TakItem[];
@@ -49,8 +67,13 @@ type Props = {
   /** Items picked together with Shift-click, to move or delete as a group. */
   grouped?: ReadonlySet<string>;
   onToggleGrouped?: (item: TakItem) => void;
-  hidden: ReadonlySet<string>;
-  onToggleGroup: (key: string) => void;
+  settings: MapSettings;
+  eventLayers: EventLayer[];
+  /** This client's TAK uid, for the Self authored filter. */
+  selfUid: string | undefined;
+  lassoing: boolean;
+  /** Starts the lasso, to act on many items at once; none while a tool is busy. */
+  onToggleLasso?: () => void;
   map: MapLibreMap | undefined;
   /** Distances are measured from here when known, else from the map centre. */
   ownPosition: Position | undefined;
@@ -58,15 +81,26 @@ type Props = {
   feeds: ReadonlyMap<string, ReadonlySet<string>>;
 };
 
-/** Every item in ATAK's overlay groups: the keyboard route to anything on the map, and what it shows. */
+const LIST_COMPONENTS: Components<Row, ReactNode> = { Footer: ({ context }) => context };
+
+const EYE_TITLE: Record<Eye, string> = {
+  on: "Shown on the map",
+  partial: "Partly shown on the map",
+  off: "Not on the map",
+};
+
+/** ATAK's Overlay Manager: every item in its overlay groups, with an eye per group, and the map's own overlays. */
 export const ItemsDrawer = ({
   items,
   selectedUid,
   onPick,
   grouped,
   onToggleGrouped,
-  hidden,
-  onToggleGroup,
+  settings,
+  eventLayers,
+  selfUid,
+  lassoing,
+  onToggleLasso,
   map,
   ownPosition,
   feeds,
@@ -90,8 +124,11 @@ export const ItemsDrawer = ({
   const view = useMapView(map);
   const from = ownPosition ?? view?.centre;
   const searching = query.trim() !== "";
+  const { hidden, setHidden } = settings;
   const listed = items.filter(
-    (i) => matchesQuery(i, query) && matchesFilters(i, filters, { now, view: view?.bounds, feeds }),
+    (i) =>
+      matchesQuery(i, query) &&
+      matchesFilters(i, filters, { now, view: view?.bounds, feeds, selfUid }),
   );
   const rows = listRows(listed, {
     sort,
@@ -100,6 +137,10 @@ export const ItemsDrawer = ({
     isOpen: (group) => isGroupOpen(group, groupOpen, searching),
   });
   const shown = listed.filter((i) => !isHidden(groupOf(i), hidden));
+  const bounds = view?.bounds;
+  const inViewCount = bounds ? listed.filter((i) => inBounds(i, bounds)).length : undefined;
+  const groupKeyList = [...new Set([...Object.keys(GROUP_LABEL), ...groupKeys(groupTree(items))])];
+  const onEye = (key: string) => setHidden(toggleEye(hidden, key, groupKeyList));
   const sources = filterSources(items, feeds);
   const tags = filterTags(items);
   const active = activeKey === undefined ? -1 : rows.findIndex((r) => r.key === activeKey);
@@ -179,7 +220,8 @@ export const ItemsDrawer = ({
           onPick={(e) => pickRow(row, e)}
         />
       );
-    const { group, open, ownHidden } = row;
+    const { group, open } = row;
+    const eye = eyeOf(group.key, hidden);
     return (
       <div className="tak-group-header">
         <UnstyledButton
@@ -199,23 +241,44 @@ export const ItemsDrawer = ({
           variant="subtle"
           color="gray"
           size="sm"
+          className="tak-om-eye"
+          data-eye={eye}
           aria-label={`Show ${group.label} on the map`}
-          aria-pressed={!ownHidden}
-          title={ownHidden ? "Not on the map" : "Shown on the map"}
-          onClick={() => onToggleGroup(group.key)}
+          aria-pressed={eye === "partial" ? "mixed" : eye === "on"}
+          title={EYE_TITLE[eye]}
+          onClick={() => onEye(group.key)}
         >
-          {ownHidden ? <IconEyeOff size={16} /> : <IconEye size={16} />}
+          <EyeIcon eye={eye} />
         </ActionIcon>
       </div>
     );
   };
 
   const treeShown = sort === "name" && !searching;
+  const overlaysSection = !searching && (
+    <MapOverlaysSection
+      settings={settings}
+      eventLayers={eventLayers}
+      open={groupOpen["map-overlays"] ?? false}
+      onOpen={(open) => setOpen("map-overlays", open)}
+      eventsOpen={groupOpen["battlelog-events"] ?? false}
+      onEventsOpen={(open) => setOpen("battlelog-events", open)}
+    />
+  );
 
   return (
     <Stack gap="xs" h="100%">
       <PanelActions>
         <PanelMenu>
+          <Menu.Item
+            leftSection={<IconDownload size={14} />}
+            disabled={shown.length === 0}
+            title="The items listed, without hidden groups"
+            onClick={() => download(kmlBlob("TAK overlays", shown), "tak-overlays.kml")}
+          >
+            Export {shown.length} as KML
+          </Menu.Item>
+          <Menu.Divider />
           <ViewOption checked={compact} onChange={setCompact}>
             Compact rows
           </ViewOption>
@@ -238,16 +301,19 @@ export const ItemsDrawer = ({
       </PanelActions>
       <TextInput
         size="xs"
-        placeholder="Filter by name, team, type or #tag"
-        aria-label="Filter items"
+        placeholder="Search items, #hashtags, callsigns"
+        aria-label="Search items"
         leftSection={<IconSearch size={14} />}
-        rightSectionWidth={56}
         rightSectionPointerEvents="all"
         rightSection={
-          <Group gap={2} wrap="nowrap">
-            <SortMenu sort={sort} setSort={setSort} />
-            <FiltersMenu filters={filters} setFilters={setFilters} sources={sources} tags={tags} />
-          </Group>
+          <SortAndFilter
+            filters={filters}
+            setFilters={setFilters}
+            sort={sort}
+            setSort={setSort}
+            sources={sources}
+            tags={tags}
+          />
         }
         value={query}
         onChange={(e) => setQuery(e.currentTarget.value)}
@@ -298,12 +364,15 @@ export const ItemsDrawer = ({
                   }
                 />
               )}
+              {overlaysSection}
             </Box>
           ) : (
             viewport && (
               <Virtuoso
                 ref={list}
                 customScrollParent={viewport}
+                context={overlaysSection}
+                components={LIST_COMPONENTS}
                 data={rows}
                 computeItemKey={(_, row) => row.key}
                 itemContent={(index, row) => (
@@ -327,16 +396,33 @@ export const ItemsDrawer = ({
         </ScrollArea>
       </Box>
       <PanelFooter>
-        <Button
-          size="xs"
-          variant="default"
-          leftSection={<IconDownload size={14} />}
-          disabled={shown.length === 0}
-          title="The items listed, without hidden groups"
-          onClick={() => download(kmlBlob("TAK overlays", shown), "tak-overlays.kml")}
-        >
-          Export {shown.length} as KML
-        </Button>
+        <Group gap="xs" wrap="nowrap" w="100%">
+          <Button
+            size="xs"
+            variant="default"
+            leftSection={<IconEye size={14} />}
+            disabled={hidden.size === 0}
+            title="Turn every group's eye back on"
+            onClick={() => setHidden(new Set())}
+          >
+            Show all
+          </Button>
+          <Button
+            size="xs"
+            variant={lassoing ? "light" : "default"}
+            leftSection={<IconLasso size={14} />}
+            disabled={!onToggleLasso}
+            aria-pressed={lassoing}
+            title="Lasso items on the map to act on them together"
+            onClick={onToggleLasso}
+          >
+            {lassoing ? "Selecting…" : "Select…"}
+          </Button>
+          <span className="tak-om-count">
+            {listed.length} items
+            {inViewCount !== undefined && ` · ${inViewCount} in view`}
+          </span>
+        </Group>
       </PanelFooter>
     </Stack>
   );

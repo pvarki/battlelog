@@ -49,6 +49,7 @@ test("a placed marker keeps its symbol, creator and remarks", () => {
   expect(change.item).toMatchObject({
     sidc: "10061000001211000000",
     creator: "SUSI11",
+    creatorUid: "parent",
     remarks: "Konekivääri",
   });
 });
