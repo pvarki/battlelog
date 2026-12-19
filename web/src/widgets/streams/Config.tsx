@@ -1,10 +1,18 @@
-import { ActionIcon, Group, SegmentedControl, Select, Stack, TextInput } from "@mantine/core";
+import {
+  ActionIcon,
+  Button,
+  Group,
+  SegmentedControl,
+  Select,
+  Stack,
+  TextInput,
+} from "@mantine/core";
 import { IconRefresh } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import type { WidgetConfigProps } from "../../dashboard/registry.ts";
 import { TitleInput } from "../../dashboard/TitleInput.tsx";
-import type { SourceType } from "../../media/source.ts";
+import { isBrowserPlayable, type SourceType } from "../../media/source.ts";
 import {
   containsPassword,
   playbackPath,
@@ -115,12 +123,31 @@ function CameraPicker({ config, onChange }: WidgetConfigProps<CameraConfig>) {
   );
 }
 
-const StreamsConfigForm = ({ config, onChange }: WidgetConfigProps<StreamsConfig>) => {
-  const { title, showOnMobile } = config;
-  const [passwordRejected, setPasswordRejected] = useState(false);
+function urlError(url: string) {
+  if (containsPassword(url)) return "URL rejected. Remove the password or choose MediaMTX.";
+  if (url.length > 2000) return "The URL must be at most 2000 characters.";
+  if ((!isBrowserPlayable(url) && !/^(\.{1,2})?\//.test(url)) || !URL.canParse(url, location.href))
+    return "Enter an HTTP(S) URL or a relative path.";
+}
+
+const StreamsConfigForm = ({ config: saved, onChange }: WidgetConfigProps<StreamsConfig>) => {
+  const { title, showOnMobile } = saved;
+  const savedSource = saved.sourceType === "mediamtx" ? "mediamtx" : "external";
+  // Only committed sources may reach dashboard autosave, even while the title changes.
+  const [draft, setDraft] = useState<StreamsConfig | null>(null);
+  const config = draft ?? saved;
+  const url = config.sourceType === "mediamtx" ? "" : config.url.trim();
+  const error = url && urlError(url);
+  function apply(next: StreamsConfig) {
+    onChange({ ...next, title, showOnMobile });
+    setDraft(null);
+  }
+  function applyUrl() {
+    if (draft && draft.sourceType !== "mediamtx" && url && !error) apply({ ...draft, url });
+  }
   return (
     <Stack>
-      <TitleInput value={title} onChange={(title) => onChange({ ...config, title })} />
+      <TitleInput value={title} onChange={(title) => onChange({ ...saved, title })} />
       <SegmentedControl
         aria-label="Stream source"
         data={[
@@ -129,16 +156,16 @@ const StreamsConfigForm = ({ config, onChange }: WidgetConfigProps<StreamsConfig
         ]}
         value={config.sourceType === "mediamtx" ? "mediamtx" : "external"}
         onChange={(source) => {
-          setPasswordRejected(false);
-          onChange(
-            source === "mediamtx"
-              ? { title, showOnMobile, sourceType: "mediamtx", streamId: "" }
-              : { title, showOnMobile, sourceType: "auto", url: "" },
-          );
+          if (source === savedSource) setDraft(null);
+          else if (source === "mediamtx") setDraft({ sourceType: "mediamtx", streamId: "" });
+          else setDraft({ sourceType: "auto", url: "" });
         }}
       />
       {config.sourceType === "mediamtx" ? (
-        <CameraPicker config={config} onChange={onChange} />
+        <CameraPicker
+          config={config}
+          onChange={(next) => (next.streamId ? apply(next) : setDraft(next))}
+        />
       ) : (
         <>
           <TextInput
@@ -147,12 +174,10 @@ const StreamsConfigForm = ({ config, onChange }: WidgetConfigProps<StreamsConfig
             description="Everyone with access to this dashboard can see the URL. Leave out passwords."
             value={config.url}
             autoComplete="off"
-            error={passwordRejected && "URL rejected. Remove the password or choose MediaMTX."}
-            onChange={(e) => {
-              const url = e.currentTarget.value;
-              const rejected = containsPassword(url);
-              setPasswordRejected(rejected);
-              if (!rejected) onChange({ ...config, url });
+            error={error}
+            onChange={(e) => setDraft({ ...config, url: e.currentTarget.value })}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") applyUrl();
             }}
           />
           <Select
@@ -164,8 +189,11 @@ const StreamsConfigForm = ({ config, onChange }: WidgetConfigProps<StreamsConfig
             }
             data={SOURCE_OPTIONS}
             value={config.sourceType}
-            onChange={(v) => v && onChange({ ...config, sourceType: v as SourceType })}
+            onChange={(v) => v && setDraft({ ...config, sourceType: v as SourceType })}
           />
+          <Button disabled={!draft || !url || !!error} onClick={applyUrl}>
+            Apply URL
+          </Button>
         </>
       )}
     </Stack>
