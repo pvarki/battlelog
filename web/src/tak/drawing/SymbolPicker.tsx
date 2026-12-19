@@ -33,6 +33,7 @@ import {
 } from "./symbol-catalogue.ts";
 
 const MAX_RESULTS = 60;
+const SELECTED_OUTLINE = "2px solid var(--mantine-color-accent-4)";
 
 export const DEFAULT_SYMBOL: SymbolChoice = {
   symbol: QUICK_SYMBOLS[0]?.symbol as CatalogueSymbol,
@@ -41,6 +42,16 @@ export const DEFAULT_SYMBOL: SymbolChoice = {
   status: "present",
   headquarters: false,
 };
+
+/** The UI's text colour: the picker sits on a dark surface. */
+const ON_DARK = "#f6f7f9";
+
+/**
+ * milsymbol draws for a light background: frame lines, echelon, headquarters
+ * staff and unframed icons are black, which vanishes on the dark dialog. A
+ * light outline keeps every part visible against it, and text turns light.
+ */
+const ON_DARK_STYLE = { infoColor: ON_DARK, outlineColor: ON_DARK, outlineWidth: 2 };
 
 const SymbolImage = ({
   choice,
@@ -53,7 +64,11 @@ const SymbolImage = ({
 }) => (
   <img
     alt=""
-    src={new ms.Symbol(sidcOf(choice), { size, uniqueDesignation: name ?? "" }).toDataURL()}
+    src={new ms.Symbol(sidcOf(choice), {
+      size,
+      uniqueDesignation: name ?? "",
+      ...ON_DARK_STYLE,
+    }).toDataURL()}
   />
 );
 
@@ -74,7 +89,9 @@ const SymbolButton = ({
       aria-pressed={selected}
       onClick={onClick}
       style={{
-        outline: selected ? "2px solid var(--mantine-color-accent-4)" : undefined,
+        outline: selected ? SELECTED_OUTLINE : undefined,
+        // Inside the button, so no scroll edge or overlay clips it in the first or last row.
+        outlineOffset: -2,
         borderRadius: 4,
         height: 40,
       }}
@@ -141,10 +158,9 @@ export const SymbolPicker = ({ value, onChange, name }: Props) => {
                   px={4}
                   py={2}
                   style={{
-                    outline:
-                      symbol.id === value.symbol.id
-                        ? "2px solid var(--mantine-color-accent-4)"
-                        : undefined,
+                    outline: symbol.id === value.symbol.id ? SELECTED_OUTLINE : undefined,
+                    outlineOffset: -2,
+                    borderRadius: 4,
                   }}
                 >
                   <Group gap="xs" wrap="nowrap">
