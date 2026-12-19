@@ -113,6 +113,7 @@ const toast = () => {
   if (first)
     notifications.show({
       id: TOAST_ID,
+      autoClose: 10_000,
       title: pending.length === 1 ? first.feed : "Feed updates",
       message:
         pending.length === 1
