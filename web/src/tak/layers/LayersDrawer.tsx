@@ -12,6 +12,8 @@ import {
   Text,
   UnstyledButton,
 } from "@mantine/core";
+import { useFileDialog } from "@mantine/hooks";
+import { notifications } from "@mantine/notifications";
 import {
   IconCheck,
   IconDots,
@@ -20,6 +22,7 @@ import {
   IconPlus,
   IconStack2,
   IconTrash,
+  IconUpload,
 } from "@tabler/icons-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useState } from "react";
@@ -28,11 +31,13 @@ import { SectionHeading } from "../../components/SectionHeading.tsx";
 import { LayerDialog } from "../event-layers/LayerDialog.tsx";
 import type { EventLayer } from "../event-layers/layers.ts";
 import { DEFAULT_BASEMAP, type MapSource } from "../map/basemaps.ts";
+import { blockedAsHttp } from "../map/custom-sources.ts";
 import { canSaveArea } from "../map/offline-area.ts";
 import { removeOfflineMap } from "../map/offline-maps.ts";
 import { PanelActions, PanelFooter, PanelMenu, ToggleRow, ViewOption } from "../panel.tsx";
 import type { MapSettings } from "../settings.ts";
 import { AddMapDialog } from "./AddMapDialog.tsx";
+import { importPackage, ImportPackageDialog, type PackageSummary } from "./ImportPackageDialog.tsx";
 import { useSaveArea } from "./save-area.ts";
 
 type Props = {
@@ -65,6 +70,23 @@ export const LayersDrawer = ({
   const [addingMap, setAddingMap] = useState(false);
   const [removing, setRemoving] = useState<MapSource>();
   const saving = useSaveArea(map);
+  const [imported, setImported] = useState<PackageSummary>();
+  const packageDialog = useFileDialog({
+    accept: ".zip,application/zip",
+    multiple: false,
+    resetOnOpen: true,
+    onChange: (files) => {
+      const file = files?.[0];
+      if (!file) return;
+      importPackage(file, settings, sources).then(setImported, (err: unknown) =>
+        notifications.show({
+          color: "danger",
+          title: "Couldn't import package",
+          message: err instanceof Error ? err.message : String(err),
+        }),
+      );
+    },
+  });
   const shown = settings.shownEventLayers;
 
   const remove = (source: MapSource) => {
@@ -81,6 +103,14 @@ export const LayersDrawer = ({
           <ViewOption checked={settings.dim} onChange={settings.setDim}>
             Dim background map
           </ViewOption>
+          <Menu.Divider />
+          <Menu.Item
+            leftSection={<IconUpload size={14} />}
+            title="An ATAK data package (.zip): maps, icon sets, map items"
+            onClick={packageDialog.open}
+          >
+            Import package…
+          </Menu.Item>
         </PanelMenu>
       </PanelActions>
       <ScrollArea style={{ flex: 1 }} offsetScrollbars="present">
@@ -201,6 +231,7 @@ export const LayersDrawer = ({
         />
       )}
       <AddMapDialog settings={settings} opened={addingMap} onClose={() => setAddingMap(false)} />
+      <ImportPackageDialog summary={imported} onClose={() => setImported(undefined)} />
       <ConfirmDialog
         opened={!!removing}
         onClose={() => setRemoving(undefined)}
@@ -236,19 +267,32 @@ const MapRow = ({
   const note = isOverlay
     ? `Overlay ${Math.round(settings.overlayOpacity * 100)} %`
     : ORIGIN_NOTE[source.origin];
+  const blocked = blockedAsHttp(source.spec.tiles);
   return (
     <>
       <Group className="tak-row" gap={6} wrap="nowrap" data-selected={isBasemap || undefined}>
         <UnstyledButton
           role="radio"
           aria-checked={isBasemap}
+          title={
+            blocked
+              ? "This map is served over http, which browsers block on an https page. It works once its server offers https."
+              : undefined
+          }
           onClick={() => settings.setBasemap(source.id)}
           style={{ flex: 1, minWidth: 0 }}
         >
           <Group gap={6} wrap="nowrap">
-            <Text fz="sm" truncate style={{ flex: 1 }}>
-              {source.label}
-            </Text>
+            <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
+              <Text fz="sm" truncate>
+                {source.label}
+              </Text>
+              {blocked && (
+                <Text fz="xs" c="warning.4">
+                  http only: blank on this page
+                </Text>
+              )}
+            </Stack>
             {note && (
               <Text fz="xs" c={isOverlay ? undefined : "dimmed"}>
                 {note}
