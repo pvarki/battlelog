@@ -19,8 +19,9 @@ const MML_ATTRIBUTION = "© Maanmittauslaitos (CC BY 4.0)";
 const mmlWmts = (layer: string, format: "png" | "jpg") =>
   `https://avoin-karttakuva.maanmittauslaitos.fi/avoin/wmts/1.0.0/${layer}/default/WGS84_Pseudo-Mercator/{z}/{y}/{x}.${format}?api-key=${MML_KEY}`;
 
+// Transparent PNG: outside its data Kapsi paints JPEG tiles white, a flash on the dark UI.
 const kapsiWms = (layer: string) =>
-  `https://tiles.kartat.kapsi.fi/${layer}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=${layer}&STYLES=&SRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/jpeg`;
+  `https://tiles.kartat.kapsi.fi/${layer}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=${layer}&STYLES=&SRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/png&TRANSPARENT=true`;
 
 /** A raster map: a background, or an overlay drawn over one. */
 export type MapSource = {
