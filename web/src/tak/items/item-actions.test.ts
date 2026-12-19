@@ -1,6 +1,13 @@
 import { expect, test } from "vitest";
 import type { TakItem } from "../cot.ts";
-import { type ActionContext, isPointItem, itemActions, unitStatusOfItem } from "./item-actions.ts";
+import {
+  type ActionContext,
+  isPointItem,
+  itemActions,
+  itemSlots,
+  moreActions,
+  unitStatusOfItem,
+} from "./item-actions.ts";
 
 const item = (type: string, extra: Partial<TakItem> = {}): TakItem => ({
   uid: "x",
@@ -30,7 +37,6 @@ test("a writable unit offers everything", () => {
     exportTrack: true,
     markDestroyed: true,
     delete: true,
-    more: true,
   });
 });
 
@@ -93,8 +99,37 @@ test("tracks are for single points, not ellipses or shapes", () => {
   expect(itemActions(line, ctx).exportTrack).toBe(false);
 });
 
-test("a draft with nothing writable has an empty More menu", () => {
-  expect(itemActions(item("a-h-G", { draft: true }), { ...ctx, readOnlyReason: "x" }).more).toBe(
-    false,
-  );
+test("markers and TAK users keep their three buttons in the same places", () => {
+  expect(itemSlots(item("a-h-G"))).toEqual(["send", "centre", "edit"]);
+  expect(itemSlots(item("a-f-G-U-C", { team: "Cyan" }))).toEqual(["chat", "centre", "follow"]);
+});
+
+test("More holds the rest, Delete last, nothing that is already a button", () => {
+  const marker = item("a-h-G");
+  expect(
+    moreActions(marker, itemActions(marker, ctx), { canMove: true, bloodhound: true }),
+  ).toEqual([
+    "follow",
+    "move",
+    "bloodhound",
+    "attachPhoto",
+    "log",
+    "exportTrack",
+    "markDestroyed",
+    "delete",
+  ]);
+  const user = item("a-f-G-U-C", { team: "Cyan" });
+  const userActions = itemActions(user, { ...ctx, readOnlyReason: "their device" });
+  expect(moreActions(user, userActions, { canMove: false, bloodhound: true })).toEqual([
+    "bloodhound",
+    "send",
+    "log",
+    "exportTrack",
+  ]);
+});
+
+test("a read-only draft offers only following in More", () => {
+  const draft = item("a-h-G", { draft: true });
+  const actions = itemActions(draft, { ...ctx, readOnlyReason: "x" });
+  expect(moreActions(draft, actions, { canMove: true, bloodhound: false })).toEqual(["follow"]);
 });
