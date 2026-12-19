@@ -1,6 +1,7 @@
 import {
   ActionIcon,
   Anchor,
+  Autocomplete,
   Box,
   Button,
   FileButton,
@@ -13,14 +14,18 @@ import {
   Text,
   Textarea,
   TextInput,
+  UnstyledButton,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import {
+  IconChevronLeft,
+  IconChevronRight,
   IconClipboardCopy,
   IconCopy,
   IconDots,
   IconDownload,
   IconFileImport,
+  IconFolder,
   IconPencil,
   IconPlus,
   IconSearch,
@@ -43,11 +48,21 @@ import {
   toExportJson,
   widgetEventPointers,
 } from "./transfer.ts";
+import {
+  buildTree,
+  folderOf,
+  folderPaths,
+  itemCount,
+  joinPath,
+  nodesAt,
+  splitPath,
+} from "./tree.ts";
 
 /** Matches the server's cap, so the field can't compose a body the API rejects. */
 const DESCRIPTION_MAX = 280;
 
 const widgetCount = (n: number) => `${n} widget${n === 1 ? "" : "s"}`;
+const templateCount = (n: number) => `${n} template${n === 1 ? "" : "s"}`;
 
 // Above this many templates, eyeballing the list stops working and it gets a
 // search box. Below it, the box is one more thing to read for no gain.
@@ -112,6 +127,10 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
   const [form, setForm] = useState({ name: "", description: "" });
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [templateQuery, setTemplateQuery] = useState("");
+  // The folder the template picker shows ("" is the top level), and the one a
+  // template being saved goes into. Folders are the "/" in a template's name.
+  const [templateFolder, setTemplateFolder] = useState("");
+  const [saveFolder, setSaveFolder] = useState("");
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState("");
   const [importError, setImportError] = useState<string | null>(null);
@@ -120,6 +139,10 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
   const templates = all.filter((d) => d.isTemplate);
   const shownTemplates = templates.filter((t) => matchesQuery(t, templateQuery));
   const searchable = templates.length > SEARCH_FROM;
+  const templateFolders = folderPaths(templates.map((t) => t.name));
+  // A search lists every match by its full name; otherwise the picker walks folders.
+  const searchingTemplates = templateQuery.trim() !== "";
+  const templatesHere = nodesAt(buildTree(templates), templateFolder);
 
   // Navigation alone keeps the root loader's list: the side panel only refetches when invalidated.
   const openCreated = async (dashboardId: string) => {
@@ -187,20 +210,25 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
     open({ kind: "new" }, "", null);
   };
 
-  // Pre-picks the first template, so the common single-template case is one
-  // click from an editable name instead of two.
+  // Opens at the top folder level. A lone template is pre-picked, so that case
+  // is one click from an editable name instead of two; with folders, a pick
+  // made for the user would sit hidden inside one.
   const openFromTemplate = () => {
-    const first = templates[0];
-    if (!first) return;
+    if (!templates.length) return;
+    const only = templates.length === 1 ? templates[0] : undefined;
     setTemplateQuery("");
-    setTemplateId(first.id);
-    open({ kind: "fromTemplate" }, first.name, first.description);
+    setTemplateFolder("");
+    setTemplateId(only?.id ?? null);
+    open({ kind: "fromTemplate" }, only?.name ?? "", only?.description ?? null);
   };
 
   // Naming the template here is the point: reusing the dashboard's name is what
   // made a second save collide with the first and report an unfixable failure.
-  const openSaveTemplate = (d: DashboardResponse) =>
-    open({ kind: "saveTemplate", id: d.id }, d.name, d.description);
+  // The folder gets its own field; the name field holds only the template's own name.
+  const openSaveTemplate = (d: DashboardResponse) => {
+    setSaveFolder(folderOf(d.name));
+    open({ kind: "saveTemplate", id: d.id }, splitPath(d.name).leaf, d.description);
+  };
 
   const pickTemplate = (id: string) => {
     const next = templates.find((t) => t.id === id);
@@ -246,7 +274,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
     if (!current) return;
     if (target.kind === "saveTemplate") {
       create({
-        name,
+        name: joinPath(saveFolder, name),
         description,
         isTemplate: true,
         // Without this every dashboard made from the template would write into
@@ -483,6 +511,31 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
     </Text>
   );
 
+  // One template in the picker, labelled by its name inside the folder shown,
+  // or by its full name in search results.
+  const templateCard = (id: string, label: string) => {
+    const t = templates.find((x) => x.id === id);
+    if (!t) return null;
+    return (
+      <Radio.Card key={id} value={id} p="xs" withBorder>
+        <Group wrap="nowrap" align="center" gap="sm">
+          <Radio.Indicator />
+          <LayoutThumbnail widgets={t.widgets} />
+          <Box mih={0} style={{ flex: 1 }}>
+            <Text fz="sm" fw={500} truncate>
+              {label}
+            </Text>
+            <Text fz="xs" c="dimmed" lineClamp={1}>
+              {t.description
+                ? `${widgetCount(t.widgets.length)} · ${t.description}`
+                : widgetCount(t.widgets.length)}
+            </Text>
+          </Box>
+        </Group>
+      </Radio.Card>
+    );
+  };
+
   const modals = (
     <>
       <Modal
@@ -510,26 +563,56 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
               {/* Bounded, so the name field and Create button stay put however
                   many templates there are — the modal caps at the viewport, and
                   six cards used to be enough to push the button below the fold. */}
+              {!searchingTemplates && templateFolder && (
+                <Group gap={4} mt="xs" wrap="nowrap">
+                  <Button
+                    variant="subtle"
+                    size="compact-sm"
+                    leftSection={<IconChevronLeft size={14} />}
+                    onClick={() => setTemplateFolder(folderOf(templateFolder))}
+                  >
+                    {folderOf(templateFolder) ? "Up" : "All templates"}
+                  </Button>
+                  <Text fz="sm" fw={500} truncate>
+                    {templateFolder.replaceAll("/", " / ")}
+                  </Text>
+                </Group>
+              )}
               <Box mah={TEMPLATE_LIST_MAX_H} mt="xs" style={{ overflowY: "auto" }}>
-                <Stack gap="xs">
-                  {shownTemplates.map((t) => (
-                    <Radio.Card key={t.id} value={t.id} p="xs" withBorder>
-                      <Group wrap="nowrap" align="center" gap="sm">
-                        <Radio.Indicator />
-                        <LayoutThumbnail widgets={t.widgets} />
-                        <Box mih={0} style={{ flex: 1 }}>
-                          <Text fz="sm" fw={500} truncate>
-                            {t.name}
-                          </Text>
-                          <Text fz="xs" c="dimmed" lineClamp={1}>
-                            {t.description
-                              ? `${widgetCount(t.widgets.length)} · ${t.description}`
-                              : widgetCount(t.widgets.length)}
-                          </Text>
-                        </Box>
-                      </Group>
-                    </Radio.Card>
-                  ))}
+                {/* The padding keeps the first and last card's border, and the
+                    checked card's ring, inside the scroll box instead of under its edge. */}
+                <Stack gap="xs" p={2}>
+                  {!searchingTemplates &&
+                    templatesHere.map((node) =>
+                      node.kind === "folder" ? (
+                        <UnstyledButton
+                          key={node.path}
+                          aria-label={`Open folder ${node.name}`}
+                          onClick={() => setTemplateFolder(node.path)}
+                          p="xs"
+                          style={{
+                            border: "1px solid var(--mantine-color-default-border)",
+                            borderRadius: "var(--mantine-radius-default)",
+                          }}
+                        >
+                          <Group wrap="nowrap" align="center" gap="sm">
+                            <IconFolder size={20} />
+                            <Box mih={0} style={{ flex: 1 }}>
+                              <Text fz="sm" fw={500} truncate>
+                                {node.name}
+                              </Text>
+                              <Text fz="xs" c="dimmed">
+                                {templateCount(itemCount(node))}
+                              </Text>
+                            </Box>
+                            <IconChevronRight size={16} />
+                          </Group>
+                        </UnstyledButton>
+                      ) : (
+                        templateCard(node.id, node.name)
+                      ),
+                    )}
+                  {searchingTemplates && shownTemplates.map((t) => templateCard(t.id, t.name))}
                   {shownTemplates.length === 0 && (
                     <Placeholder
                       title="No matching template"
@@ -539,6 +622,17 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
                 </Stack>
               </Box>
             </Radio.Group>
+          )}
+          {target?.kind === "saveTemplate" && (
+            <Autocomplete
+              label="Folder"
+              description="Pick a folder or type a new one; leave empty for the top level. Use / for a folder inside a folder."
+              placeholder="No folder"
+              data={templateFolders}
+              value={saveFolder}
+              onChange={setSaveFolder}
+              maxLength={100}
+            />
           )}
           <TextInput
             label="Name"
