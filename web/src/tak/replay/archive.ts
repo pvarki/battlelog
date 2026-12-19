@@ -1,5 +1,7 @@
+import { takenFromArchive } from "../archive-filter.ts";
 import { type TakChange, toChange } from "../cot.ts";
 import { fetchArchive } from "../rest.ts";
+import { ownTakCallsign, takStore } from "../session.ts";
 import { inSlices } from "../slices.ts";
 import { archiveChunks, changeTime, mergeChanges, REPLAY_MAX_CHANGES } from "./replay.ts";
 
@@ -37,13 +39,18 @@ export const loadReplayChanges = async (
   let fetched: TakChange[] = [];
   /** Fetching stopped at the change limit here; anything older may have a gap after it. */
   let stoppedAt = Number.NEGATIVE_INFINITY;
+  const ownCallsign = await ownTakCallsign();
+  // Replay moves what this browser holds; it doesn't bring in items never delivered to it.
+  const taken = (change: TakChange) =>
+    takenFromArchive(change, ownCallsign) ||
+    (change.kind === "upsert" && takStore.recordOf(change.item.uid) !== undefined);
   for (const [i, [from, to]] of chunks.entries()) {
     onProgress(i / chunks.length);
     const events = await fetchArchive(new Date(from), new Date(to), signal);
     await inSlices(
       events,
       (slice) => {
-        fetched = fetched.concat(slice.flatMap((event) => toChange(event) ?? []));
+        fetched = fetched.concat(slice.flatMap((event) => toChange(event) ?? []).filter(taken));
       },
       signal,
     );
