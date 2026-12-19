@@ -3,12 +3,14 @@ import { type CotEvent, toChange } from "./cot.ts";
 import { dataPackageContents, type PackageContent } from "./datapackage-contents.ts";
 import { type CustomSource, parseAtakMapSource } from "./map/custom-sources.ts";
 import { type Iconset, parseIconset } from "./map/iconsets.ts";
+import { type Dem, readDem } from "./map/terrain.ts";
 import { MAX_PACKAGE_BYTES } from "./plans/plans.ts";
 import { parseCotXml } from "./protocol/cot-xml.ts";
 
 /** What a data package holds that BattleLog takes, and the entries it leaves out with why. */
 export type PackageImport = {
   sources: CustomSource[];
+  dems: Dem[];
   iconsets: Iconset[];
   /** Map items, for a draft plan. */
   events: CotEvent[];
@@ -21,6 +23,8 @@ type Kind = "cot" | "iconset" | "source" | "pref" | "terrain";
 
 // ATAK's import sorters by the content type a manifest may name; such an entry goes to that sorter only.
 const BY_CONTENT_TYPE: Record<string, Kind> = {
+  Terrain: "terrain",
+  terrain: "terrain",
   "CoT Event": "cot",
   "User Icon Set": "iconset",
   "ATAK Preferences": "pref",
@@ -71,7 +75,7 @@ export const readDataPackage = (
     maxTotalBytes: MAX_PACKAGE_BYTES,
   });
   if (!contents) throw new Error("No MANIFEST/manifest.xml: not a data package");
-  const result: PackageImport = { sources: [], iconsets: [], events: [], skipped: [] };
+  const result: PackageImport = { dems: [], sources: [], iconsets: [], events: [], skipped: [] };
   const skip = (path: string, why: string) => result.skipped.push({ path, why });
 
   const take = ({ path, contentType, data }: PackageContent) => {
@@ -83,7 +87,14 @@ export const readDataPackage = (
       );
       return;
     }
-    if (kind === "terrain") return skip(path, "Terrain isn't supported yet");
+    if (kind === "terrain") {
+      try {
+        result.dems.push(readDem(JSON.parse(strFromU8(data).replace(/^\uFEFF/, "")), newId()));
+      } catch {
+        skip(path, "Invalid or unsupported terrain definition");
+      }
+      return;
+    }
     if (kind === "iconset") return void result.iconsets.push(parseIconset(data));
     const text = strFromU8(data);
     if (kind === "source") return void result.sources.push(parseAtakMapSource(text, newId()));

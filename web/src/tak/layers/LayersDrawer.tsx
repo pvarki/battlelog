@@ -49,6 +49,7 @@ import { importPackage, ImportPackageDialog, type PackageSummary } from "./Impor
 import { OfflineTab } from "./OfflineTab.tsx";
 import { startAreaSelection } from "./save-area.ts";
 import { SavedViews } from "./SavedViews.tsx";
+import { TerrainControls } from "./TerrainControls.tsx";
 
 type Props = {
   settings: MapSettings;
@@ -179,6 +180,7 @@ export const LayersDrawer = ({
         />
       </Stack>
 
+      <TerrainControls settings={settings} map={map} basemap={basemap} />
       <Stack gap={6}>
         <SectionHeading>Brightness</SectionHeading>
         <BrightnessControl value={settings.brightness} onChange={settings.setBrightness} />

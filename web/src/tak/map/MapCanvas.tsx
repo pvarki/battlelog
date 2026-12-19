@@ -17,8 +17,10 @@ import type { EventFeature } from "../event-layers/layers.ts";
 import { labelOf } from "../items.ts";
 import type { MapView } from "../tools.ts";
 import type { MapSource } from "./basemaps.ts";
+import { compassClicks } from "./camera.ts";
 import type { Cursor } from "./cursor.ts";
 import { addEventLayers, eventsAt, useEventFeatures } from "./event-layers.ts";
+import { DRAG_THRESHOLD, followCameraGestures } from "./gestures.ts";
 import { addItemLayers } from "./item-layers.ts";
 import { followLaser } from "./laser.ts";
 import { followMenuPress } from "./map-context-menu.ts";
@@ -157,11 +159,16 @@ export const MapCanvas = ({
   const startView = useRef(view);
   const remember = useRef(rememberView ?? !view);
   const showZoomButtons = useRef(zoomButtons);
+  const cameraDragged = useRef(false);
 
   useEffect(() => {
     const m = new MapLibreMap({
       // Labels and symbols appear at once, like tiles (raster-fade-duration in rasters.ts).
       fadeDuration: 0,
+      maxPitch: 0,
+      touchPitch: false,
+      clickTolerance: DRAG_THRESHOLD,
+      dragRotate: false,
       container: container.current as HTMLDivElement,
       style: { version: 8, sources: {}, layers: [] },
       ...(startView.current ?? savedView()),
@@ -169,7 +176,9 @@ export const MapCanvas = ({
     });
     serveMapImages(m);
     if (showZoomButtons.current)
-      m.addControl(new NavigationControl({ visualizePitch: false }), "top-right");
+      m.addControl(new NavigationControl({ visualizePitch: true }), "top-right");
+    const compass = m.getContainer().querySelector<HTMLElement>(".maplibregl-ctrl-compass");
+    const stopCompass = compass && compassClicks(m, compass);
     m.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
     m.keyboard.enable();
     // Compact attribution opens expanded until the first drag; on a small widget it hides the map.
@@ -195,7 +204,7 @@ export const MapCanvas = ({
     m.on("rotateend", () => setBearing(m.getBearing()));
     m.on("projectiontransition", () => setProjection(m.getProjection()?.type));
     m.on("click", (e) => {
-      if (callbacks.current.passive) return;
+      if (callbacks.current.passive || cameraDragged.current) return;
       callbacks.current.onPick({
         uids: uidsAt(m, e.point),
         eventIds: eventsAt(m, e.point).map((p) => p.eventId),
@@ -206,9 +215,11 @@ export const MapCanvas = ({
     });
     const stopMenuPress = followMenuPress(m, (at, position) => {
       const { onMenu, passive } = callbacks.current;
-      if (!passive) onMenu?.({ uids: uidsAt(m, at), at, position });
+      if (!passive && !cameraDragged.current) onMenu?.({ uids: uidsAt(m, at), at, position });
     });
     m.on("mousedown", (e) => {
+      if (e.originalEvent.ctrlKey && !e.originalEvent.shiftKey && e.originalEvent.button === 0)
+        e.preventDefault();
       const { onBoxSelect, passive } = callbacks.current;
       if (passive || !onBoxSelect || !e.originalEvent.shiftKey || e.originalEvent.button !== 0)
         return;
@@ -236,6 +247,7 @@ export const MapCanvas = ({
     });
 
     return () => {
+      stopCompass?.();
       stopMenuPress();
       callbacks.current.onReady(undefined);
       m.remove();
@@ -251,29 +263,17 @@ export const MapCanvas = ({
 
   useEffect(() => {
     if (!map) return;
-    const {
-      dragPan,
-      scrollZoom,
-      boxZoom,
-      dragRotate,
-      keyboard,
-      doubleClickZoom,
-      touchPitch,
-      touchZoomRotate,
-    } = map;
-    for (const handler of [
-      dragPan,
-      scrollZoom,
-      boxZoom,
-      dragRotate,
-      keyboard,
-      doubleClickZoom,
-      touchPitch,
-    ])
+    const { dragPan, scrollZoom, boxZoom, keyboard, doubleClickZoom, touchPitch, touchZoomRotate } =
+      map;
+    if (panZoom && map.getMaxPitch() > 0) touchPitch.enable();
+    else touchPitch.disable();
+    for (const handler of [dragPan, scrollZoom, boxZoom, keyboard, doubleClickZoom])
       if (panZoom) handler.enable();
       else handler.disable();
+
     if (panZoom) touchZoomRotate.enable();
     else touchZoomRotate.disable();
+    if (panZoom) return followCameraGestures(map, cameraDragged);
   }, [map, panZoom]);
 
   const lassoing = !!onLasso;

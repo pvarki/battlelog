@@ -47,7 +47,7 @@ const mercatorForward = ([lon, lat]: Position): Position => {
 };
 
 /** The tile grid a map's tiles are cut on, and how lon/lat lands on it. */
-const gridOf = (template: TileTemplate) =>
+export const gridOf = (template: TileTemplate) =>
   template.projection === TM35FIN
     ? { matrix: TM35FIN_TILES, forward: tm35finForward }
     : { matrix: MERCATOR_TILES, forward: mercatorForward };
@@ -107,6 +107,7 @@ export const tilesIn = (area: AreaRing, z: number, template: TileTemplate): Tile
       const minX = originX + x * size;
       const maxY = originY - y * size;
       if (squareMeetsRing(minX, maxY - size, minX + size, maxY, ring)) tiles.push({ z, x, y });
+      if (tiles.length > MAX_AREA_TILES) return tiles;
     }
   }
   return tiles;

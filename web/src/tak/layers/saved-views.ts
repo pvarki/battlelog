@@ -2,6 +2,8 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import { z } from "zod";
 import { type CoordFormat, formatCoord } from "../coords.ts";
 import { type MapSource, projectionOf } from "../map/basemaps.ts";
+import { MAX_TILT, setCameraMode } from "../map/camera.ts";
+import { terrainSchema, type TerrainSettings } from "../map/terrain.ts";
 
 /** ATAK's Favs: a place, zoom, bearing and tilt, and the map it was seen on. */
 export type SavedView = {
@@ -11,7 +13,9 @@ export type SavedView = {
   zoom: number;
   bearing: number;
   pitch: number;
+  threeD?: boolean;
   basemap: string;
+  terrain?: TerrainSettings;
 };
 
 const savedViewSchema = z.object({
@@ -21,21 +25,30 @@ const savedViewSchema = z.object({
   zoom: z.number(),
   bearing: z.number(),
   pitch: z.number(),
+  threeD: z.boolean().optional(),
   basemap: z.string(),
+  terrain: terrainSchema.optional(),
 });
 
 /** Stored views may come from an imported settings file: one that's malformed is skipped. */
 export const validViews = (list: readonly unknown[]): SavedView[] =>
   list.filter((v): v is SavedView => savedViewSchema.safeParse(v).success);
 
-export const viewOf = (map: MapLibreMap, name: string, basemap: string): SavedView => ({
+export const viewOf = (
+  map: MapLibreMap,
+  name: string,
+  basemap: string,
+  terrain: TerrainSettings,
+): SavedView => ({
   id: crypto.randomUUID(),
   name,
   centre: map.getCenter().toArray(),
   zoom: map.getZoom(),
   bearing: map.getBearing(),
   pitch: map.getPitch(),
+  threeD: map.getMaxPitch() > 0,
   basemap,
+  terrain,
 });
 
 /** The row's second line, as ATAK's Favs list: map, zoom and the place in the viewer's format. */
@@ -66,11 +79,21 @@ export const goToView = (
   view: SavedView,
   sources: readonly MapSource[],
   setBasemap: (id: string) => void,
+  setTerrain: (value: TerrainSettings) => void,
 ) => {
   const source = sources.find((s) => s.id === view.basemap);
   if (source) setBasemap(source.id);
-  const fly = () =>
-    map.flyTo({ center: view.centre, zoom: view.zoom, bearing: view.bearing, pitch: view.pitch });
+  if (view.terrain) setTerrain(view.terrain);
+  const fly = () => {
+    const threeD = view.threeD ?? view.pitch > 0;
+    setCameraMode(map, threeD);
+    map.flyTo({
+      center: view.centre,
+      zoom: view.zoom,
+      bearing: view.bearing,
+      pitch: threeD ? Math.min(view.pitch, MAX_TILT) : 0,
+    });
+  };
   const projected = () =>
     !source || (map.getProjection()?.type ?? "mercator") === projectionOf(source);
   const flyWhenProjected = (frames: number) =>
