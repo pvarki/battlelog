@@ -1,6 +1,6 @@
 import type { Bullseye, Position, TakItem } from "../cot.ts";
-import { formatMils } from "../drawing/measure.ts";
 import { destination } from "../geo.ts";
+import { formatMils, northOffset, type NorthRef } from "../north.ts";
 
 /** A bullseye has a labelled spoke every 30° and a tick every 10° between them. */
 const SPOKE_EVERY = 30;
@@ -44,26 +44,31 @@ const bearingText = (degrees: number, mils: boolean) =>
   mils ? formatMils(degrees) : String(Math.round(degrees) % 360).padStart(3, "0");
 
 /**
- * The bullseye's spokes and ticks, and each spoke's bearing just outside the
- * circle. Read from the edge in to the centre, a spoke shows its back bearing.
+ * The bullseye's spokes and ticks from `northRef`'s north, as ATAK turns them,
+ * and each spoke's bearing just outside the circle, the north one marked with
+ * the reference. Read from the edge in to the centre, a spoke shows its back bearing.
  */
 export const bullseyeMarks = (
   centre: Position,
   bullseye: Bullseye,
+  northRef: NorthRef,
 ): { lines: Position[][]; labels: { at: Position; text: string }[] } => {
   const { radius, mils, edgeToCenter } = bullseye;
+  const north = northOffset(northRef, centre);
   const lines: Position[][] = [];
   const labels: { at: Position; text: string }[] = [];
   for (let bearing = 0; bearing < 360; bearing += TICK_EVERY) {
-    const edge = destination(centre, radius, bearing);
+    const towards = north + bearing;
+    const edge = destination(centre, radius, towards);
     if (bearing % SPOKE_EVERY !== 0) {
-      lines.push([destination(centre, radius * (1 - TICK_LENGTH), bearing), edge]);
+      lines.push([destination(centre, radius * (1 - TICK_LENGTH), towards), edge]);
       continue;
     }
     lines.push([centre, edge]);
+    const text = bearingText(edgeToCenter ? (bearing + 180) % 360 : bearing, mils);
     labels.push({
-      at: destination(centre, radius * LABEL_DISTANCE, bearing),
-      text: bearingText(edgeToCenter ? (bearing + 180) % 360 : bearing, mils),
+      at: destination(centre, radius * LABEL_DISTANCE, towards),
+      text: bearing === 0 ? `${text}${mils ? " " : "°"}${northRef}` : text,
     });
   }
   return { lines, labels };

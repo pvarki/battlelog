@@ -27,6 +27,7 @@ import { anchorOf, describeType, hasPosition, labelOf } from "./items.ts";
 import type { MapSource } from "./map/basemaps.ts";
 import { mapImageBlob, printImage } from "./map/map-image.ts";
 import type { Mission } from "./missions/missions.ts";
+import { formatDegrees, type NorthRef } from "./north.ts";
 import { createPlan, type Plan, setActivePlan } from "./plans/plans.ts";
 import type { MapSettings } from "./settings.ts";
 
@@ -81,6 +82,7 @@ export type WorkspaceCommands = {
   items: TakItem[];
   currentItem: (uid: string) => TakItem | undefined;
   coordFormat: CoordFormat;
+  northRef: NorthRef;
   ownPosition: Position | undefined;
   selfCallsign: string | undefined;
   pick: (item: TakItem) => void;
@@ -115,7 +117,7 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
   const where = (item: TakItem) => {
     if (!w.ownPosition || !hasPosition(item)) return "";
     const at = anchorOf(item);
-    return ` · ${formatDistance(distance(w.ownPosition, at))} ${Math.round(bearing(w.ownPosition, at)) % 360}°`;
+    return ` · ${formatDistance(distance(w.ownPosition, at))} ${formatDegrees(bearing(w.ownPosition, at), w.northRef, w.ownPosition)}`;
   };
 
   const itemActions = (item: TakItem): Command[] => {

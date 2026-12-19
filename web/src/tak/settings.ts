@@ -2,11 +2,22 @@ import { useStoredSetting } from "../stored-setting.ts";
 import type { CoordFormat } from "./coords.ts";
 import { DEFAULT_BASEMAP } from "./map/basemaps.ts";
 import type { CustomSource } from "./map/custom-sources.ts";
+import { DEFAULT_NORTH_REF, isNorthRef, type NorthRef } from "./north.ts";
 import { SAVING_KEY } from "./picture-cache.ts";
 import { DEFAULT_ROLE, DEFAULT_TEAM } from "./position/self-sa.ts";
 
+/** Which north bearings are shown from; every reader of it follows a change at once. */
+export const useNorthRef = () => {
+  const [stored, setNorthRef] = useStoredSetting<NorthRef>({
+    key: "battlelog.tak.northRef",
+    defaultValue: DEFAULT_NORTH_REF,
+  });
+  return [isNorthRef(stored) ? stored : DEFAULT_NORTH_REF, setNorthRef] as const;
+};
+
 /** Per-viewer map preferences, remembered in this browser only. */
 export const useMapSettings = () => {
+  const [northRef, setNorthRef] = useNorthRef();
   const [coordFormat, setCoordFormat] = useStoredSetting<CoordFormat>({
     key: "battlelog.tak.coordFormat",
     defaultValue: "mgrs",
@@ -80,6 +91,8 @@ export const useMapSettings = () => {
   return {
     coordFormat,
     setCoordFormat,
+    northRef,
+    setNorthRef,
     basemap,
     setBasemap,
     overlay,
