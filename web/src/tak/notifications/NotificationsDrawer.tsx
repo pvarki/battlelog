@@ -59,7 +59,7 @@ const SOURCE_ICON = {
 } as const;
 
 /** The item's symbol in its affiliation's frame, or an icon for what has none. */
-const NoticeSymbol = ({ notice, item }: { notice: Notice; item: TakItem | undefined }) => {
+export const NoticeSymbol = ({ notice, item }: { notice: Notice; item: TakItem | undefined }) => {
   const sidc = item
     ? sidcOf(item)
     : notice.itemType && sidcOf({ type: notice.itemType } as TakItem);

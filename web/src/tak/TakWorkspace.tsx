@@ -75,6 +75,7 @@ import { PickChooser } from "./map/PickChooser.tsx";
 import { ConnectionBanner, MapButtons } from "./MapButtons.tsx";
 import { MapChrome } from "./MapChrome.tsx";
 import { MissionsDrawer } from "./missions/MissionsDrawer.tsx";
+import { OnlyFeedChip } from "./missions/OnlyFeedChip.tsx";
 import { feedItemUids, useMissions, useMissionsSync } from "./missions/store.ts";
 import { useMissionSubscriptions } from "./missions/writes.ts";
 import { isUnreadNotice, type Notice } from "./notifications/notices.ts";
@@ -209,6 +210,7 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
     missions,
     shownMissions,
     activePlan,
+    onlyFeed: settings.onlyFeed,
   });
   const { submitAll, submit, readOnlyReason, canChange, latestStep, undoReason, undo } =
     useTakWrites({
@@ -729,6 +731,8 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
         onPick={pick}
         callsignOf={callsignOf}
         clientUid={writerUid}
+        onlyFeed={settings.onlyFeed}
+        onOnlyFeed={settings.setOnlyFeed}
       />
     ) : id === "items" ? (
       <ItemsDrawer
@@ -1029,6 +1033,9 @@ export const TakWorkspace = ({ view, selection, onSelect }: Props) => {
                 onDismiss={() => setRelock(undefined)}
               />
             )
+          )}
+          {settings.onlyFeed && (
+            <OnlyFeedChip name={settings.onlyFeed} onShowAll={() => settings.setOnlyFeed(null)} />
           )}
           {rab.shown && (
             <RabCard

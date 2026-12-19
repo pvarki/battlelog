@@ -125,10 +125,21 @@ export const useMapSettings = () => {
     defaultValue: [],
   });
   const shownMissions = new Set(shownMissionList);
-  const toggleMission = (name: string) =>
+  const [onlyFeed, setOnlyFeedStored] = useStoredSetting<string | null>({
+    key: "battlelog.tak.onlyFeed",
+    defaultValue: null,
+  });
+  const toggleMission = (name: string) => {
+    if (shownMissions.has(name) && onlyFeed === name) setOnlyFeedStored(null);
     setShownMissionList((list) =>
       list.includes(name) ? list.filter((n) => n !== name) : [...list, name],
     );
+  };
+  /** ATAK's "show non-feed content" off: the map draws only this feed's items. */
+  const setOnlyFeed = (name: string | null) => {
+    if (name) setShownMissionList((list) => (list.includes(name) ? list : [...list, name]));
+    setOnlyFeedStored(name);
+  };
   const [shownEventLayerList, setShownEventLayerList] = useStoredSetting<string[]>({
     key: "battlelog.tak.shownEventLayers",
     defaultValue: [],
@@ -179,6 +190,8 @@ export const useMapSettings = () => {
     setHidden,
     shownMissions,
     toggleMission,
+    onlyFeed,
+    setOnlyFeed,
     shownEventLayers,
     setShownEventLayers: (ids: Iterable<string>) => setShownEventLayerList([...ids]),
     toggleEventLayer,

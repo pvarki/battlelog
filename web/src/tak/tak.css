@@ -1879,3 +1879,120 @@ body:has(.tak-workspace[data-mobile] .tak-sos-own)
   height: 36px;
   padding-inline: 14px;
 }
+
+/* Data Sync: feed list, dashboard tiles, photos. */
+.tak-feed-row {
+  padding-block: 6px;
+}
+
+.tak-feed-row[data-available] .tak-feed-icon,
+.tak-feed-row[data-available] .mantine-Text-root[data-truncate]:first-of-type {
+  opacity: 0.75;
+}
+
+.tak-feed-row[data-selected] {
+  outline: 1px solid var(--mantine-color-accent-6);
+}
+
+.tak-feed-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--mantine-color-dark-5);
+  color: var(--mantine-color-dark-1);
+}
+
+.tak-feed-icon[data-size="lg"] {
+  width: 40px;
+  height: 40px;
+}
+
+.tak-feed-unread {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--mantine-color-danger-7);
+  color: var(--mantine-color-white);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.tak-feed-role {
+  flex-shrink: 0;
+  text-transform: none;
+}
+
+.tak-feed-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.tak-feed-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 4px 6px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-6);
+  color: var(--mantine-color-dark-1);
+}
+
+.tak-feed-tile:hover {
+  background: var(--mantine-color-dark-5);
+}
+
+.tak-feed-tile-unread {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.tak-feed-heading {
+  padding: 4px 6px;
+}
+
+.tak-feed-change {
+  display: block;
+  width: 100%;
+}
+
+.tak-feed-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 6px;
+}
+
+.tak-feed-photo {
+  position: relative;
+  margin: 0;
+}
+
+.tak-feed-photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-6);
+}
+
+.tak-feed-photo[data-unread] img {
+  outline: 2px solid var(--mantine-color-danger-6);
+}
+
+.tak-feed-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
