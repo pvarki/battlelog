@@ -41,7 +41,7 @@ const HELP = '.guide-help-button, [data-tour="help"]';
 
 const SETTINGS = '[aria-label="Settings"]';
 const FROM_TEMPLATE = '[aria-label="Add from template"]';
-const WIDGET_MENU = '[aria-label="Widget menu"]';
+const WIDGET_MENU = '[aria-label^="Widget menu"]';
 const FEED_MENU = '[aria-label^="Actions for"]';
 const OPEN_MENU = ".mantine-Menu-dropdown";
 
