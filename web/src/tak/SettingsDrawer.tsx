@@ -22,8 +22,9 @@ import {
 } from "@tabler/icons-react";
 import { type ComponentType, type ReactNode, useState } from "react";
 import { AppInfo } from "../components/AppInfo.tsx";
+import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { SectionHeading } from "../components/SectionHeading.tsx";
-import { ClearTakDataDialog } from "./ClearTakDataDialog.tsx";
+import { clearAllTakData } from "./clear-content.ts";
 import { COORD_FORMATS, type CoordFormat } from "./coords.ts";
 import { BrightnessControl, DensityControl } from "./DisplayControls.tsx";
 import { ShortcutsSection } from "./keys/ShortcutsSection.tsx";
@@ -204,7 +205,18 @@ export const SettingsDrawer = ({
         </PanelMenu>
       </PanelActions>
       {settingsImport.dialog}
-      <ClearTakDataDialog opened={clearing} onClose={() => setClearing(false)} />
+      <ConfirmDialog
+        opened={clearing}
+        onClose={() => setClearing(false)}
+        title="Clear all TAK data in this browser?"
+        confirmLabel="Clear now"
+        typeToConfirm="CLEAR"
+        onConfirm={clearAllTakData}
+      >
+        Plans, imported icon sets, offline maps, chat history, the saved picture, notices and all
+        map settings are permanently erased from this browser. Events on the BattleLog server and
+        data on the TAK server are not touched. Every open BattleLog tab reloads.
+      </ConfirmDialog>
 
       {page ? (
         <Stack gap="sm">
