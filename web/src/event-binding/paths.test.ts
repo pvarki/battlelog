@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { eventLabel, getPath, resolveBound, setPath } from "./paths.ts";
+import { eventLabel, getPath, listItemsText, picksOf, resolveBound, setPath } from "./paths.ts";
 
 const ID = "6f1c0a52-5c1e-4c1b-9a6e-0d6f2f6a1b11";
 
@@ -48,4 +48,20 @@ test("eventLabel prefers the label field and falls back to the header", () => {
   expect(eventLabel(event, "empty")).toBe("Drone 1");
   expect(eventLabel(event, "nope")).toBe("Drone 1");
   expect(eventLabel(event, "")).toBe("Drone 1");
+});
+
+test("listItemsText shows every item of a mixed list as text", () => {
+  expect(listItemsText(["Aino", 1, true, null, "", { label: "Pekka" }, { name: "Liisa" }])).toEqual(
+    ["Aino", "1", "true", "Pekka", '{"name":"Liisa"}'],
+  );
+  expect(listItemsText([])).toEqual([]);
+});
+
+test("picksOf turns a value left by another field type into one pick", () => {
+  expect(picksOf(["Aino", "Aino"])).toEqual(["Aino", "Aino"]);
+  expect(picksOf("Aino")).toEqual(["Aino"]);
+  expect(picksOf(5)).toEqual(["5"]);
+  expect(picksOf(false)).toEqual(["false"]);
+  expect(picksOf(null)).toEqual([]);
+  expect(picksOf("")).toEqual([]);
 });

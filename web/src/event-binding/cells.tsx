@@ -13,7 +13,7 @@ import {
 import { IconCheck } from "@tabler/icons-react";
 import { useState } from "react";
 import type { StatusOption, ValueSpec } from "./options.ts";
-import type { BoundState, BoundValue } from "./paths.ts";
+import { type BoundState, type BoundValue, picksOf } from "./paths.ts";
 
 // A value switched choice→count still holds its old string: render 0 instead
 // of NaN (a NaN would serialize to null and destroy the stored value).
@@ -55,13 +55,13 @@ export const ValueCell = ({
   }
   const readOnly = !spec.editable;
   if (spec.kind === "multi") {
-    const picked = Array.isArray(state.value)
-      ? state.value
-      : typeof state.value === "string" && state.value
-        ? [state.value]
-        : [];
     return (
-      <ChoiceList options={spec.options} picked={picked} readOnly={readOnly} onChange={onWrite} />
+      <ChoiceList
+        options={spec.options}
+        picked={picksOf(state.value)}
+        readOnly={readOnly}
+        onChange={onWrite}
+      />
     );
   }
   // A list in a single-value cell is shown only: editing it here would flatten it.
@@ -222,8 +222,9 @@ const ChoiceList = ({
   const colorOf = (value: string) => options.find((o) => o.value === value)?.color ?? "gray";
   const chips = picked.length ? (
     <Group gap={4}>
-      {picked.map((value) => (
-        <Badge key={value} color={colorOf(value)} tt="none">
+      {/* By position: a list written elsewhere may repeat a value. */}
+      {picked.map((value, i) => (
+        <Badge key={`${i}:${value}`} color={colorOf(value)} tt="none">
           {value}
         </Badge>
       ))}
