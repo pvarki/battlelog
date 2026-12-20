@@ -213,7 +213,7 @@ describe("ending names the unit without asking TAK", () => {
       units,
       submitAll,
     });
-    return (submitAll.mock.calls[0]?.[0][0] as CotEvent).detail;
+    return (submitAll.mock.calls[0]?.[0]?.[0] as CotEvent | undefined)?.detail ?? "";
   };
 
   test("by the list the page loaded, over the one this browser kept", async () => {

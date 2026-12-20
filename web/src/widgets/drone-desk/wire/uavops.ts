@@ -206,7 +206,11 @@ export type UavopsTrack = Envelope & {
 };
 
 export type UavopsItem =
-  UavopsMission | UavopsQuota | UavopsAssignment | UavopsDecline | UavopsTrack;
+  | UavopsMission
+  | UavopsQuota
+  | UavopsAssignment
+  | UavopsDecline
+  | UavopsTrack;
 
 const HOUR_S = 3600;
 const DAY_S = 24 * HOUR_S;
