@@ -5,6 +5,7 @@ import { notifications } from "@mantine/notifications";
 import { IconBook } from "@tabler/icons-react";
 import { type Driver, driver, type DriveStep } from "driver.js";
 import { useEffect } from "react";
+import { DIM_OPACITY } from "./dim.ts";
 import { visible } from "./dom.ts";
 import { type Guide, type GuideId, GUIDES, type GuideStep } from "./guides.ts";
 import { closeGuide, openGuide, turnOffAutoOpen, useGuideState } from "./store.ts";
@@ -116,7 +117,7 @@ export const GuideHost = () => {
       animate: !reducedMotion(),
       smoothScroll: !reducedMotion(),
       overlayColor: "#000",
-      overlayOpacity: 0.6,
+      overlayOpacity: DIM_OPACITY,
       stagePadding: 6,
       stageRadius: 10,
       popoverOffset: 12,
