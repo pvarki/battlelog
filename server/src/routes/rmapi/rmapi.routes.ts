@@ -94,7 +94,8 @@ const descriptionFor = (language: string) => {
     component: ENV.OPENDEFENCE_MODE
       ? { type: "component", ref: "/ui/bo/remoteEntry.js" }
       : { type: "link", ref: battleopsUrl() },
-    docs: `https://docs.opendefence.fi/${lang}/guides/battlelog-guide`,
+    // The localized guide ships with the component. There is no public BattleOps guide yet.
+    docs: null,
   };
 };
 

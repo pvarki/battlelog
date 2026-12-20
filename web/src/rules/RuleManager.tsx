@@ -20,6 +20,7 @@ import { api, dashboardsApi } from "../api.ts";
 import type { WidgetHelp } from "../dashboard/registry.ts";
 import { InfoButton } from "../dashboard/WidgetInfo.tsx";
 import { getPath } from "../event-binding/paths.ts";
+import { useIsMobile } from "../viewport.ts";
 import {
   behaviorChanged,
   blankRule,
@@ -114,6 +115,8 @@ export function RuleManager({ children }: { children: (show: () => void) => Reac
   const [status, setStatus] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  // Rules are edited on the desktop layout only; narrower, the draft waits.
+  const narrow = useIsMobile();
   // A reply that arrives after the draft moved on is dropped.
   const current = useRef(0);
 
@@ -225,7 +228,7 @@ export function RuleManager({ children }: { children: (show: () => void) => Reac
   const activeLabel = watched?.values?.find((v) => v.value === draft.active)?.label ?? draft.active;
   const back = () => setView("rule");
   const title =
-    view === "rule" ? (
+    view === "rule" || narrow ? (
       <Group gap={4}>
         Event rules
         <InfoButton name="Event rules" help={RULES_HELP} />
@@ -260,170 +263,185 @@ export function RuleManager({ children }: { children: (show: () => void) => Reac
         onClose={close}
         title={title}
         styles={{
-          content: { display: "flex", flexDirection: "column", height: "52rem" },
+          content: {
+            display: "flex",
+            flexDirection: "column",
+            height: narrow ? undefined : "52rem",
+          },
           body: { display: "flex", flexDirection: "column", flex: 1, minHeight: 0 },
         }}
       >
-        <Box flex={1} mih={0} style={{ overflowY: "auto" }}>
-          <Stack>
-            {view === "rule" && (
-              <>
-                <Group grow align="flex-start">
-                  <Select
-                    label="Rule"
-                    allowDeselect={false}
-                    disabled={busy}
-                    value={selected?.id ?? "new"}
-                    data={[
-                      { value: "new", label: "New rule" },
-                      ...rules.map((r) => ({ value: r.id, label: r.name })),
-                    ]}
-                    onChange={(v) => choose(rules.find((r) => r.id === v) ?? null)}
-                  />
-                  <TextInput
-                    label="Rule name"
-                    value={draft.name}
+        {narrow ? (
+          <Text size="sm">
+            Event rules are edited on a wider screen. Turn the device or widen the window to carry
+            on; what you have filled in stays here until you close this.
+          </Text>
+        ) : (
+          <>
+            <Box flex={1} mih={0} style={{ overflowY: "auto" }}>
+              <Stack>
+                {view === "rule" && (
+                  <>
+                    <Group grow align="flex-start">
+                      <Select
+                        label="Rule"
+                        allowDeselect={false}
+                        disabled={busy}
+                        value={selected?.id ?? "new"}
+                        data={[
+                          { value: "new", label: "New rule" },
+                          ...rules.map((r) => ({ value: r.id, label: r.name })),
+                        ]}
+                        onChange={(v) => choose(rules.find((r) => r.id === v) ?? null)}
+                      />
+                      <TextInput
+                        label="Rule name"
+                        value={draft.name}
+                        disabled={!allowed || busy}
+                        onChange={(e) => change({ ...draft, name: e.currentTarget.value })}
+                      />
+                    </Group>
+                    {!allowed && (
+                      <Text size="sm">Only configured rule editors can save changes.</Text>
+                    )}
+                    <Sentence
+                      // Lines set apart by hand start over with another rule.
+                      key={selected?.id ?? "new"}
+                      rule={draft}
+                      forms={forms}
+                      onChange={change}
+                      disabled={!allowed || busy}
+                    />
+                    <UnstyledButton onClick={() => setView("options")} w={400} maw="100%">
+                      <Paper withBorder px="sm" py="xs">
+                        <Group justify="space-between" wrap="nowrap">
+                          <div>
+                            <Text fw={600} size="sm">
+                              More options
+                            </Text>
+                            <Text c="dimmed" size="xs">
+                              Field to change, exclusive reservation
+                            </Text>
+                          </div>
+                          <IconChevronRight size={16} />
+                        </Group>
+                      </Paper>
+                    </UnstyledButton>
+                    {invalid && allowed && (
+                      <Text c="dimmed" size="xs">
+                        {invalid}
+                      </Text>
+                    )}
+                    {note && (
+                      <Text c="dimmed" size="xs">
+                        {note}
+                      </Text>
+                    )}
+                  </>
+                )}
+                {view === "options" && (
+                  <MoreOptions
+                    rule={draft}
+                    forms={forms}
+                    onChange={change}
                     disabled={!allowed || busy}
-                    onChange={(e) => change({ ...draft, name: e.currentTarget.value })}
                   />
-                </Group>
-                {!allowed && <Text size="sm">Only configured rule editors can save changes.</Text>}
-                <Sentence
-                  // Lines set apart by hand start over with another rule.
-                  key={selected?.id ?? "new"}
-                  rule={draft}
-                  forms={forms}
-                  onChange={change}
-                  disabled={!allowed || busy}
-                />
-                <UnstyledButton onClick={() => setView("options")} w={400} maw="100%">
-                  <Paper withBorder px="sm" py="xs">
-                    <Group justify="space-between" wrap="nowrap">
+                )}
+                {view === "preview" && preview && (
+                  <>
+                    {preview.error !== undefined ? (
+                      <Alert color="danger" title="This can't be saved yet">
+                        {preview.error}. Nothing has changed. Resolve this, then preview again.
+                      </Alert>
+                    ) : (
+                      <Text>
+                        {plural(preview.count, "active task")}{" "}
+                        {enabled
+                          ? `${preview.count === 1 ? "is" : "are"} affected.`
+                          : `${preview.count === 1 ? "matches" : "match"}.`}
+                      </Text>
+                    )}
+                    {preview.error === undefined && (
                       <div>
-                        <Text fw={600} size="sm">
-                          More options
-                        </Text>
-                        <Text c="dimmed" size="xs">
-                          Field to change, exclusive reservation
+                        <Text fw={600}>{enabled ? "When you save" : "When you enable it"}</Text>
+                        <Text size="sm" c="dimmed">
+                          {enabled && !changed
+                            ? "Nothing changes: the rule is as it was saved."
+                            : !draft.enabled && enabled
+                              ? "The rule is turned off and its reservations are released."
+                              : enabled
+                                ? "Active tasks are released under the old rule and applied again under the new one."
+                                : `The rule applies to active tasks now, and again whenever a task changes to ${activeLabel}.`}
                         </Text>
                       </div>
-                      <IconChevronRight size={16} />
-                    </Group>
-                  </Paper>
-                </UnstyledButton>
-                {invalid && allowed && (
-                  <Text c="dimmed" size="xs">
-                    {invalid}
-                  </Text>
+                    )}
+                  </>
                 )}
-                {note && (
-                  <Text c="dimmed" size="xs">
-                    {note}
-                  </Text>
-                )}
-              </>
-            )}
-            {view === "options" && (
-              <MoreOptions
-                rule={draft}
-                forms={forms}
-                onChange={change}
-                disabled={!allowed || busy}
-              />
-            )}
-            {view === "preview" && preview && (
-              <>
-                {preview.error !== undefined ? (
-                  <Alert color="danger" title="This can't be saved yet">
-                    {preview.error}. Nothing has changed. Resolve this, then preview again.
-                  </Alert>
-                ) : (
-                  <Text>
-                    {plural(preview.count, "active task")}{" "}
-                    {enabled
-                      ? `${preview.count === 1 ? "is" : "are"} affected.`
-                      : `${preview.count === 1 ? "matches" : "match"}.`}
-                  </Text>
-                )}
-                {preview.error === undefined && (
-                  <div>
-                    <Text fw={600}>{enabled ? "When you save" : "When you enable it"}</Text>
-                    <Text size="sm" c="dimmed">
-                      {enabled && !changed
-                        ? "Nothing changes: the rule is as it was saved."
-                        : !draft.enabled && enabled
-                          ? "The rule is turned off and its reservations are released."
-                          : enabled
-                            ? "Active tasks are released under the old rule and applied again under the new one."
-                            : `The rule applies to active tasks now, and again whenever a task changes to ${activeLabel}.`}
-                    </Text>
-                  </div>
-                )}
-              </>
-            )}
-            {error && <Alert color="danger">{error}</Alert>}
-            {status && <Text role="status">{status}</Text>}
-          </Stack>
-        </Box>
+                {error && <Alert color="danger">{error}</Alert>}
+                {status && <Text role="status">{status}</Text>}
+              </Stack>
+            </Box>
 
-        <Group justify="space-between" pt="md">
-          {view === "rule" && (
-            <>
-              <Switch
-                label="Enable rule"
-                checked={draft.enabled}
-                disabled={!allowed || busy}
-                onChange={(e) => change({ ...draft, enabled: e.currentTarget.checked })}
-              />
-              <Group ml="auto">
-                {!selected && invalid ? (
-                  <Button variant="default" onClick={close}>
-                    Cancel
-                  </Button>
-                ) : (
-                  <Button
-                    variant="default"
-                    disabled={!allowed || busy || !!invalid}
-                    onClick={() => void showPreview()}
-                  >
-                    Preview
-                  </Button>
-                )}
-                <Button
-                  disabled={!allowed || !!invalid}
-                  loading={busy}
-                  onClick={() => void submit()}
-                >
-                  {saveLabel}
+            <Group justify="space-between" pt="md">
+              {view === "rule" && (
+                <>
+                  <Switch
+                    label="Enable rule"
+                    checked={draft.enabled}
+                    disabled={!allowed || busy}
+                    onChange={(e) => change({ ...draft, enabled: e.currentTarget.checked })}
+                  />
+                  <Group ml="auto">
+                    {!selected && invalid ? (
+                      <Button variant="default" onClick={close}>
+                        Cancel
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="default"
+                        disabled={!allowed || busy || !!invalid}
+                        onClick={() => void showPreview()}
+                      >
+                        Preview
+                      </Button>
+                    )}
+                    <Button
+                      disabled={!allowed || !!invalid}
+                      loading={busy}
+                      onClick={() => void submit()}
+                    >
+                      {saveLabel}
+                    </Button>
+                  </Group>
+                </>
+              )}
+              {view === "options" && (
+                <Button ml="auto" onClick={back}>
+                  Done
                 </Button>
-              </Group>
-            </>
-          )}
-          {view === "options" && (
-            <Button ml="auto" onClick={back}>
-              Done
-            </Button>
-          )}
-          {view === "preview" && (
-            <>
-              <Button variant="default" onClick={back}>
-                Back
-              </Button>
-              {changed || !enabled ? (
-                <Button
-                  disabled={preview?.error !== undefined}
-                  loading={busy}
-                  // Previewing a rule that is off is the way to turn it on.
-                  onClick={() =>
-                    void run(() => save(enabled ? draft : { ...draft, enabled: true }))
-                  }
-                >
-                  {enabled ? "Save changes" : "Enable rule"}
-                </Button>
-              ) : null}
-            </>
-          )}
-        </Group>
+              )}
+              {view === "preview" && (
+                <>
+                  <Button variant="default" onClick={back}>
+                    Back
+                  </Button>
+                  {changed || !enabled ? (
+                    <Button
+                      disabled={preview?.error !== undefined}
+                      loading={busy}
+                      // Previewing a rule that is off is the way to turn it on.
+                      onClick={() =>
+                        void run(() => save(enabled ? draft : { ...draft, enabled: true }))
+                      }
+                    >
+                      {enabled ? "Save changes" : "Enable rule"}
+                    </Button>
+                  ) : null}
+                </>
+              )}
+            </Group>
+          </>
+        )}
       </Modal>
     </>
   );

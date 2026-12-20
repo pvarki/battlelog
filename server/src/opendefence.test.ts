@@ -30,7 +30,7 @@ test("only RM receives product metadata and the exact configured launch URL", as
     title: "BattleOps",
     component: { type: "component", ref: "/ui/bo/remoteEntry.js" },
     icon: "/ui/bo/battleops.svg",
-    docs: "https://docs.opendefence.fi/en/guides/battlelog-guide",
+    docs: null,
   });
   const data = await app.request("/rmapi/api/v2/clients/data", {
     method: "POST",

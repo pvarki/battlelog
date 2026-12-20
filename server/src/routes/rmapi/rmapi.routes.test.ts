@@ -22,7 +22,7 @@ test("v2 description carries the home-grid card", async () => {
     shortname: "bo",
     language: "fi",
     component: { type: "link" },
-    docs: "https://docs.opendefence.fi/fi/guides/battlelog-guide",
+    docs: null,
   });
 });
 
@@ -80,7 +80,7 @@ test("unknown language falls back to en", async () => {
   expect(res.status).toBe(200);
   expect(await res.json()).toMatchObject({
     language: "en",
-    docs: "https://docs.opendefence.fi/en/guides/battlelog-guide",
+    docs: null,
   });
 });
 

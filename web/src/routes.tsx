@@ -8,6 +8,7 @@ import {
   Text,
   VisuallyHidden,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import {
   IconLoader2,
@@ -140,6 +141,7 @@ const Shell = ({
 }) => {
   // Phones already have their own switchers; the panel is a desktop affordance.
   const isMobile = useIsMobile();
+  const narrowHeader = useMediaQuery("(max-width: 349px)");
   const [navOpen, setNavOpen] = useStoredSetting({ key: "battleops.nav-open", defaultValue: true });
   // The panel belongs to Views: Events and Map are whole-screen workspaces of their own.
   const onView = useRouterState({
@@ -183,10 +185,14 @@ const Shell = ({
       padding={0}
     >
       <AppShell.Header>
-        <Group h="100%" px="md" gap={isMobile ? "sm" : "lg"} wrap="nowrap">
-          <Text fw={700} style={{ letterSpacing: "0.04em" }}>
-            BATTLEOPS
-          </Text>
+        <Group h="100%" px={isMobile ? 8 : "md"} gap={isMobile ? 6 : "lg"} wrap="nowrap">
+          {narrowHeader ? (
+            <img src="/battleops.svg" alt="BattleOps" width={32} height={32} />
+          ) : (
+            <Text fw={700} fz={isMobile ? "xs" : "md"} style={{ letterSpacing: "0.04em" }}>
+              BATTLEOPS
+            </Text>
+          )}
           {/* Coming back from Events or Map, Views returns to the view with the panel
               as it was left. With a view already open there is nowhere to go (following
               the link would only reload it), so asking again brings the list up: the
@@ -208,7 +214,7 @@ const Shell = ({
           </NavLink>
           <NavLink to="/events">Events</NavLink>
           <NavLink to="/map">Map</NavLink>
-          <Group gap="md" ml="auto" wrap="nowrap">
+          <Group gap={isMobile ? 4 : "md"} ml="auto" wrap="nowrap">
             <Menu position="bottom-end">
               <Menu.Target>
                 <ActionIcon aria-label="Settings" title="Settings" variant="subtle" color="gray">
