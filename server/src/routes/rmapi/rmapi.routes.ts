@@ -94,7 +94,7 @@ const descriptionFor = (language: string) => {
     component: ENV.OPENDEFENCE_MODE
       ? { type: "component", ref: "/ui/bl/remoteEntry.js" }
       : { type: "link", ref: battlelogUrl() },
-    docs: `https://docs.opendefence.fi/${lang}/guides/battlelog-guide`,
+    docs: `${ENV.DOCS_BASE_URL.replace(/\/$/, "")}/${lang}/guides/battlelog-guide`,
   };
 };
 

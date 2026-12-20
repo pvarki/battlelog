@@ -12,6 +12,8 @@ vi.mock("varlock/env", () => ({
     BASE_URL: "/",
     LOG_LEVEL: "silent",
     OPENDEFENCE_MODE: true,
+    // A deployment with its own copy of the docs; the slash at the end must not double.
+    DOCS_BASE_URL: "https://docs.island.example/",
     get RULE_EDITORS() {
       return ruleEditors;
     },
@@ -32,7 +34,7 @@ test("only RM receives product metadata and the exact configured launch URL", as
   expect(await good.json()).toMatchObject({
     component: { type: "component", ref: "/ui/bl/remoteEntry.js" },
     icon: "/ui/bl/battlelog.svg",
-    docs: "https://docs.opendefence.fi/en/guides/battlelog-guide",
+    docs: "https://docs.island.example/en/guides/battlelog-guide",
   });
   const data = await app.request("/rmapi/api/v2/clients/data", {
     method: "POST",

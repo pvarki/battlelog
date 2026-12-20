@@ -63,6 +63,7 @@ All runtime config flows through [varlock](https://varlock.dev/) and is declared
 - `OPENDEFENCE_MODE` defaults to `true`. BattleLog reads its public URL and RASENMAEHER service identity from `/pvarki/kraftwerk-init.json` and requires a ready Linkerd proxy before startup. Standalone deployments must set `OPENDEFENCE_MODE=false` and configure their existing `RM_MTLS_*` settings.
 - `OPENDEFENCE_PLUGINS_SUPPORT` defaults to `true`. The Map page and the dashboard then offer the views that work with the OpenDefence ATAK plugins. Set it to `false` for a deployment that does not use them.
 - `RM_API_ENABLED` mounts the RASENMAEHER product API under `/rmapi` and must be enabled for OpenDefence.
+- `DOCS_BASE_URL` defaults to `https://docs.opendefence.fi`. The guide link RASENMAEHER shows for BattleLog starts with it. Set it for a deployment that cannot reach the public docs site and has its own copy.
 - `OTEL_EXPORTER_OTLP_ENDPOINT` — when set, boots the OTel SDK in prod
 
 The web app has one build-time knob, for local dev only: `VITE_PVARKI_DEPLOYMENT` in `web/.env.local` names the PVARKI deployment to talk to (e.g. `diverse-labrador.solution.dev.pvarki.fi`; the chat widget then uses `https://synapse.<deployment>`). Deployed, it's derived from BattleLog's own hostname. See `web/.env.example`.
