@@ -5,14 +5,21 @@ Event log for PVARKI's situational-awareness stack: Hono + Drizzle backend (`ser
 ## Verify before claiming done
 
 ```bash
-pnpm -C server exec varlock codegen
-pnpm check        # Oxlint and Oxfmt
+pnpm verify           # codegen + type-aware check + typecheck + tests (REQUIRE_DB=1)
 prek run --all-files
-pnpm typecheck    # tsc --noEmit in every package
-pnpm test         # Vitest in every package
 ```
 
-**Server tests are integration tests against the local compose DB.** When the DB is down they skip with a warning locally (CI fails instead) — a green run without `docker compose up -d db` proves nothing about server code.
+For fast inner-loop edits, run targeted checks first:
+
+```bash
+pnpm check                                            # Oxlint (--type-aware) and Oxfmt
+pnpm typecheck:server                                 # or typecheck:web / typecheck:rm-guide
+pnpm -C web exec vitest run src/path/to/file.test.ts  # or -C server
+```
+
+`pnpm check` and `pnpm typecheck` auto-run `varlock codegen` if `server/src/env.d.ts` is missing. **Server tests are integration tests against the local compose DB** — `pnpm verify` sets `REQUIRE_DB=1` so tests fail instead of silently skipping when `docker compose up -d db` is down.
+
+See `server/CLAUDE.md` and `web/CLAUDE.md` for package-specific layout and invariants.
 
 ## DB changes
 

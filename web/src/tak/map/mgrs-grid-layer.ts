@@ -79,7 +79,7 @@ const followMgrsGrid = (map: MapLibreMap) => {
     for (const { properties } of grid.features) {
       if (properties?.text) properties.icon = labelImage(properties.text).id;
     }
-    source.setData(grid);
+    void source.setData(grid);
   };
   draw();
   map.on("moveend", draw);
@@ -94,6 +94,6 @@ export const useMgrsGrid = (map: MapLibreMap | undefined, shown: boolean) => {
   useEffect(() => {
     if (!map) return;
     if (shown) return followMgrsGrid(map);
-    geoJsonSource(map, SOURCE).setData(EMPTY_COLLECTION);
+    void geoJsonSource(map, SOURCE).setData(EMPTY_COLLECTION);
   }, [map, shown]);
 };

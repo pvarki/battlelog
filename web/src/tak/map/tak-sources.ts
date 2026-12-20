@@ -25,7 +25,9 @@ export type TakMapLayer = { uid: string; type?: string; enabled?: boolean } & Re
 
 const field = (layer: TakMapLayer) => (name: string) => {
   const value = layer[name];
-  return value === null || value === undefined ? undefined : String(value).trim() || undefined;
+  return typeof value === "string" || typeof value === "number" || typeof value === "boolean"
+    ? String(value).trim() || undefined
+    : undefined;
 };
 
 /** A map TAK gave that can't be drawn here, and why. */
@@ -53,7 +55,8 @@ export const mapLayerSources = (layers: TakMapLayer[]): TakMaps =>
         const wms = layer.type?.toUpperCase() === "WMS";
         return [toMapSource(sourceFromFields(field(layer), wms, id), "tak")];
       } catch (err) {
-        return [refusal(id, String(layer.name ?? layer.uid), err)];
+        const label = typeof layer.name === "string" && layer.name ? layer.name : layer.uid;
+        return [refusal(id, label, err)];
       }
     }),
   );

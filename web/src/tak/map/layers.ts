@@ -628,7 +628,7 @@ export const createPictureDrawer = (map: MapLibreMap, prefix: string) => {
     if (!started) {
       started = true;
       for (const name of SOURCE_NAMES) {
-        source(name).setData(
+        void source(name).setData(
           collection([...drawn].flatMap(([uid, features]) => withIds(uid, features[name]))),
         );
       }

@@ -34,7 +34,10 @@ const NAMED_COLORS: Record<string, Rgba> = {
 const parseHex = (hex: string): Rgba | null => {
   const digits =
     hex.length === 3 || hex.length === 4
-      ? [...hex].map((digit) => digit + digit).join("")
+      ? hex
+          .split("")
+          .map((digit) => digit + digit)
+          .join("")
       : hex.length === 6 || hex.length === 8
         ? hex
         : null;

@@ -111,10 +111,11 @@ const shapeProperties = (p: Properties): Properties | undefined => {
 
 const pointProperties = (p: Properties): Properties | undefined => {
   if (typeof p.image === "string") return { image: p.image, angle: Number(p.angle) || 0 };
-  const label = String(p.label ?? "").trim();
+  const label = (typeof p.label === "string" ? p.label : "").trim();
   // An unset modifier still comes with its caption, e.g. "TIME FROM:".
   if (!label || label.endsWith(":")) return undefined;
-  return { label, ...upright(Number(p.angle) || 0, String(p.labelAlign ?? "center")) };
+  const align = typeof p.labelAlign === "string" ? p.labelAlign : "center";
+  return { label, ...upright(Number(p.angle) || 0, align) };
 };
 
 /**

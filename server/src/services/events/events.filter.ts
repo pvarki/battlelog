@@ -158,7 +158,9 @@ const dataAt = (data: unknown, path: string): unknown => {
 /** Text of the scalar at a dot path, as Postgres `#>>` renders it; undefined for objects/arrays/missing. */
 const dataText = (data: unknown, path: string): string | undefined => {
   const v = dataAt(data, path);
-  return v == null || typeof v === "object" ? undefined : String(v);
+  return typeof v === "string" || typeof v === "number" || typeof v === "boolean"
+    ? String(v)
+    : undefined;
 };
 
 /** A data filter matches the value itself, or a list that contains it. */

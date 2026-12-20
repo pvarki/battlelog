@@ -162,7 +162,11 @@ export const deleteArea = async (id: string) => {
   if (!area || !globalThis.caches) return;
   const kept = new Set(state.areas.flatMap(urlsOf));
   const cache = await openAreaCache();
-  await Promise.all(urlsOf(area).map((url) => (kept.has(url) ? false : cache.delete(url))));
+  await Promise.all(
+    urlsOf(area)
+      .filter((url) => !kept.has(url))
+      .map((url) => cache.delete(url)),
+  );
 };
 
 /** A tile from the middle of the area at its widest level, as its picture in the list. */

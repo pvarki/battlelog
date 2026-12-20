@@ -12,8 +12,8 @@ export const checkDbUp = async (suite: string): Promise<boolean> => {
     () => false,
   );
   if (!up) {
-    if (process.env.CI)
-      throw new Error(`${suite}: database required in CI (docker compose up -d db)`);
+    if (process.env.CI || process.env.REQUIRE_DB === "1" || process.env.REQUIRE_DB === "true")
+      throw new Error(`${suite}: database required (docker compose up -d db)`);
     console.warn(`${suite} skipped: database not reachable`);
   }
   return up;

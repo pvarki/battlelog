@@ -20,7 +20,7 @@ test("publishes an image as a filterable event using the existing gallery field"
   const [url, init] = post.mock.calls[0]!;
   expect(url).toBe("/api/v1/events");
   expect(init.method).toBe("POST");
-  const event = JSON.parse(String(init.body));
+  const event = JSON.parse(init.body as string);
   expect(event).toEqual({
     type: "image",
     header: picture.caption,
@@ -47,7 +47,7 @@ test("batch tags and picture tags are combined once on each event, outside the a
   const second = { ...picture, imageId: "12345678-1234-4123-a123-123456789abd" };
   await publishImage({ ...picture, tags: ["north", "field"] }, shared);
   await publishImage({ ...second, tags: ["south"] }, shared);
-  const events = post.mock.calls.map(([, init]) => JSON.parse(String(init.body)));
+  const events = post.mock.calls.map(([, init]) => JSON.parse(init.body as string));
   expect(events[0]).toMatchObject({ tags: ["Field", "north"] });
   expect(events[1]).toMatchObject({ tags: ["Field", "south"] });
   expect(events.map((e) => e.data.images)).toEqual([[picture], [second]]);
@@ -66,7 +66,7 @@ test("editing tags patches only the selected version and can clear all tags", as
   await updateImageTags(saved, []);
   expect(patch.mock.calls[0]?.[0]).toBe("/api/v1/events/photo");
   expect(patch.mock.calls[0]?.[1].method).toBe("PATCH");
-  expect(patch.mock.calls.map(([, init]) => JSON.parse(String(init.body)))).toEqual([
+  expect(patch.mock.calls.map(([, init]) => JSON.parse(init.body as string))).toEqual([
     { baseId: "version", tags: ["river"] },
     { baseId: "new", tags: null },
   ]);

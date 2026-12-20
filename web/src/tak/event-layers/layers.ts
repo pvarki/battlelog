@@ -108,7 +108,7 @@ export const inWindow = (event: EventResponse, windowHours: number | undefined, 
 };
 
 const text = (v: unknown) =>
-  v === null || v === undefined || typeof v === "object" ? "" : String(v);
+  typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? String(v) : "";
 
 export const labelOfEvent = (event: EventResponse, labelPath: string) =>
   (labelPath.trim() && text(getPath(event.data, labelPath.trim()))) || event.header;

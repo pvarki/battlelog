@@ -82,7 +82,9 @@ export const setUpEncryption = async (client: MatrixClient, key: GeneratedSecret
   const published = await crypto.userHasCrossSigningKeys(client.getSafeUserId(), true);
   await crypto.bootstrapCrossSigning({
     setupNewCrossSigning: !published,
-    authUploadDeviceSigningKeys: async (makeRequest) => void (await makeRequest(null)),
+    authUploadDeviceSigningKeys: async (makeRequest) => {
+      await makeRequest(null);
+    },
   });
   await crypto.bootstrapSecretStorage({
     createSecretStorageKey: async () => key,

@@ -35,7 +35,7 @@ export const PreviewLayer = ({
       // Until its graphic is rendered, keep showing the last one rather than flicker to a plain line.
       if (sources.graphicsPending) return;
       for (const name of SOURCE_NAMES) {
-        geoJsonSource(map, `tak-preview-${name}`).setData(sources[name]);
+        void geoJsonSource(map, `tak-preview-${name}`).setData(sources[name]);
       }
       cleared.current = items.length === 0;
     };

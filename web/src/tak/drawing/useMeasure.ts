@@ -77,7 +77,7 @@ export const useMeasure = (map: MapLibreMap | undefined, cursor: Cursor) => {
       const open = at && points.length ? [...points, at] : points;
       const enclosing = closed && open.length >= 3;
       const line = enclosing ? [...open, open[0] as Position] : open;
-      source?.setData({
+      void source?.setData({
         type: "FeatureCollection",
         features: [
           { type: "Feature", geometry: { type: "LineString", coordinates: line }, properties: {} },

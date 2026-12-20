@@ -250,7 +250,11 @@ const crsProjection = (crs: unknown): Project => {
 const hexColor = (value: unknown): string | undefined => {
   const hex = typeof value === "string" ? value.replace(/^#/, "").toLowerCase() : "";
   if (/^[0-9a-f]{6}$/.test(hex)) return `#${hex}`;
-  if (/^[0-9a-f]{3}$/.test(hex)) return `#${[...hex].map((c) => c + c).join("")}`;
+  if (/^[0-9a-f]{3}$/.test(hex))
+    return `#${hex
+      .split("")
+      .map((c) => c + c)
+      .join("")}`;
   return undefined;
 };
 
@@ -349,7 +353,8 @@ export const geojsonToEvents = (
   const features = geoJsonFeatures(root).flatMap((feature) => {
     const props = (feature?.properties ?? {}) as Record<string, unknown>;
     const name = NAME_PROPERTIES.map((key) => props[key]).find(
-      (value) => (typeof value === "string" && value.trim()) || typeof value === "number",
+      (value): value is string | number =>
+        (typeof value === "string" && !!value.trim()) || typeof value === "number",
     );
     const description = typeof props.description === "string" ? props.description : "";
     const base = {

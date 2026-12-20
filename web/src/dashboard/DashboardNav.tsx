@@ -723,7 +723,7 @@ export const DashboardNav = ({
 };
 
 // "Tehtävät" → "Te". By code point, so a name that starts with an emoji isn't cut in half.
-const abbreviate = (name: string) => [...name.trim()].slice(0, 2).join("");
+const abbreviate = (name: string) => Array.from(name.trim()).slice(0, 2).join("");
 
 /**
  * The panel hidden: the same list, each name cut to two letters. Views are

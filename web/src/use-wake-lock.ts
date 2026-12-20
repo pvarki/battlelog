@@ -17,7 +17,7 @@ export const useWakeLock = () => {
         .request("screen")
         .then((l) => {
           if (!alive) {
-            l.release();
+            void l.release();
             return;
           }
           lock = l;
@@ -34,7 +34,7 @@ export const useWakeLock = () => {
     return () => {
       alive = false;
       document.removeEventListener("visibilitychange", reacquire);
-      lock?.release();
+      void lock?.release();
     };
   }, []);
 };

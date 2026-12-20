@@ -106,6 +106,13 @@ repos:
         stages: [pre-commit]
   - repo: local
     hooks:
+      - id: oxlint-type-aware
+        name: Oxlint (type-aware)
+        entry: ./node_modules/.bin/oxlint --type-aware --deny-warnings .
+        language: system
+        types_or: [ts, tsx, javascript, jsx]
+        pass_filenames: false
+        stages: [pre-commit]
       - id: tsc-web
         name: TypeScript type check (web)
         entry: ./node_modules/.bin/tsc -p web --noEmit

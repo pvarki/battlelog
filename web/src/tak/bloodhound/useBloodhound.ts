@@ -89,7 +89,7 @@ export const useBloodhound = (
       fromLon !== undefined && toLon !== undefined
         ? [[fromLon, fromLat] as Position, [toLon, toLat] as Position]
         : undefined;
-    source?.setData({
+    void source?.setData({
       type: "FeatureCollection",
       features: ends
         ? [{ type: "Feature", geometry: { type: "LineString", coordinates: ends }, properties: {} }]

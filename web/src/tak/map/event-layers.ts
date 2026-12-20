@@ -71,7 +71,7 @@ export const useEventFeatures = (
         properties: { ...f.properties, icon: labelImage(f.properties.label).id },
       })),
     };
-    geoJsonSource(map, "bl-events").setData(withIcons);
+    void geoJsonSource(map, "bl-events").setData(withIcons);
   }, [map, events]);
 
   useEffect(() => {

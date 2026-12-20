@@ -146,7 +146,7 @@ export const useRabLine = (
     const draw = () => {
       const b = fixed ?? (picking ? cursor.get() : undefined);
       const ends = [a, b].filter((p): p is Position => !!p);
-      (map.getSource(SOURCE) as GeoJSONSource | undefined)?.setData({
+      void (map.getSource(SOURCE) as GeoJSONSource | undefined)?.setData({
         type: "FeatureCollection",
         features: [
           ...(a && b

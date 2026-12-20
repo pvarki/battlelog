@@ -222,10 +222,14 @@ async function updateTarget(
       throw new RuleConflict(`${row.header} is already reserved`, id);
   }
   if (action === "claim") {
+    const currentText =
+      typeof current === "string" || typeof current === "number" || typeof current === "boolean"
+        ? String(current)
+        : "";
     if (
       target.eligible.length &&
-      !target.eligible.includes(String(current ?? "")) &&
-      !(reconcile && String(current) === target.active)
+      !target.eligible.includes(currentText) &&
+      !(reconcile && currentText === target.active)
     )
       throw new RuleConflict(`${row.header} is not available`, id);
     if (target.exclusive && !owned)
