@@ -16,6 +16,8 @@ import {
 import { listedRule, type RuleInput, ruleRequest, savedRule } from "./rules.apiSchema.ts";
 
 function canManage(user: string | undefined) {
+  // OpenDefence dashboard writes and rule writes both pass through userIdentity().
+  if (user && ENV.OPENDEFENCE_MODE && ENV.RULE_EDITORS?.trim() === "*") return true;
   if (user)
     return (ENV.RULE_EDITORS ?? "")
       .split(",")
