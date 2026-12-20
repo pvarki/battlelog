@@ -2,6 +2,7 @@ import { Button, Drawer, Indicator, UnstyledButton } from "@mantine/core";
 import {
   IconAddressBook,
   IconBell,
+  IconBook,
   IconChecklist,
   IconClipboardList,
   IconDownload,
@@ -14,7 +15,7 @@ import {
   IconStack2,
   IconUpload,
 } from "@tabler/icons-react";
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { AppInfo } from "../components/AppInfo.tsx";
 import { exportSettings, useSettingsImport } from "./settings-files.tsx";
 
@@ -115,9 +116,12 @@ export const WorkspaceRail = ({
   onToggle,
   badges,
   onMoreSettings,
+  onGuide,
   shortcutOf,
 }: {
   onMoreSettings?: () => void;
+  /** Opens the map's guide; the rail's book button shows only with it. */
+  onGuide?: () => void;
   /** The drawers on offer, in the rail's order. */
   ids: DrawerId[];
   open: DrawerId | null;
@@ -131,20 +135,34 @@ export const WorkspaceRail = ({
       const { label, Icon } = DRAWERS[id];
       const key = shortcutOf(`drawer.${id}`);
       return (
-        <UnstyledButton
-          key={id}
-          className="tak-rail-button"
-          data-drawer={id}
-          data-end={id === "settings" || undefined}
-          aria-pressed={open === id}
-          onClick={() => onToggle(id)}
-          title={key ? `${label} (${key})` : label}
-        >
-          <Indicator label={badges[id]} size={16} color="primary" disabled={!badges[id]}>
-            <Icon size={20} stroke={1.5} />
-          </Indicator>
-          <span>{label}</span>
-        </UnstyledButton>
+        <Fragment key={id}>
+          {id === "settings" && onGuide && (
+            // At the foot of the rail, above Settings: the map's book button.
+            <UnstyledButton
+              className="tak-rail-button"
+              data-tour="help"
+              data-end
+              onClick={onGuide}
+              title="Guide: The map"
+            >
+              <IconBook size={20} stroke={1.5} />
+              <span>Guide</span>
+            </UnstyledButton>
+          )}
+          <UnstyledButton
+            className="tak-rail-button"
+            data-drawer={id}
+            data-end={(id === "settings" && !onGuide) || undefined}
+            aria-pressed={open === id}
+            onClick={() => onToggle(id)}
+            title={key ? `${label} (${key})` : label}
+          >
+            <Indicator label={badges[id]} size={16} color="primary" disabled={!badges[id]}>
+              <Icon size={20} stroke={1.5} />
+            </Indicator>
+            <span>{label}</span>
+          </UnstyledButton>
+        </Fragment>
       );
     })}
   </nav>

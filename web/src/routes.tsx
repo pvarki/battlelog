@@ -172,9 +172,10 @@ const Shell = ({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [hasNav, setNavOpen]);
-  // First visit on this browser: the screen tour. Phones get the one-widget
-  // switcher, which the tour's pictures don't show.
-  useAutoGuide("basics", !isMobile);
+  // First visit to a view on this browser: the screen tour, which points at the
+  // views panel. Phones have their one-widget switcher instead, and Events and
+  // Map open guides of their own.
+  useAutoGuide("basics", hasNav);
   return (
     <RuleManager>
       {(showRules) => (
@@ -197,24 +198,26 @@ const Shell = ({
               as it was left. With a view already open there is nowhere to go (following
               the link would only reload it), so asking again brings the list up: the
               side panel if hidden, the sheet on a phone. */}
-                <NavLink
-                  to="/"
-                  current={onView}
-                  onClick={(e) => {
-                    // Without the list (it failed to load) the link is the way to retry it,
-                    // and a modified click means "open in a new tab": both follow the link.
-                    const plain =
-                      e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
-                    if (!onView || !dashboards || !plain) return;
-                    e.preventDefault();
-                    if (isMobile) setMobileViewsOpen(true);
-                    else setNavOpen(true);
-                  }}
-                >
-                  Views
-                </NavLink>
-                <NavLink to="/events">Events</NavLink>
-                <NavLink to="/map">Map</NavLink>
+                <Group gap={isMobile ? "sm" : "lg"} wrap="nowrap" data-tour="pages">
+                  <NavLink
+                    to="/"
+                    current={onView}
+                    onClick={(e) => {
+                      // Without the list (it failed to load) the link is the way to retry it,
+                      // and a modified click means "open in a new tab": both follow the link.
+                      const plain =
+                        e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+                      if (!onView || !dashboards || !plain) return;
+                      e.preventDefault();
+                      if (isMobile) setMobileViewsOpen(true);
+                      else setNavOpen(true);
+                    }}
+                  >
+                    Views
+                  </NavLink>
+                  <NavLink to="/events">Events</NavLink>
+                  <NavLink to="/map">Map</NavLink>
+                </Group>
                 <Group gap="md" ml="auto" wrap="nowrap">
                   {onView && !settingsOnPage && <SettingsMenu />}
                   <TakIndicator />

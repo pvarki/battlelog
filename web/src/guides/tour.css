@@ -1,0 +1,177 @@
+/*
+ * The guide's card (GuideHost.tsx), dressed as the app's Mantine dialogs: the
+ * modal surface, a 12px radius, Inter, dimmed body text, a thin progress line
+ * along the top, and buttons in Mantine's default and light variants.
+ * Driver.js's own sheet is loaded first; these rules override it.
+ */
+.driver-popover.bl-tour {
+  --bl-tour-bg: var(--mantine-color-dark-6);
+  position: fixed;
+  min-width: 280px;
+  max-width: min(380px, calc(100vw - 32px));
+  padding: 20px 20px 16px;
+  overflow: hidden;
+  border: 1px solid var(--mantine-color-dark-4);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--bl-tour-bg);
+  color: var(--mantine-color-text);
+  font-family: var(--mantine-font-family);
+  box-shadow: var(--mantine-shadow-xl);
+}
+
+.bl-tour .bl-tour-progress {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--mantine-color-dark-5);
+}
+
+.bl-tour .bl-tour-progress::after {
+  content: "";
+  display: block;
+  width: var(--bl-tour-done, 0%);
+  height: 100%;
+  background: var(--mantine-color-accent-4);
+  transition: width 200ms ease-out;
+}
+
+.bl-tour .bl-tour-eyebrow {
+  margin-bottom: 4px;
+  padding-right: 28px;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.bl-tour .driver-popover-title {
+  padding-right: 28px;
+  font: inherit;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.bl-tour .driver-popover-description {
+  margin-top: 6px;
+  color: var(--mantine-color-dark-1);
+  font: inherit;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.55;
+}
+
+.bl-tour .driver-popover-close-btn {
+  top: 14px;
+  right: 14px;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--mantine-color-dimmed);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.bl-tour .driver-popover-close-btn:hover,
+.bl-tour .driver-popover-close-btn:focus-visible {
+  background: var(--mantine-color-dark-5);
+  color: var(--mantine-color-text);
+}
+
+.bl-tour .driver-popover-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* No progress text in the footer: the eyebrow says which step this is. */
+.bl-tour .driver-popover-progress-text {
+  display: none;
+}
+
+.bl-tour .driver-popover-navigation-btns {
+  display: flex;
+  flex-grow: 0;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.bl-tour .driver-popover-footer button:not(.bl-tour-skip) {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--mantine-color-dark-4);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-dark-6);
+  color: var(--mantine-color-text);
+  font: inherit;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  text-shadow: none;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.bl-tour .driver-popover-footer button:not(.bl-tour-skip):hover {
+  background: var(--mantine-color-dark-5);
+}
+
+.bl-tour .driver-popover-footer .driver-popover-next-btn {
+  border-color: transparent;
+  background: var(--mantine-color-primary-6);
+  color: #fff;
+}
+
+.bl-tour .driver-popover-footer .driver-popover-next-btn:hover {
+  background: var(--mantine-color-primary-7);
+}
+
+.bl-tour .driver-popover-footer button:focus-visible {
+  outline: 2px solid var(--mantine-color-accent-4);
+  outline-offset: 2px;
+}
+
+/* The first step's opt-out: small, grey and borderless, on the left. */
+.bl-tour .bl-tour-skip {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--mantine-color-dark-3);
+  font: inherit;
+  font-size: var(--mantine-font-size-xs);
+  text-shadow: none;
+  cursor: pointer;
+}
+
+.bl-tour .bl-tour-skip:hover,
+.bl-tour .bl-tour-skip:focus-visible {
+  color: var(--mantine-color-dimmed);
+  text-decoration: underline;
+}
+
+/* The arrow takes the card's colour on whichever side it points from. */
+.bl-tour .driver-popover-arrow-side-left.driver-popover-arrow {
+  border-left-color: var(--bl-tour-bg);
+}
+
+.bl-tour .driver-popover-arrow-side-right.driver-popover-arrow {
+  border-right-color: var(--bl-tour-bg);
+}
+
+.bl-tour .driver-popover-arrow-side-top.driver-popover-arrow {
+  border-top-color: var(--bl-tour-bg);
+}
+
+.bl-tour .driver-popover-arrow-side-bottom.driver-popover-arrow {
+  border-bottom-color: var(--bl-tour-bg);
+}
+
+/* The lit part of the page gets the accent's soft ring. */
+.driver-active .driver-active-element {
+  outline: 2px solid var(--mantine-color-accent-4);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bl-tour .bl-tour-progress::after {
+    transition: none;
+  }
+}

@@ -649,7 +649,7 @@ const DashboardGrid = ({
               Edit mode active · forms and messages are not sent
             </Text>
           )}
-          <Group gap="xs">
+          <Group gap="xs" data-tour="edit-toolbar">
             <HelpButton guide={editMode ? "edit" : "basics"} />
             {editMode && (
               <>

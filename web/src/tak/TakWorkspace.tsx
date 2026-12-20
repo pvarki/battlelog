@@ -4,6 +4,7 @@ import { notifications } from "@mantine/notifications";
 import { IconMapPin, IconRoute, IconX } from "@tabler/icons-react";
 import { type Map as MapLibreMap, Marker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
+import { openGuide, useAutoGuide } from "../guides/store.ts";
 import { useOpendefencePlugins } from "../opendefence-plugins.ts";
 import { useStoredSetting } from "../stored-setting.ts";
 import { ACCENT } from "../theme.ts";
@@ -199,6 +200,9 @@ const AccountWorkspace = ({
   const hidden = settings.hidden;
   const shownMissions = new Set(settings.shownMissions);
   const isMobile = useIsMobile();
+  // First visit on this browser: the map's own tour. Phones lay the map out
+  // differently, without the rail it points at.
+  useAutoGuide("map", !isMobile);
   const [drawer, setDrawer] = useState<DrawerId | null>(isMobile ? null : "items");
   // `[` folds the panel to the rail; opening a drawer or selecting something unfolds it.
   const [collapsed, setCollapsed] = useState(false);
@@ -1189,6 +1193,7 @@ const AccountWorkspace = ({
               }
             : undefined
         }
+        onGuide={isMobile ? undefined : () => openGuide("map")}
         open={!isMobile && collapsed ? null : drawer}
         onToggle={toggleDrawer}
         badges={badges}

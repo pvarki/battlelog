@@ -1,373 +1,161 @@
-import {
-  ActionIcon,
-  Affix,
-  Box,
-  Button,
-  Drawer,
-  Group,
-  Loader,
-  Modal,
-  Progress,
-  Stack,
-  Text,
-  Title,
-  UnstyledButton,
-  VisuallyHidden,
-} from "@mantine/core";
+import "driver.js/dist/driver.css";
+import "./tour.css";
+import { ActionIcon, Affix } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import {
-  IconBook,
-  IconChevronLeft,
-  IconChevronRight,
-  IconPhotoOff,
-  IconX,
-} from "@tabler/icons-react";
-import { useEffect, useState } from "react";
-import { useIsMobile } from "../viewport.ts";
-import { DisableGuidesButton } from "./DisableGuidesButton.tsx";
-import { type Guide, type GuideId, GUIDES } from "./guides.ts";
-import { closeGuide, openGuide, useGuideState } from "./store.ts";
+import { IconBook } from "@tabler/icons-react";
+import { type Driver, driver, type DriveStep } from "driver.js";
+import { useEffect } from "react";
+import { visible } from "./dom.ts";
+import { type Guide, type GuideId, GUIDES, type GuideStep } from "./guides.ts";
+import { closeGuide, openGuide, turnOffAutoOpen, useGuideState } from "./store.ts";
 
 /*
- * Ported from the Deploy App's onboarding guide (react-rasenmaeher-ui-v3,
- * components/OnboardingGuide.tsx): the same step dialog, picture handling,
- * Back/Next footer, progress bar and help button, on Mantine instead of
- * shadcn/Tailwind. Which guide opens when lives in store.ts.
+ * The guides walk through the real screen with Driver.js: the rest of the page
+ * dims, the part a step is about stays lit, and a card beside it explains it.
+ * The card is styled after the app's Mantine dialogs in tour.css. Which guide
+ * opens when lives in store.ts.
  */
 
-const imageUrl = (file: string) => `/guide/${file}`;
+const resolve = (target: GuideStep["target"]) =>
+  typeof target === "function" ? target() : target ? visible(target) : undefined;
 
-// Pictures already fetched, so stepping back and forth doesn't flash a spinner.
-const imageCache = new Map<string, { loaded: boolean; error: boolean }>();
+const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-const preloadImage = (src: string): Promise<void> => {
-  if (imageCache.has(src)) return Promise.resolve();
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      imageCache.set(src, { loaded: true, error: false });
-      resolve();
-    };
-    img.onerror = () => {
-      imageCache.set(src, { loaded: true, error: true });
-      resolve();
-    };
-    img.src = src;
-  });
+/** The card's extras: which guide and step, a progress line, and on the first step the quiet opt-out. */
+const decorate = (
+  guide: Guide,
+  index: number,
+  card: { wrapper: HTMLElement; title: HTMLElement; description: HTMLElement; footer: HTMLElement },
+  onSkip: () => void,
+) => {
+  const step = guide.steps[index];
+  // Plain text: the body is never parsed as HTML.
+  card.description.textContent = step?.body ?? "";
+
+  const eyebrow = document.createElement("div");
+  eyebrow.className = "bl-tour-eyebrow";
+  eyebrow.textContent = `${guide.title} · ${index + 1} / ${guide.steps.length}`;
+  card.title.before(eyebrow);
+
+  const progress = document.createElement("div");
+  progress.className = "bl-tour-progress";
+  progress.setAttribute("aria-hidden", "true");
+  progress.style.setProperty("--bl-tour-done", `${((index + 1) / guide.steps.length) * 100}%`);
+  card.wrapper.prepend(progress);
+
+  if (index === 0) {
+    // Easy to miss on purpose: whoever onboards a group can still say "press
+    // that". The book button keeps working afterwards.
+    const skip = document.createElement("button");
+    skip.type = "button";
+    skip.className = "bl-tour-skip";
+    skip.textContent = "Skip guides";
+    skip.title =
+      "Close this guide and don't open guides by themselves. The book button still opens them.";
+    skip.addEventListener("click", onSkip);
+    card.footer.prepend(skip);
+  }
 };
 
-const GuideContent = ({
-  guide,
-  onFinish,
-  onEnlargedChange,
-}: {
-  guide: Guide;
-  onFinish: () => void;
-  /** The guide's dialog must not close on the Escape that closes the picture. */
-  onEnlargedChange: (enlarged: boolean) => void;
-}) => {
-  const [currentStep, setCurrentStep] = useState(0);
-  const [imageEnlarged, setEnlargedState] = useState(false);
-  const setImageEnlarged = (enlarged: boolean) => {
-    setEnlargedState(enlarged);
-    onEnlargedChange(enlarged);
-  };
-  const step = guide.steps[currentStep];
-  const src = step ? imageUrl(step.image) : "";
-  const cached = imageCache.get(src);
-  const [imageLoading, setImageLoading] = useState(!cached);
-  const [imageError, setImageError] = useState(cached?.error ?? false);
-
-  // Preload every picture of the guide when it opens.
-  useEffect(() => {
-    void Promise.all(guide.steps.map((s) => preloadImage(imageUrl(s.image))));
-  }, [guide]);
-
-  if (!step) return null;
-  const last = currentStep === guide.steps.length - 1;
-  const progress = ((currentStep + 1) / guide.steps.length) * 100;
-
-  const goTo = (index: number) => {
-    const next = guide.steps[index];
-    if (!next) return;
-    const nextCached = imageCache.get(imageUrl(next.image));
-    setCurrentStep(index);
-    setImageLoading(!nextCached);
-    setImageError(nextCached?.error ?? false);
-  };
-
-  const handleComplete = () => (last ? onFinish() : goTo(currentStep + 1));
-
-  // Spacing is the Deploy App's dialog in Mantine terms: 24px gaps, the step
-  // scrolling inside 16px (24px from sm up) of padding, then a 16px-padded
-  // footer, the progress bar and the opt-out, 16px apart. Only the step
-  // scrolls, so Back and Next stay on screen at any browser zoom.
-  return (
-    <Stack gap={16} style={{ flex: 1, minHeight: 0 }}>
-      <Stack gap={24} p={{ base: 16, sm: 24 }} style={{ overflowY: "auto", flex: 1, minHeight: 0 }}>
-        <Stack gap={8}>
-          <Title order={2} fz="xl">
-            {step.title}
-          </Title>
-          <Text fz="xs" c="dimmed">
-            {guide.title} · Step {currentStep + 1} of {guide.steps.length}
-          </Text>
-        </Stack>
-
-        <UnstyledButton
-          className={imageError || imageLoading ? undefined : "guide-image"}
-          onClick={() => !imageError && !imageLoading && setImageEnlarged(true)}
-          aria-label={imageError ? undefined : "Click to enlarge"}
-          tabIndex={-1}
-          style={{
-            position: "relative",
-            aspectRatio: "16 / 9",
-            width: "100%",
-            overflow: "hidden",
-            flexShrink: 0,
-            borderRadius: "var(--mantine-radius-md)",
-            border: "1px solid var(--mantine-color-dark-4)",
-            boxShadow: "var(--mantine-shadow-md)",
-            cursor: imageError || imageLoading ? "default" : "pointer",
-          }}
-        >
-          {imageLoading && !imageError && (
-            <Stack
-              align="center"
-              justify="center"
-              h="100%"
-              bg="var(--mantine-color-dark-8)"
-              pos="absolute"
-              inset={0}
-            >
-              <Loader size="md" />
-            </Stack>
-          )}
-          {imageError ? (
-            <Stack align="center" justify="center" h="100%" gap="sm" c="dimmed" bg="dark.6">
-              <IconPhotoOff size={48} stroke={1.5} />
-              <Text fz="sm" fw={500}>
-                Image not available
-              </Text>
-            </Stack>
-          ) : (
-            <>
-              <img
-                key={src}
-                src={src}
-                alt={step.title}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "contain",
-                  display: imageLoading ? "none" : "block",
-                }}
-                onLoad={() => {
-                  setImageLoading(false);
-                  imageCache.set(src, { loaded: true, error: false });
-                }}
-                onError={() => {
-                  setImageError(true);
-                  setImageLoading(false);
-                  imageCache.set(src, { loaded: true, error: true });
-                }}
-              />
-              {!imageLoading && (
-                <span className="guide-enlarge-hint" aria-hidden>
-                  Click to enlarge
-                </span>
-              )}
-            </>
-          )}
-        </UnstyledButton>
-
-        {/* Room for two lines whatever the step, so the dialog doesn't change
-            height as you page through. */}
-        <Text fz="xs" c="dimmed" lh={1.625} mih="3.25em">
-          {step.body}
-        </Text>
-      </Stack>
-
-      <Group
-        grow
-        gap={12}
-        p={16}
-        style={{ flexShrink: 0, borderTop: "1px solid var(--mantine-color-dark-4)" }}
-      >
-        <Button
-          variant="default"
-          h={48}
-          leftSection={<IconChevronLeft size={16} />}
-          disabled={currentStep === 0}
-          onClick={() => goTo(currentStep - 1)}
-        >
-          Back
-        </Button>
-        <Button
-          variant="light"
-          h={48}
-          rightSection={<IconChevronRight size={16} />}
-          onClick={handleComplete}
-          data-autofocus
-        >
-          {last ? "Finish" : "Next"}
-        </Button>
-      </Group>
-
-      <Progress value={progress} size={8} radius="xl" style={{ flexShrink: 0 }} />
-
-      {/* On every step, not just the first: the dialog keeps one height. */}
-      <Box px={16} style={{ flexShrink: 0 }}>
-        <DisableGuidesButton />
-      </Box>
-
-      {/* Fullscreen, without a header: a titled modal kept an empty bar above
-          the picture and pushed its bottom off the screen. */}
-      <Modal.Root opened={imageEnlarged} onClose={() => setImageEnlarged(false)} fullScreen>
-        <Modal.Overlay backgroundOpacity={0.95} color="#000" />
-        <Modal.Content bg="transparent" aria-label={step.title}>
-          <Modal.Body p={0} h="100%">
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              size="lg"
-              aria-label="Close"
-              onClick={() => setImageEnlarged(false)}
-              pos="fixed"
-              top={16}
-              right={16}
-              style={{ zIndex: 1 }}
-            >
-              <IconX size={20} stroke={1.5} />
-            </ActionIcon>
-            <Box
-              onClick={() => setImageEnlarged(false)}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                height: "100dvh",
-                cursor: "zoom-out",
-              }}
-            >
-              <img
-                src={src}
-                alt={step.title}
-                style={{
-                  maxWidth: "90vw",
-                  maxHeight: "90dvh",
-                  objectFit: "contain",
-                  borderRadius: "var(--mantine-radius-md)",
-                }}
-              />
-            </Box>
-          </Modal.Body>
-        </Modal.Content>
-      </Modal.Root>
-    </Stack>
-  );
-};
-
-/** Renders the guide on screen, if any. Mounted once, in the app shell. */
+/** Runs the open guide, if any. Mounted once, in the app shell. */
 export const GuideHost = () => {
   const { open } = useGuideState();
-  const isMobile = useIsMobile();
-  // Every open Mantine modal closes on Escape, the guide's included.
-  const [pictureOpen, setPictureOpen] = useState(false);
-  const guide = open ? GUIDES[open] : null;
 
-  const onClose = () => {
-    setPictureOpen(false);
-    closeGuide();
-    notifications.show({
-      message: "Guide closed. The book button in the corner opens it again.",
-      autoClose: 3000,
+  useEffect(() => {
+    if (!open) return;
+    const guide = GUIDES[open];
+    const steps = guide.steps;
+    // How the tour ended decides what follows: only the user's own finish or
+    // close marks the guide seen and lets the next waiting one open.
+    let outcome: "running" | "finished" | "closed" | "silent" = "running";
+    let moving = false;
+    // The step whose screen state is set up: ahead of the card while a step's `enter` runs.
+    let shown = 0;
+
+    const stop = (how: Exclude<typeof outcome, "running">) => {
+      if (outcome !== "running") return;
+      outcome = how;
+      void steps[shown]?.leave?.();
+      tour.destroy();
+    };
+
+    const go = async (to: number) => {
+      if (moving || outcome !== "running") return;
+      if (to >= steps.length) return stop("finished");
+      moving = true;
+      await steps[shown]?.leave?.();
+      shown = Math.max(0, to);
+      await steps[shown]?.enter?.();
+      moving = false;
+      if (outcome === "running") tour.moveTo(shown);
+    };
+
+    const skip = () => {
+      stop("silent");
+      turnOffAutoOpen();
+      notifications.show({
+        message: "Guides won't open by themselves any more. The book button still opens them.",
+        autoClose: 4000,
+      });
+    };
+
+    const driveSteps: DriveStep[] = steps.map((step, index) => ({
+      // A missing target leaves the card in the middle of the screen.
+      element: step.target ? () => resolve(step.target) as Element : undefined,
+      popover: {
+        title: step.title,
+        description: step.body,
+        side: step.side,
+        align: "center",
+        showButtons: index === 0 ? ["next", "close"] : ["previous", "next", "close"],
+      },
+    }));
+
+    const tour: Driver = driver({
+      steps: driveSteps,
+      animate: !reducedMotion(),
+      smoothScroll: !reducedMotion(),
+      overlayColor: "#000",
+      overlayOpacity: 0.6,
+      stagePadding: 6,
+      stageRadius: 10,
+      popoverOffset: 12,
+      popoverClass: "bl-tour",
+      nextBtnText: "Next",
+      prevBtnText: "Back",
+      doneBtnText: "Finish",
+      // Next, Back and the arrow keys, so a step can set the screen up first.
+      onNextClick: () => void go((tour.getActiveIndex() ?? 0) + 1),
+      onPrevClick: () => void go((tour.getActiveIndex() ?? 0) - 1),
+      // Two steps in a row on one element can leave its highlight behind on
+      // the way to a third: only the current step's stays.
+      onHighlighted: (element) =>
+        document
+          .querySelectorAll(".driver-active-element")
+          .forEach((other) => other !== element && other.classList.remove("driver-active-element")),
+      // Esc, the ×, or a click on the dimmed page.
+      onDestroyStarted: () => stop("closed"),
+      onDestroyed: () => {
+        if (outcome === "silent") return;
+        closeGuide();
+        notifications.show(
+          outcome === "finished"
+            ? { color: "teal", message: `${guide.title}: done`, autoClose: 3000 }
+            : { message: "Guide closed. The book button opens it again.", autoClose: 3000 },
+        );
+      },
+      onPopoverRender: (card, { driver: d }) =>
+        decorate(guide, d.getActiveIndex() ?? 0, card, skip),
     });
-  };
-  const onFinish = () => {
-    setPictureOpen(false);
-    closeGuide();
-    notifications.show({
-      color: "teal",
-      message: `${guide?.title ?? "Guide"}: done`,
-      autoClose: 3000,
-    });
-  };
+    // The page under a first visit may still be loading: the first step is a
+    // welcome card with nothing to light up, so the tour can start at once.
+    tour.drive(0);
 
-  // Keyed so each guide starts at its first step.
-  const content = guide && (
-    <GuideContent
-      key={guide.id}
-      guide={guide}
-      onFinish={onFinish}
-      onEnlargedChange={setPictureOpen}
-    />
-  );
-  const label = <VisuallyHidden>{guide?.title ?? "Guide"}</VisuallyHidden>;
-  // The title is for screen readers only, so the header shrinks to the close
-  // button floating in the corner, as in the Deploy App's dialog.
-  const header = {
-    position: "absolute",
-    top: 16,
-    right: 16,
-    minHeight: 0,
-    padding: 0,
-    background: "transparent",
-    zIndex: 2,
-  } as const;
-  // The body fills the dialog and hands its height to the step, which scrolls.
-  const body = {
-    flex: 1,
-    minHeight: 0,
-    display: "flex",
-    flexDirection: "column",
-    padding: 0,
-  } as const;
+    // Another guide took this one's place, or its page was left.
+    return () => stop("silent");
+  }, [open]);
 
-  if (isMobile) {
-    return (
-      <Drawer
-        opened={!!guide}
-        onClose={onClose}
-        closeOnEscape={!pictureOpen}
-        position="bottom"
-        size="auto"
-        title={label}
-        padding={0}
-        styles={{
-          header,
-          content: { display: "flex", flexDirection: "column", maxHeight: "95dvh" },
-          body: { ...body, paddingBottom: 16 },
-        }}
-      >
-        {content}
-      </Drawer>
-    );
-  }
-  return (
-    <Modal
-      opened={!!guide}
-      onClose={onClose}
-      closeOnEscape={!pictureOpen}
-      size={672}
-      centered
-      padding={0}
-      title={label}
-      styles={{
-        header,
-        content: {
-          display: "flex",
-          flexDirection: "column",
-          maxHeight: "90dvh",
-          overflow: "hidden",
-          padding: 24,
-        },
-        body,
-      }}
-    >
-      {content}
-    </Modal>
-  );
+  return null;
 };
 
 /**
