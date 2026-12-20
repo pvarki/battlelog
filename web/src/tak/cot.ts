@@ -1,5 +1,15 @@
 import { type Medevac, medevacOf } from "./casevac.ts";
 import { destination } from "./geo.ts";
+import {
+  type Corridor,
+  CORRIDOR_SHAPE,
+  CORRIDOR_UID,
+  MAX_CORNERS,
+  MAX_NAME,
+  MIN_CORNERS,
+  parseCorridor,
+} from "./protocol/corridor-card.ts";
+import { isText } from "./protocol/corridor-text.ts";
 import { childNamed, type CotEvent } from "./protocol/cot-event.ts";
 
 export type { CotEvent };
@@ -81,6 +91,8 @@ export type TakItem = {
    * `anchorUid` and `rangeUid` name the items its start and end follow (ATAK's dynamic R&B).
    */
   rangeBearing?: { range: number; bearing: number; anchorUid?: string; rangeUid?: string };
+  /** A UAVOps corridor: a closed drawing carrying a valid `__uavops k="cor"` element. */
+  corridor?: Corridor;
   /** ATAK's `__geofence`: the shape is a fence that alerts when watched items cross it. */
   geofence?: Geofence;
   /** An ATAK emergency alert (b-a-*): what kind, and the callsign and uid of who raised it. */
@@ -350,6 +362,35 @@ export const connectionUrl = (entry: Element): string | undefined => {
   return `${protocol}://${address}${port === -1 ? "" : `:${port}`}${separator}${path}`;
 };
 
+/** Parsing runs for every event on TAK, so the cheap checks (type, uid) come first. */
+const corridorOf = (
+  event: CotEvent,
+  detail: Element,
+  geometry: TakGeometry,
+  name: string | undefined,
+  links: Element[],
+): Corridor | undefined => {
+  if (event.type !== CORRIDOR_SHAPE || !CORRIDOR_UID.test(event.uid)) return undefined;
+  if (geometry.type !== "Polygon") return undefined;
+  // Phones refuse the whole corridor for one corner off the Earth; the geometry alone has dropped it.
+  if (links.some((l) => l.hasAttribute("point") && !parsePoint(l.getAttribute("point"))))
+    return undefined;
+  // Phones refuse a corridor without a name they can show (MissionWatch: Text.isText(title, 32)).
+  if (!isText(name ?? "", MAX_NAME)) return undefined;
+  const corners = (geometry.coordinates[0]?.length ?? 0) - 1;
+  if (corners < MIN_CORNERS || corners > MAX_CORNERS) return undefined;
+  const element = childNamed(detail, "__uavops");
+  if (!element) return undefined;
+  const attributes = Object.fromEntries(Array.from(element.attributes, (a) => [a.name, a.value]));
+  return parseCorridor(
+    attributes,
+    event.uid,
+    event.type,
+    Math.floor(event.time / 1000),
+    Math.floor(Date.now() / 1000),
+  );
+};
+
 export const videoOf = (el: Element | undefined): TakItem["video"] => {
   if (!el) return undefined;
   const entry = childNamed(el, "ConnectionEntry");
@@ -423,20 +464,22 @@ export const toChange = (event: CotEvent): TakChange | null => {
   const callsign = attr("contact", "callsign");
   const medevac = type.startsWith(CASEVAC_TYPE) ? medevacOf(child("_medevac_")) : undefined;
 
+  const geometry: TakGeometry = rangeBearing
+    ? {
+        type: "LineString",
+        coordinates: [
+          [event.lon, event.lat],
+          destination([event.lon, event.lat], rangeBearing.range, rangeBearing.bearing),
+        ],
+      }
+    : geometryFor(type, [event.lon, event.lat], links);
+
   const item: TakItem = {
     uid,
     type,
     time,
     stale: event.stale || time,
-    geometry: rangeBearing
-      ? {
-          type: "LineString",
-          coordinates: [
-            [event.lon, event.lat],
-            destination([event.lon, event.lat], rangeBearing.range, rangeBearing.bearing),
-          ],
-        }
-      : geometryFor(type, [event.lon, event.lat], links),
+    geometry,
     hae: event.hae === UNKNOWN_HAE ? undefined : event.hae,
     callsign,
     team: attr("__group", "name"),
@@ -474,6 +517,7 @@ export const toChange = (event: CotEvent): TakChange | null => {
     vehicle: vehicleOf(child("vehicle"), parent?.getAttribute("uid") ?? undefined),
     video: videoOf(child("__video")),
     rangeBearing,
+    corridor: corridorOf(event, detail, geometry, callsign, links),
     geofence: geofenceOf(child("__geofence")),
     emergency: type.startsWith("b-a-")
       ? {

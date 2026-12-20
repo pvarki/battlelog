@@ -17,6 +17,7 @@ const HINT: Record<Tool, string> = {
   marker: "Click where the marker goes",
   line: "Click to add a point · click the last point again, Enter or Finish to end · the first point closes it",
   polygon: "Click to add a corner · click the first corner, Enter or Finish to close",
+  corridor: "Click to add a corner · click the first corner to close, then fill in the form",
   rectangle: "Click two corners for the front, then click to set the depth",
   circle: "Click the centre, then click at the edge",
   route: "Click each checkpoint in order · Enter or Finish to end · the first point makes a loop",
@@ -69,6 +70,8 @@ type Props = {
     onCancel: () => void;
     /** Turns the edited item clockwise by `degrees`; undefined when it can't be turned. */
     onRotate?: (degrees: number) => void;
+    /** What stands in the way of saving, with its choices. */
+    notice?: ReactNode;
   };
   /** Several items picked together: shown in place of the armed hint. */
   selection?: ReactNode;
@@ -95,7 +98,7 @@ export const UndoButton = ({
     label={
       disabledReason ??
       (subject
-        ? `Undo the latest change, to ${subject} (Ctrl+Z): restores the earlier version in ${destination}, or removes what was new. Nothing is sent.`
+        ? `Undo the latest change, to ${subject} (Ctrl+Z): restores the earlier version in ${destination}, or removes what was new (a new corridor is ended instead). Nothing is sent.`
         : "Nothing changed in this session yet")
     }
     multiline
@@ -182,6 +185,7 @@ export const DrawToolbar = ({
         <Text fz="xs" c="dimmed" px={6} pt={2}>
           {EDIT_HINT}
         </Text>
+        {editing.notice}
       </>
     ) : (
       (selection ??

@@ -48,6 +48,8 @@ type Props = {
   /** The page open, or undefined for the index. */
   page: SettingsPage | undefined;
   onPage: (page: SettingsPage | undefined) => void;
+  /** Shortcut actions this page doesn't offer now. */
+  hiddenActions: ReadonlySet<string>;
 };
 
 export type SettingsPage = "general" | "notifications" | "groups" | "iconsets" | "shortcuts";
@@ -150,7 +152,14 @@ const General = ({ settings }: { settings: MapSettings }) => (
 );
 
 /** How this browser's TAK client behaves: an index of settings pages, each opened on its own. */
-export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: setPage }: Props) => {
+export const SettingsDrawer = ({
+  settings,
+  clientUid,
+  children,
+  page,
+  onPage: setPage,
+  hiddenActions,
+}: Props) => {
   const settingsImport = useSettingsImport();
   const [clearing, setClearing] = useState(false);
   const { overrides } = useKeymap();
@@ -227,7 +236,7 @@ export const SettingsDrawer = ({ settings, clientUid, children, page, onPage: se
           {page === "notifications" && <NoticeKindsSection />}
           {page === "groups" && <GroupsSection clientUid={clientUid} />}
           {page === "iconsets" && <IconsetsSection />}
-          {page === "shortcuts" && <ShortcutsSection />}
+          {page === "shortcuts" && <ShortcutsSection hiddenActions={hiddenActions} />}
         </Stack>
       ) : (
         <Stack gap={2}>

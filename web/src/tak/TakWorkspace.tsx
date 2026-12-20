@@ -4,6 +4,7 @@ import { notifications } from "@mantine/notifications";
 import { IconMapPin, IconRoute, IconX } from "@tabler/icons-react";
 import { type Map as MapLibreMap, Marker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
+import { useOpendefencePlugins } from "../opendefence-plugins.ts";
 import { useStoredSetting } from "../stored-setting.ts";
 import { ACCENT } from "../theme.ts";
 import { useNow } from "../use-now.ts";
@@ -22,6 +23,12 @@ import { useTakSession } from "./connect.ts";
 import { ContactsDrawer } from "./contacts/ContactsDrawer.tsx";
 import { recipientGroups } from "./contacts/SendTo.tsx";
 import { formatCoord } from "./coords.ts";
+import { checkAreaSave } from "./corridors/area-edit.ts";
+import { AreaConflict } from "./corridors/AreaConflict.tsx";
+import { endCorridor, readdPublished, sendCorridorChange } from "./corridors/CorridorActions.tsx";
+import { type CorridorContext, CorridorForm, LAST_FEED_KEY } from "./corridors/CorridorForm.tsx";
+import { droneDrawerFeeds } from "./corridors/drone-feed.ts";
+import { useUnits } from "./corridors/units.ts";
 import { type Position, type TakItem, toChange } from "./cot.ts";
 import { sendTestMarker } from "./dev-test-write.ts";
 import { nextBrightness } from "./display.ts";
@@ -42,6 +49,7 @@ import { type Drawn, type Tool, useDrawing } from "./drawing/useDrawing.ts";
 import { useDrawingWorkflow } from "./drawing/useDrawingWorkflow.tsx";
 import { useMeasure } from "./drawing/useMeasure.ts";
 import { useRabLine } from "./drawing/useRabLine.ts";
+import { DronesDrawer } from "./DronesDrawer.tsx";
 import { ownEmergencyUid } from "./emergency/emergency.ts";
 import { EmergencyBanner } from "./emergency/EmergencyBanner.tsx";
 import {
@@ -62,6 +70,7 @@ import { useItemListSettings } from "./items/FilterControls.tsx";
 import { tagKey } from "./items/hashtags.ts";
 import {
   type ActionExtra,
+  deletable,
   isPointItem,
   itemActions,
   type MoreAction,
@@ -105,10 +114,11 @@ import { NoticeSources } from "./notifications/NoticeSources.tsx";
 import { NotificationsDrawer } from "./notifications/NotificationsDrawer.tsx";
 import { useNotices } from "./notifications/store.ts";
 import { SidePanel } from "./panel.tsx";
-import { draftItems, workspacePicture } from "./picture.ts";
+import { draftItems, mapItems, workspacePicture } from "./picture.ts";
 import { PlanAccountGate } from "./plans/PlanAccountGate.tsx";
-import { LOCAL_PLAN_ID, LOCAL_PLAN_NAME, usePlans } from "./plans/plans.ts";
+import { LOCAL_PLAN_ID, LOCAL_PLAN_NAME, planAccountLocked, usePlans } from "./plans/plans.ts";
 import { PlansDrawer } from "./plans/PlansDrawer.tsx";
+import { pluginFeatures } from "./plugin-features.ts";
 import { positionSharing } from "./position/own-position.ts";
 import { OwnPositionPanel } from "./position/OwnPositionPanel.tsx";
 import { useOwnPosition } from "./position/useOwnPosition.ts";
@@ -119,6 +129,7 @@ import {
   holdPositionSharing,
   sendCot,
   setTakPresence,
+  takStore,
   useTakItems,
   useTakStatus,
   useTakTracks,
@@ -135,14 +146,7 @@ import { useTakWrites } from "./use-tak-writes.ts";
 import { useWorkspaceKeys } from "./use-workspace-keys.ts";
 import { VideoDock } from "./video/VideoDock.tsx";
 import { workspaceCommands } from "./workspace-commands.tsx";
-import {
-  DRAWER_IDS,
-  type DrawerId,
-  DRAWERS,
-  focusRailButton,
-  panelTitle,
-  WorkspaceRail,
-} from "./WorkspaceRail.tsx";
+import { type DrawerId, focusRailButton, panelTitle, WorkspaceRail } from "./WorkspaceRail.tsx";
 
 /** What the map is locked on: an item's uid, or the user's own. */
 type Lock = { uid: string; name: string };
@@ -180,6 +184,12 @@ const AccountWorkspace = ({
   const liveItems = picture.filter((i) => i.uid !== takSender(callsign).uid);
   const settings = useMapSettings();
   const clientUid = callsign ? takSender(callsign).uid : undefined;
+  // What works with the OpenDefence ATAK plugins: the Drones drawer and its tools, only where the
+  // deployment uses them, and the corridor tool and list only while the setup doesn't switch them off.
+  const plugins = useOpendefencePlugins() === true;
+  const units = useUnits(plugins);
+  const features = pluginFeatures(plugins, units.areasOn);
+  const { corridors: corridorTool, drawerIds, hiddenActions } = features;
   const mapSources = useMapSources(settings.customSources, clientUid);
   const sourceById = (id: string | null) => mapSources.find((s) => s.id === id);
   const basemap = sourceById(settings.basemap) ?? (sourceById(DEFAULT_BASEMAP) as MapSource);
@@ -216,9 +226,20 @@ const AccountWorkspace = ({
   const [openPlan, setOpenPlan] = useState<string>();
   const [settingsPage, setSettingsPage] = useState<SettingsPage>();
   const browsedMission = drawer === "missions" ? openMission : undefined;
-  useMissionsSync([...shownMissions, ...(browsedMission ? [browsedMission] : [])], clientUid);
-  useMissionSubscriptions([...shownMissions], clientUid);
+  const [corridorFeed] = useStoredSetting({ key: LAST_FEED_KEY, defaultValue: "" });
   const missions = useMissions();
+  // The Drones drawer lists the UAV feed, found by name, and the feed corridors last went to, even when
+  // the map doesn't show them.
+  const listedFeeds = droneDrawerFeeds(
+    drawer === "drones",
+    (missions.missions ?? []).map((m) => m.name),
+    corridorFeed,
+  );
+  useMissionsSync(
+    [...shownMissions, ...(browsedMission ? [browsedMission] : []), ...listedFeeds],
+    clientUid,
+  );
+  useMissionSubscriptions([...shownMissions], clientUid);
   const plans = usePlans();
   const activePlan = plans.plans.find((p) => p.id === plans.activeId);
   const targetPlan = activePlan ?? plans.plans.find((p) => p.id === LOCAL_PLAN_ID);
@@ -245,7 +266,7 @@ const AccountWorkspace = ({
     selectedEvent,
     truncatedLayers,
   } = useShownEventLayers({ shownLayerIds, replayAt: replayFrame?.at, selectedEventId });
-  const { items, missionItem, currentItem } = workspacePicture({
+  const { items, missionItem, currentItem, onTak } = workspacePicture({
     replaying,
     replayItems: replayFrame?.items,
     selfUid: takSender(callsign).uid,
@@ -259,6 +280,7 @@ const AccountWorkspace = ({
     writeReason,
     submitAll,
     submit,
+    forget,
     attachPhoto,
     readOnlyReason,
     canChange,
@@ -293,6 +315,7 @@ const AccountWorkspace = ({
   const [cursor] = useState(createCursor);
   const measure = useMeasure(map, cursor);
   const selected = selectedUid ? currentItem(selectedUid) : undefined;
+  const drawnItems = mapItems(items, selected);
   const { keymap, shortcutOf } = useKeymap();
   const [showShortcuts, setShowShortcuts] = useState(false);
   const contacts = recipientGroups(
@@ -366,6 +389,40 @@ const AccountWorkspace = ({
     .sort((a, b) => a.callsign.localeCompare(b.callsign));
   const nameFor = (label: string) =>
     `${label} ${liveItems.filter((i) => i.callsign?.startsWith(`${label} `)).length + 1}`;
+  const [corridorForm, setCorridorForm] = useState<{ item: TakItem; reopen: boolean }>();
+  // The corridor as it was when "Edit area" began, and the later copy Save found over it.
+  const [areaStart, setAreaStart] = useState<TakItem>();
+  const [areaMoved, setAreaMoved] = useState<TakItem>();
+  const corridorWrites = {
+    sender,
+    clientUid: writerUid,
+    missions: missions.missions ?? [],
+    // Every change is staged in a plan or My drafts; feeds hear of it when it is sent.
+    planActive: true,
+    planName: targetName,
+    units: units.units,
+    submitAll,
+  };
+  const listedCorridors = listedFeeds.flatMap((feed) => {
+    const contents = missions.contents.get(feed);
+    return contents?.kind === "loaded"
+      ? contents.items.filter((i) => i.corridor && (takStore.deletedAt(i.uid) ?? -1) < i.time)
+      : [];
+  });
+  const corridorItems =
+    listedCorridors.length > 0 && !replaying ? [...items, ...listedCorridors] : items;
+  const corridors: CorridorContext = {
+    sender,
+    clientUid: writerUid,
+    names: items.flatMap((i) => i.callsign ?? []),
+    missions,
+    planName: targetName,
+    disabledReason: writeReason,
+    currentItem,
+    onTak,
+    submitAll,
+    forget,
+  };
   const {
     previewOf: drawingPreview,
     dialog: drawingDialog,
@@ -373,7 +430,7 @@ const AccountWorkspace = ({
     setRingsLook,
     startRingsOn,
     ringsEditedUid,
-  } = useDrawingWorkflow({ map, drawing, sender, nameFor, submit, submitLabel });
+  } = useDrawingWorkflow({ map, drawing, sender, nameFor, submit, submitLabel, corridors });
   const tools = useMapTools({
     drawing,
     measure,
@@ -386,10 +443,12 @@ const AccountWorkspace = ({
   const { grouped, toggleGrouped, addToGroup, clearGroup } = tools;
   const groupItems = items.filter((i) => grouped.has(i.uid));
   const movableItems = groupItems.filter((i) => canChange(i) && editTarget(i));
-  const deletableItems = groupItems.filter(canChange);
+  // An area is never deleted: ending it is the only way to finish one.
+  const deletableItems = groupItems.filter((i) => canChange(i) && deletable(i));
+  const areas = groupItems.filter((i) => i.corridor).length;
   const moveGroupTo = (target: Position) => {
     const by = offsetBetween(centreOfItems(movableItems), target);
-    submitAll(movableItems.map((item) => movedEvent(item, by)));
+    void submitAll(movableItems.map((item) => movedEvent(item, by)));
     tools.stopMode();
   };
   const movedPreview = (target: Position) => {
@@ -567,10 +626,40 @@ const AccountWorkspace = ({
     setChatWith(directRoom(item.uid, item.callsign ?? item.uid));
     openDrawer("chat");
   };
-  const editShape = (item: TakItem) => {
+  const editShape = (picked: TakItem) => {
     if (tools.laser) tools.stopMode();
+    // A corridor is reshaped from its latest copy, whichever list the pick came from.
+    const item = currentItem(picked.uid) ?? picked;
+    if (!drawing.edit(item)) return;
+    setAreaStart(item.corridor ? item : undefined);
+    setAreaMoved(undefined);
     // The details sheet would cover the map being edited.
-    if (drawing.edit(item) && isMobile) setSelectedUid(undefined);
+    if (isMobile) setSelectedUid(undefined);
+  };
+  /**
+   * Saves the reshaped outline. A corridor's latest copy is the base, so what others changed besides the
+   * outline stays; when they changed the outline too, the user chooses first, as in the corridor's form.
+   */
+  const saveEdit = (overrule = false) => {
+    const uid = drawing.editing?.uid;
+    const edited = drawing.edited();
+    // From the item as it is now: what others changed while this was reshaped stays.
+    const current = uid ? currentItem(uid) : undefined;
+    const check = checkAreaSave({ start: areaStart, current, edited, overrule });
+    // Phones refuse some outlines: the edit stays open to fix it. Another's change to it is the user's to choose about.
+    if (check.kind === "problem")
+      return notifications.show({ color: "warning", message: check.message });
+    if (check.kind === "moved") return setAreaMoved(check.held);
+    drawing.clear();
+    if (!uid || !edited) return;
+    if (current?.corridor)
+      void sendCorridorChange(editGeometryEvent(current, edited), labelOf(current), corridorWrites);
+    else if (current) submit(editGeometryEvent(current, edited));
+    else
+      notifications.show({
+        color: "warning",
+        message: "The item was deleted while you reshaped it; nothing was sent.",
+      });
   };
 
   // ATAK's radial menu: a tap, right-click or long press on an item opens it.
@@ -689,6 +778,7 @@ const AccountWorkspace = ({
     "draw.marker": () => (markOpen ? setMarkOpen(false) : openMark()),
     "draw.route": () => startTool("route"),
     "draw.polygon": () => startTool("polygon"),
+    "draw.corridor": () => startTool("corridor"),
     measure: tools.toggleMeasure,
     rab: tools.toggleRab,
     lasso: tools.toggleLasso,
@@ -699,11 +789,11 @@ const AccountWorkspace = ({
     locate,
     goTo: () => setGoToCard({}),
     redX: toggleRedX,
-    ...Object.fromEntries(DRAWER_IDS.map((id) => [`drawer.${id}`, () => toggleDrawer(id)])),
+    ...features.drawerKeys(toggleDrawer),
   };
 
   useWorkspaceKeys({
-    keymap,
+    keymap: features.shownKeys(keymap),
     actions: keyActions,
     onEscape: () => {
       if (markOpen) setMarkOpen(false);
@@ -728,8 +818,9 @@ const AccountWorkspace = ({
   });
 
   const commandBar = workspaceCommands({
-    drawers: DRAWER_IDS.map((id) => ({ id, ...DRAWERS[id] })),
+    drawers: features.drawers,
     shortcutOf,
+    tools: features.tools,
     openDrawer: (id) => {
       setChatWith(undefined);
       openDrawer(id as DrawerId);
@@ -854,9 +945,20 @@ const AccountWorkspace = ({
         sender={sender}
         contacts={contacts}
         clientUid={writerUid}
+        // Published, the plan's corridor changes reach the feeds that hold them, as every other write does.
+        // Broadcast, the plan's corridor changes reach the feeds that already hold them.
+        onPublished={(events, replaces) =>
+          void readdPublished(events, corridorWrites, undefined, {
+            stopped: planAccountLocked,
+            replaces,
+            feedsUnknown: !missions.missions,
+          })
+        }
         open={openPlan}
         onOpen={setOpenPlan}
       />
+    ) : id === "drones" ? (
+      <DronesDrawer items={corridorItems} selectedUid={selectedUid} onPick={pick} />
     ) : id === "checklists" ? (
       <ChecklistsDrawer
         writer={writerUid ? sender : undefined}
@@ -934,6 +1036,7 @@ const AccountWorkspace = ({
         clientUid={writerUid}
         page={settingsPage}
         onPage={setSettingsPage}
+        hiddenActions={hiddenActions}
       >
         {import.meta.env.DEV && callsign && (
           <Button
@@ -1008,6 +1111,14 @@ const AccountWorkspace = ({
       items={items}
       onSelectItem={setSelectedUid}
       onTag={showTagged}
+      areaTool={corridorTool}
+      corridorEdits={
+        selected.corridor && {
+          onEdit: () => setCorridorForm({ item: selected, reopen: false }),
+          onReopen: () => setCorridorForm({ item: selected, reopen: true }),
+          onEnd: () => void endCorridor(selected, corridorWrites),
+        }
+      }
       onCenter={() => centreOn(selected)}
       following={lock?.uid === selected.uid}
       onFollow={() => (lock?.uid === selected.uid ? unlock(false) : lockOnItem(selected))}
@@ -1063,6 +1174,7 @@ const AccountWorkspace = ({
         onOpenUpdates={() => openDrawer("notifications")}
       />
       <WorkspaceRail
+        ids={drawerIds}
         onMoreSettings={
           isMobile
             ? () => {
@@ -1093,9 +1205,10 @@ const AccountWorkspace = ({
           cursor={cursor}
           preview={{ sketch: drawing.sketch, build: previewOf }}
           items={[
-            ...(status.connection === "down" && !replaying ? withAges(items, now) : items).filter(
-              (i) => i.uid !== drawing.editing?.uid && i.uid !== ringsEditedUid,
-            ),
+            ...(status.connection === "down" && !replaying
+              ? withAges(drawnItems, now)
+              : drawnItems
+            ).filter((i) => i.uid !== drawing.editing?.uid && i.uid !== ringsEditedUid),
             ...(hound.waypoint ? [hound.waypoint] : []),
           ]}
           tracks={trackView.features}
@@ -1231,6 +1344,7 @@ const AccountWorkspace = ({
         />
         <ShortcutsDialog
           opened={showShortcuts}
+          hiddenActions={hiddenActions}
           onClose={() => setShowShortcuts(false)}
           onEdit={() => {
             setShowShortcuts(false);
@@ -1264,6 +1378,7 @@ const AccountWorkspace = ({
                   onChange={tools.setMenuOpen}
                   active={tools.toolbarShown || rab.shown}
                   disabledReason={writeReason}
+                  droneTools={corridorTool}
                   onChoose={startTool}
                   onChooseGraphic={chooseGraphic}
                   onMeasure={tools.toggleMeasure}
@@ -1424,20 +1539,14 @@ const AccountWorkspace = ({
                   saveLabel: submitLabel,
                   onCancel: drawing.clear,
                   onRotate: drawing.rotate,
-                  onSave: () => {
-                    const uid = drawing.editing?.uid;
-                    const edited = drawing.edited();
-                    drawing.clear();
-                    if (!uid || !edited) return;
-                    // From the item as it is now: what others changed while this was reshaped stays.
-                    const current = items.find((i) => i.uid === uid);
-                    if (current) submit(editGeometryEvent(current, edited));
-                    else
-                      notifications.show({
-                        color: "warning",
-                        message: "The item was deleted while you reshaped it; nothing was sent.",
-                      });
-                  },
+                  onSave: () => saveEdit(),
+                  notice: areaMoved && (
+                    <AreaConflict
+                      by={areaMoved.corridor?.by ?? "someone else"}
+                      onLoad={() => editShape(areaMoved)}
+                      onKeep={() => saveEdit(true)}
+                    />
+                  ),
                 }
               }
               selection={
@@ -1446,11 +1555,12 @@ const AccountWorkspace = ({
                     items={groupItems}
                     movable={movableItems.length}
                     deletable={deletableItems.length}
+                    areas={areas}
                     moving={tools.movingGroup}
                     onMove={tools.startMove}
                     onCancelMove={tools.stopMode}
                     onDelete={() => {
-                      submitAll(deletableItems.map((item) => deleteEvent(item)));
+                      void submitAll(deletableItems.map((item) => deleteEvent(item)));
                       clearGroup();
                     }}
                     onClear={clearGroup}
@@ -1518,6 +1628,7 @@ const AccountWorkspace = ({
                 callsign,
                 clientUid: writerUid,
                 missionCount: missions.missions?.length ?? 0,
+                areaTool: corridorTool,
               }),
               actionExtra(ringItem),
             )}
@@ -1581,6 +1692,13 @@ const AccountWorkspace = ({
       )}
 
       {drawingDialog}
+      {corridorForm && (
+        <CorridorForm
+          {...corridors}
+          subject={corridorForm}
+          onClose={() => setCorridorForm(undefined)}
+        />
+      )}
       <StatusBar
         elevationMap={map}
         dem={dem}

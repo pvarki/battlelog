@@ -1,5 +1,7 @@
-import { expect, test } from "vitest";
+// @vitest-environment happy-dom
+import { describe, expect, test } from "vitest";
 import type { TakItem } from "./cot.ts";
+import { type Corridor, encodeCorridor } from "./protocol/corridor-card.ts";
 import { createTakStore } from "./store.ts";
 
 const item = (uid: string, time: number, stale = time + 1000): TakItem => ({
@@ -240,4 +242,161 @@ test("a sweep that expires nothing keeps each trail's array, so the map needn't 
   store.sweep(now);
   store.flush();
   expect(store.getTracks().get("a")).toBe(before);
+});
+
+describe("an area held twice", () => {
+  const UID = "uavops.cor.0123456789abcdef0123456789abcdef";
+  const card = (mod: number, extra: Partial<Corridor> = {}): Corridor => ({
+    unit: "k-j1",
+    t0: 1000,
+    t1: 5000,
+    by: "HQ-1",
+    mod,
+    type: "air",
+    ...extra,
+  });
+  /** The detail a phone sends: the name, a note of its own, and the area data when it has any. */
+  const detail = (corridor: Corridor | undefined, name: string) =>
+    `<contact callsign="${name}"/><remarks>${name} remarks</remarks>${
+      corridor
+        ? `<__uavops ${Object.entries(encodeCorridor(corridor))
+            .map(([key, value]) => `${key}="${value}"`)
+            .join(" ")}/>`
+        : ""
+    }`;
+  const area = (time: number, corridor?: Corridor, corner = 22, name = "K1"): TakItem => ({
+    ...item(UID, time),
+    type: "u-d-f",
+    callsign: name,
+    geometry: {
+      type: "Polygon",
+      coordinates: [
+        [
+          [corner, 60],
+          [23, 60],
+          [23, 61],
+          [corner, 60],
+        ],
+      ],
+    },
+    corridor,
+    event: { detail: detail(corridor, name) } as TakItem["event"],
+  });
+  const held = (store: ReturnType<typeof createTakStore>) => snapshot(store)[0] as TakItem;
+  const corner = (i: TakItem) => (i.geometry.coordinates as number[][][])[0]?.[0]?.[0];
+
+  test("a newer copy with a lower mod keeps the held area data and takes the corners, as phones do", () => {
+    const store = createTakStore();
+    store.apply({ kind: "upsert", item: area(100, card(1000, { t1: 1500 }), 22, "K1") });
+    store.apply({ kind: "upsert", item: area(200, card(900), 22.5, "K1 moved") });
+    expect(held(store)).toMatchObject({
+      time: 200,
+      callsign: "K1 moved",
+      corridor: { mod: 1000, t1: 1500 },
+    });
+    expect(corner(held(store))).toBe(22.5);
+    // What a re-issue sends: the held area data, with the event's own shape and notes.
+    const sent = held(store).event.detail;
+    expect(sent).toContain('mod="1000"');
+    expect(sent).toContain('t1="1500"');
+    expect(sent).not.toContain('mod="900"');
+    expect(sent).toContain("K1 moved remarks");
+  });
+
+  test("a newer copy that can't be read keeps the held area data and takes the corners too", () => {
+    const store = createTakStore();
+    store.apply({ kind: "upsert", item: area(100, card(1000)) });
+    store.apply({ kind: "upsert", item: area(200, undefined, 22.5) });
+    expect(held(store)).toMatchObject({ time: 200, corridor: { mod: 1000 } });
+    expect(corner(held(store))).toBe(22.5);
+    expect(held(store).event.detail).toContain('mod="1000"');
+  });
+
+  test("an event that is no closed drawing leaves the held one whole", () => {
+    const store = createTakStore();
+    store.apply({ kind: "upsert", item: area(100, card(1000)) });
+    store.apply({
+      kind: "upsert",
+      item: { ...area(200, undefined), geometry: { type: "Point", coordinates: [22, 60] } },
+    });
+    expect(held(store)).toMatchObject({ time: 100, corridor: { mod: 1000 } });
+  });
+
+  test("a later mod replaces it", () => {
+    const store = createTakStore();
+    store.apply({ kind: "upsert", item: area(100, card(1000)) });
+    store.apply({ kind: "upsert", item: area(200, card(1001)) });
+    expect(held(store)).toMatchObject({ time: 200, corridor: { mod: 1001 } });
+  });
+
+  test("on one mod the greater canonical text wins, the other way round loses", () => {
+    const store = createTakStore();
+    store.apply({ kind: "upsert", item: area(100, card(1000, { by: "HQ-1" })) });
+    store.apply({ kind: "upsert", item: area(200, card(1000, { by: "AAA" })) });
+    expect(held(store).corridor?.by).toBe("HQ-1");
+    store.apply({ kind: "upsert", item: area(300, card(1000, { by: "TOC2" })) });
+    expect(held(store)).toMatchObject({ time: 300, corridor: { by: "TOC2" } });
+  });
+
+  test("the same card in a newer event replaces it: a corner may have moved", () => {
+    const store = createTakStore();
+    store.apply({ kind: "upsert", item: area(100, card(1000), 22) });
+    store.apply({ kind: "upsert", item: area(200, card(1000), 22.5) });
+    expect(held(store).time).toBe(200);
+    expect(held(store).geometry).toMatchObject({ type: "Polygon" });
+    expect(corner(held(store))).toBe(22.5);
+  });
+
+  test("the same card in an older event leaves the held one", () => {
+    const store = createTakStore();
+    store.apply({ kind: "upsert", item: area(200, card(1000), 22) });
+    store.apply({ kind: "upsert", item: area(100, card(1000), 22.5) });
+    expect(held(store).time).toBe(200);
+    expect(corner(held(store))).toBe(22);
+  });
+
+  test("a held copy with no card gives way to any newer one", () => {
+    const store = createTakStore();
+    store.apply({ kind: "upsert", item: area(100, undefined) });
+    store.apply({ kind: "upsert", item: area(200, card(5)) });
+    expect(held(store).corridor?.mod).toBe(5);
+    store.apply({ kind: "upsert", item: area(300, undefined, 22.5) });
+    expect(held(store)).toMatchObject({ time: 300, corridor: { mod: 5 } });
+    expect(corner(held(store))).toBe(22.5);
+  });
+
+  test("a higher mod replaces it though its event is older: phones order by the area data alone", () => {
+    const store = createTakStore();
+    store.apply({ kind: "upsert", item: area(200, card(1000)) });
+    store.apply({ kind: "upsert", item: area(100, card(2000, { t1: 4000 })) });
+    expect(held(store)).toMatchObject({ time: 100, corridor: { mod: 2000, t1: 4000 } });
+  });
+
+  test("an older event with a lower mod changes nothing", () => {
+    const store = createTakStore();
+    store.apply({ kind: "upsert", item: area(200, card(1000)) });
+    store.apply({ kind: "upsert", item: area(100, card(900), 22.5) });
+    expect(held(store)).toMatchObject({ time: 200, corridor: { mod: 1000 } });
+    expect(corner(held(store))).toBe(22);
+  });
+
+  test("a delete newer than a higher mod's event still wins", () => {
+    const store = createTakStore();
+    store.apply({ kind: "upsert", item: area(200, card(1000)) });
+    store.apply({ kind: "delete", uid: UID, time: 300 });
+    store.apply({ kind: "upsert", item: area(250, card(2000)) });
+    expect(snapshot(store)).toEqual([]);
+  });
+
+  test("a saved picture put back settles by the same rules", () => {
+    const store = createTakStore();
+    store.apply({ kind: "upsert", item: area(100, card(1000)) });
+    store.restore([{ uid: UID, item: area(200, card(900), 22.5) }], 250);
+    expect(held(store)).toMatchObject({ time: 200, corridor: { mod: 1000 } });
+    expect(corner(held(store))).toBe(22.5);
+    store.restore([{ uid: UID, item: area(300, card(1100)) }], 350);
+    expect(held(store)).toMatchObject({ time: 300, corridor: { mod: 1100 } });
+    store.restore([{ uid: UID, item: area(50, card(1200)) }], 350);
+    expect(held(store)).toMatchObject({ time: 50, corridor: { mod: 1200 } });
+  });
 });
