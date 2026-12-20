@@ -2,7 +2,7 @@ import "driver.js/dist/driver.css";
 import "./tour.css";
 import { ActionIcon, Affix, Group, Tooltip } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconArrowUpRight, IconBook } from "@tabler/icons-react";
+import { IconArrowUp, IconBook } from "@tabler/icons-react";
 import { type Driver, driver, type DriveStep } from "driver.js";
 import { useEffect } from "react";
 import { DIM_OPACITY } from "./dim.ts";
@@ -213,7 +213,7 @@ export const HelpButton = ({
               aria-label="Move the book under Settings"
               onClick={() => setInMenu(true)}
             >
-              <IconArrowUpRight size={16} stroke={1.5} />
+              <IconArrowUp size={16} stroke={1.5} />
             </ActionIcon>
           </Tooltip>
         )}

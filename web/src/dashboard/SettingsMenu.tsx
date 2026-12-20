@@ -1,5 +1,5 @@
 import { ActionIcon, Menu } from "@mantine/core";
-import { IconArrowDownRight, IconBolt, IconBook, IconRss, IconSettings } from "@tabler/icons-react";
+import { IconArrowDown, IconBolt, IconBook, IconRss, IconSettings } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import { type ComponentPropsWithRef, createContext, useContext } from "react";
 import type { GuideId } from "../guides/guides.ts";
@@ -64,10 +64,7 @@ export const SettingsMenu = ({
           </Menu.Item>
         )}
         {bookInMenu && guide && editing && (
-          <Menu.Item
-            leftSection={<IconArrowDownRight size={14} />}
-            onClick={() => setBookInMenu(false)}
-          >
+          <Menu.Item leftSection={<IconArrowDown size={14} />} onClick={() => setBookInMenu(false)}>
             Put the book back in the corner
           </Menu.Item>
         )}
