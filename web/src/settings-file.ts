@@ -16,7 +16,11 @@ const SETTINGS = new Set([
   "battlelog.explorer.sort",
 ]);
 const TAK_PREFIX = "battlelog.tak.";
-/** Map-page state that means nothing in another browser: its plans, last view, recent commands, marks and downloaded areas. */
+/**
+ * Map-page state that means nothing in another browser: its plans, last view, recent commands, marks and
+ * downloaded areas, and the unit list it kept of its own TAK, which another deployment's file must not
+ * plant in this one.
+ */
 const TAK_LOCAL = new Set([
   "battlelog.tak.activePlan",
   "battlelog.tak.view",
@@ -24,6 +28,7 @@ const TAK_LOCAL = new Set([
   "battlelog.tak.markRecent",
   "battlelog.tak.markPalette",
   "battlelog.tak.offlineAreas",
+  "battlelog.tak.units",
 ]);
 
 const isSetting = (key: string) =>

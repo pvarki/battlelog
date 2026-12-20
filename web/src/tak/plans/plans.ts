@@ -3,10 +3,13 @@ import { strFromU8, strToU8, zipSync } from "fflate";
 import { useSyncExternalStore } from "react";
 import { pvarkiDeployment } from "../../deployment.ts";
 import { publish } from "../commands.ts";
+import { reissueHeld } from "../corridor-stamp.ts";
 import { type CotEvent, toChange } from "../cot.ts";
 import { type Sender, verifiedCallsign } from "../identity.ts";
+import { stateAt } from "../protocol/corridor-card.ts";
 import { escapeXml, parseCotXml, serializeCot } from "../protocol/cot-xml.ts";
 import { takBaseUrl } from "../rest.ts";
+import { takStore } from "../session.ts";
 import { unzipCapped } from "../zip.ts";
 import { geojsonToEvents, gpxToEvents, kmlToEvents } from "./overlay-files.ts";
 
@@ -23,6 +26,8 @@ export type PlanEntry = {
   basedOn?: number;
   /** Photos kept with the draft in this browser; only an explicit send to people delivers them. */
   photos?: File[];
+  /** For a corridor that replaces another: that one's uid, whose feeds it joins when broadcast. */
+  replaces?: string;
 };
 
 export type Plan = { id: string; name: string; updated: number; entries: PlanEntry[] };
@@ -202,7 +207,8 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-export const usePlanAccountLocked = () => useSyncExternalStore(subscribe, () => locked);
+export const planAccountLocked = () => locked;
+export const usePlanAccountLocked = () => useSyncExternalStore(subscribe, planAccountLocked);
 
 export const usePlans = (): PlansState => {
   void load();
@@ -285,20 +291,117 @@ export const reissuePlan = (plan: Plan, now = Date.now()): Plan => ({
   ...plan,
   entries: plan.entries.map((entry) => ({
     ...entry,
-    event: {
-      ...entry.event,
-      time: now,
-      start: now,
-      stale: now + (entry.event.stale - entry.event.time),
-    },
+    event: reissueHeld(
+      {
+        ...entry.event,
+        time: now,
+        start: now,
+        stale: now + (entry.event.stale - entry.event.time),
+      },
+      now,
+    ),
   })),
 });
 
 /** Sends every draft to TAK, re-issued now; resolves to the drafts TAK confirmed. */
-const sendDrafts = async (plan: Plan): Promise<PlanEntry[]> => {
-  const results = await Promise.all(reissuePlan(plan).entries.map((entry) => publish(entry.event)));
-  return plan.entries.filter((_, i) => results[i]);
+const sendDrafts = async (plan: Plan, whole: Plan = plan): Promise<PlanEntry[]> => {
+  const nowS = Math.floor(Date.now() / 1000);
+  const ends = plan.entries.filter((entry) => endsCorridor(entry, nowS));
+  const endsSent = await publishAll(
+    plan,
+    ends.filter((entry) => !endsLater(entry, nowS)),
+  );
+  if (locked) return endsSent;
+  // Old phones keep a version 1 corridor they hold and refuse its version 2 replacement, so a new
+  // corridor goes out only once TAK has confirmed every end the plan holds, chosen or not.
+  const allEnded =
+    endsSent.length === ends.length &&
+    whole.entries.every((entry) => plan.entries.includes(entry) || !endsCorridor(entry, nowS));
+  const rest = plan.entries.filter(
+    (entry) =>
+      !ends.includes(entry) &&
+      (allEnded || !isNewCorridor(entry, nowS)) &&
+      !replacesOpen(entry, whole, nowS),
+  );
+  return [...endsSent, ...(await publishAll(plan, rest))];
 };
+
+/** Sends the entries, re-issued now; resolves to those TAK confirmed. */
+const publishAll = async (plan: Plan, entries: PlanEntry[]): Promise<PlanEntry[]> => {
+  const reissued = reissuePlan({ ...plan, entries }).entries;
+  const results = await Promise.all(reissued.map((entry) => publish(entry.event)));
+  return entries.filter((_, i) => results[i]);
+};
+
+const corridorOf = (entry: PlanEntry) => {
+  const change = toChange(entry.event);
+  return change?.kind === "upsert" ? change.item.corridor : undefined;
+};
+
+// By content alone: a plan imported from a file has lost what each draft was based on. Ended by the
+// stamp it was written with too, which a clock set back since then still counts.
+const endsCorridor = (entry: PlanEntry, nowS: number) => {
+  const corridor = corridorOf(entry);
+  const stampS = Math.floor(entry.event.time / 1000);
+  return !!corridor && stateAt(corridor, Math.max(nowS, stampS)) === "ended";
+};
+
+/** An end written while this computer's clock ran ahead: phones would keep the corridor open till then. */
+const endsLater = (entry: PlanEntry, nowS: number) => {
+  const corridor = corridorOf(entry);
+  return !!corridor && endsCorridor(entry, nowS) && stateAt(corridor, nowS) !== "ended";
+};
+
+const nameOf = (entry: PlanEntry) => {
+  const change = toChange(entry.event);
+  return (change?.kind === "upsert" && change.item.callsign) || entry.event.uid;
+};
+
+const isNewCorridor = (entry: PlanEntry, nowS: number) =>
+  !!corridorOf(entry) && entry.basedOn === undefined && !endsCorridor(entry, nowS);
+
+/** A replacement whose old corridor neither has its end in the plan nor has ended on TAK. */
+const replacesOpen = (entry: PlanEntry, whole: Plan, nowS: number) => {
+  const old = entry.replaces;
+  if (!old || whole.entries.some((e) => e.event.uid === old && endsCorridor(e, nowS))) return false;
+  const held = takStore.get(old)?.corridor;
+  return !held || stateAt(held, nowS) !== "ended";
+};
+
+/** The plan with its corridor ends first, as phones must take them before any replacement. */
+export const endsFirst = (plan: Plan): Plan => {
+  const nowS = Math.floor(Date.now() / 1000);
+  const ends = plan.entries.filter((entry) => endsCorridor(entry, nowS));
+  return { ...plan, entries: [...ends, ...plan.entries.filter((e) => !ends.includes(e))] };
+};
+
+/**
+ * Why the drafts of `uids` (all without) can't go out as chosen, or undefined when they can: a new
+ * corridor without the end of one the plan holds would leave old phones with both open, and an end
+ * stamped ahead of this computer's clock would keep its corridor open on them.
+ */
+export const replacementProblem = (whole: Plan, uids?: ReadonlySet<string>): string | undefined => {
+  const nowS = Math.floor(Date.now() / 1000);
+  const chosen = (entry: PlanEntry) => !uids || uids.has(entry.event.uid);
+  const late = whole.entries.find((entry) => chosen(entry) && endsLater(entry, nowS));
+  if (late)
+    return `The end of ${nameOf(late)} was written while this computer's clock ran ahead, so phones would keep it open. Remove its draft and end it again.`;
+  const orphan = whole.entries.find((entry) => chosen(entry) && replacesOpen(entry, whole, nowS));
+  if (orphan)
+    return `${nameOf(orphan)} replaces a corridor that hasn't ended on TAK and whose end isn't in the plan. End that corridor first, or remove this draft.`;
+  const endLeft = whole.entries.some((entry) => !chosen(entry) && endsCorridor(entry, nowS));
+  const newChosen = whole.entries.some((entry) => chosen(entry) && isNewCorridor(entry, nowS));
+  return endLeft && newChosen
+    ? "Choose the corridor's end too: a new corridor goes out only with the end of the one it replaces."
+    : undefined;
+};
+
+/** Why the item's draft can't be sent on its own from any plan, or undefined when it can. */
+export const draftSendProblem = (uid: string): string | undefined =>
+  state.plans
+    .filter((plan) => plan.entries.some((entry) => entry.event.uid === uid))
+    .map((plan) => replacementProblem(plan, new Set([uid])))
+    .find(Boolean);
 
 // The whole draft: two tabs can make different edits of an item in the same millisecond.
 const draftKey = ({ photos, ...entry }: PlanEntry) =>
@@ -333,17 +436,33 @@ export const planSubset = (plan: Plan, uids?: ReadonlySet<string>): Plan =>
 /**
  * Broadcasts the drafts of `uids` (all without) to TAK, re-issued now, CoT
  * only: photos stay here. Drafts TAK confirms leave the plan; the rest stay so
- * nothing is lost.
+ * nothing is lost. Returns how many went out, those events, and for each that replaced a corridor,
+ * the uid of the one it replaced.
  */
 export const publishPlan = async (
   whole: Plan,
   uids?: ReadonlySet<string>,
-): Promise<{ sent: number; kept: number }> => {
+): Promise<{
+  sent: number;
+  kept: number;
+  published: CotEvent[];
+  replaces: Record<string, string>;
+}> => {
   const plan = planSubset(whole, uids);
-  if (!(await planAccountVerified(plan))) return { sent: 0, kept: plan.entries.length };
-  const published = await sendDrafts(plan);
+  if (!(await planAccountVerified(plan)))
+    return { sent: 0, kept: plan.entries.length, published: [], replaces: {} };
+  const published = await sendDrafts(plan, whole);
   if (!locked) dropFromPlan(plan, new Set(published));
-  return { sent: published.length, kept: plan.entries.length - published.length };
+  // A changed account must not have feeds written in the old one's name.
+  const told = locked ? [] : published;
+  return {
+    sent: published.length,
+    kept: plan.entries.length - published.length,
+    published: told.map((entry) => entry.event),
+    replaces: Object.fromEntries(
+      told.flatMap((entry) => (entry.replaces ? [[entry.event.uid, entry.replaces]] : [])),
+    ),
+  };
 };
 
 /**

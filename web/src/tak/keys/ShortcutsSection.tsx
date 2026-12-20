@@ -14,8 +14,11 @@ import {
 } from "./bindings.ts";
 import { useKeymap } from "./useKeymap.ts";
 
-/** Every shortcut, changed by clicking it and pressing the new keys. */
-export const ShortcutsSection = () => {
+/**
+ * Every shortcut, changed by clicking it and pressing the new keys. An action this page doesn't offer
+ * now (`hiddenActions`) has no row; its keys stay as they were set.
+ */
+export const ShortcutsSection = ({ hiddenActions }: { hiddenActions: ReadonlySet<string> }) => {
   const { overrides, setOverrides, keymap } = useKeymap();
   const [recording, setRecording] = useState<string>();
 
@@ -59,7 +62,7 @@ export const ShortcutsSection = () => {
       {ACTION_GROUPS.map((group) => (
         <Stack key={group} gap={2}>
           <SectionHeading>{group}</SectionHeading>
-          {ACTIONS.filter((a) => a.group === group).map((action) => {
+          {ACTIONS.filter((a) => a.group === group && !hiddenActions.has(a.id)).map((action) => {
             const keys = keymap.get(action.id) ?? [];
             const isRecording = recording === action.id;
             return (

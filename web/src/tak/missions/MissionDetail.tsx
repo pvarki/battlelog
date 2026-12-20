@@ -35,6 +35,7 @@ import { formatAge, formatDate } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
 import { download } from "../download.ts";
 import { labelOf } from "../items.ts";
+import { deletable } from "../items/item-actions.ts";
 import { ItemRow } from "../items/ItemRow.tsx";
 import type { Notice } from "../notifications/notices.ts";
 import { NoticeSymbol } from "../notifications/NotificationsDrawer.tsx";
@@ -334,12 +335,12 @@ export const MissionDetail = ({
                 }}
               />
             </div>
-            {writable && (
+            {writable && deletable(item) && (
               <RemoveButton
                 label={`Remove ${labelOf(item)} from the feed`}
                 disabled={!canWrite}
                 onClick={() =>
-                  void run("Item not removed", () => removeItem(mission.name, item.uid, clientUid))
+                  void run("Item not removed", () => removeItem(mission.name, item, clientUid))
                 }
               />
             )}

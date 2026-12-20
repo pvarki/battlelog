@@ -75,6 +75,24 @@ export const takGetText = async (
   return readCappedText(res, maxBytes);
 };
 
+/**
+ * GET a Marti path as bytes, whatever the status: the caller decides what 204, 404 or a refusal
+ * mean. Only a 2xx body is read, and a larger one than `maxBytes` is refused before it's all in memory.
+ */
+export const takGetBytes = async (
+  path: string,
+  signal?: AbortSignal,
+  maxBytes = MAX_RESPONSE_BYTES,
+): Promise<{ status: number; bytes: Uint8Array }> => {
+  const res = await fetch(`${takBaseUrl()}${path}`, { credentials: "include", signal });
+  if (!res.ok || res.status === 204) {
+    await res.body?.cancel();
+    return { status: res.status, bytes: new Uint8Array(0) };
+  }
+  const tooLarge = () => new Error(`TAK's answer is over ${maxBytes} bytes`);
+  return { status: res.status, bytes: await readCapped(res, maxBytes, tooLarge) };
+};
+
 export type TakWrite = {
   method: "PUT" | "POST" | "DELETE";
   path: string;

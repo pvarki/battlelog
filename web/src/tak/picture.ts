@@ -1,6 +1,7 @@
+import { newerCopy } from "./corridors/held.ts";
 import { type CotEvent, type TakItem, toChange } from "./cot.ts";
 import type { MissionsState } from "./missions/store.ts";
-import type { Plan } from "./plans/plans.ts";
+import { draftOf, type Plan } from "./plans/plans.ts";
 import { takStore } from "./session.ts";
 
 /**
@@ -123,12 +124,45 @@ export const workspacePicture = ({
         ),
         feedUids,
       );
+  /** The loaded feeds' copy of the item; a corridor's is the latest of them. */
   const missionItem = (uid: string) => {
+    let held: TakItem | undefined;
     for (const contents of missions.contents.values()) {
       const found = contents.kind === "loaded" && contents.items.find((i) => i.uid === uid);
-      if (found && (takStore.deletedAt(uid) ?? -1) < found.time) return found;
+      if (found && (takStore.deletedAt(uid) ?? -1) < found.time) held = newerCopy(held, found);
     }
+    return held;
   };
-  const currentItem = (uid: string) => items.find((i) => i.uid === uid) ?? missionItem(uid);
-  return { items, missionItem, currentItem };
+  /**
+   * The item as it is now. A corridor on TAK is the copy with the later `mod`, live or in any loaded feed:
+   * a phone's change may reach this browser only through a feed, and selecting, ending or editing the
+   * older copy would send it back over that change. A plan's draft, and a replayed moment, are what they are.
+   */
+  const currentItem = (uid: string) => {
+    const shown = items.find((i) => i.uid === uid);
+    return replaying || shown?.draft
+      ? (shown ?? missionItem(uid))
+      : newerCopy(shown, missionItem(uid));
+  };
+  /**
+   * Whether TAK has the item, rather than only the active plan. The plan entry's base says so even
+   * after a reload, when the item may be in no loaded feed and not in the live picture.
+   */
+  const onTak = (uid: string) =>
+    (!!activePlan && draftOf(activePlan, uid)?.basedOn !== undefined) ||
+    !!(takStore.get(uid) ?? missionItem(uid));
+  return { items, missionItem, currentItem, onTak };
+};
+
+/**
+ * What the map draws: the picture, plus a selected corridor it lacks, or in place of an older copy of
+ * it. The Drones drawer lists the feed corridors last went to even when the map doesn't show it, and
+ * one picked there must be seen and reshaped like any other.
+ */
+export const mapItems = (items: TakItem[], selected: TakItem | undefined): TakItem[] => {
+  if (!selected?.corridor) return items;
+  const drawn = items.find((i) => i.uid === selected.uid);
+  if (!drawn) return [...items, selected];
+  // The selected copy is the later one: the map shows what the details and the actions work on.
+  return drawn === selected ? items : items.map((i) => (i === drawn ? selected : i));
 };

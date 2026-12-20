@@ -1,6 +1,8 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useState } from "react";
 import { deleteEvent } from "../commands.ts";
+import { type CorridorContext, CorridorForm } from "../corridors/CorridorForm.tsx";
+import { type CorridorFields, corridorStyle } from "../corridors/events.ts";
 import { type CotEvent, type Position, type TakItem, toChange } from "../cot.ts";
 import type { takSender } from "../identity.ts";
 import { anchorOf, labelOf } from "../items.ts";
@@ -48,6 +50,7 @@ export const useDrawingWorkflow = ({
   nameFor,
   submit: submitAny,
   submitLabel,
+  corridors,
 }: {
   map: MapLibreMap | undefined;
   drawing: ReturnType<typeof useDrawing>;
@@ -55,6 +58,7 @@ export const useDrawingWorkflow = ({
   nameFor: (label: string) => string;
   submit: (event: CotEvent) => void;
   submitLabel: string;
+  corridors: CorridorContext;
 }) => {
   const [sticky] = useStickyTags();
   /** Only what is created here takes the sticky tags, as ATAK adds them to user-placed items. */
@@ -71,6 +75,7 @@ export const useDrawingWorkflow = ({
   const [northRef] = useNorthRef();
   /** Rings or a bullseye started from an item, and the ones already on it being changed. */
   const [onItem, setOnItem] = useState<{ kind: RingsKind; item: TakItem; existing?: TakItem }>();
+  const [corridorLook, setCorridorLook] = useState<Pick<CorridorFields, "name" | "type">>();
   const ringsKind =
     onItem?.kind ??
     (drawing.tool === "rings" || drawing.tool === "bullseye" ? drawing.tool : undefined);
@@ -125,12 +130,18 @@ export const useDrawingWorkflow = ({
           : shape && shape.kind !== "marker" && shape.kind !== "route"
             ? newShapeEvent(
                 shape,
-                (drawing.drawn && chosenStyle) || {
-                  ...lastStyle,
-                  name: nameFor(KIND_NAME[shape.kind]),
-                  remarks: "",
-                  labelsOn: false,
-                },
+                drawing.tool === "corridor"
+                  ? corridorStyle({
+                      // Without a name the map would show the preview's uid.
+                      name: (drawing.drawn && corridorLook?.name) || "Corridor",
+                      type: (drawing.drawn && corridorLook?.type) || "air",
+                    })
+                  : (drawing.drawn && chosenStyle) || {
+                      ...lastStyle,
+                      name: nameFor(KIND_NAME[shape.kind]),
+                      remarks: "",
+                      labelsOn: false,
+                    },
                 sender,
                 Date.now(),
                 "preview",
@@ -206,7 +217,19 @@ export const useDrawingWorkflow = ({
       }
     />
   );
-  const dialog = drawing.graphic ? tacticalDialog : ringsDialog || newItemDialog;
+  const corridorForm = drawing.tool === "corridor" && drawing.drawn && (
+    <CorridorForm
+      {...corridors}
+      subject={{ points: pointsOf(drawing.drawn) }}
+      onLook={setCorridorLook}
+      onClose={drawing.clear}
+    />
+  );
+  const dialog = drawing.graphic
+    ? tacticalDialog
+    : drawing.tool === "corridor"
+      ? corridorForm
+      : ringsDialog || newItemDialog;
   return {
     previewOf,
     dialog,
