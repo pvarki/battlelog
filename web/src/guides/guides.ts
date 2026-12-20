@@ -91,8 +91,8 @@ const basics: Guide = {
     },
     {
       title: "Help",
-      body: "The book opens the guide for the page you are on: this tour on a view, the edit guide in edit mode, and the guides of Events and Map there.",
-      target: HELP,
+      body: "The book opens the guide for the page you are on: this tour on a view, the edit guide in edit mode. If you moved it under the cog, it is there.",
+      target: () => visible(HELP) ?? visible(SETTINGS),
       side: "left",
     },
   ],
@@ -158,8 +158,8 @@ const edit: Guide = {
     },
     {
       title: "Help",
-      body: "In edit mode the book opens this guide. Outside edit mode it opens the tour of the screen.",
-      target: HELP,
+      body: "In edit mode the book opens this guide, outside it the screen tour. The arrow beside it moves the book under the cog; the cog brings it back in edit mode.",
+      target: () => visible('[data-tour="book"]') ?? visible(SETTINGS),
       side: "left",
     },
   ],

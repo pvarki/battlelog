@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { useStoredSetting } from "../stored-setting.ts";
 import { GUIDE_ORDER, type GuideId } from "./guides.ts";
 
 /** The guide on screen, and those waiting for it to close. */
@@ -40,6 +41,11 @@ export const withdraw = (state: GuideState, id: GuideId): GuideState =>
 // Stored per browser, as the Deploy App does: a guide is shown through once.
 const seenKey = (id: GuideId) => `battlelog.guide.${id}.seen`;
 const AUTO_OPEN_KEY = "battlelog.guides.autoOpen";
+
+/** On a view, the book button can be moved out of the corner into the Settings menu. */
+export const BOOK_IN_MENU_KEY = "battlelog.guides.book-in-menu";
+export const useBookInMenu = () =>
+  useStoredSetting<boolean>({ key: BOOK_IN_MENU_KEY, defaultValue: false });
 
 const read = (key: string): string | null => {
   try {

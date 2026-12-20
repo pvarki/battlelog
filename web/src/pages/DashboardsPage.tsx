@@ -22,7 +22,7 @@ export const DashboardsPage = () => {
             : "A view is a screen of widgets over the event log. Create one with the icons at the top of the side panel."
         }
       />
-      {!isMobile && <HelpButton guide="basics" />}
+      {!isMobile && <HelpButton guide="basics" movable />}
     </Box>
   );
 };
