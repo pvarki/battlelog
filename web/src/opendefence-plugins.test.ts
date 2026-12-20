@@ -64,9 +64,9 @@ afterEach(async () => {
   root = undefined;
 });
 
-test("the hook says nothing until the server has, and nothing when it can't", async () => {
+test("the hook says nothing until the server has, and null when it can't be asked", async () => {
   const { useOpendefencePlugins } = await fresh();
-  const seen: (boolean | undefined)[] = [];
+  const seen: (boolean | null | undefined)[] = [];
   const Probe = () => {
     seen.push(useOpendefencePlugins());
     return null;
@@ -75,12 +75,14 @@ test("the hook says nothing until the server has, and nothing when it can't", as
   root = createRoot(document.createElement("div"));
   await act(async () => root?.render(createElement(Probe)));
   await act(async () => {});
-  expect(seen.every((on) => on === undefined)).toBe(true);
+  expect(seen[0]).toBeUndefined();
+  expect(seen.at(-1)).toBeNull();
+  expect(seen).not.toContain(false);
 });
 
 test("the hook gives the flag once the server has said", async () => {
   const { useOpendefencePlugins } = await fresh();
-  let latest: boolean | undefined;
+  let latest: boolean | null | undefined;
   const Probe = () => {
     latest = useOpendefencePlugins();
     return null;
@@ -93,7 +95,7 @@ test("the hook gives the flag once the server has said", async () => {
 
 test("after a failed ask the hook asks again when the window regains focus", async () => {
   const { useOpendefencePlugins } = await fresh();
-  let latest: boolean | undefined;
+  let latest: boolean | null | undefined;
   const Probe = () => {
     latest = useOpendefencePlugins();
     return null;
@@ -102,7 +104,7 @@ test("after a failed ask the hook asks again when the window regains focus", asy
   root = createRoot(document.createElement("div"));
   await act(async () => root?.render(createElement(Probe)));
   await act(async () => {});
-  expect(latest).toBeUndefined();
+  expect(latest).toBeNull();
   vi.stubGlobal("fetch", answer({ callsign: null, opendefencePlugins: true }));
   await act(async () => {
     window.dispatchEvent(new Event("focus"));
@@ -112,7 +114,7 @@ test("after a failed ask the hook asks again when the window regains focus", asy
 
 test("a window that regains focus does not ask again once the server has said", async () => {
   const { useOpendefencePlugins } = await fresh();
-  let latest: boolean | undefined;
+  let latest: boolean | null | undefined;
   const Probe = () => {
     latest = useOpendefencePlugins();
     return null;
