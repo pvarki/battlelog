@@ -99,7 +99,7 @@ export type TakPackage = PackageRef & {
   /** The TAK user (certificate name) who uploaded it. */
   by: string;
   submitted: string;
-  /** The client uid the uploader named, e.g. BattleLog's or their ATAK's. */
+  /** The client uid the uploader named, e.g. BattleOps's or their ATAK's. */
   creatorUid: string;
 };
 
@@ -126,7 +126,7 @@ export const fetchTakPackages = async (signal?: AbortSignal): Promise<TakPackage
 };
 
 /**
- * TAK lets anyone sharing a group delete a package, so BattleLog offers it
+ * TAK lets anyone sharing a group delete a package, so BattleOps offers it
  * only for packages this user uploaded. Only the submitter, which TAK takes from
  * the certificate, counts: the creator uid is whatever the uploader claimed.
  */

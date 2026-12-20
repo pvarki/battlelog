@@ -14,7 +14,7 @@ const VERIFY_DELAY_MS = 2_000;
 export const sendTestMarker = async ([lon, lat]: Position, callsign: string) => {
   const now = Date.now();
   const event: CotEvent = {
-    uid: `battlelog-test-${crypto.randomUUID()}`,
+    uid: `battleops-test-${crypto.randomUUID()}`,
     type: "b-m-p-s-m",
     how: "h-g-i-g-o",
     time: now,
@@ -25,7 +25,7 @@ export const sendTestMarker = async ([lon, lat]: Position, callsign: string) => 
     hae: 9_999_999,
     ce: 9_999_999,
     le: 9_999_999,
-    detail: `<contact callsign="${escapeXml(`${callsign} test`)}"/><color argb="-256"/><remarks>BattleLog write test</remarks><archive/>`,
+    detail: `<contact callsign="${escapeXml(`${callsign} test`)}"/><color argb="-256"/><remarks>BattleOps write test</remarks><archive/>`,
   };
   if (!sendCot(event)) {
     notifications.show({ color: "danger", message: "Not connected to TAK" });

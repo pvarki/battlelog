@@ -19,4 +19,4 @@ export const tagEvents = (items: readonly TakItem[], tag: string, now = Date.now
 
 /** Per browser, as ATAK keeps sticky tags per device. */
 export const useStickyTags = () =>
-  useStoredSetting<StickyTag[]>({ key: "battlelog.tak.stickyTags", defaultValue: [] });
+  useStoredSetting<StickyTag[]>({ key: "battleops.tak.stickyTags", defaultValue: [] });

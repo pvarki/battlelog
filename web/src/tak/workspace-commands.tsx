@@ -437,7 +437,7 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       id: `map:layer:${layer.eventId}`,
       group: "Map" as const,
       label: layer.definition.name || "(unnamed)",
-      detail: `BattleLog layer · ${onOff(settings.shownEventLayers.has(layer.eventId))}`,
+      detail: `BattleOps layer · ${onOff(settings.shownEventLayers.has(layer.eventId))}`,
       keywords: ["layer"],
       icon: mapIcon,
       run: () => settings.toggleEventLayer(layer.eventId),
@@ -577,7 +577,7 @@ export const workspaceCommands = (w: WorkspaceCommands) => {
       run: () =>
         w.map &&
         void mapImageBlob(w.map, w.coordFormat).then(
-          (blob) => download(blob, `battlelog-map-${fileStamp()}.png`),
+          (blob) => download(blob, `battleops-map-${fileStamp()}.png`),
           imageFailed,
         ),
     },

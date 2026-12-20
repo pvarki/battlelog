@@ -105,11 +105,11 @@ export const ItemsDrawer = ({
   const { filters, setFilters, sort, setSort } = useItemListSettings();
   /** Groups the user opened or closed; the rest follow the BIG_GROUP rule. */
   const [groupOpen, setGroupOpen] = useStoredSetting<Record<string, boolean>>({
-    key: "battlelog.tak.items.groupsOpen",
+    key: "battleops.tak.items.groupsOpen",
     defaultValue: {},
   });
   const [compact, setCompact] = useStoredSetting({
-    key: "battlelog.tak.items.compact",
+    key: "battleops.tak.items.compact",
     defaultValue: false,
   });
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
@@ -271,8 +271,8 @@ export const ItemsDrawer = ({
         eventLayers={eventLayers}
         open={groupOpen["map-overlays"] ?? false}
         onOpen={(open) => setOpen("map-overlays", open)}
-        eventsOpen={groupOpen["battlelog-events"] ?? false}
-        onEventsOpen={(open) => setOpen("battlelog-events", open)}
+        eventsOpen={groupOpen["battleops-events"] ?? false}
+        onEventsOpen={(open) => setOpen("battleops-events", open)}
       />
     </>
   );

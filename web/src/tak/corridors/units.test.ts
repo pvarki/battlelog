@@ -23,8 +23,8 @@ const UAVOPS_OFF = "\nodmain_plugins\nfi.opendefence.atak.uavops|quotas|off";
 const answer = (status: number, body?: Uint8Array<ArrayBuffer>) =>
   vi.fn<(url: string) => Promise<Response>>(async () => new Response(body ?? null, { status }));
 
-const STORED = "battlelog.tak.units";
-const UID = "BattleLog-Alpha 1";
+const STORED = "battleops.tak.units";
+const UID = "BattleOps-Alpha 1";
 const KEPT_AT = new Date(2026, 11, 17, 9, 5).getTime();
 
 /** What this browser kept of a TAK's list, as the page writes it. */
@@ -131,12 +131,12 @@ describe("loading the list", () => {
     expect(await loadUnits(UID)).toMatchObject({ areasOn: false, storedAt: expect.any(Number) });
   });
 
-  test("the request carries the uid BattleLog speaks as, URL-encoded", async () => {
+  test("the request carries the uid BattleOps speaks as, URL-encoded", async () => {
     const fetchMock = answer(200, zipOf(published()));
     vi.stubGlobal("fetch", fetchMock);
-    await loadUnits("BattleLog-Ä & 1/2");
+    await loadUnits("BattleOps-Ä & 1/2");
     expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(
-      /\/Marti\/api\/device\/profile\/tool\/odmain-setup\?clientUid=BattleLog-%C3%84\+%26\+1%2F2$/,
+      /\/Marti\/api\/device\/profile\/tool\/odmain-setup\?clientUid=BattleOps-%C3%84\+%26\+1%2F2$/,
     );
   });
 
@@ -397,7 +397,7 @@ describe("the hook", () => {
     vi.stubGlobal("fetch", fetchMock);
     await mount();
     await settled();
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("?clientUid=BattleLog-Alpha+1");
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("?clientUid=BattleOps-Alpha+1");
   });
 
   test("sends nothing without a callsign, and is not failed", async () => {

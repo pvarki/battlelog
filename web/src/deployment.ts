@@ -1,4 +1,4 @@
-// ponytail: assumes PVARKI's naming (battlelog.<deployment> → synapse.<deployment>, tak.<deployment>);
+// ponytail: assumes PVARKI's naming (bo.<deployment> → synapse.<deployment>, tak.<deployment>);
 // replace with a server-provided URL if a deployment ever breaks the pattern.
 export const deploymentForHost = (hostname: string): string =>
   hostname

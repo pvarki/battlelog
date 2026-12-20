@@ -58,7 +58,7 @@ test("undoing a create deletes the created item", () => {
 });
 
 describe("undoing the creation of a corridor ends it: nothing deletes a corridor", () => {
-  const sender = { uid: "BattleLog-me", callsign: "me-BL" };
+  const sender = { uid: "BattleOps-me", callsign: "me-BO" };
   const created = (uid: string, detail: string): CotEvent => ({
     ...marker(uid, 60),
     type: "u-d-f",
@@ -76,7 +76,7 @@ describe("undoing the creation of a corridor ends it: nothing deletes a corridor
     expect(end).toMatchObject({ uid, type: "u-d-f" });
     expect(end.detail).not.toContain("__forcedelete");
     expect(Number(corridorAttr(end, "t1"))).toBe(nowS() - 1);
-    expect(corridorAttr(end, "by")).toBe("me-BL");
+    expect(corridorAttr(end, "by")).toBe("me-BO");
     expect(Number(corridorAttr(end, "mod"))).toBeGreaterThan(nowS() - 30);
   });
 

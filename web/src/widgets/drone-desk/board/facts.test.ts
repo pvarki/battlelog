@@ -58,7 +58,7 @@ const full = (over: Partial<UavopsMission> = {}): UavopsMission =>
 
 type CorridorOver = Partial<Corridor> & { name?: string; uid?: string };
 
-/** An item of the drone feed that BattleLog's corridor reader took for a corridor: open from an hour ago to an hour on. */
+/** An item of the drone feed that BattleOps's corridor reader took for a corridor: open from an hour ago to an hour on. */
 const corridor = ({ name = "Lehto", uid = CORRIDOR, ...over }: CorridorOver = {}): TakItem => ({
   uid,
   type: "u-d-f",

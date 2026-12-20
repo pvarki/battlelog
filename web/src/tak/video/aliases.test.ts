@@ -11,7 +11,7 @@ import {
   type VideoAlias,
 } from "./aliases.ts";
 
-const sender = { uid: "BattleLog-KETTU", callsign: "KETTU-BL" };
+const sender = { uid: "BattleOps-KETTU", callsign: "KETTU-BO" };
 const alias: VideoAlias = {
   uid: "v1",
   alias: "Portti itä",
@@ -45,7 +45,7 @@ test("a sent alias is ATAK's b-i-v, addressed, and reads back to the same stream
   expect(event).toMatchObject({ uid: "v1", type: "b-i-v", time: 5000, lat: 0, lon: 0 });
   expect(event.detail).toContain('<dest callsign="SUSI-1"/>');
   expect(event.detail).toContain('protocol="https"');
-  expect(parseAliasEvent(event)).toEqual({ ...alias, from: "KETTU-BL", time: 5000 });
+  expect(parseAliasEvent(event)).toEqual({ ...alias, from: "KETTU-BO", time: 5000 });
   expect(toChange(event)).toBeNull();
 });
 

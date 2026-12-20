@@ -70,7 +70,7 @@ export const newSelfSaEvent = (
   const [lon, lat] = fix.position;
   const callsign = escapeXml(self.callsign);
   const detail = [
-    `<takv device="browser" platform="BattleLog" os="${escapeXml(device.os)}"/>`,
+    `<takv device="browser" platform="BattleOps" os="${escapeXml(device.os)}"/>`,
     `<contact endpoint="*:-1:stcp" callsign="${callsign}"/>`,
     `<uid Droid="${callsign}"/>`,
     `<precisionlocation geopointsrc="${geopointSource(fix)}" altsrc="${fix.hae === undefined ? "???" : "GPS"}"/>`,

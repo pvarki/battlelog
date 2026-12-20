@@ -53,7 +53,7 @@ export const useMapView = (map: MapLibreMap | undefined) => {
 // Keep the horizon outside the viewport. An overhead camera in 3D can still tilt.
 export const MAX_TILT = 60;
 const lastTilt = new WeakMap<MapLibreMap, number>();
-const modeEvent = "battlelog-view-mode";
+const modeEvent = "battleops-view-mode";
 export const use3D = (map?: MapLibreMap) =>
   useSyncExternalStore(
     (notify) => {

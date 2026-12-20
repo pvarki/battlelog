@@ -194,7 +194,7 @@ Not a spec. One slice at a time: issue → decision → fix.
 - [!] **10. Accessibility. ACKNOWLEDGED, NOT PLANNED** — a deliberate call, recorded
   so it isn't rediscovered as a surprise. Note this accepts a gap against design
   principle 4 ("keyboard-first, full keyboard operability"), so the principle and
-  the product currently disagree; revisit if BattleLog is ever procured under a
+  the product currently disagree; revisit if BattleOps is ever procured under a
   public-sector accessibility regime (EN 301 549 / the EU Web Accessibility
   Directive), which would make several of these mandatory rather than optional.
 

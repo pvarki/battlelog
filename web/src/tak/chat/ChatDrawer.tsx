@@ -116,7 +116,7 @@ export const ChatDrawer = ({ initialRoom, ...props }: Props) => {
   // each request is a new room object, even for the same person.
   useEffect(() => setChosen(initialRoom), [initialRoom]);
   const [groups, setGroups] = useStoredSetting<ChatRoom[]>({
-    key: "battlelog.tak.chatGroups",
+    key: "battleops.tak.chatGroups",
     defaultValue: [],
   });
   const [readAt, setReadAt] = useStoredSetting<Record<string, number>>({

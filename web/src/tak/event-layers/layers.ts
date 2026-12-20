@@ -9,7 +9,7 @@ import { type EventQuery, eventQueryShape, queryFilter } from "../../event-bindi
 import type { LiveEventsOptions } from "../../events/live-events.ts";
 
 /**
- * A BattleLog layer: the located events matching a query, drawn on the TAK
+ * A BattleOps layer: the located events matching a query, drawn on the TAK
  * map beside (never as) TAK items. Definitions are shared by everyone, each
  * stored as an event of this type; a layer is "deleted" by a version marking it so.
  */

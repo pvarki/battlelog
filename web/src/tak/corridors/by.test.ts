@@ -48,7 +48,7 @@ test("the held copy was written by someone else", () => {
 });
 
 test("a group move credits the sender", () => {
-  expect(by(movedEvent(itemOf(event(2)), [0.1, 0.1]))).toBe("Eversti-BL");
+  expect(by(movedEvent(itemOf(event(2)), [0.1, 0.1]))).toBe("Eversti-BO");
 });
 
 test("reshaping the area credits the sender", () => {
@@ -57,46 +57,46 @@ test("reshaping the area credits the sender", () => {
     [24, 60],
     [24, 62],
   ];
-  expect(by(editGeometryEvent(itemOf(event(3)), { kind: "polygon", points }))).toBe("Eversti-BL");
+  expect(by(editGeometryEvent(itemOf(event(3)), { kind: "polygon", points }))).toBe("Eversti-BO");
 });
 
 test("an undo credits the sender", () => {
   const before = itemOf(event(4));
   const [out] = undoEvents({ changes: [{ before, after: event(4) }] }, () => true);
-  expect(by(out as CotEvent)).toBe("Eversti-BL");
+  expect(by(out as CotEvent)).toBe("Eversti-BO");
 });
 
 test("publishing a plan credits the sender", () => {
   const plan = { id: "p", name: "K", updated: 0, entries: [{ event: event(5) }] };
   const [entry] = reissuePlan(plan).entries;
-  expect(by(entry?.event as CotEvent)).toBe("Eversti-BL");
+  expect(by(entry?.event as CotEvent)).toBe("Eversti-BO");
 });
 
 test("sending the area to people credits the sender", () => {
-  expect(by(addressedEvent(itemOf(event(6)), ["Eetu"]))).toBe("Eversti-BL");
+  expect(by(addressedEvent(itemOf(event(6)), ["Eetu"]))).toBe("Eversti-BO");
 });
 
 test("any other edit of an area credits the sender", () => {
-  expect(by(editEvent(itemOf(event(7)), () => {}))).toBe("Eversti-BL");
+  expect(by(editEvent(itemOf(event(7)), () => {}))).toBe("Eversti-BO");
 });
 
 test("without a sender the writer stays as it was", () => {
   expect(by(reissueCorridor(event(8)))).toBe("HQ-1");
   expect(
-    by(reissueCorridor(event(8), Date.now(), undefined, { uid: "u", callsign: "Eetu-BL" })),
-  ).toBe("Eetu-BL");
+    by(reissueCorridor(event(8), Date.now(), undefined, { uid: "u", callsign: "Eetu-BO" })),
+  ).toBe("Eetu-BO");
 });
 
 test("a callsign too long for by is shortened before its tag", () => {
   const sender = (callsign: string) => ({ uid: "u", callsign });
-  expect(byOf(sender("Eversti-BL"))).toBe("Eversti-BL");
-  expect(byOf(sender(`${"A".repeat(21)}-BL`))).toBe(`${"A".repeat(21)}-BL`);
-  expect(byOf(sender(`${"A".repeat(22)}-BL`))).toBe(`${"A".repeat(21)}-BL`);
-  expect(byOf(sender(`${"A".repeat(40)}-BL`))).toBe(`${"A".repeat(21)}-BL`);
-  expect(byOf(sender(`${"A".repeat(40)}-BL`))).toHaveLength(24);
+  expect(byOf(sender("Eversti-BO"))).toBe("Eversti-BO");
+  expect(byOf(sender(`${"A".repeat(21)}-BO`))).toBe(`${"A".repeat(21)}-BO`);
+  expect(byOf(sender(`${"A".repeat(22)}-BO`))).toBe(`${"A".repeat(21)}-BO`);
+  expect(byOf(sender(`${"A".repeat(40)}-BO`))).toBe(`${"A".repeat(21)}-BO`);
+  expect(byOf(sender(`${"A".repeat(40)}-BO`))).toHaveLength(24);
 });
 
 test("by is ? for what isn't text", () => {
   expect(byOf({ uid: "u", callsign: "" })).toBe("?");
-  expect(byOf({ uid: "u", callsign: "a|b-BL" })).toBe("?");
+  expect(byOf({ uid: "u", callsign: "a|b-BO" })).toBe("?");
 });

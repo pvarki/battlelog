@@ -134,7 +134,7 @@ export const readFeed = async (feed: FeedSource, stop?: AbortSignal): Promise<Pu
     const url = publicFeedUrl(target);
     if (!url) throw new FeedReadError("Only public HTTP and HTTPS feed URLs are allowed.");
     const headers: Record<string, string> = {
-      "user-agent": "Battlelog RSS",
+      "user-agent": "BattleOps RSS",
       accept:
         "application/rss+xml, application/atom+xml, application/rdf+xml, application/xml, */*;q=0.5",
     };

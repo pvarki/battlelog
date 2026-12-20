@@ -1,4 +1,4 @@
-# BattleLog
+# BattleOps
 
 Event log for PVARKI's situational-awareness stack: a Hono + Drizzle backend and a React UI in one pnpm workspace.
 
@@ -60,12 +60,12 @@ All runtime config flows through [varlock](https://varlock.dev/) and is declared
 
 - `DATABASE_URL` — Postgres connection (defaults to the local compose DB in dev)
 - `USE_SWAGGER` — Swagger UI exposure (on by default in dev)
-- `OPENDEFENCE_MODE` defaults to `true`. BattleLog reads its public URL and RASENMAEHER service identity from `/pvarki/kraftwerk-init.json` and requires a ready Linkerd proxy before startup. Standalone deployments must set `OPENDEFENCE_MODE=false` and configure their existing `RM_MTLS_*` settings.
+- `OPENDEFENCE_MODE` defaults to `true`. BattleOps reads its public URL and RASENMAEHER service identity from `/pvarki/kraftwerk-init.json` and requires a ready Linkerd proxy before startup. Standalone deployments must set `OPENDEFENCE_MODE=false` and configure their existing `RM_MTLS_*` settings.
 - `OPENDEFENCE_PLUGINS_SUPPORT` defaults to `true`. The Map page and the dashboard then offer the views that work with the OpenDefence ATAK plugins. Set it to `false` for a deployment that does not use them.
 - `RM_API_ENABLED` mounts the RASENMAEHER product API under `/rmapi` and must be enabled for OpenDefence.
 - `OTEL_EXPORTER_OTLP_ENDPOINT` — when set, boots the OTel SDK in prod
 
-The web app has one build-time knob, for local dev only: `VITE_PVARKI_DEPLOYMENT` in `web/.env.local` names the PVARKI deployment to talk to (e.g. `diverse-labrador.solution.dev.pvarki.fi`; the chat widget then uses `https://synapse.<deployment>`). Deployed, it's derived from BattleLog's own hostname. See `web/.env.example`.
+The web app has one build-time knob, for local dev only: `VITE_PVARKI_DEPLOYMENT` in `web/.env.local` names the PVARKI deployment to talk to (e.g. `diverse-labrador.solution.dev.pvarki.fi`; the chat widget then uses `https://synapse.<deployment>`). Deployed, it's derived from BattleOps's own hostname. See `web/.env.example`.
 
 ## Event rules and images
 
@@ -107,7 +107,7 @@ Add a **Stream** widget, choose **MediaMTX** in its settings and pick a live **C
 
 An integrated widget stores the stream ID, source type and any optional display or protocol settings. Each viewer uses their own OpenDefence certificate and MediaMTX account. Sharing a dashboard grants no camera permissions. Choose **External URL** for other video servers. External URLs are visible to dashboard readers, so leave credentials out of them.
 
-OpenDefence routes only `/api/v1/playback/` on the BattleLog host to the MediaMTX integration through its authenticated ingress. The integration handles discovery, HLS and WHEP signaling. Standalone installations without this route can still use external URLs.
+OpenDefence routes only `/api/v1/playback/` on the BattleOps host to the MediaMTX integration through its authenticated ingress. The integration handles discovery, HLS and WHEP signaling. Standalone installations without this route can still use external URLs.
 
 ## Drone weather
 
@@ -115,7 +115,7 @@ Add **Drone weather** to a dashboard, choose an FMI forecast location in the wid
 
 The table displays up to 36 hourly forecasts in UTC. Its 39 measurement rows include surface conditions, pressure-height change, and wind and temperature at all ten heights from 10 to 1,000 metres. On phones the hours run down the left. Each hour takes the highest-priority color across its measurements, including all heights. The browser applies FMI’s thresholds to the original values before rounding them for display. [FMI table rules](https://drone.weatherproof.fi/fmi.js) · [FMI colors](https://drone.weatherproof.fi/css/styles.css)
 
-Dashboards share one `drone-weather` event per location. BattleLog appends a version when the forecast changes and skips repeat imports. In Events, filter by type `drone-weather` and a tag such as `fmi-geoid:658225` for Helsinki. Each version records the upstream URL, issue time and hourly measurements. A failed fetch preserves the last forecast.
+Dashboards share one `drone-weather` event per location. BattleOps appends a version when the forecast changes and skips repeat imports. In Events, filter by type `drone-weather` and a tag such as `fmi-geoid:658225` for Helsinki. Each version records the upstream URL, issue time and hourly measurements. A failed fetch preserves the last forecast.
 
 The importer reads the JSON endpoint used by FMI’s Drone Forecast website. It accepts a location’s GeoID without an API key. [Helsinki JSON](https://drone.weatherproof.fi/interfaces/forecast.php?geoid=658225) · [FMI service description](https://en.ilmatieteenlaitos.fi/news/1gfxRDnS9RWuP4nAQaWAKd)
 
@@ -127,5 +127,5 @@ Hono · `@hono/zod-openapi` · Drizzle · Postgres + PostGIS · Zod · Pino (ECS
 
 ## Docs
 
-- [OpenDefence platform deployment](https://github.com/pvarki/opendefence-platform). The platform registers BattleLog as `bl` and serves its UI and API at `https://bl.<deployment-domain>/`.
+- [OpenDefence platform deployment](https://github.com/pvarki/opendefence-platform). The platform registers BattleOps as `bo` and serves its UI and API at `https://bo.<deployment-domain>/`.
 - [LICENSE](./LICENSE)

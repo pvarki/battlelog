@@ -40,7 +40,7 @@ vi.mock("../missions/writes.ts", async (importOriginal) => ({
 
 const NOW = Date.parse("2026-12-17T12:07:42.500Z");
 const nowS = Math.floor(NOW / 1000);
-const sender = { uid: "BattleLog-me", callsign: "me-BL" };
+const sender = { uid: "BattleOps-me", callsign: "me-BO" };
 const corridorItem = (fields: Partial<CorridorFields> = {}): TakItem => {
   const change = toChange(
     newCorridorEvent(
@@ -103,10 +103,10 @@ const LOADED: Unit[] = [
 ];
 const keep = (units: Unit[], tak = takBaseUrl()) =>
   localStorage.setItem(
-    "battlelog.tak.units",
+    "battleops.tak.units",
     JSON.stringify({ tak, setupId: "ab12cd34", version: "14", at: NOW, areasOn: true, units }),
   );
-/** BattleLog's server clock reads this much ahead of this computer's, as its latest answer said. */
+/** BattleOps's server clock reads this much ahead of this computer's, as its latest answer said. */
 const serverAhead = (ms: number) =>
   noteServerDate({ headers: new Headers({ Date: new Date(NOW + ms).toUTCString() }) }, NOW);
 
@@ -373,7 +373,7 @@ test("nothing is ended while this computer's clock is more than five minutes off
   });
   expect(submitAll).not.toHaveBeenCalled();
   expect(mocks.addItem).not.toHaveBeenCalled();
-  expect(text()).toContain("This computer's clock is 9 min ahead of BattleLog's server");
+  expect(text()).toContain("This computer's clock is 9 min ahead of BattleOps's server");
 });
 
 test("a plan takes the change whatever the clock says: nothing reaches phones yet", async () => {

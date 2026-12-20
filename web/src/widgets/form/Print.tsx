@@ -179,7 +179,7 @@ export const FormPrint = ({ fields }: Pick<FormConfig, "fields">) => {
         <div className="print-signoff-lines">
           <SignoffLine label="Reported by" />
           <SignoffLine label="Date and time" />
-          <SignoffLine label="Entered into BattleLog by" />
+          <SignoffLine label="Entered into BattleOps by" />
         </div>
       </div>
     </div>

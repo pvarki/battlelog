@@ -31,8 +31,8 @@ export const withdraw = (state: GuideState, id: GuideId): GuideState =>
   state.queue.includes(id) ? { ...state, queue: state.queue.filter((q) => q !== id) } : state;
 
 // Stored per browser, as the Deploy App does: a guide is shown through once.
-const seenKey = (id: GuideId) => `battlelog.guide.${id}.seen`;
-const AUTO_OPEN_KEY = "battlelog.guides.autoOpen";
+const seenKey = (id: GuideId) => `battleops.guide.${id}.seen`;
+const AUTO_OPEN_KEY = "battleops.guides.autoOpen";
 
 const read = (key: string): string | null => {
   try {

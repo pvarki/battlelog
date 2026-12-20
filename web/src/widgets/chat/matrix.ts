@@ -26,11 +26,11 @@ export type ChatStatus =
 
 type Session = { baseUrl: string; userId: string; deviceId: string; accessToken: string };
 
-const SESSION_KEY = "battlelog.matrix.session";
-const LOCK_NAME = "battlelog.matrix.client";
+const SESSION_KEY = "battleops.matrix.session";
+const LOCK_NAME = "battleops.matrix.client";
 const LOGIN_TOKEN_PARAM = "loginToken";
-const SSO_STATE_PARAM = "battlelogSso";
-const SSO_STATE_KEY = "battlelog.matrix.ssoState";
+const SSO_STATE_PARAM = "battleopsSso";
+const SSO_STATE_KEY = "battleops.matrix.ssoState";
 
 const homeserverUrl = (): string => `https://synapse.${pvarkiDeployment()}`;
 
@@ -90,7 +90,7 @@ const completeSsoLogin = async (loginToken: string): Promise<Session> => {
   const res = await createClient({ baseUrl }).loginRequest({
     type: "m.login.token",
     token: loginToken,
-    initial_device_display_name: "BattleLog",
+    initial_device_display_name: "BattleOps",
   });
   const session = {
     baseUrl,

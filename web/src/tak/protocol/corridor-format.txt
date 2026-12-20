@@ -1,4 +1,4 @@
-# Corridor examples shared by BattleLog and UAVOps. Fields are split by "|"; change both copies together.
+# Corridor examples shared by BattleOps and UAVOps. Fields are split by "|"; change both copies together.
 # element|accept or reject|event time|attributes;...
 element|accept|1797509100|v=1;k=cor;on=k-j1;t0=1797509100;t1=1797552300;by=HQ-1;mod=1797509100
 element|accept|1797509100|v=2;k=cor;on=k-j1;t0=1797509100;t1=1797768300;by=HQ-1;mod=1797509100;typ=air;day=0600-1000,2200-0200;tz=Europe/Helsinki

@@ -27,7 +27,7 @@ export const QuickPhrases = ({
   onPick: (phrase: string) => void;
 }) => {
   const [phrases, setPhrases] = useStoredSetting<string[]>({
-    key: "battlelog.tak.chatPhrases",
+    key: "battleops.tak.chatPhrases",
     defaultValue: DEFAULT_PHRASES,
   });
   const [editing, setEditing] = useState<string>();

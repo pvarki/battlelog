@@ -15,7 +15,7 @@ export type ChecklistTask = {
   /** A section heading row, not a task to do. */
   lineBreak: boolean;
   lineBreakText?: string;
-  /** As TAK sent it: a task is written back whole, keeping fields BattleLog doesn't show. */
+  /** As TAK sent it: a task is written back whole, keeping fields BattleOps doesn't show. */
   xml: string;
 };
 

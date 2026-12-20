@@ -13,7 +13,7 @@ import type { StoredUid } from "./store.ts";
  * TAK. Saving is on unless the viewer turns it off, which also deletes it.
  */
 
-const DB_NAME = "battlelog-tak-picture";
+const DB_NAME = "battleops-tak-picture";
 const RECORDS = "records";
 const SCOPES = "scopes";
 const MISSIONS = "missions";
@@ -21,7 +21,7 @@ const CHAT = "chat";
 const STORES = [RECORDS, SCOPES, MISSIONS, CHAT];
 // The same eight days as the picture's delete marks.
 const CHAT_RETENTION_MS = 8 * 24 * 60 * 60 * 1000;
-export const SAVING_KEY = "battlelog.tak.savePicture";
+export const SAVING_KEY = "battleops.tak.savePicture";
 
 type ScopeRecord = { scope: string; syncedThrough?: number };
 type PictureRecord = StoredUid & { scope: string };

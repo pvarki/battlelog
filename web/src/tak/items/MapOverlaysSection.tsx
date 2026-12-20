@@ -89,7 +89,7 @@ export const MapOverlaysSection = ({
     <>
       {eventLayers.length > 0 && (
         <Section
-          label="BattleLog events"
+          label="BattleOps events"
           detail="Event layers with a location"
           icon={<IconCalendarEvent size={16} />}
           eye={eyeOfAll(eventLayers.map((l) => shownEventLayers.has(l.eventId)))}

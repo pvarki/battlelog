@@ -270,7 +270,7 @@ export const chatRooms = ({
 };
 
 /** When each conversation was last read, by `roomKey`. */
-export const READ_AT_KEY = "battlelog.tak.chatRoomReadAt";
+export const READ_AT_KEY = "battleops.tak.chatRoomReadAt";
 
 export const isUnread = (m: ChatMessage, readAt: Record<string, number>, selfUid: string) =>
   m.senderUid !== selfUid && m.time > (readAt[roomKey(roomOf(m, selfUid))] ?? 0);
@@ -336,7 +336,7 @@ export const newReceiptEvent = (
 
 const POSITION_SEPARATOR = " · ";
 
-/** A position as a message: words for ATAK to read, a coordinate BattleLog can centre on. */
+/** A position as a message: words for ATAK to read, a coordinate BattleOps can centre on. */
 export const positionText = (label: string, coordinate: string) =>
   `${label}${POSITION_SEPARATOR}${coordinate}`;
 

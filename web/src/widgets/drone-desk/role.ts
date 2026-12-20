@@ -30,7 +30,7 @@ export const parseRole = (raw: unknown): Role | undefined => ROLES.find((role) =
  */
 export const useDeskRole = (): readonly [Role | undefined, (role: Role | undefined) => void] => {
   const [stored, setStored] = useStoredSetting<string>({
-    key: "battlelog.drone-desk.role",
+    key: "battleops.drone-desk.role",
     defaultValue: "",
   });
   return [parseRole(stored), (role) => setStored(role ?? "")];

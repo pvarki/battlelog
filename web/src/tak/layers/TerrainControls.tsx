@@ -85,7 +85,7 @@ export const TerrainControls = ({
             value={draft.projection}
             data={[
               { value: "mercator", label: "Web Mercator" },
-              { value: TM35FIN, label: "TM35FIN (BattleLog zoom levels)" },
+              { value: TM35FIN, label: "TM35FIN (BattleOps zoom levels)" },
             ]}
             allowDeselect={false}
             onChange={(projection) => update({ projection: projection as Dem["projection"] })}

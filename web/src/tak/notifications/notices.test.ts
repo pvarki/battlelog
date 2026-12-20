@@ -31,16 +31,16 @@ const add = (over: Partial<MissionChange> = {}): MissionChange => ({
 });
 
 test("only someone else's additions become notices", () => {
-  expect(noticeOf(add(), "BattleLog-me")).toMatchObject({
+  expect(noticeOf(add(), "BattleOps-me")).toMatchObject({
     id: "feed:RECON:m1",
     feed: "RECON",
     uid: "m1",
     name: "Obs 1",
     time: 1000,
   });
-  expect(noticeOf(add({ creatorUid: "BattleLog-me" }), "BattleLog-me")).toBeUndefined();
-  expect(noticeOf(add({ type: "REMOVE_CONTENT" }), "BattleLog-me")).toBeUndefined();
-  expect(noticeOf(add({ uid: undefined }), "BattleLog-me")).toBeUndefined();
+  expect(noticeOf(add({ creatorUid: "BattleOps-me" }), "BattleOps-me")).toBeUndefined();
+  expect(noticeOf(add({ type: "REMOVE_CONTENT" }), "BattleOps-me")).toBeUndefined();
+  expect(noticeOf(add({ uid: undefined }), "BattleOps-me")).toBeUndefined();
 });
 
 test("a file is named by its file name and keyed by its hash", () => {
@@ -119,7 +119,7 @@ const item = (over: Partial<TakItem> = {}): TakItem => ({
 });
 
 test("a map item someone else made is news the first time its uid arrives", () => {
-  expect(newItemNoticeOf(item(), "a-u-G", false, "KOTKA-1-BL")).toEqual({
+  expect(newItemNoticeOf(item(), "a-u-G", false, "KOTKA-1-BO")).toEqual({
     id: "received:m-unk-1",
     source: "received",
     uid: "m-unk-1",
@@ -128,7 +128,7 @@ test("a map item someone else made is news the first time its uid arrives", () =
     by: "KETTU-2",
     time: 5000,
   });
-  expect(newItemNoticeOf(item(), "a-u-G", true, "KOTKA-1-BL")).toBeUndefined();
+  expect(newItemNoticeOf(item(), "a-u-G", true, "KOTKA-1-BO")).toBeUndefined();
 });
 
 test("a new item that is also feed content is listed once, as the feed's", () => {
@@ -141,7 +141,7 @@ test("a new item that is also feed content is listed once, as the feed's", () =>
 test("TAK users, own items, emergencies and non-items are not new map items", () => {
   expect(newItemNoticeOf(item({ team: "Cyan" }), "a-f-G-U-C", false, undefined)).toBeUndefined();
   expect(
-    newItemNoticeOf(item({ creator: "KOTKA-1-BL" }), "a-u-G", false, "KOTKA-1-BL"),
+    newItemNoticeOf(item({ creator: "KOTKA-1-BO" }), "a-u-G", false, "KOTKA-1-BO"),
   ).toBeUndefined();
   for (const type of ["b-a-o-tbl", "b-t-f", "t-x-m-c", "b-f-t-r"])
     expect(newItemNoticeOf(item({ type }), type, false, undefined)).toBeUndefined();

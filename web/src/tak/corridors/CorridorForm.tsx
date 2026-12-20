@@ -54,7 +54,7 @@ import { UnitsNote } from "./UnitsNote.tsx";
 import { useSendCorridor } from "./use-send-corridor.ts";
 
 /** The feed the last new corridor went to, which the Drones drawer lists even when it isn't shown. */
-export const LAST_FEED_KEY = "battlelog.tak.corridorFeed";
+export const LAST_FEED_KEY = "battleops.tak.corridorFeed";
 
 /** What the form needs from the workspace, whatever it was opened for. */
 export type CorridorContext = {
@@ -147,7 +147,7 @@ export const CorridorForm = ({
   const [opened] = useState("item" in subject ? subject.item : undefined);
   const reopen = "item" in subject && !!subject.reopen;
   const [lastUnit, setLastUnit] = useStoredSetting({
-    key: "battlelog.tak.corridorUnit",
+    key: "battleops.tak.corridorUnit",
     defaultValue: "",
     getInitialValueInEffect: false,
   });

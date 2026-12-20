@@ -23,7 +23,7 @@ const DroneDeskView = () => {
     return (
       <Placeholder
         title="Could not reach the server"
-        detail="BattleLog could not ask the server for its settings."
+        detail="BattleOps could not ask the server for its settings."
         action={{ label: "Reload", onClick: () => window.location.reload() }}
       />
     );

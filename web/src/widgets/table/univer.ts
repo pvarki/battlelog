@@ -25,7 +25,7 @@ import { runtimeWorkbookId } from "./workbook.ts";
 
 /**
  * Univer otherwise starts with a bright office-sheet palette. Keep its color
- * scale in the same order as its built-in dark theme, but use the BattleLog
+ * scale in the same order as its built-in dark theme, but use the BattleOps
  * design tokens so the canvas, controls, selection and status colors belong
  * to the dashboard rather than looking like an embedded third-party app.
  */
@@ -220,7 +220,7 @@ const TABLE_FONT_CANDIDATES = [
 
 // Univer's default menu lists a large catalogue of operating-system fonts.
 // Keep only fonts that this browser can actually render. Inter is bundled by
-// BattleLog and remains the safe fallback while its webfont finishes loading.
+// BattleOps and remains the safe fallback while its webfont finishes loading.
 const availableTableFonts = () => {
   const canvas = globalThis.document.createElement("canvas");
   const context = canvas.getContext("2d");
@@ -244,7 +244,7 @@ const availableTableFonts = () => {
   return fonts.map((value) => ({ value, label: value }));
 };
 
-const REFERENCE_HELP_ICON = "battlelog-table-reference-help-icon";
+const REFERENCE_HELP_ICON = "battleops-table-reference-help-icon";
 const ReferenceHelpIcon = () => createElement(IconInfoCircle, { size: 16, stroke: 1.75 });
 
 /**
@@ -300,7 +300,7 @@ export const createTableUniver = (
     univer.__getInjector().get(IconManager).register(REFERENCE_HELP_ICON, ReferenceHelpIcon);
     univerAPI
       .createMenu({
-        id: "battlelog.table.reference-help",
+        id: "battleops.table.reference-help",
         icon: REFERENCE_HELP_ICON,
         title: "Formula help",
         tooltip: "Common functions and how to use cells of other tables in a formula",
@@ -377,7 +377,7 @@ export const createTableUniver = (
     .__getInjector()
     .get(ISheetClipboardService)
     .addClipboardHook({
-      id: "battlelog.table.clipboard-text-color",
+      id: "battleops.table.clipboard-text-color",
       priority: -1_000,
       onPasteCells: (_pasteFrom, _pasteTo, cells) => {
         cells.forValue((_row, _column, cell) => makeTextReadable(cell));

@@ -184,7 +184,7 @@ export const events = pgTable(
       srid: 4326,
     }),
 
-    /** Input method / ingestion source for the event (e.g. "battlelog-api"). Future sink integrations will populate this. */
+    /** Input method / ingestion source for the event (e.g. "battleops-api"). Future sink integrations will populate this. */
     inputSource: text("input_source"),
     /** URI back to the originating source (e.g. upstream feed URL, file ref). */
     sourceUri: text("source_uri"),

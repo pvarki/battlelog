@@ -1,6 +1,6 @@
 import { readLike } from "../stored-setting.ts";
 
-export const RECENT_KEY = "battlelog.recent";
+export const RECENT_KEY = "battleops.recent";
 
 const RECENT_MAX = 6;
 

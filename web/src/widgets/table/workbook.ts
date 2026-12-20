@@ -149,7 +149,7 @@ const firstSheetId = (snapshot: JsonRecord): string => {
 };
 
 /**
- * Strip snapshot state that a BattleLog table intentionally does not support.
+ * Strip snapshot state that a BattleOps table intentionally does not support.
  * In particular, this makes a one-sheet invariant durable rather than merely
  * hiding Univer's sheet tabs in the UI.
  */

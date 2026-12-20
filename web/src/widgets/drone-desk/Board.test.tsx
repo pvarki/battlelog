@@ -150,38 +150,38 @@ beforeEach(() => {
 
 test("it syncs the two feeds as the user's client", () => {
   board();
-  expect(useMissionsSync).toHaveBeenCalledWith(["UAV", "FIRES"], "BattleLog-ALPHA");
+  expect(useMissionsSync).toHaveBeenCalledWith(["UAV", "FIRES"], "BattleOps-ALPHA");
 });
 
 test("it syncs the feeds under the names the list gives them", () => {
   board({ missions: ["fires", "OTHER", "uav"] });
-  expect(useMissionsSync).toHaveBeenLastCalledWith(["uav", "fires"], "BattleLog-ALPHA");
+  expect(useMissionsSync).toHaveBeenLastCalledWith(["uav", "fires"], "BattleOps-ALPHA");
 });
 
 test("it syncs the exact name when a lower-case twin is listed", () => {
   board({ missions: ["uav", "UAV", "FIRES"] });
-  expect(useMissionsSync).toHaveBeenLastCalledWith(["UAV", "FIRES"], "BattleLog-ALPHA");
+  expect(useMissionsSync).toHaveBeenLastCalledWith(["UAV", "FIRES"], "BattleOps-ALPHA");
 });
 
 test("it syncs the exact names until the list has arrived", () => {
   board({ missions: null });
-  expect(useMissionsSync).toHaveBeenLastCalledWith(["UAV", "FIRES"], "BattleLog-ALPHA");
+  expect(useMissionsSync).toHaveBeenLastCalledWith(["UAV", "FIRES"], "BattleOps-ALPHA");
   board({ missions: null, listFailed: true });
-  expect(useMissionsSync).toHaveBeenLastCalledWith(["UAV", "FIRES"], "BattleLog-ALPHA");
+  expect(useMissionsSync).toHaveBeenLastCalledWith(["UAV", "FIRES"], "BattleOps-ALPHA");
 });
 
 test("it syncs a feed missing from the list by its exact name", () => {
   board({ missions: ["fires"] });
-  expect(useMissionsSync).toHaveBeenLastCalledWith(["UAV", "fires"], "BattleLog-ALPHA");
+  expect(useMissionsSync).toHaveBeenLastCalledWith(["UAV", "fires"], "BattleOps-ALPHA");
   board({ missions: ["uav"] });
-  expect(useMissionsSync).toHaveBeenLastCalledWith(["uav", "FIRES"], "BattleLog-ALPHA");
+  expect(useMissionsSync).toHaveBeenLastCalledWith(["uav", "FIRES"], "BattleOps-ALPHA");
   board({ missions: ["OTHER"] });
-  expect(useMissionsSync).toHaveBeenLastCalledWith(["UAV", "FIRES"], "BattleLog-ALPHA");
+  expect(useMissionsSync).toHaveBeenLastCalledWith(["UAV", "FIRES"], "BattleOps-ALPHA");
 });
 
 test("it syncs the exact name when two case twins are listed and no exact one", () => {
   board({ missions: ["uav", "Uav", "FIRES"] });
-  expect(useMissionsSync).toHaveBeenLastCalledWith(["UAV", "FIRES"], "BattleLog-ALPHA");
+  expect(useMissionsSync).toHaveBeenLastCalledWith(["UAV", "FIRES"], "BattleOps-ALPHA");
 });
 
 test("it syncs the feeds before the callsign is known", () => {
@@ -196,10 +196,10 @@ test("it syncs the feeds with no client when the user has no callsign", () => {
   expect(useMissionsSync).toHaveBeenCalledWith(["UAV", "FIRES"], undefined);
 });
 
-test("the client is BattleLog's own uid for the callsign, as the sender of its writes has it", () => {
+test("the client is BattleOps's own uid for the callsign, as the sender of its writes has it", () => {
   vi.mocked(useCallsign).mockReturnValue("Alpha 1");
   board();
-  expect(useMissionsSync).toHaveBeenCalledWith(["UAV", "FIRES"], "BattleLog-Alpha 1");
+  expect(useMissionsSync).toHaveBeenCalledWith(["UAV", "FIRES"], "BattleOps-Alpha 1");
 });
 
 test("it opens no TAK connection", () => {
@@ -220,7 +220,7 @@ test("a list TAK did not give says so and offers a reload", () => {
   const html = board({ missions: null, listFailed: true });
   expect(html).toContain("Cannot read the feeds");
   expect(html).toContain(
-    "Open BattleLog from the Deploy App, so your device certificate is used. If that does not help, TAK is unreachable or does not allow BattleLog yet.",
+    "Open BattleOps from the Deploy App, so your device certificate is used. If that does not help, TAK is unreachable or does not allow BattleOps yet.",
   );
   expect(html).toContain("Reload");
   expect(html).not.toContain("mantine-Loader-root");
@@ -297,7 +297,7 @@ const FIRES = [
   }),
 ].map(takItem);
 
-// The store's item of a corridor: BattleLog's reader has taken the event for one and made its `corridor`.
+// The store's item of a corridor: BattleOps's reader has taken the event for one and made its `corridor`.
 const corridorItem = (name: string, unit: string, n: number): TakItem => {
   const source = event({
     uid: `uavops.cor.${hex32(n)}`,
@@ -357,7 +357,7 @@ test("a reading is drawn as the board's four panels, with what the feeds hold", 
   expect(html).not.toContain("TAK did not answer");
 });
 
-// The unit words: the unit list of BattleLog's corridors gives the paths.
+// The unit words: the unit list of BattleOps's corridors gives the paths.
 
 const UNITS: Unit[] = [
   { id: "1j", path: "1K / 1J" },
@@ -675,7 +675,7 @@ test("a feed behind a password has its notice, and the board shows only what the
 
 test("a feed that failed has its notice, and the board shows only what the other feed gives", () => {
   const html = board({ contents: { UAV: loaded(1), FIRES: { kind: "failed" } } });
-  const words = "FIRES: could not read. BattleLog tries again.";
+  const words = "FIRES: could not read. BattleOps tries again.";
   expect(html).toContain(`>${words}<`);
   expect(noticeOf(html, words)?.querySelector(NOTICE_ICON)).toBeTruthy();
   expect(html).not.toContain("UAV: ");
@@ -690,7 +690,7 @@ test("a feed that failed has its notice, and the board shows only what the other
 
 test("a drone feed that failed leaves the requests and none of the drone panels", () => {
   const html = board({ contents: { UAV: { kind: "failed" }, FIRES: loaded(1) } });
-  expect(html).toContain(">UAV: could not read. BattleLog tries again.<");
+  expect(html).toContain(">UAV: could not read. BattleOps tries again.<");
   expect(html).toContain('<section aria-label="Requests">');
   expect(html).not.toContain('<section aria-label="Missions">');
   expect(html.match(/<section/g)).toHaveLength(1);
@@ -705,7 +705,7 @@ test("a fires feed behind a password leaves no requests panel", () => {
 
 test("two feeds that gave nothing have a notice each, in feed order, and no panel", () => {
   const html = board({ contents: { UAV: { kind: "failed" }, FIRES: { kind: "no-access" } } });
-  expect(html).toContain(">UAV: could not read. BattleLog tries again.<");
+  expect(html).toContain(">UAV: could not read. BattleOps tries again.<");
   expect(html).toContain(">FIRES: locked with a password. Subscribe to it on the Map page.<");
   expect(html.indexOf("UAV: could")).toBeLessThan(html.indexOf("FIRES: locked"));
   expect(html).not.toContain("<section");

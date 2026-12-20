@@ -57,7 +57,7 @@ export const ROLE_HINTS: Record<MissionRole, string> = {
   MISSION_OWNER: "can manage the feed",
 };
 
-export const FEED_NOTIFY_KEY = "battlelog.tak.feedNotify";
+export const FEED_NOTIFY_KEY = "battleops.tak.feedNotify";
 
 /** PVARKI's standing feeds tell their subscribers of every change; other feeds stay quiet until asked. */
 export const notifiesByDefault = (feed: string) => /^(recon|plan)(?![a-z])/i.test(feed);

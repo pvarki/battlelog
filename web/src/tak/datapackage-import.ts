@@ -7,7 +7,7 @@ import { type Dem, readDem } from "./map/terrain.ts";
 import { MAX_PACKAGE_BYTES } from "./plans/plans.ts";
 import { parseCotXml } from "./protocol/cot-xml.ts";
 
-/** What a data package holds that BattleLog takes, and the entries it leaves out with why. */
+/** What a data package holds that BattleOps takes, and the entries it leaves out with why. */
 export type PackageImport = {
   sources: CustomSource[];
   dems: Dem[];
@@ -83,7 +83,7 @@ export const readDataPackage = (
     if (!kind) {
       skip(
         path,
-        contentType ? `${contentType} isn't imported here` : "Not a kind BattleLog imports",
+        contentType ? `${contentType} isn't imported here` : "Not a kind BattleOps imports",
       );
       return;
     }

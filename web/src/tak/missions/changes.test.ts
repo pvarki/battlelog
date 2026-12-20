@@ -8,14 +8,14 @@ const notice = (detail: string): CotEvent =>
 
 test("a content change names the mission, the change and the item", () => {
   // As the dev TAK sent it to a subscriber.
-  const detail = `<mission type="CHANGE" tool="public" name="RECON" guid="g" authorUid="BattleLog-Probe2"><MissionChanges><MissionChange><contentUid>2dc320b2</contentUid><creatorUid>BattleLog-Probe2</creatorUid><isFederatedChange>false</isFederatedChange><missionGuid>g</missionGuid><missionName>RECON</missionName><timestamp>2026-10-14T06:43:41.975Z</timestamp><type>REMOVE_CONTENT</type><details type="a-u-G" callsign="Auto"/></MissionChange></MissionChanges></mission>`;
+  const detail = `<mission type="CHANGE" tool="public" name="RECON" guid="g" authorUid="BattleOps-Probe2"><MissionChanges><MissionChange><contentUid>2dc320b2</contentUid><creatorUid>BattleOps-Probe2</creatorUid><isFederatedChange>false</isFederatedChange><missionGuid>g</missionGuid><missionName>RECON</missionName><timestamp>2026-10-14T06:43:41.975Z</timestamp><type>REMOVE_CONTENT</type><details type="a-u-G" callsign="Auto"/></MissionChange></MissionChanges></mission>`;
   expect(parseMissionChanges(notice(detail))).toEqual([
     {
       mission: "RECON",
       type: "REMOVE_CONTENT",
       uid: "2dc320b2",
       time: Date.parse("2026-10-14T06:43:41.975Z"),
-      creatorUid: "BattleLog-Probe2",
+      creatorUid: "BattleOps-Probe2",
       callsign: "Auto",
       itemType: "a-u-G",
     },

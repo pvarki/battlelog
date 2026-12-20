@@ -8,7 +8,7 @@ export type OpenVideo = { name: string; url: string; itemUid?: string };
 
 type State = { aliases: VideoAlias[]; listOpen: boolean; playing?: OpenVideo };
 
-const STORAGE_KEY = "battlelog.tak.videoAliases";
+const STORAGE_KEY = "battleops.tak.videoAliases";
 
 const load = (): VideoAlias[] => {
   try {

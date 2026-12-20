@@ -107,14 +107,14 @@ export const useTakWrites = ({
   const readOnlyReason = (item: TakItem) => {
     if (writeReason) return writeReason;
     if (item.team) return "A TAK user's own position comes from their device";
-    if (!callsign) return "No callsign: open BattleLog from the deploy app to change TAK items";
+    if (!callsign) return "No callsign: open BattleOps from the deploy app to change TAK items";
   };
   const canChange = (item: TakItem) => !readOnlyReason(item);
   const latestStep = undoSteps.at(-1);
   const undoReason =
     writeReason ??
     (!callsign
-      ? "No callsign: open BattleLog from the deploy app to change TAK items"
+      ? "No callsign: open BattleOps from the deploy app to change TAK items"
       : latestStep && latestStep.planId !== targetId
         ? `Switch to ${plans.find((p) => p.id === latestStep.planId)?.name ?? "the deleted plan"} to undo this change`
         : undefined);

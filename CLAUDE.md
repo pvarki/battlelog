@@ -1,4 +1,4 @@
-# BattleLog
+# BattleOps
 
 Event log for PVARKI's situational-awareness stack: Hono + Drizzle backend (`server/`), React SPA (`web/`), one pnpm workspace. Read `README.md` for setup.
 

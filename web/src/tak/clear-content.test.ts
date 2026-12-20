@@ -32,7 +32,7 @@ const namesOpenedBy = (call: string, text: string) =>
 
 test("every localStorage key in the TAK client sits under the cleared prefix", () => {
   const keys = takSources.flatMap(({ text }) =>
-    [...text.matchAll(/["'`](battlelog\.[^"'`$]*)/g)].map(([, key]) => key),
+    [...text.matchAll(/["'`](battleops\.[^"'`$]*)/g)].map(([, key]) => key),
   );
   expect(keys.length).toBeGreaterThan(20);
   expect(keys.filter((key) => !key?.startsWith(TAK_KEY_PREFIX))).toEqual([]);
@@ -91,22 +91,22 @@ const stubStores = (listed: string[], failing = "") => {
 };
 
 test("clears TAK keys, databases (listed or known), offline maps and tiles; leaves the rest", async () => {
-  localStorage.setItem("battlelog.tak.view", "{}");
-  localStorage.setItem("battlelog.tak.notices|x", "[]");
-  localStorage.setItem("battlelog.favorites", "[]");
-  localStorage.setItem("battlelog.matrix.session", "{}");
-  const deleted = stubStores(["battlelog-tak-new", "battlelog-events-cache"]);
+  localStorage.setItem("battleops.tak.view", "{}");
+  localStorage.setItem("battleops.tak.notices|x", "[]");
+  localStorage.setItem("battleops.favorites", "[]");
+  localStorage.setItem("battleops.matrix.session", "{}");
+  const deleted = stubStores(["battleops-tak-new", "battleops-events-cache"]);
 
   expect(await clearTakData()).toEqual([]);
 
   expect(Object.keys(localStorage).sort()).toEqual([
-    "battlelog.favorites",
-    "battlelog.matrix.session",
+    "battleops.favorites",
+    "battleops.matrix.session",
   ]);
   expect(deleted.sort()).toEqual(
     [
       ...TAK_DATABASES,
-      "battlelog-tak-new",
+      "battleops-tak-new",
       ...TAK_DIRECTORIES.map((d) => `opfs:${d}`),
       ...TAK_CACHES.map((c) => `cache:${c}`),
     ].sort(),
@@ -114,18 +114,18 @@ test("clears TAK keys, databases (listed or known), offline maps and tiles; leav
 });
 
 test("names what it couldn't delete", async () => {
-  stubStores([], "battlelog-tak-plans");
-  expect(await clearTakData()).toEqual(["battlelog-tak-plans"]);
+  stubStores([], "battleops-tak-plans");
+  expect(await clearTakData()).toEqual(["battleops-tak-plans"]);
 });
 
 test("wipes only when a reload asked for it, and once", async () => {
-  localStorage.setItem("battlelog.tak.view", "{}");
+  localStorage.setItem("battleops.tak.view", "{}");
   stubStores([]);
   expect(await clearPendingTakData()).toBeUndefined();
-  expect(localStorage.getItem("battlelog.tak.view")).toBe("{}");
+  expect(localStorage.getItem("battleops.tak.view")).toBe("{}");
 
-  sessionStorage.setItem("battlelog.tak.clearPending", "1");
+  sessionStorage.setItem("battleops.tak.clearPending", "1");
   expect(await clearPendingTakData()).toEqual([]);
-  expect(localStorage.getItem("battlelog.tak.view")).toBeNull();
+  expect(localStorage.getItem("battleops.tak.view")).toBeNull();
   expect(await clearPendingTakData()).toBeUndefined();
 });

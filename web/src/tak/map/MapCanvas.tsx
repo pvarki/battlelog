@@ -57,7 +57,7 @@ type Props = {
   /** Every item under a click, topmost first, where on the screen and map it was, and whether Shift was held. */
   onPick: (pick: {
     uids: string[];
-    /** BattleLog events under the click, topmost first. */
+    /** BattleOps events under the click, topmost first. */
     eventIds: string[];
     at: { x: number; y: number };
     position: Position;
@@ -86,12 +86,12 @@ type Props = {
   symbolScale?: number;
   /** The moment shown when replaying history, which staleness is judged at; undefined when live. */
   replayAt?: number;
-  /** BattleLog events drawn above the TAK picture, from `layerFeatures`. */
+  /** BattleOps events drawn above the TAK picture, from `layerFeatures`. */
   events?: FeatureCollection<Point, EventFeature["properties"]>;
   selectedEventId?: string;
 };
 
-const VIEW_KEY = "battlelog.tak.view";
+const VIEW_KEY = "battleops.tak.view";
 
 const FINLAND = { center: [25.5, 64] as [number, number], zoom: 4.5, bearing: 0 };
 // Fading depends on the clock as well as on data: re-evaluate even when nothing arrives.

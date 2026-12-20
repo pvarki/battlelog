@@ -67,19 +67,19 @@ test("an end clicked on a point item follows it; on a shape or open map it stays
 
 test("a kept line is ATAK's u-rb-a naming the items its ends follow, me included", () => {
   const enemy = marker("enemy", east[1]);
-  const positionOf = positionsOf([enemy], { uid: "BattleLog-ME", position: east[0] });
+  const positionOf = positionsOf([enemy], { uid: "BattleOps-ME", position: east[0] });
   const event = keptEvent(
-    { from: { uid: "BattleLog-ME", name: "Me" }, to: { uid: "enemy", name: "enemy" } },
+    { from: { uid: "BattleOps-ME", name: "Me" }, to: { uid: "enemy", name: "enemy" } },
     positionOf,
     "R&B 1",
     "T",
   );
   if (!event) throw new Error("expected an event");
   expect(event.type).toBe("u-rb-a");
-  expect(event.detail).toContain('<anchorUID value="BattleLog-ME"/>');
+  expect(event.detail).toContain('<anchorUID value="BattleOps-ME"/>');
   expect(event.detail).toContain('<rangeUID value="enemy"/>');
   const item = parsed(event);
-  expect(item.rangeBearing).toMatchObject({ anchorUid: "BattleLog-ME", rangeUid: "enemy" });
+  expect(item.rangeBearing).toMatchObject({ anchorUid: "BattleOps-ME", rangeUid: "enemy" });
   expect(item.rangeBearing?.range).toBeCloseTo(1000, -1);
 });
 

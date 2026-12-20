@@ -6,17 +6,17 @@ import descriptor, { chatDisplay } from "./widget.ts";
 describe("chat widget", () => {
   const roomy = { width: 600, height: 500 };
 
-  it("derives the PVARKI deployment from BattleLog's host", () => {
-    expect(deploymentForHost("battlelog.diverse-labrador.solution.dev.pvarki.fi")).toBe(
+  it("derives the PVARKI deployment from BattleOps's host", () => {
+    expect(deploymentForHost("bo.diverse-labrador.solution.dev.pvarki.fi")).toBe(
       "diverse-labrador.solution.dev.pvarki.fi",
     );
-    expect(deploymentForHost("mtls.battlelog.diverse-labrador.solution.dev.pvarki.fi")).toBe(
+    expect(deploymentForHost("mtls.bo.diverse-labrador.solution.dev.pvarki.fi")).toBe(
       "diverse-labrador.solution.dev.pvarki.fi",
     );
   });
 
   it("only accepts a login token from an SSO round trip this tab started", () => {
-    const back = () => new URL("https://b.example/d/1?battlelogSso=abc&loginToken=tok");
+    const back = () => new URL("https://b.example/d/1?battleopsSso=abc&loginToken=tok");
     expect(ssoLoginToken(back(), "abc")).toBe("tok");
     expect(ssoLoginToken(back(), "other")).toBeUndefined();
     expect(ssoLoginToken(back(), null)).toBeUndefined();

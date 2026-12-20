@@ -15,14 +15,14 @@ const REFRESH_OPTIONS = [
 const SANDBOX_HELP: Record<SandboxLevel, string> = {
   strict: "No scripts, forms or popups — static pages only.",
   standard:
-    "Scripts, forms and popups run. The page keeps its own origin but can't reach BattleLog.",
+    "Scripts, forms and popups run. The page keeps its own origin but can't reach BattleOps.",
 };
 
 const urlError = (raw: string): string | undefined => {
   if (!raw.trim()) return undefined;
   const url = embeddableUrl(raw);
   if (!url) return "Only http:// and https:// addresses can be embedded";
-  if (isAppOrigin(url, window.location.origin)) return "BattleLog's own pages can't be embedded";
+  if (isAppOrigin(url, window.location.origin)) return "BattleOps's own pages can't be embedded";
   return undefined;
 };
 

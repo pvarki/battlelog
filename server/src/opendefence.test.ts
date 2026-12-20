@@ -5,7 +5,7 @@ import * as events from "./services/events/events.service.ts";
 
 const ingress = "traefik.traefik-system.serviceaccount.identity.linkerd.cluster.local";
 const rm = "rmapi.opendefence-system.serviceaccount.identity.linkerd.cluster.local";
-const uri = "https://bl.example.test/";
+const uri = "https://bo.example.test/";
 vi.mock("varlock/env", () => ({
   ENV: {
     BASE_URL: "/",
@@ -26,8 +26,10 @@ test("only RM receives product metadata and the exact configured launch URL", as
   const path = "/rmapi/api/v2/description/en";
   const good = await app.request(path, { headers: { "l5d-client-id": rm } });
   expect(await good.json()).toMatchObject({
-    component: { type: "component", ref: "/ui/bl/remoteEntry.js" },
-    icon: "/ui/bl/battlelog.svg",
+    shortname: "bo",
+    title: "BattleOps",
+    component: { type: "component", ref: "/ui/bo/remoteEntry.js" },
+    icon: "/ui/bo/battleops.svg",
     docs: "https://docs.opendefence.fi/en/guides/battlelog-guide",
   });
   const data = await app.request("/rmapi/api/v2/clients/data", {

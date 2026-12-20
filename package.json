@@ -1,6 +1,6 @@
 {
-  "name": "battlelog",
-  "version": "3.15.0+261220",
+  "name": "battleops",
+  "version": "3.16.0+261220",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.3.0",

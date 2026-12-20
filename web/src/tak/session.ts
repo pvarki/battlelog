@@ -170,7 +170,7 @@ const claimWriter = (lockScope: string) => {
     await save(syncedThrough);
   };
   if (!navigator.locks) return void take();
-  void navigator.locks.request(`battlelog-tak-picture:${lockScope}`, async () => {
+  void navigator.locks.request(`battleops-tak-picture:${lockScope}`, async () => {
     await take();
     await new Promise(() => {}); // held until this tab closes
   });

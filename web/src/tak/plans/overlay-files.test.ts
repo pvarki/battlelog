@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { type CotEvent, type TakItem, toChange } from "../cot.ts";
 import { geojsonToEvents, gpxToEvents, itemsToKml, kmlToEvents } from "./overlay-files.ts";
 
-const sender = { uid: "BattleLog-Eversti", callsign: "Eversti" };
+const sender = { uid: "BattleOps-Eversti", callsign: "Eversti" };
 
 const itemOf = (event: CotEvent): TakItem => {
   const change = toChange(event);

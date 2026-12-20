@@ -4,7 +4,7 @@ import { formatBinding, keymapOf, type KeyOverrides } from "./bindings.ts";
 /** This browser's shortcuts: the defaults with the viewer's changes over them. */
 export const useKeymap = () => {
   const [overrides, setOverrides] = useStoredSetting<KeyOverrides>({
-    key: "battlelog.tak.keybindings",
+    key: "battleops.tak.keybindings",
     defaultValue: {},
   });
   const keymap = keymapOf(overrides);

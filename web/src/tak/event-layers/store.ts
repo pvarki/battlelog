@@ -11,7 +11,7 @@ import {
 const LAYER_QUERY = { types: LAYER_EVENT_TYPE };
 const isLayerRow = (row: { type: string | null }) => row.type === LAYER_EVENT_TYPE;
 
-/** Every shared BattleLog layer, kept live. `null` until loaded. */
+/** Every shared BattleOps layer, kept live. `null` until loaded. */
 export const useEventLayers = (): EventLayer[] | null => {
   const { events } = useLiveEvents({
     limit: MAX_LAYER_EVENTS,

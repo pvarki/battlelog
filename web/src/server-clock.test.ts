@@ -30,12 +30,12 @@ test("a clock within five minutes of the server's is fine either way", () => {
 
 test("a computer running ahead says so, and by how much", () => {
   clock.noteServerDate(answer(NOW - 7 * 60_000), NOW);
-  expect(clock.clockProblem()).toMatch(/computer's clock is 7 min ahead of BattleLog's server/);
+  expect(clock.clockProblem()).toMatch(/computer's clock is 7 min ahead of BattleOps's server/);
 });
 
 test("a computer running behind says so in whole minutes, never hours", () => {
   clock.noteServerDate(answer(NOW + 90 * 60_000), NOW);
-  expect(clock.clockProblem()).toMatch(/computer's clock is 90 min behind BattleLog's server/);
+  expect(clock.clockProblem()).toMatch(/computer's clock is 90 min behind BattleOps's server/);
   clock.noteServerDate(answer(NOW + 150 * 60_000 + 20_000), NOW);
   expect(clock.clockProblem()).toMatch(/is 150 min behind/);
 });

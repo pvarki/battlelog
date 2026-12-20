@@ -30,8 +30,8 @@ COPY --from=build /usr/src/app/server/drizzle ./server/drizzle
 COPY --from=build /usr/src/app/server/.env.schema ./server/.env.schema
 COPY --from=build /usr/src/app/server/templates ./server/templates
 COPY --from=build /usr/src/app/web/dist ./web/dist
-COPY --from=build /usr/src/app/rm-guide/dist/remoteEntry.js /usr/src/app/rm-guide/dist/battlelog.svg ./web/dist/ui/bl/
-COPY --from=build /usr/src/app/rm-guide/dist/assets ./web/dist/ui/bl/assets
+COPY --from=build /usr/src/app/rm-guide/dist/remoteEntry.js /usr/src/app/rm-guide/dist/battleops.svg ./web/dist/ui/bo/
+COPY --from=build /usr/src/app/rm-guide/dist/assets ./web/dist/ui/bo/assets
 
 RUN mkdir -p server/uploads && chown -R node:node /usr/src/app
 

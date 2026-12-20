@@ -13,7 +13,7 @@ export type Chapter = { title: string; intro: string; steps: Step[] };
 
 export function LaunchLink({ url, words }: { url: string | null; words: Labels }) {
   return url ? (
-    <a className="bl-open" href={url} target="_blank" rel="noopener noreferrer">
+    <a className="bo-open" href={url} target="_blank" rel="noopener noreferrer">
       {words.open}
       <IconExternalLink size={16} aria-hidden="true" />
     </a>
@@ -77,28 +77,28 @@ export function GuideDialog({
   }
 
   return (
-    <dialog ref={dialog} className="bl-dialog" aria-labelledby="bl-guide-title" onClose={onClose}>
-      <div className="bl-dialog-layout">
+    <dialog ref={dialog} className="bo-dialog" aria-labelledby="bo-guide-title" onClose={onClose}>
+      <div className="bo-dialog-layout">
         <header>
           <div>
-            <h2 id="bl-guide-title">{onboarding ? words.help : chapter.title}</h2>
+            <h2 id="bo-guide-title">{onboarding ? words.help : chapter.title}</h2>
             <p aria-live="polite">
               {words.step} {index + 1} / {steps.length}
             </p>
           </div>
           <button
             type="button"
-            className="bl-icon"
+            className="bo-icon"
             aria-label={words.close}
             onClick={() => dialog.current?.close()}
           >
             <IconX aria-hidden="true" />
           </button>
         </header>
-        <div className="bl-dialog-body" ref={body}>
+        <div className="bo-dialog-body" ref={body}>
           {step.image && (
             <button
-              className="bl-screenshot"
+              className="bo-screenshot"
               type="button"
               aria-label={words.enlarge}
               onClick={() => lightbox.current?.showModal()}
@@ -114,7 +114,7 @@ export function GuideDialog({
         <footer>
           <button
             type="button"
-            className="bl-back"
+            className="bo-back"
             disabled={index === 0}
             onClick={() => move(index - 1)}
           >
@@ -123,7 +123,7 @@ export function GuideDialog({
           </button>
           <button
             type="button"
-            className="bl-next"
+            className="bo-next"
             onClick={() => (last ? onFinish() : move(index + 1))}
           >
             {last ? words.finish : words.next}
@@ -131,25 +131,25 @@ export function GuideDialog({
           </button>
         </footer>
         {onboarding && index === 0 && onDisable && (
-          <button type="button" className="bl-disable" onClick={onDisable}>
+          <button type="button" className="bo-disable" onClick={onDisable}>
             <IconEyeOff size={16} aria-hidden="true" />
             {words.disable}
           </button>
         )}
-        <div className="bl-progress" aria-hidden="true">
+        <div className="bo-progress" aria-hidden="true">
           <span style={{ width: `${((index + 1) / steps.length) * 100}%` }} />
         </div>
       </div>
       {step.image && (
         <dialog
-          className="bl-lightbox"
+          className="bo-lightbox"
           ref={lightbox}
           aria-label={words.enlarge}
           onClose={(event) => event.stopPropagation()}
         >
           <button
             type="button"
-            className="bl-icon"
+            className="bo-icon"
             aria-label={words.close}
             onClick={() => lightbox.current?.close()}
           >

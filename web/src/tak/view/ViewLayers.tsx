@@ -85,7 +85,7 @@ export const ViewLayers = ({
         {layers.length > 0 && (
           <Stack gap={4}>
             <Text fz="sm" fw={500}>
-              BattleLog
+              BattleOps
             </Text>
             {layers.map((layer) => (
               <Checkbox

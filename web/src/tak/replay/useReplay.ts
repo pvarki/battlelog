@@ -70,7 +70,7 @@ export const useReplay = () => {
   };
 
   return {
-    /** Undefined while live; for a range, from its start until now (how far back BattleLog events load). */
+    /** Undefined while live; for a range, from its start until now (how far back BattleOps events load). */
     windowMs,
     /** Replays the last `ms`. */
     setWindowMs: (ms: number) => {

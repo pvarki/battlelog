@@ -57,7 +57,7 @@ type Props = {
   /** The map on screen, for saving the visible area offline. */
   map?: MapLibreMap;
   basemap: MapSource;
-  /** The shared BattleLog layers; null while loading. */
+  /** The shared BattleOps layers; null while loading. */
   eventLayers: EventLayer[] | null;
   /** Layers that hit the fetch limit, so some events aren't drawn. */
   truncated: ReadonlySet<string>;
@@ -168,7 +168,7 @@ export const LayersDrawer = ({
         })}
         <ToggleRow
           label="MGRS grid"
-          hint="Drawn by BattleLog"
+          hint="Drawn by BattleOps"
           checked={settings.mgrsGrid}
           onChange={() => settings.setMgrsGrid(!settings.mgrsGrid)}
         />
@@ -190,10 +190,10 @@ export const LayersDrawer = ({
       </Stack>
 
       <Stack gap={2}>
-        <SectionHeading>BattleLog layers</SectionHeading>
+        <SectionHeading>BattleOps layers</SectionHeading>
         {eventLayers === null && (
           <Text fz="xs" c="dimmed" px={6}>
-            Loading BattleLog layers…
+            Loading BattleOps layers…
           </Text>
         )}
         {eventLayers?.length === 0 && (
@@ -210,7 +210,7 @@ export const LayersDrawer = ({
                 <span>{layer.definition.name || "(unnamed)"}</span>
               </Group>
             }
-            hint="A BattleLog layer, shared with everyone"
+            hint="A BattleOps layer, shared with everyone"
             warning={
               truncated.has(layer.eventId) && shown.has(layer.eventId)
                 ? "Too many events: only the newest are shown"

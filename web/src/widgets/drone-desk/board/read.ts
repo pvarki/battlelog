@@ -31,7 +31,7 @@ export type Read = {
   marks: Held<OdmainMark>[];
   missions: Held<UavopsMission>[];
   /**
-   * The drone feed's items that BattleLog's own reader took for a corridor (`TakItem.corridor`), in the feed's order.
+   * The drone feed's items that BattleOps's own reader took for a corridor (`TakItem.corridor`), in the feed's order.
    * `corridorRows` of `tak/corridors/list.ts` lists them.
    */
   corridors: TakItem[];

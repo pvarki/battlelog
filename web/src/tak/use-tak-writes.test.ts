@@ -19,7 +19,7 @@ vi.mock("./commands.ts", async (importOriginal) => ({
 }));
 vi.mock("./identity.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./identity.ts")>()),
-  currentSender: () => ({ uid: "BattleLog-me", callsign: "me-BL" }),
+  currentSender: () => ({ uid: "BattleOps-me", callsign: "me-BO" }),
 }));
 vi.mock("./plans/plans.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./plans/plans.ts")>()),

@@ -31,8 +31,8 @@ export const GUIDES: Record<GuideId, Guide> = {
     title: "Getting started",
     steps: [
       {
-        title: "Welcome to BattleLog",
-        body: "BattleLog is the shared event log behind your situational picture. This short tour goes through the screen one numbered part at a time.",
+        title: "Welcome to BattleOps",
+        body: "BattleOps is the shared event log behind your situational picture. This short tour goes through the screen one numbered part at a time.",
         image: "basics-0.jpg",
       },
       {
@@ -52,7 +52,7 @@ export const GUIDES: Record<GuideId, Guide> = {
       },
       {
         title: "2 · Templates",
-        body: "The list shows the ready-made views: some came with BattleLog, others someone in your unit saved. You get your own copy; the template stays as it was.",
+        body: "The list shows the ready-made views: some came with BattleOps, others someone in your unit saved. You get your own copy; the template stays as it was.",
         image: "basics-4.jpg",
       },
       {
@@ -155,7 +155,7 @@ export const GUIDES: Record<GuideId, Guide> = {
     steps: [
       {
         title: "What is an RSS feed?",
-        body: "Many news sites and agencies publish their newest headlines at a fixed web address, an RSS feed. BattleLog follows such feeds and logs the headlines for you.",
+        body: "Many news sites and agencies publish their newest headlines at a fixed web address, an RSS feed. BattleOps follows such feeds and logs the headlines for you.",
         image: "rss-0.jpg",
       },
       {

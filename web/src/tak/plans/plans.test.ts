@@ -25,7 +25,7 @@ import {
 bindPlanAccount("Fixture");
 stopClock();
 
-const sender = { uid: "BattleLog-Eversti", callsign: "Eversti" };
+const sender = { uid: "BattleOps-Eversti", callsign: "Eversti" };
 
 const event: CotEvent = {
   uid: "draft-1",

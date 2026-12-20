@@ -54,7 +54,7 @@ test("the board asks for the unit list with a plain request and opens no TAK ses
 
   const setup = asked.find((url) => url.includes("/odmain-setup?")) ?? "";
   expect(new URL(setup).pathname).toBe("/Marti/api/device/profile/tool/odmain-setup");
-  expect(new URL(setup).searchParams.get("clientUid")).toBe("BattleLog-Alpha 1");
+  expect(new URL(setup).searchParams.get("clientUid")).toBe("BattleOps-Alpha 1");
   expect(session.connectLoaded).toBe(false);
   expect(session.sockets).toBe(0);
   expect(asked.some((url) => url.includes("takproto"))).toBe(false);

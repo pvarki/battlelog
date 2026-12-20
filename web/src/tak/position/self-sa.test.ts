@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { toChange } from "../cot.ts";
 import { isSendDue, manualFix, newSelfSaEvent } from "./self-sa.ts";
 
-const self = { uid: "BattleLog-Eversti", callsign: "Eversti", team: "Cyan", role: "Team Member" };
+const self = { uid: "BattleOps-Eversti", callsign: "Eversti", team: "Cyan", role: "Team Member" };
 const NOW = Date.UTC(2026, 9, 13, 12);
 
 test("a self SA is written as ATAK writes its own", () => {
@@ -14,7 +14,7 @@ test("a self SA is written as ATAK writes its own", () => {
     NOW,
   );
   expect(event).toMatchObject({
-    uid: "BattleLog-Eversti",
+    uid: "BattleOps-Eversti",
     type: "a-f-G-U-C",
     how: "m-g",
     lat: 64.1,
@@ -25,7 +25,7 @@ test("a self SA is written as ATAK writes its own", () => {
     stale: NOW + 120_000,
   });
   expect(event.detail).toBe(
-    '<takv device="browser" platform="BattleLog" os="MacIntel"/>' +
+    '<takv device="browser" platform="BattleOps" os="MacIntel"/>' +
       '<contact endpoint="*:-1:stcp" callsign="Eversti"/>' +
       '<uid Droid="Eversti"/>' +
       '<precisionlocation geopointsrc="GPS" altsrc="GPS"/>' +

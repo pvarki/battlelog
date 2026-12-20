@@ -136,14 +136,14 @@ test("members with their roles; an unknown role reads as none", () => {
     parseMembers({
       data: [
         { clientUid: "ANDROID-1", username: "eetu", role: { type: "MISSION_OWNER" } },
-        { clientUid: "BattleLog-Eversti", role: { type: "MISSION_READONLY_SUBSCRIBER" } },
+        { clientUid: "BattleOps-Eversti", role: { type: "MISSION_READONLY_SUBSCRIBER" } },
         { clientUid: "ANDROID-2", role: { type: "SOMETHING_NEW" } },
         { username: "no uid, skipped" },
       ],
     }),
   ).toEqual([
     { clientUid: "ANDROID-1", username: "eetu", role: "MISSION_OWNER" },
-    { clientUid: "BattleLog-Eversti", username: undefined, role: "MISSION_READONLY_SUBSCRIBER" },
+    { clientUid: "BattleOps-Eversti", username: undefined, role: "MISSION_READONLY_SUBSCRIBER" },
     { clientUid: "ANDROID-2", username: undefined, role: undefined },
   ]);
   expect(parseMembers({})).toEqual([]);
@@ -154,7 +154,7 @@ test("a mission's invitations, without their tokens", () => {
     parseInvitations({
       data: [
         {
-          missionName: "BL",
+          missionName: "BO",
           invitee: "Eetu",
           type: "callsign",
           token: "secret",
@@ -167,8 +167,8 @@ test("a mission's invitations, without their tokens", () => {
 });
 
 test("invitations for me name their missions once", () => {
-  expect(parseInvitedMissions({ data: ["BL", "RECON", "BL"] })).toEqual(["BL", "RECON"]);
-  expect(parseInvitedMissions({ data: [{ missionName: "BL" }, {}] })).toEqual(["BL"]);
+  expect(parseInvitedMissions({ data: ["BO", "RECON", "BO"] })).toEqual(["BO", "RECON"]);
+  expect(parseInvitedMissions({ data: [{ missionName: "BO" }, {}] })).toEqual(["BO"]);
   expect(parseInvitedMissions(null)).toEqual([]);
 });
 

@@ -57,7 +57,7 @@ type Props = {
   hiddenGroups?: ReadonlySet<string>;
   /** Shown besides the missions this browser shows. */
   missions?: readonly string[];
-  /** The BattleLog layers shown, by layer event id; absent = this browser's choice. */
+  /** The BattleOps layers shown, by layer event id; absent = this browser's choice. */
   eventLayers?: readonly string[];
   follow?: Follow;
   symbolScale?: number;

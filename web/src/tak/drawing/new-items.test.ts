@@ -13,7 +13,7 @@ import {
   toArgb,
 } from "./new-items.ts";
 
-const sender = { uid: "BattleLog-Eversti", callsign: "Eversti" };
+const sender = { uid: "BattleOps-Eversti", callsign: "Eversti" };
 const style: ShapeStyle = {
   name: "Etulinja",
   stroke: "#ff0000",
@@ -49,7 +49,7 @@ test("a drawn polygon reads back as the closed, styled shape ATAK would send", (
     time: 1_000,
     stale: 1_000 + 86_400_000,
   });
-  expect(event.detail).toContain('<creator uid="BattleLog-Eversti" callsign="Eversti"');
+  expect(event.detail).toContain('<creator uid="BattleOps-Eversti" callsign="Eversti"');
   const item = parsed(event);
   expect(item.geometry.type).toBe("Polygon");
   expect(item).toMatchObject({

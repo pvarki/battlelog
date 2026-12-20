@@ -48,7 +48,7 @@ const units = [
   { id: "k", path: "1K" },
   { id: "k-j1", path: "1K / 1J", parent: "k" },
 ];
-const sender = { uid: "BattleLog-me", callsign: "me-BL" };
+const sender = { uid: "BattleOps-me", callsign: "me-BO" };
 
 const mission = (name: string, itemUids: string[] = []): Mission => ({
   name,
@@ -166,7 +166,7 @@ const daily = async () => {
   await type("Period 1 closes", "1000");
 };
 const sentEvents = () => submitAll.mock.calls.map(([events]) => events[0] as CotEvent);
-/** BattleLog's server clock reads this much ahead of this computer's, as its latest answer said. */
+/** BattleOps's server clock reads this much ahead of this computer's, as its latest answer said. */
 const serverAhead = (ms: number) =>
   noteServerDate({ headers: new Headers({ Date: new Date(NOW + ms).toUTCString() }) }, NOW);
 
@@ -175,7 +175,7 @@ beforeEach(() => {
   vi.setSystemTime(NOW);
   serverAhead(0);
   localStorage.clear();
-  localStorage.setItem("battlelog.tak.corridorUnit", JSON.stringify("k-j1"));
+  localStorage.setItem("battleops.tak.corridorUnit", JSON.stringify("k-j1"));
   mocks.units = {
     units,
     failed: false,
@@ -213,11 +213,11 @@ test("a clock more than five minutes off the server's sends nothing, and says wh
   serverAhead(12 * 60_000);
   await press(button("Send"));
   expect(submitAll).not.toHaveBeenCalled();
-  expect(text()).toContain("This computer's clock is 12 min behind BattleLog's server");
+  expect(text()).toContain("This computer's clock is 12 min behind BattleOps's server");
   expect(onClose).not.toHaveBeenCalled();
   serverAhead(-90 * 60_000);
   await press(button("Retry"));
-  expect(text()).toContain("This computer's clock is 90 min ahead of BattleLog's server");
+  expect(text()).toContain("This computer's clock is 90 min ahead of BattleOps's server");
   serverAhead(4 * 60_000);
   await press(button("Retry"));
   expect(sentEvents()).toHaveLength(1);
@@ -263,7 +263,7 @@ test("sending publishes, adds to the feed, remembers the choices and closes", as
   expect(submitAll.mock.calls[0]?.[1]).toEqual({ undo: true });
   expect(mocks.addItem).toHaveBeenCalledWith("UAV", event?.uid, sender.uid);
   expect(onClose).toHaveBeenCalledOnce();
-  expect(localStorage.getItem("battlelog.tak.corridorFeed")).toBe('"UAV"');
+  expect(localStorage.getItem("battleops.tak.corridorFeed")).toBe('"UAV"');
   expect(text()).toContain("Corridor 2 sent to TAK and added to UAV");
 });
 

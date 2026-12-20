@@ -29,7 +29,7 @@ import {
  * What UAVOps puts on the UAV feed, read off the CoT event: one `<__uavops>`
  * element (`formats.md` sections 3 to 10, and `uavops-dec-card.md` for a decline card), checked as the phones check it.
  * Values stay as the wire has them: wire strings, epoch seconds, counts.
- * A corridor (`k="cor"`) is not read here: BattleLog's own reader, `tak/protocol/corridor-card.ts`, reads it into
+ * A corridor (`k="cor"`) is not read here: BattleOps's own reader, `tak/protocol/corridor-card.ts`, reads it into
  * `TakItem.corridor`.
  */
 

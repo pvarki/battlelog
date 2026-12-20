@@ -172,7 +172,7 @@ export const RouteSection = ({
         </ol>
       )}
       <Text fz="xs" c="dimmed" role="note">
-        A route is a line you draw. BattleLog does not calculate roads or give turn-by-turn
+        A route is a line you draw. BattleOps does not calculate roads or give turn-by-turn
         guidance.
       </Text>
       <Group gap="xs">

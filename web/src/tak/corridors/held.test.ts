@@ -18,7 +18,7 @@ const moved: Position[] = [
   [24, 60],
   [24, 62],
 ];
-const sender = { uid: "BattleLog-me", callsign: "me-BL" };
+const sender = { uid: "BattleOps-me", callsign: "me-BO" };
 /** A corridor over `points` whose mod is `n` seconds into the test's minute. */
 const copy = (n: number, points: Position[] = square, uid = corridorUid(1)): TakItem => {
   const change = toChange(

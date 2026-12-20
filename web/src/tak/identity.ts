@@ -16,16 +16,16 @@ export const verifiedCallsign = async (): Promise<string | null> => {
 
 export type Sender = { uid: string; callsign: string };
 
-/** What a callsign here ends with, so TAK users can tell BattleLog's writes from the person's phone. */
-export const BL_TAG = "-BL";
+/** What a callsign here ends with, so TAK users can tell BattleOps's writes from the person's phone. */
+export const BO_TAG = "-BO";
 
 /**
- * Who BattleLog speaks as on TAK. The uid is its own, apart from the person's
- * ATAK; the callsign carries a -BL tag so TAK users can tell the two apart.
+ * Who BattleOps speaks as on TAK. The uid is its own, apart from the person's
+ * ATAK; the callsign carries a -BO tag so TAK users can tell the two apart.
  */
 export const takSender = (callsign: string | null | undefined): Sender => ({
-  uid: `BattleLog-${callsign}`,
-  callsign: callsign ? `${callsign}${BL_TAG}` : "",
+  uid: `BattleOps-${callsign}`,
+  callsign: callsign ? `${callsign}${BO_TAG}` : "",
 });
 
 let known: Sender | undefined;

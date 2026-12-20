@@ -83,7 +83,7 @@ const missionItem = {
   changedBy: "KOIRA11",
 };
 
-// 19.4. BattleLog's corridor reader (`tak/protocol/corridor-card.ts`) takes it, not this one.
+// 19.4. BattleOps's corridor reader (`tak/protocol/corridor-card.ts`) takes it, not this one.
 const corridor = event({
   uid: CORRIDOR_UID,
   type: "u-d-f",
@@ -312,7 +312,7 @@ describe("the kinds that are not on the two feeds", () => {
     expect(await readUavops(circle)).toBeNull();
   });
 
-  test("a corridor card gives null, whatever its version: BattleLog's corridor reader takes it", async () => {
+  test("a corridor card gives null, whatever its version: BattleOps's corridor reader takes it", async () => {
     expect(await readUavops(corridor)).toBeNull();
     expect(
       await readUavops(

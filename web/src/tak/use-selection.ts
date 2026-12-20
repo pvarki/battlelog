@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-/** One TAK item or one BattleLog event, never both: the event wins when a URL carries both. */
+/** One TAK item or one BattleOps event, never both: the event wins when a URL carries both. */
 export type Selection = { tak?: string; event?: string };
 
 const selectionKey = (s: Selection) => `${s.tak ?? ""}|${s.event ?? ""}`;

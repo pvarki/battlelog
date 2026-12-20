@@ -163,7 +163,7 @@ const SpanPicker = ({ replay }: { replay: ReplayControls }) => {
             Replay this range
           </Button>
           <Text fz="xs" c="dimmed">
-            Positions and items this browser has seen or cached, and BattleLog events. Not a server
+            Positions and items this browser has seen or cached, and BattleOps events. Not a server
             recording.
           </Text>
         </Stack>

@@ -40,7 +40,7 @@ const ready = (quotas = true, isAtOrUnder = underNothing): DeskSetup => ({
 const uid = (prefix: string, n: number): string =>
   `uavops.${prefix}.${n.toString(16).padStart(32, "0")}`;
 
-/** An item of the drone feed that BattleLog's corridor reader took for a corridor, named `name`. */
+/** An item of the drone feed that BattleOps's corridor reader took for a corridor, named `name`. */
 const corridor = (n: number, over: Partial<Corridor> = {}, name = "Lehto"): TakItem => ({
   uid: uid("cor", n),
   type: "u-d-f",

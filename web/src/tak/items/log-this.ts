@@ -3,8 +3,8 @@ import type { TakItem } from "../cot.ts";
 
 /**
  * "Log this…": a report on a map item into the command post's diary in
- * BattleLog. ATAK has no report forms in core, so the templates are
- * BattleLog's own event types; the copy to chat is plain ATAK GeoChat.
+ * BattleOps. ATAK has no report forms in core, so the templates are
+ * BattleOps's own event types; the copy to chat is plain ATAK GeoChat.
  */
 
 export type TemplateId = "observation" | "situation" | "free";

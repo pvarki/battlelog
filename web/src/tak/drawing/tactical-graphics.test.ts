@@ -12,7 +12,7 @@ import {
 
 const R = await import("@armyc2.c5isr.renderer/mil-sym-ts-web");
 
-const sender = { uid: "BattleLog-Eversti", callsign: "Eversti" };
+const sender = { uid: "BattleOps-Eversti", callsign: "Eversti" };
 const look = { name: "ALFA", affiliation: "friendly" as const, remarks: "" };
 const byName = (name: string) => {
   const found = TACTICAL_GRAPHICS.find((g) => g.name === name);

@@ -14,7 +14,7 @@ import { logger } from "../../lib/logger.ts";
 
 /**
  * RM (Rasenmaeher) product-integration API — endpoints the deployment app
- * calls INTO Battlelog: product card/instructions for its UI and user-cert
+ * calls INTO BattleOps: product card/instructions for its UI and user-cert
  * lifecycle webhooks. Mounted under /rmapi when RM_API_ENABLED=true.
  * Contract mirrors the previous implementation (typescript-liveloki-app).
  */
@@ -61,7 +61,7 @@ export const requireRmCaller = (cfg?: RmCallerConfig) =>
   });
 
 /** Product URL RM hands to clients — mTLS-terminated host from the kraftwerk manifest. */
-const battlelogUrl = (): string => {
+const battleopsUrl = (): string => {
   if (ENV.OPENDEFENCE_MODE) return getOpenDefenceManifest().product.uri;
   const uri = getManifestProductUri();
   if (!uri) return `http://localhost:${ENV.PORT}`;
@@ -86,14 +86,14 @@ const descriptionFor = (language: string) => {
   };
   const lang = Object.hasOwn(byLang, language) ? language : "en";
   return {
-    shortname: "bl",
-    title: "BattleLog",
-    icon: ENV.OPENDEFENCE_MODE ? "/ui/bl/battlelog.svg" : null,
+    shortname: "bo",
+    title: "BattleOps",
+    icon: ENV.OPENDEFENCE_MODE ? "/ui/bo/battleops.svg" : null,
     description: byLang[lang],
     language: lang,
     component: ENV.OPENDEFENCE_MODE
-      ? { type: "component", ref: "/ui/bl/remoteEntry.js" }
-      : { type: "link", ref: battlelogUrl() },
+      ? { type: "component", ref: "/ui/bo/remoteEntry.js" }
+      : { type: "link", ref: battleopsUrl() },
     docs: `https://docs.opendefence.fi/${lang}/guides/battlelog-guide`,
   };
 };
@@ -126,7 +126,7 @@ rmRoutes.get("/api/v1/healthcheck", productHealth);
 
 // RM routes the card by which endpoint answers: the Deploy App home grid reads
 // v2, the admin-tools list reads v2/admin. Serving only the user-facing pair
-// puts BattleLog on the main grid instead of duplicating it under admin tools.
+// puts BattleOps on the main grid instead of duplicating it under admin tools.
 rmRoutes.get("/api/v1/description/:language", rmOnly, (c) =>
   c.json(descriptionV1For(c.req.param("language"))),
 );
@@ -144,7 +144,7 @@ rmRoutes.post("/api/v1/instructions/:language", rmOnly, rmUser, (c) => {
     language: description.language,
     instructions: [
       { type: "paragraph", body: description.description },
-      { type: "link", body: battlelogUrl() },
+      { type: "link", body: battleopsUrl() },
     ],
   });
 });
@@ -152,10 +152,10 @@ rmRoutes.post("/api/v1/instructions/:language", rmOnly, rmUser, (c) => {
 rmRoutes.post("/api/v1/clients/fragment", rmOnly, rmUser, (c) => c.json([]));
 rmRoutes.get("/api/v1/admins/fragment", rmOnly, (c) => c.json({ html: "" }));
 rmRoutes.post("/api/v2/clients/data", rmOnly, rmUser, (c) =>
-  c.json({ data: { url: battlelogUrl() } }),
+  c.json({ data: { url: battleopsUrl() } }),
 );
 rmRoutes.post("/api/v2/admin/clients/data", rmOnly, rmCertifiedUser, (c) =>
-  c.json({ data: { url: battlelogUrl(), admin: true } }),
+  c.json({ data: { url: battleopsUrl(), admin: true } }),
 );
 
 // RM owns membership. Notifications may be retried or missed and never grant access.

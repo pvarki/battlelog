@@ -10,7 +10,7 @@ export type SandboxLevel = (typeof SANDBOX_LEVELS)[number];
 /**
  * Standard grants `allow-same-origin` because many sites break under an opaque origin (their
  * same-origin XHRs turn into failing CORS preflights). That is only safe for other origins:
- * on BattleLog's own origin the frame could lift its sandbox, so `isAppOrigin` URLs never render.
+ * on BattleOps's own origin the frame could lift its sandbox, so `isAppOrigin` URLs never render.
  */
 const SANDBOX: Record<SandboxLevel, string> = {
   strict: "",

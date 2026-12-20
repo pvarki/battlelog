@@ -49,7 +49,7 @@ export const CommandBar = ({ commands, search, byId, shortcut }: Props) => {
   const focus = focusId === undefined ? undefined : byId(focusId);
   const [queryBefore, setQueryBefore] = useState("");
   const [recent, setRecent] = useStoredSetting<string[]>({
-    key: "battlelog.tak.recentCommands",
+    key: "battleops.tak.recentCommands",
     defaultValue: [],
   });
 

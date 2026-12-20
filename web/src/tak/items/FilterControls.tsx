@@ -59,14 +59,14 @@ const hidesStale = (f: ItemFilters) => f.statuses.length === 1 && f.statuses[0] 
 /** The Items list's filters and sort, kept across visits. */
 export const useItemListSettings = () => {
   const [storedFilters, setStoredFilters] = useStoredSetting<ItemFilters>({
-    key: "battlelog.tak.items.filters",
+    key: "battleops.tak.items.filters",
     defaultValue: NO_FILTERS,
   });
   const filters = { ...NO_FILTERS, ...storedFilters };
   const setFilters = (update: Partial<ItemFilters>) =>
     setStoredFilters((current) => ({ ...NO_FILTERS, ...current, ...update }));
   const [sort, setSort] = useStoredSetting<ItemSort>({
-    key: "battlelog.tak.items.sort",
+    key: "battleops.tak.items.sort",
     defaultValue: "name",
   });
   return { filters, setFilters, sort, setSort };

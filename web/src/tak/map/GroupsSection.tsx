@@ -89,7 +89,7 @@ export const GroupsSection = ({ clientUid }: { clientUid: string | undefined }) 
       )}
       {!clientUid && (
         <Text fz="xs" c="dimmed">
-          No callsign: open BattleLog from the deploy app to change groups.
+          No callsign: open BattleOps from the deploy app to change groups.
         </Text>
       )}
     </Stack>

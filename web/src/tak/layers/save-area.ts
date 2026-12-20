@@ -18,7 +18,7 @@ import {
  * list does too: it's left out of the settings file.
  */
 
-export const AREAS_KEY = "battlelog.tak.offlineAreas";
+export const AREAS_KEY = "battleops.tak.offlineAreas";
 
 const templateSchema = z.object({
   tiles: z.array(z.string()).min(1).readonly(),

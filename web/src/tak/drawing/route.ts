@@ -177,7 +177,7 @@ export const routeToGpx = (name: string, route: Route): string => {
     )
     .join("");
   const rtepts = route.points.map((p) => point("rtept", p)).join("");
-  return `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="BattleLog" xmlns="http://www.topografix.com/GPX/1/1">${wpts}<rte><name>${escapeXml(name)}</name><type>${route.method} ${route.direction}</type>${rtepts}</rte></gpx>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="BattleOps" xmlns="http://www.topografix.com/GPX/1/1">${wpts}<rte><name>${escapeXml(name)}</name><type>${route.method} ${route.direction}</type>${rtepts}</rte></gpx>`;
 };
 
 /** The route's line in its colour, with a placemark per checkpoint, as ATAK's KML export writes it. */

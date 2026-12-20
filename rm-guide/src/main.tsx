@@ -1,7 +1,7 @@
 import i18n from "i18next";
 import { createRoot } from "react-dom/client";
 import { initReactI18next } from "react-i18next";
-import BattlelogGuide from "./App";
+import BattleOpsGuide from "./App";
 
 void i18n.use(initReactI18next).init({
   lng: "en",
@@ -12,6 +12,6 @@ void i18n.use(initReactI18next).init({
 const root = document.getElementById("root");
 if (root) {
   createRoot(root).render(
-    <BattlelogGuide data={{ url: "http://localhost:3000" }} meta={{ autoOpenGuides: false }} />,
+    <BattleOpsGuide data={{ url: "http://localhost:3000" }} meta={{ autoOpenGuides: false }} />,
   );
 }

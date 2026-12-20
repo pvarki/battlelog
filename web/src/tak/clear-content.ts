@@ -3,29 +3,29 @@
  *
  * The wipe runs while the page boots, before anything opens the stores, so no
  * tab can write its in-memory picture or plans back afterwards. Asking for it
- * reloads every open BattleLog tab with a wipe pending. Events on the
- * BattleLog server, Matrix sign-in and the app itself (its service worker
+ * reloads every open BattleOps tab with a wipe pending. Events on the
+ * BattleOps server, Matrix sign-in and the app itself (its service worker
  * and precache) stay.
  */
 
 /** Every TAK setting and map-page state in localStorage. */
-export const TAK_KEY_PREFIX = "battlelog.tak.";
+export const TAK_KEY_PREFIX = "battleops.tak.";
 /** IndexedDB databases; listed as well as matched, as Firefox before 126 can't list them. */
-export const TAK_DATABASE_PREFIX = "battlelog-tak-";
+export const TAK_DATABASE_PREFIX = "battleops-tak-";
 export const TAK_DATABASES = [
-  "battlelog-tak-picture",
-  "battlelog-tak-plans",
-  "battlelog-tak-owned-plans",
-  "battlelog-tak-iconsets",
+  "battleops-tak-picture",
+  "battleops-tak-plans",
+  "battleops-tak-owned-plans",
+  "battleops-tak-iconsets",
 ];
 /** Origin-private file system directories: imported offline maps. */
 export const TAK_DIRECTORIES = ["offline-maps"];
 /** Cache Storage: map tiles kept by the service worker, and downloaded areas. */
 export const TAK_CACHES = ["map-tiles", "offline-areas"];
 
-const PENDING_KEY = "battlelog.tak.clearPending";
+const PENDING_KEY = "battleops.tak.clearPending";
 const channel =
-  typeof BroadcastChannel === "undefined" ? undefined : new BroadcastChannel("battlelog-tak-clear");
+  typeof BroadcastChannel === "undefined" ? undefined : new BroadcastChannel("battleops-tak-clear");
 
 const reloadToClear = () => {
   sessionStorage.setItem(PENDING_KEY, "1");
@@ -33,7 +33,7 @@ const reloadToClear = () => {
 };
 channel?.addEventListener("message", reloadToClear);
 
-/** Reloads this and every other open BattleLog tab, each wiping TAK data as it boots. */
+/** Reloads this and every other open BattleOps tab, each wiping TAK data as it boots. */
 export const clearAllTakData = () => {
   channel?.postMessage("clear");
   reloadToClear();

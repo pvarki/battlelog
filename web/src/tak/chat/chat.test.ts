@@ -19,7 +19,7 @@ import {
   wantsReceipt,
 } from "./chat.ts";
 
-const sender = { uid: "BattleLog-Eversti", callsign: "Eversti" };
+const sender = { uid: "BattleOps-Eversti", callsign: "Eversti" };
 const NOW = Date.UTC(2026, 9, 13, 12);
 
 const atakChat = (chat: string): CotEvent => ({
@@ -41,24 +41,24 @@ const group: ChatRoom = {
 test("a message to All Chat Rooms is written as ATAK writes it", () => {
   const event = newChatEvent("Hello <all>", EVERYONE, sender, NOW, "m1");
   expect(event).toMatchObject({
-    uid: "GeoChat.BattleLog-Eversti.All Chat Rooms.m1",
+    uid: "GeoChat.BattleOps-Eversti.All Chat Rooms.m1",
     type: "b-t-f",
     stale: NOW + 86_400_000,
   });
   expect(event.detail).toBe(
     '<__chat parent="RootContactGroup" groupOwner="false" messageId="m1" chatroom="All Chat Rooms" id="All Chat Rooms" senderCallsign="Eversti">' +
-      '<chatgrp uid0="BattleLog-Eversti" uid1="All Chat Rooms" id="All Chat Rooms"/></__chat>' +
-      '<link uid="BattleLog-Eversti" type="a-f-G-U-C" relation="p-p"/>' +
-      '<remarks source="BAO.F.ATAK.BattleLog-Eversti" to="All Chat Rooms" time="2026-10-13T12:00:00.000Z">Hello &lt;all&gt;</remarks>',
+      '<chatgrp uid0="BattleOps-Eversti" uid1="All Chat Rooms" id="All Chat Rooms"/></__chat>' +
+      '<link uid="BattleOps-Eversti" type="a-f-G-U-C" relation="p-p"/>' +
+      '<remarks source="BAO.F.ATAK.BattleOps-Eversti" to="All Chat Rooms" time="2026-10-13T12:00:00.000Z">Hello &lt;all&gt;</remarks>',
   );
 });
 
 test("a direct message names its recipient for TAK Server to route by", () => {
   const event = newChatEvent("hi", directRoom("ANDROID-1", "KETTU"), sender, NOW, "m2");
-  expect(event.uid).toBe("GeoChat.BattleLog-Eversti.ANDROID-1.m2");
+  expect(event.uid).toBe("GeoChat.BattleOps-Eversti.ANDROID-1.m2");
   expect(event.detail).toContain('chatroom="KETTU" id="ANDROID-1"');
   expect(event.detail).toContain(
-    '<chatgrp uid0="BattleLog-Eversti" uid1="ANDROID-1" id="ANDROID-1"/>',
+    '<chatgrp uid0="BattleOps-Eversti" uid1="ANDROID-1" id="ANDROID-1"/>',
   );
   expect(event.detail).toContain('<marti><dest callsign="KETTU"/></marti>');
 });
@@ -70,7 +70,7 @@ test("a team message goes to each team member under the team's room", () => {
     '<__chat parent="TeamGroups" groupOwner="false" messageId="m3" chatroom="Cyan" id="Cyan"',
   );
   expect(event.detail).toContain(
-    '<chatgrp uid0="BattleLog-Eversti" uid1="ANDROID-1" uid2="ANDROID-2" id="Cyan"/>',
+    '<chatgrp uid0="BattleOps-Eversti" uid1="ANDROID-1" uid2="ANDROID-2" id="Cyan"/>',
   );
   expect(event.detail).toContain('<marti><dest callsign="KETTU"/><dest callsign="SUSI"/></marti>');
 });
@@ -81,9 +81,9 @@ test("a group message lists its members and is ours to own", () => {
     '<__chat parent="UserGroups" groupOwner="true" messageId="m4" chatroom="Recon" id="g-1"',
   );
   expect(event.detail).toContain(
-    '<chatgrp uid0="BattleLog-Eversti" uid1="ANDROID-1" uid2="ANDROID-2" id="g-1"/>',
+    '<chatgrp uid0="BattleOps-Eversti" uid1="ANDROID-1" uid2="ANDROID-2" id="g-1"/>',
   );
-  expect(parseChat(event)?.memberUids).toEqual(["BattleLog-Eversti", "ANDROID-1", "ANDROID-2"]);
+  expect(parseChat(event)?.memberUids).toEqual(["BattleOps-Eversti", "ANDROID-1", "ANDROID-2"]);
 });
 
 test("a member without a known callsign is routed by uid", () => {
@@ -102,7 +102,7 @@ test("a sent message parses back to itself", () => {
     kind: "all",
     roomId: "All Chat Rooms",
     roomName: "All Chat Rooms",
-    senderUid: "BattleLog-Eversti",
+    senderUid: "BattleOps-Eversti",
     senderCallsign: "Eversti",
     text: "Hello <all>",
     time: NOW,
@@ -112,7 +112,7 @@ test("a sent message parses back to itself", () => {
 test("ATAK's team, group and nested group messages are filed by their parent", () => {
   const team = parseChat(
     atakChat(
-      '<__chat parent="TeamGroups" chatroom="Cyan" id="Cyan" senderCallsign="KETTU"><chatgrp uid0="ANDROID-1" uid1="BattleLog-Eversti" id="Cyan"/></__chat>',
+      '<__chat parent="TeamGroups" chatroom="Cyan" id="Cyan" senderCallsign="KETTU"><chatgrp uid0="ANDROID-1" uid1="BattleOps-Eversti" id="Cyan"/></__chat>',
     ),
   );
   expect(team && roomOf(team, sender.uid)).toEqual({
@@ -123,7 +123,7 @@ test("ATAK's team, group and nested group messages are filed by their parent", (
   });
   const nested = parseChat(
     atakChat(
-      '<__chat parent="parent-group-uid" groupOwner="false" chatroom="Recon" id="g-2" senderCallsign="KETTU"><chatgrp uid0="ANDROID-1" uid1="BattleLog-Eversti" uid2="ANDROID-2" id="g-2"/></__chat>',
+      '<__chat parent="parent-group-uid" groupOwner="false" chatroom="Recon" id="g-2" senderCallsign="KETTU"><chatgrp uid0="ANDROID-1" uid1="BattleOps-Eversti" uid2="ANDROID-2" id="g-2"/></__chat>',
     ),
   );
   expect(nested && roomOf(nested, sender.uid)).toEqual({
@@ -149,7 +149,7 @@ test("a direct message to us is filed under its sender", () => {
 test("rooms are listed by kind, delivering to whom they reach now", () => {
   const heard = parseChat(
     atakChat(
-      '<__chat parent="UserGroups" chatroom="Recon" id="g-2" senderCallsign="KETTU"><chatgrp uid0="ANDROID-1" uid1="BattleLog-Eversti" uid2="ANDROID-9" id="g-2"/></__chat>',
+      '<__chat parent="UserGroups" chatroom="Recon" id="g-2" senderCallsign="KETTU"><chatgrp uid0="ANDROID-1" uid1="BattleOps-Eversti" uid2="ANDROID-9" id="g-2"/></__chat>',
     ),
   );
   if (!heard) throw new Error("expected a message");
@@ -190,7 +190,7 @@ test("chat is not a map item, and other events are not chat", () => {
 test("ATAK's role rooms hang off the root but aren't direct messages", () => {
   const hq = parseChat(
     atakChat(
-      '<__chat parent="RootContactGroup" chatroom="HQ" id="HQ" senderCallsign="KARHU"><chatgrp uid0="ANDROID-1" uid1="BattleLog-Eversti" id="HQ"/></__chat>',
+      '<__chat parent="RootContactGroup" chatroom="HQ" id="HQ" senderCallsign="KARHU"><chatgrp uid0="ANDROID-1" uid1="BattleOps-Eversti" id="HQ"/></__chat>',
     ),
   );
   expect(hq && roomOf(hq, sender.uid)).toEqual(roleRoom("HQ"));
@@ -248,7 +248,7 @@ test("a direct message to us is answered with ATAK's receipts, addressed back to
   const receipt = newReceiptEvent(message, "read", NOW);
   expect(receipt).toMatchObject({ uid: "m7", type: "b-t-f-r", how: "m-g" });
   expect(receipt.detail).toContain(
-    '<chatgrp uid0="BattleLog-Eversti" uid1="ANDROID-1" id="ANDROID-1"/>',
+    '<chatgrp uid0="BattleOps-Eversti" uid1="ANDROID-1" id="ANDROID-1"/>',
   );
   expect(receipt.detail).toContain('<marti><dest callsign="KETTU"/></marti>');
   expect(parseReceipt(receipt)).toEqual({ messageId: "m7", status: "read" });

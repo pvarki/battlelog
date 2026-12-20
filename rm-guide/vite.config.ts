@@ -3,11 +3,11 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  base: "/ui/bl/",
+  base: "/ui/bo/",
   publicDir: "public-files",
   plugins: [
     federation({
-      name: "bl-integration",
+      name: "bo-integration",
       filename: "remoteEntry.js",
       exposes: { "./remote-ui": "./src/App.tsx" },
       remotes: {},

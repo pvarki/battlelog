@@ -9,7 +9,7 @@ import {
 
 // takBaseUrl reads the page's hostname; these tests are about the TAK calls, not the host.
 beforeEach(() => {
-  vi.stubGlobal("window", { location: { hostname: "battlelog.test" } });
+  vi.stubGlobal("window", { location: { hostname: "bo.test" } });
 });
 
 const hash = "a".repeat(64);
@@ -25,7 +25,7 @@ const pkg: TakPackage = {
 test("only packages TAK says this user submitted count as theirs", () => {
   expect(isOwnPackage(pkg, "Eversti")).toBe(true);
   // The creator uid is the uploader's claim, so it never makes a package ours.
-  expect(isOwnPackage({ ...pkg, by: "eetu", creatorUid: "BattleLog-Eversti" }, "Eversti")).toBe(
+  expect(isOwnPackage({ ...pkg, by: "eetu", creatorUid: "BattleOps-Eversti" }, "Eversti")).toBe(
     false,
   );
   expect(isOwnPackage({ ...pkg, by: "" }, "")).toBe(false);

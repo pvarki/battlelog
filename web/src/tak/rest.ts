@@ -182,7 +182,7 @@ export const publicContentUrl = (hash: string) =>
 
 /** Stores a file on TAK Server and returns its content hash. */
 export const uploadFile = async (file: Blob, name: string, creatorUid: string): Promise<string> => {
-  const query = new URLSearchParams({ name, keywords: "battlelog", creatorUid });
+  const query = new URLSearchParams({ name, keywords: "battleops", creatorUid });
   const res = await fetch(`${takBaseUrl()}/Marti/sync/upload?${query}`, {
     method: "POST",
     credentials: "include",

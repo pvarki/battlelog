@@ -166,7 +166,7 @@ export const WidgetWrapper = ({
     >
       <div className="print-only print-doc-header">
         <div className="print-doc-kicker">
-          <span>BattleLog</span>
+          <span>BattleOps</span>
           <span>{printHeader.kicker}</span>
         </div>
         <div className="print-doc-title">{printHeader.title}</div>

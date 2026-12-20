@@ -1,4 +1,4 @@
-import { BL_TAG, currentSender, type Sender } from "./identity.ts";
+import { BO_TAG, currentSender, type Sender } from "./identity.ts";
 import {
   CORRIDOR_SHAPE,
   CORRIDOR_UID,
@@ -16,13 +16,13 @@ const written = new Map<string, number>();
 const MAX_WRITTEN = 1000;
 
 /**
- * Who a corridor says wrote it: the sender's callsign with its `-BL` tag. A callsign too long for the
+ * Who a corridor says wrote it: the sender's callsign with its `-BO` tag. A callsign too long for the
  * 24 characters phones take is shortened before the tag, so the tag always shows.
  */
 export const byOf = (sender: Sender): string => {
   const { callsign } = sender;
-  const by = callsign.endsWith(BL_TAG)
-    ? `${callsign.slice(0, -BL_TAG.length).slice(0, MAX_CALLSIGN - BL_TAG.length)}${BL_TAG}`
+  const by = callsign.endsWith(BO_TAG)
+    ? `${callsign.slice(0, -BO_TAG.length).slice(0, MAX_CALLSIGN - BO_TAG.length)}${BO_TAG}`
     : callsign.slice(0, MAX_CALLSIGN);
   return isText(by, MAX_CALLSIGN) ? by : "?";
 };

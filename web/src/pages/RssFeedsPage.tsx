@@ -65,7 +65,7 @@ export const RssFeedsPage = () => {
       setEditor(null);
       await router.invalidate({ filter: (match) => match.routeId === route.id });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not reach Battlelog.");
+      setError(e instanceof Error ? e.message : "Could not reach BattleOps.");
     } finally {
       setBusy(false);
     }
@@ -224,7 +224,7 @@ export const RssFeedsPage = () => {
             <Stack>
               {editor.kind === "remove" ? (
                 <Text>
-                  Stop monitoring {displayName(editor.feed)}? Its events will stay in Battlelog.
+                  Stop monitoring {displayName(editor.feed)}? Its events will stay in BattleOps.
                 </Text>
               ) : (
                 <>

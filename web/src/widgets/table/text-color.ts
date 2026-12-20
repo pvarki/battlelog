@@ -11,7 +11,7 @@
  * No Univer imports: this also runs on stored documents before the editor loads.
  */
 
-/** The table's normal text color, from the BattleLog design tokens. */
+/** The table's normal text color, from the BattleOps design tokens. */
 export const TABLE_TEXT_COLOR = "#f6f7f9";
 
 /**

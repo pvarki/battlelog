@@ -8,11 +8,11 @@ export type { Unit } from "./setup.ts";
 
 /**
  * The units a corridor can be for. OpenDefence Main, an ATAK plugin, publishes its order of
- * battle on TAK Server as the tool profile `odmain-setup` (its contract/setup.md); BattleLog
+ * battle on TAK Server as the tool profile `odmain-setup` (its contract/setup.md); BattleOps
  * reads the same list and shows each unit as the plugin does, e.g. "1R/1J" (`setup.ts`).
  */
 const PROFILE = "/Marti/api/device/profile/tool/odmain-setup";
-const STORED = "battlelog.tak.units";
+const STORED = "battleops.tak.units";
 const MAX_UNITS = 500;
 
 const ID = /^[A-Za-z0-9._-]{1,32}$/;
@@ -343,7 +343,7 @@ const subscribe = (listener: () => void) => {
 };
 
 /**
- * The units for the page, asked for as BattleLog's uid on TAK; until the callsign that makes it is
+ * The units for the page, asked for as BattleOps's uid on TAK; until the callsign that makes it is
  * known, or while `enabled` is false, nothing is asked and the list is simply not there yet, not failed.
  * Every part of the page that calls this shares one list and one ask. `refused` is true when TAK's last
  * answer was 401 or 403, whether or not a stored list is standing in; `failed` when there is no list at

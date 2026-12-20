@@ -195,11 +195,11 @@ const areaWrite = async (me: ReturnType<typeof meAt>) => {
 test("an area write is refused when /me's Date header puts this computer 50 minutes off", async () => {
   expect(await areaWrite(meAt(Date.now() + 50 * 60_000))).toEqual({
     sent: false,
-    said: [expect.stringMatching(/clock is 50 min behind BattleLog's server/)],
+    said: [expect.stringMatching(/clock is 50 min behind BattleOps's server/)],
   });
   expect(await areaWrite(meAt(Date.now() - 50 * 60_000))).toEqual({
     sent: false,
-    said: [expect.stringMatching(/clock is 50 min ahead of BattleLog's server/)],
+    said: [expect.stringMatching(/clock is 50 min ahead of BattleOps's server/)],
   });
 });
 

@@ -140,7 +140,7 @@ const Shell = ({
 }) => {
   // Phones already have their own switchers; the panel is a desktop affordance.
   const isMobile = useIsMobile();
-  const [navOpen, setNavOpen] = useStoredSetting({ key: "battlelog.nav-open", defaultValue: true });
+  const [navOpen, setNavOpen] = useStoredSetting({ key: "battleops.nav-open", defaultValue: true });
   // The panel belongs to Views: Events and Map are whole-screen workspaces of their own.
   const onView = useRouterState({
     select: (s) => s.location.pathname === "/" || s.location.pathname.startsWith("/d/"),
@@ -185,7 +185,7 @@ const Shell = ({
       <AppShell.Header>
         <Group h="100%" px="md" gap={isMobile ? "sm" : "lg"} wrap="nowrap">
           <Text fw={700} style={{ letterSpacing: "0.04em" }}>
-            BATTLELOG
+            BATTLEOPS
           </Text>
           {/* Coming back from Events or Map, Views returns to the view with the panel
               as it was left. With a view already open there is nowhere to go (following
@@ -316,7 +316,7 @@ export const routerDefaults = {
 // one localStorage key. A handful of small JSON docs overwritten on every
 // successful load, so no eviction. Saves stay online-only; editing a stale
 // copy after reconnect lands in the existing 409 version-conflict path.
-const DASHBOARDS_CACHE_KEY = "battlelog.dashboards";
+const DASHBOARDS_CACHE_KEY = "battleops.dashboards";
 
 const cacheDashboards = (dashboards: DashboardResponse[]) => {
   try {

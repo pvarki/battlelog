@@ -129,7 +129,7 @@ export const ConnectionBanner = ({ status }: { status: TakStatus }) => {
     <Alert color="warning" variant="outline" icon={<IconPlugConnectedX size={18} />}>
       {status.everConnected
         ? "Connection to TAK lost — reconnecting. The map shows the last known picture."
-        : "Can't connect to TAK. Open BattleLog from the deploy app so your device certificate is used. TAK may also be unreachable."}
+        : "Can't connect to TAK. Open BattleOps from the deploy app so your device certificate is used. TAK may also be unreachable."}
     </Alert>
   );
 };

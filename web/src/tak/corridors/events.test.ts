@@ -26,7 +26,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
 });
-const sender = { uid: "BattleLog-Eversti", callsign: "Eversti-BL" };
+const sender = { uid: "BattleOps-Eversti", callsign: "Eversti-BO" };
 const square: Position[] = [
   [22, 60],
   [22.1, 60],
@@ -86,7 +86,7 @@ test("a new v1 corridor reads back with its fields, a closed polygon and the plu
   expect(item.fill?.opacity).toBeCloseTo(0.15, 1);
   expect(event.detail).toContain("<archive/>");
   expect(Object.keys(attrs(event))).toEqual(["v", "k", "on", "t0", "t1", "by", "mod"]);
-  expect(attrs(event).by).toBe("Eversti-BL");
+  expect(attrs(event).by).toBe("Eversti-BO");
   expect(attrs(event).mod).toBe(String(nowS));
 });
 
@@ -110,13 +110,13 @@ test("anything but plain air is v2 with its type, hours and zone", () => {
   );
 });
 
-test("by is cut to 24 characters, the callsign before the -BL tag, and is ? for what isn't text", () => {
+test("by is cut to 24 characters, the callsign before the -BO tag, and is ? for what isn't text", () => {
   const long = { uid: "u", callsign: "A".repeat(30) };
   expect(attrs(newCorridorEvent(fields, square, long, "1K", NOW)).by).toBe("A".repeat(24));
   for (const length of [20, 21, 22, 24, 40]) {
-    const tagged = { uid: "u", callsign: `${"A".repeat(length)}-BL` };
+    const tagged = { uid: "u", callsign: `${"A".repeat(length)}-BO` };
     const by = attrs(newCorridorEvent(fields, square, tagged, "1K", NOW)).by as string;
-    expect(by, String(length)).toBe(`${"A".repeat(Math.min(length, 21))}-BL`);
+    expect(by, String(length)).toBe(`${"A".repeat(Math.min(length, 21))}-BO`);
   }
   const bad = { uid: "u", callsign: "a|b" };
   expect(attrs(newCorridorEvent(fields, square, bad, "1K", NOW)).by).toBe("?");
@@ -166,7 +166,7 @@ test("an edit keeps uid, vertices and other detail, writes only the attributes t
   };
   const item = itemOf(withExtra);
   const later = NOW + 5000;
-  const editor = { uid: "BattleLog-Other", callsign: "Other-BL" };
+  const editor = { uid: "BattleOps-Other", callsign: "Other-BO" };
   const edited = editCorridorEvent(
     item,
     { ...fields, name: "K1b", type: "road", t1: nowS + 100 },
@@ -177,7 +177,7 @@ test("an edit keeps uid, vertices and other detail, writes only the attributes t
   expect(edited.uid).toBe(made.uid);
   expect(itemOf(edited).geometry).toEqual(item.geometry);
   expect(edited.detail).toContain('<__other a="b"/>');
-  expect(attrs(edited)).toMatchObject({ by: "Other-BL", v: "2", typ: "road" });
+  expect(attrs(edited)).toMatchObject({ by: "Other-BO", v: "2", typ: "road" });
   expect(attrs(edited).zz).toBeUndefined();
   expect(Object.keys(attrs(edited))).toEqual(["v", "k", "on", "t0", "t1", "by", "mod", "typ"]);
   expect(Number(attrs(edited).mod)).toBeGreaterThan(Number(attrs(withExtra).mod));
@@ -287,7 +287,7 @@ test("an edit to dates far from the held mod is stamped near now and still reads
   const later = NOW + 5000;
   const far = { ...fields, t0: nowS + 23 * 86_400, t1: nowS + 29 * 86_400 };
   const edited = editCorridorEvent(held, far, sender, "1K", later);
-  expect(itemOf(edited).corridor).toMatchObject({ t0: far.t0, t1: far.t1, by: "Eversti-BL" });
+  expect(itemOf(edited).corridor).toMatchObject({ t0: far.t0, t1: far.t1, by: "Eversti-BO" });
   expect(Number(attrs(edited).mod)).toBeGreaterThanOrEqual(later / 1000);
 });
 
@@ -311,7 +311,7 @@ test("reopening an area that ended weeks ago still reads", () => {
   );
   const held = itemOf(old);
   expect(held.corridor?.mod).toBe(nowS - 35 * 86_400);
-  const editor = { uid: "BattleLog-Other", callsign: "Other-BL" };
+  const editor = { uid: "BattleOps-Other", callsign: "Other-BO" };
   const reopened = editCorridorEvent(held, fields, editor, "1K", NOW);
-  expect(itemOf(reopened).corridor).toMatchObject({ t0: fields.t0, t1: fields.t1, by: "Other-BL" });
+  expect(itemOf(reopened).corridor).toMatchObject({ t0: fields.t0, t1: fields.t1, by: "Other-BO" });
 });

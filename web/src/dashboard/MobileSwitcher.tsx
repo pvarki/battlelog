@@ -15,7 +15,7 @@ import { WidgetWrapper } from "./WidgetWrapper.tsx";
 const BAR_HEIGHT = 64;
 const MAX_BAR_BUTTONS = 5;
 
-const lastViewedKey = (dashboardId: string) => `battlelog.mobile.active.${dashboardId}`;
+const lastViewedKey = (dashboardId: string) => `battleops.mobile.active.${dashboardId}`;
 
 const widgetLabel = (w: Widget, descriptor: WidgetDescriptor) =>
   configTitle(w.config) ?? descriptor.name;

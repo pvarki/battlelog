@@ -210,7 +210,7 @@ const ChatConfigForm = ({ config, onChange }: WidgetConfigProps<ChatConfig>) => 
         </Input.Wrapper>
         <Select
           label="Notify"
-          description="Sound, and a desktop notification while BattleLog is in the background"
+          description="Sound, and a desktop notification while BattleOps is in the background"
           data={[
             { value: "off", label: "Off" },
             { value: "mentions", label: "When I'm mentioned" },

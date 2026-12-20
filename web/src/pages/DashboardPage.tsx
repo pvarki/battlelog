@@ -140,7 +140,7 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
   const [notice, setNotice] = useState(false);
   // Widgets whose settings have been opened from this browser: they stop asking.
   const [opened, setOpened] = useStoredSetting<string[]>({
-    key: `battlelog.widgets-opened.${dashboard.id}`,
+    key: `battleops.widgets-opened.${dashboard.id}`,
     defaultValue: [],
     getInitialValueInEffect: false,
   });

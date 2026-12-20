@@ -23,7 +23,7 @@ const Picker = () => {
 
 const open = async () => {
   localStorage.setItem(
-    "battlelog.tak.markPalette",
+    "battleops.tak.markPalette",
     JSON.stringify({ tab: "2525", affiliation: "f" }),
   );
   root = createRoot(document.body.appendChild(document.createElement("div")));
@@ -56,7 +56,7 @@ test("the selected symbol follows the affiliation without changing saved favouri
   click('.tak-mark-tile[title="Armor"]');
   affiliation("n");
   expect(selected()).toEqual(["Armor"]);
-  expect(JSON.parse(localStorage.getItem("battlelog.tak.markFavourites")!)).toEqual(
+  expect(JSON.parse(localStorage.getItem("battleops.tak.markFavourites")!)).toEqual(
     SEED_FAVOURITES,
   );
 });

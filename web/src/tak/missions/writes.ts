@@ -176,7 +176,7 @@ export const deleteMissionRequest = (name: string, clientUid: string): TakWrite 
 });
 
 /**
- * TAK lets any subscriber delete a mission, so BattleLog offers it only to its
+ * TAK lets any subscriber delete a mission, so BattleOps offers it only to its
  * creator and owners, as ATAK does.
  */
 export const canDelete = (
@@ -281,7 +281,7 @@ export const ensureSubscribed = async (name: string, clientUid: string) => {
 
 /**
  * Subscribes this client to the missions shown on its map, as ATAK does when
- * it syncs one, so TAK streams their changes instead of BattleLog refetching
+ * it syncs one, so TAK streams their changes instead of BattleOps refetching
  * them. A mission it may not join stays on polling.
  */
 export const useMissionSubscriptions = (names: string[], clientUid: string | undefined) => {

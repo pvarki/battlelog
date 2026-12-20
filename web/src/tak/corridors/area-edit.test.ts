@@ -24,7 +24,7 @@ const bowtie: Position[] = [
   [23, 60],
   [22, 61],
 ];
-const sender = { uid: "BattleLog-me", callsign: "me-BL" };
+const sender = { uid: "BattleOps-me", callsign: "me-BO" };
 const copy = (n: number, points: Position[] = square): TakItem => {
   const change = toChange(
     newCorridorEvent(

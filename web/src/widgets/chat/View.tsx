@@ -485,7 +485,7 @@ const ChatView = ({ config, onConfigure }: WidgetViewProps<ChatConfig>) => {
       return (
         <Placeholder
           title="Chat is open in another tab"
-          detail="Matrix runs in one BattleLog tab at a time. Move it here, and the other tab picks it back up when this one closes."
+          detail="Matrix runs in one BattleOps tab at a time. Move it here, and the other tab picks it back up when this one closes."
           action={{ label: "Use chat here", onClick: takeOverChat }}
         />
       );

@@ -29,16 +29,16 @@ afterEach(() => {
 });
 
 // Shapes verified against the dev TAK (5.8).
-const me = "BattleLog-Eversti";
+const me = "BattleOps-Eversti";
 
 test("create and delete name the client uid as creator", () => {
   expect(createMissionRequest("Oulu tuho", { description: "Kohteet" }, me)).toEqual({
     method: "PUT",
-    path: "/Marti/api/missions/Oulu%20tuho?creatorUid=BattleLog-Eversti&description=Kohteet&tool=public",
+    path: "/Marti/api/missions/Oulu%20tuho?creatorUid=BattleOps-Eversti&description=Kohteet&tool=public",
   });
   expect(deleteMissionRequest("a/b", me)).toEqual({
     method: "DELETE",
-    path: "/Marti/api/missions/a%2Fb?creatorUid=BattleLog-Eversti",
+    path: "/Marti/api/missions/a%2Fb?creatorUid=BattleOps-Eversti",
   });
 });
 
@@ -48,31 +48,31 @@ test("a new mission may have a default role, a password and be invite-only", () 
     password: "s&1", // pragma: allowlist secret
     inviteOnly: true,
   };
-  expect(createMissionRequest("BL", settings, me).path).toBe(
-    "/Marti/api/missions/BL?creatorUid=BattleLog-Eversti&description=&tool=public&password=s%261&defaultRole=MISSION_READONLY_SUBSCRIBER&inviteOnly=true",
+  expect(createMissionRequest("BO", settings, me).path).toBe(
+    "/Marti/api/missions/BO?creatorUid=BattleOps-Eversti&description=&tool=public&password=s%261&defaultRole=MISSION_READONLY_SUBSCRIBER&inviteOnly=true",
   );
-  expect(createMissionRequest("BL", { password: "", inviteOnly: false }, me).path).toBe(
-    "/Marti/api/missions/BL?creatorUid=BattleLog-Eversti&description=&tool=public",
+  expect(createMissionRequest("BO", { password: "", inviteOnly: false }, me).path).toBe(
+    "/Marti/api/missions/BO?creatorUid=BattleOps-Eversti&description=&tool=public",
   );
 });
 
 test("a new mission names each group that can see it and when it expires", () => {
   const path = createMissionRequest(
-    "BL",
+    "BO",
     { groups: ["Kotka-1", "HQ"], expiration: 1_800_000_000 },
     me,
   ).path;
   expect(path).toBe(
-    "/Marti/api/missions/BL?creatorUid=BattleLog-Eversti&description=&tool=public&expiration=1800000000&group=Kotka-1&group=HQ",
+    "/Marti/api/missions/BO?creatorUid=BattleOps-Eversti&description=&tool=public&expiration=1800000000&group=Kotka-1&group=HQ",
   );
 });
 
 test("subscriptions are per client uid, with the password when there is one", () => {
   expect(subscriptionPath("RECON", me)).toBe(
-    "/Marti/api/missions/RECON/subscription?uid=BattleLog-Eversti",
+    "/Marti/api/missions/RECON/subscription?uid=BattleOps-Eversti",
   );
   expect(subscriptionPath("RECON", me, "p w")).toBe(
-    "/Marti/api/missions/RECON/subscription?uid=BattleLog-Eversti&password=p+w",
+    "/Marti/api/missions/RECON/subscription?uid=BattleOps-Eversti&password=p+w",
   );
 });
 
@@ -83,36 +83,36 @@ test("owners set roles, invitations and the password", () => {
   });
   expect(inviteRequest("RECON", "callsign", "Eetu/2", "MISSION_SUBSCRIBER", me)).toEqual({
     method: "PUT",
-    path: "/Marti/api/missions/RECON/invite/callsign/Eetu%2F2?creatorUid=BattleLog-Eversti&role=MISSION_SUBSCRIBER",
+    path: "/Marti/api/missions/RECON/invite/callsign/Eetu%2F2?creatorUid=BattleOps-Eversti&role=MISSION_SUBSCRIBER",
   });
   expect(uninviteRequest("RECON", "group", "__ANON__", me)).toEqual({
     method: "DELETE",
-    path: "/Marti/api/missions/RECON/invite/group/__ANON__?creatorUid=BattleLog-Eversti",
+    path: "/Marti/api/missions/RECON/invite/group/__ANON__?creatorUid=BattleOps-Eversti",
   });
   expect(setPasswordRequest("RECON", "salainen", me)).toEqual({
     method: "PUT",
-    path: "/Marti/api/missions/RECON/password?password=salainen&creatorUid=BattleLog-Eversti",
+    path: "/Marti/api/missions/RECON/password?password=salainen&creatorUid=BattleOps-Eversti",
   });
   expect(removePasswordRequest("RECON", me)).toEqual({
     method: "DELETE",
-    path: "/Marti/api/missions/RECON/password?creatorUid=BattleLog-Eversti",
+    path: "/Marti/api/missions/RECON/password?creatorUid=BattleOps-Eversti",
   });
 });
 
 test("items and files are added in the body and removed by query", () => {
   expect(addContentsRequest("RECON", { uids: ["u1"] }, me)).toEqual({
     method: "PUT",
-    path: "/Marti/api/missions/RECON/contents?creatorUid=BattleLog-Eversti",
+    path: "/Marti/api/missions/RECON/contents?creatorUid=BattleOps-Eversti",
     body: { uids: ["u1"] },
   });
   expect(addContentsRequest("RECON", { uids: ["u1", "u2"] }, me).body).toEqual({
     uids: ["u1", "u2"],
   });
   expect(removeContentRequest("RECON", { hash: "ab12" }, me).path).toBe(
-    "/Marti/api/missions/RECON/contents?hash=ab12&creatorUid=BattleLog-Eversti",
+    "/Marti/api/missions/RECON/contents?hash=ab12&creatorUid=BattleOps-Eversti",
   );
   expect(removeContentRequest("RECON", { uid: "u 1" }, me).path).toBe(
-    "/Marti/api/missions/RECON/contents?uid=u+1&creatorUid=BattleLog-Eversti",
+    "/Marti/api/missions/RECON/contents?uid=u+1&creatorUid=BattleOps-Eversti",
   );
 });
 
@@ -132,7 +132,7 @@ test("log entries name their mission in the body", () => {
 test("keywords are replaced as a JSON list and compared as a set", () => {
   expect(setKeywordsRequest("RECON", ["#RECON", "Oulu"], me)).toEqual({
     method: "PUT",
-    path: "/Marti/api/missions/RECON/keywords?creatorUid=BattleLog-Eversti",
+    path: "/Marti/api/missions/RECON/keywords?creatorUid=BattleOps-Eversti",
     body: ["#RECON", "Oulu"],
   });
   expect(sameKeywords(["a", "b"], ["b", "a"])).toBe(true);
@@ -143,14 +143,14 @@ test("keywords are replaced as a JSON list and compared as a set", () => {
 test("a copy names its new name, and the default role and password when set", () => {
   expect(copyMissionRequest("RECON", "RECON 2", me, {})).toEqual({
     method: "PUT",
-    path: "/Marti/api/missions/RECON/copy?creatorUid=BattleLog-Eversti&copyName=RECON+2",
+    path: "/Marti/api/missions/RECON/copy?creatorUid=BattleOps-Eversti&copyName=RECON+2",
   });
   const settings = {
     defaultRole: "MISSION_SUBSCRIBER",
     password: "p&w", // pragma: allowlist secret
   } as const;
   expect(copyMissionRequest("a/b", "c", me, settings).path).toBe(
-    "/Marti/api/missions/a%2Fb/copy?creatorUid=BattleLog-Eversti&copyName=c&defaultRole=MISSION_SUBSCRIBER&password=p%26w",
+    "/Marti/api/missions/a%2Fb/copy?creatorUid=BattleOps-Eversti&copyName=c&defaultRole=MISSION_SUBSCRIBER&password=p%26w",
   );
 });
 
@@ -160,11 +160,11 @@ test("the token and role come from a subscription or the created mission", () =>
       data: { token: "t1", clientUid: me, role: { type: "MISSION_OWNER", permissions: [] } },
     }),
   ).toEqual({ token: "t1", role: "MISSION_OWNER" });
-  expect(parseSubscription({ data: [{ name: "BL", token: "t2" }] })).toEqual({ token: "t2" });
+  expect(parseSubscription({ data: [{ name: "BO", token: "t2" }] })).toEqual({ token: "t2" });
   expect(parseSubscription({ data: { token: "t3", role: { type: "ADMIN" } } })).toEqual({
     token: "t3",
   });
-  expect(parseSubscription({ data: [{ name: "BL" }] })).toBeUndefined();
+  expect(parseSubscription({ data: [{ name: "BO" }] })).toBeUndefined();
   expect(parseSubscription({ status: "NOT_FOUND" })).toBeUndefined();
   expect(parseSubscription(null)).toBeUndefined();
 });

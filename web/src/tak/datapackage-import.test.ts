@@ -107,7 +107,7 @@ test("icon sets and CoT are taken, and the manifest's content type decides over 
   expect(result.sources).toEqual([]);
   expect(result.skipped).toEqual([
     { path: "typed.xml", why: "KML isn't imported here" },
-    { path: "readme.txt", why: "Not a kind BattleLog imports" },
+    { path: "readme.txt", why: "Not a kind BattleOps imports" },
     { path: "broken.zip", why: "No iconset.xml: not an ATAK icon set" },
   ]);
 });

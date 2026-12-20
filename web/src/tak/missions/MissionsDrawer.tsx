@@ -337,11 +337,11 @@ const MyInvitations = ({
 /** TAK missions (Data Sync): what each holds, which ones the map shows, and changes to them. */
 export const MissionsDrawer = (props: MissionsDrawerProps) => {
   const [view, setView] = useStoredSetting<ListView>({
-    key: "battlelog.tak.missionsView",
+    key: "battleops.tak.missionsView",
     defaultValue: "list",
   });
   const [hideEmpty, setHideEmpty] = useStoredSetting({
-    key: "battlelog.tak.missions.hideEmpty",
+    key: "battleops.tak.missions.hideEmpty",
     defaultValue: false,
   });
   const [search, setSearch] = useState("");

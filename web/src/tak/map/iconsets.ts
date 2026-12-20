@@ -144,7 +144,7 @@ export const parseIconsets = (zip: Uint8Array, imported = Date.now()): Iconset[]
 export const iconsetPath = (set: Iconset, icon: IconsetIcon) =>
   `${set.uid}/${icon.group}/${icon.file}`;
 
-const DB_NAME = "battlelog-tak-iconsets";
+const DB_NAME = "battleops-tak-iconsets";
 const STORE = "iconsets";
 
 let state: IconsetsState = { sets: [], loaded: false };

@@ -94,7 +94,7 @@ export const createApp = () => {
     const openapiPath = joinBase("/openapi.json");
     app.doc(openapiPath, {
       openapi: "3.1.0",
-      info: { title: "BattleLog API", version: pkg.version },
+      info: { title: "BattleOps API", version: pkg.version },
     });
     app.get(joinBase("/api-docs"), swaggerUI({ url: openapiPath }));
   }
@@ -104,7 +104,7 @@ export const createApp = () => {
   // index.html for client-side routing.
   app.use("*", serveStatic({ root: "../web/dist" }));
   // Deploy App serves this path on its own origin. Missing guide assets must return 404.
-  if (ENV.OPENDEFENCE_MODE) app.all("/ui/bl/*", (c) => c.notFound());
+  if (ENV.OPENDEFENCE_MODE) app.all("/ui/bo/*", (c) => c.notFound());
   app.get("*", serveStatic({ path: "../web/dist/index.html" }));
 
   return app;

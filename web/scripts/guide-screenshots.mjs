@@ -8,9 +8,9 @@
  * It writes a demo view and demo events, so run it against a throwaway
  * database, never a real one. It refuses a server with views of its own.
  *
- *   docker compose exec -T db createdb -U postgres battlelog_guide
+ *   docker compose exec -T db createdb -U postgres battleops_guide
  *   pnpm -C web build
- *   export DATABASE_URL=postgres://postgres:postgres@localhost:5432/battlelog_guide # pragma: allowlist secret
+ *   export DATABASE_URL=postgres://postgres:postgres@localhost:5432/battleops_guide # pragma: allowlist secret
  *   (cd server && pnpm db:migrate && PORT=3100 pnpm exec tsx src/index.ts)
  *   CHROME_PATH=/usr/bin/google-chrome node web/scripts/guide-screenshots.mjs
  *
@@ -390,7 +390,7 @@ const main = async () => {
     locale: "fi-FI",
   });
   // The guides would open over the screens they are pictures of.
-  await context.addInitScript(() => localStorage.setItem("battlelog.guides.autoOpen", "off"));
+  await context.addInitScript(() => localStorage.setItem("battleops.guides.autoOpen", "off"));
   const page = await context.newPage();
   // A blank page draws the pictures; the app page stays as it is.
   const composer = await context.newPage();
@@ -414,7 +414,7 @@ const main = async () => {
     .filter({ hasText: "What you can do" });
   const info = page.getByRole("button", { name: "About Event feed" });
   const templateDialog = page.getByRole("dialog", { name: "New view from template" });
-  await titleCard(page, composer, "basics-0", "BattleLog");
+  await titleCard(page, composer, "basics-0", "BattleOps");
   const panel = page.locator(".mantine-AppShell-navbar");
   const viewsMenu = page.getByRole("button", { name: "Views menu" });
   // The fraction of `box` where `target`'s point (fx, fy) lies: a pointer on one control.
@@ -454,7 +454,7 @@ const main = async () => {
     prepare: async () => {
       await viewsMenu.click();
       await page.getByRole("menuitem", { name: "From template" }).click();
-      await templateDialog.getByRole("radio").first().waitFor();
+      await templateDialog.getByRole("checkbox").first().waitFor();
       await settle(page, 400);
       return boxOf([templateDialog], 2);
     },

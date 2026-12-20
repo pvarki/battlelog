@@ -109,7 +109,7 @@ test("an area isn't sent while this computer's clock is unchecked or off from th
     expect(mocks.sendCot).not.toHaveBeenCalled();
     expect(said()).toEqual([
       expect.stringMatching(/server hasn't given its time yet/),
-      expect.stringMatching(/clock is 30 min behind BattleLog's server/),
+      expect.stringMatching(/clock is 30 min behind BattleOps's server/),
     ]);
     // Anything else, and the area once the clock is right, goes out.
     await send(event);

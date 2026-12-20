@@ -116,7 +116,7 @@ export const toggledFavourite = (favourites: Mark[], mark: Mark): Mark[] =>
 
 export const useFavouriteMarks = () => {
   const [stored, setStored] = useStoredSetting<unknown[]>({
-    key: "battlelog.tak.markFavourites",
+    key: "battleops.tak.markFavourites",
     defaultValue: SEED_FAVOURITES,
   });
   return [marksOf(stored), setStored as (marks: Mark[]) => void] as const;
@@ -124,7 +124,7 @@ export const useFavouriteMarks = () => {
 
 export const useRecentMarks = () => {
   const [stored, setStored] = useStoredSetting<unknown[]>({
-    key: "battlelog.tak.markRecent",
+    key: "battleops.tak.markRecent",
     defaultValue: [],
   });
   const recent = marksOf(stored);
@@ -136,6 +136,6 @@ export type PaletteTab = "favourites" | "recent" | "spot" | "2525" | `set:${stri
 /** Where the palette opens, and the affiliation its 2525 tiles are drawn in. */
 export const usePaletteState = () =>
   useStoredSetting<{ tab: PaletteTab; affiliation: Affiliation }>({
-    key: "battlelog.tak.markPalette",
+    key: "battleops.tak.markPalette",
     defaultValue: { tab: "favourites", affiliation: "h" },
   });

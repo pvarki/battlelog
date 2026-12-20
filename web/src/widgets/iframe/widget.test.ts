@@ -34,15 +34,15 @@ test("sandbox levels map to attributes", () => {
   );
 });
 
-test("only BattleLog's exact origin counts as its own", () => {
-  const app = "https://battlelog.example.com";
+test("only BattleOps's exact origin counts as its own", () => {
+  const app = "https://bo.example.com";
   const own = (raw: string) => isAppOrigin(new URL(raw), app);
-  expect(own("https://battlelog.example.com/")).toBe(true);
-  expect(own("https://battlelog.example.com/api/v1/events?x=1#y")).toBe(true);
-  expect(own("https://BATTLELOG.example.com:443/")).toBe(true);
-  expect(own("https://battlelog.example.com:8443/")).toBe(false);
-  expect(own("http://battlelog.example.com/")).toBe(false);
-  expect(own("https://sub.battlelog.example.com/")).toBe(false);
+  expect(own("https://bo.example.com/")).toBe(true);
+  expect(own("https://bo.example.com/api/v1/events?x=1#y")).toBe(true);
+  expect(own("https://BO.example.com:443/")).toBe(true);
+  expect(own("https://bo.example.com:8443/")).toBe(false);
+  expect(own("http://bo.example.com/")).toBe(false);
+  expect(own("https://sub.bo.example.com/")).toBe(false);
   expect(own("https://example.com/")).toBe(false);
   expect(isAppOrigin(new URL("http://localhost:5173/x"), "http://localhost:5173")).toBe(true);
   expect(isAppOrigin(new URL("http://localhost:3000/x"), "http://localhost:5173")).toBe(false);

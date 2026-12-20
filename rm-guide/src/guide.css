@@ -1,39 +1,39 @@
-.bl-instructions {
+.bo-instructions {
   color: var(--foreground, #fafafa);
   max-width: 64rem;
   margin: 0 auto;
   padding: 1.5rem;
 }
-.bl-instructions *,
-.bl-instructions *::before,
-.bl-instructions *::after {
+.bo-instructions *,
+.bo-instructions *::before,
+.bo-instructions *::after {
   box-sizing: border-box;
 }
-.bl-inner {
+.bo-inner {
   max-width: 36rem;
   margin: 0 auto;
 }
-.bl-inner h1,
-.bl-dialog h2 {
+.bo-inner h1,
+.bo-dialog h2 {
   font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.4;
   margin: 0;
 }
-.bl-inner > p,
-.bl-dialog-body p {
+.bo-inner > p,
+.bo-dialog-body p {
   font-size: 0.875rem;
   line-height: 1.5;
   color: var(--muted-foreground, #aaa);
   margin: 0.5rem 0 0;
 }
-.bl-address-row {
+.bo-address-row {
   margin-top: 0.5rem;
   display: flex;
   gap: 0.5rem;
   align-items: stretch;
 }
-.bl-address-row input {
+.bo-address-row input {
   flex: 1;
   min-width: 0;
   height: 2.25rem;
@@ -46,9 +46,9 @@
     0.875rem/1.5 ui-monospace,
     monospace;
 }
-.bl-open,
-.bl-next,
-.bl-back {
+.bo-open,
+.bo-next,
+.bo-back {
   display: inline-flex;
   gap: 0.5rem;
   align-items: center;
@@ -63,23 +63,23 @@
   text-decoration: none;
   cursor: pointer;
 }
-.bl-open,
-.bl-next {
+.bo-open,
+.bo-next {
   border: 0;
   background: var(--primary, #ff9046);
   color: var(--primary-foreground, #fff);
 }
-.bl-open:hover,
-.bl-next:hover {
+.bo-open:hover,
+.bo-next:hover {
   filter: brightness(0.92);
 }
-.bl-instructions button:focus-visible,
-.bl-instructions a:focus-visible,
-.bl-instructions input:focus-visible {
+.bo-instructions button:focus-visible,
+.bo-instructions a:focus-visible,
+.bo-instructions input:focus-visible {
   outline: 2px solid var(--ring, #ff9046);
   outline-offset: 3px;
 }
-.bl-feature-heading {
+.bo-feature-heading {
   margin: 1.5rem 0 0.75rem;
   font-size: 0.75rem;
   line-height: 1rem;
@@ -88,12 +88,12 @@
   font-weight: 600;
   color: var(--muted-foreground, #aaa);
 }
-.bl-features {
+.bo-features {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
 }
-.bl-features button {
+.bo-features button {
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
@@ -109,17 +109,17 @@
   line-height: 1.4;
   cursor: pointer;
 }
-.bl-features button:hover,
-.bl-back:hover,
-.bl-icon:hover {
+.bo-features button:hover,
+.bo-back:hover,
+.bo-icon:hover {
   background: var(--accent, #333);
 }
-.bl-features svg {
+.bo-features svg {
   flex: none;
   color: var(--primary, #ff9046);
   margin-top: 0.125rem;
 }
-.bl-help {
+.bo-help {
   position: fixed;
   right: 1.5rem;
   bottom: 1.5rem;
@@ -134,8 +134,8 @@
   cursor: pointer;
   box-shadow: 0 0.25rem 1rem #0004;
 }
-.bl-dialog,
-.bl-lightbox {
+.bo-dialog,
+.bo-lightbox {
   padding: 0;
   margin: auto;
   border: 1px solid var(--border, #333);
@@ -144,35 +144,35 @@
   color: inherit;
   box-shadow: 0 1.25rem 3rem #0006;
 }
-.bl-dialog::backdrop,
-.bl-lightbox::backdrop {
+.bo-dialog::backdrop,
+.bo-lightbox::backdrop {
   background: #000a;
 }
-.bl-dialog {
+.bo-dialog {
   width: min(42rem, calc(100vw - 2rem));
   max-width: none;
   max-height: 90dvh;
 }
-.bl-dialog-layout {
+.bo-dialog-layout {
   max-height: 85dvh;
   display: flex;
   flex-direction: column;
 }
-.bl-dialog header {
+.bo-dialog header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 0.75rem;
   padding: 1.5rem 1.5rem 0.75rem;
 }
-.bl-dialog header p {
+.bo-dialog header p {
   margin: 0.25rem 0 0;
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--muted-foreground, #aaa);
 }
-.bl-icon {
+.bo-icon {
   display: grid;
   place-items: center;
   flex: none;
@@ -183,20 +183,20 @@
   color: inherit;
   cursor: pointer;
 }
-.bl-dialog-body {
+.bo-dialog-body {
   padding: 0.25rem 1.5rem 1.5rem;
   overflow-y: auto;
   min-height: 0;
 }
-.bl-dialog-body h3 {
+.bo-dialog-body h3 {
   margin: 0;
   font-size: 1.125rem;
   font-weight: 600;
 }
-.bl-dialog-body .bl-open {
+.bo-dialog-body .bo-open {
   margin-top: 1rem;
 }
-.bl-screenshot {
+.bo-screenshot {
   width: 100%;
   aspect-ratio: 16/9;
   padding: 0;
@@ -208,30 +208,30 @@
   overflow: hidden;
   cursor: zoom-in;
 }
-.bl-screenshot img {
+.bo-screenshot img {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-.bl-dialog footer {
+.bo-dialog footer {
   display: flex;
   gap: 0.75rem;
   padding: 1rem;
   border-top: 1px solid var(--border, #333);
 }
-.bl-dialog footer button {
+.bo-dialog footer button {
   flex: 1;
 }
-.bl-back {
+.bo-back {
   border: 1px solid var(--border, #444);
   background: transparent;
   color: inherit;
 }
-.bl-back:disabled {
+.bo-back:disabled {
   opacity: 0.5;
   cursor: default;
 }
-.bl-disable {
+.bo-disable {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -243,54 +243,54 @@
   font-size: 0.75rem;
   cursor: pointer;
 }
-.bl-progress {
+.bo-progress {
   height: 0.375rem;
   background: var(--muted, #333);
   flex: none;
 }
-.bl-progress span {
+.bo-progress span {
   height: 100%;
   display: block;
   background: var(--primary-light, #ed803b);
 }
-.bl-lightbox {
+.bo-lightbox {
   width: fit-content;
   max-width: 95vw;
   max-height: 95dvh;
   padding: 0.5rem;
 }
-.bl-lightbox .bl-icon {
+.bo-lightbox .bo-icon {
   margin-left: auto;
 }
-.bl-lightbox img {
+.bo-lightbox img {
   display: block;
   max-width: 100%;
   max-height: calc(95dvh - 3.25rem);
   object-fit: contain;
 }
 @media (max-width: 767px) {
-  .bl-address-row {
+  .bo-address-row {
     flex-direction: column;
   }
-  .bl-address-row input {
+  .bo-address-row input {
     flex: auto;
   }
-  .bl-dialog {
+  .bo-dialog {
     width: 100%;
     margin: auto 0 0;
     border-radius: 0.8rem 0.8rem 0 0;
   }
-  .bl-dialog-layout {
+  .bo-dialog-layout {
     max-height: 85dvh;
   }
-  .bl-dialog header,
-  .bl-dialog-body {
+  .bo-dialog header,
+  .bo-dialog-body {
     padding-left: 1rem;
     padding-right: 1rem;
   }
 }
 @media (max-width: 639px) {
-  .bl-features {
+  .bo-features {
     grid-template-columns: 1fr;
   }
 }

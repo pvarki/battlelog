@@ -22,7 +22,7 @@ export const trackToGpx = (name: string, points: TrackPoint[]): string => {
         `<trkpt lat="${lat}" lon="${lon}"><time>${new Date(time).toISOString()}</time></trkpt>`,
     )
     .join("");
-  return `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="BattleLog" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${escapeXml(name)}</name><trkseg>${trkpts}</trkseg></trk></gpx>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="BattleOps" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${escapeXml(name)}</name><trkseg>${trkpts}</trkseg></trk></gpx>`;
 };
 
 /** The track as a line in `color`. */
@@ -40,7 +40,7 @@ export const trackToKml = (name: string, color: string, points: TrackPoint[]): s
     },
   ]);
 
-// ATAK's ExportTrackHistoryTask header; the columns BattleLog has no value for stay empty.
+// ATAK's ExportTrackHistoryTask header; the columns BattleOps has no value for stay empty.
 const CSV_HEADER =
   "UID, CallSign, TimeStamp (unix epoch), Latitude (dec deg), Longitude (dec deg), HAE Altitude (m), " +
   "Circular Error (m), Linear Error (m), Bearing, Speed (m/s), Pt Source, Alt Source, AsText(Point_Geom)";

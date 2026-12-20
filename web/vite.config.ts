@@ -90,8 +90,8 @@ export default defineConfig(({ command, mode }) => {
         registerType: "autoUpdate",
         manifest: {
           id: "/",
-          name: "BattleLog",
-          short_name: "BattleLog",
+          name: "BattleOps",
+          short_name: "BattleOps",
           description: "Event log for situational awareness",
           start_url: "/",
           display: "standalone",

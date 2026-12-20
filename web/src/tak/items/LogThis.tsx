@@ -55,7 +55,7 @@ export type LogThisChat = {
 
 /**
  * A report on `item` as it was at `at`, into the command post's numbered
- * diary in BattleLog, with optional copies to chat. The entry is
+ * diary in BattleOps, with optional copies to chat. The entry is
  * append-only; a correction is a new version in the Event Explorer.
  */
 export const LogThis = ({
@@ -144,7 +144,7 @@ export const LogThis = ({
           },
         });
         if (!res.ok) {
-          setError(`BattleLog refused the entry (${res.status})`);
+          setError(`BattleOps refused the entry (${res.status})`);
           return;
         }
         diaryNumber = (await res.json()).diaryNumber;
@@ -164,7 +164,7 @@ export const LogThis = ({
       );
       onClose();
     } catch {
-      setError("Could not reach BattleLog");
+      setError("Could not reach BattleOps");
     } finally {
       setSending(false);
     }
@@ -282,7 +282,7 @@ export const LogThis = ({
 
         <SectionHeading>Where it goes</SectionHeading>
         <ToggleRow
-          label="BattleLog diary"
+          label="BattleOps diary"
           hint="Numbered entry in the command post's diary, linked to the map item"
           checked={diary}
           onChange={() => setDiary(!diary)}
@@ -290,7 +290,7 @@ export const LogThis = ({
         <Text fz="xs" c="dimmed" mt={-8}>
           {diary
             ? "Gets the diary's next number · linked to the map item"
-            : "Not saved in BattleLog"}
+            : "Not saved in BattleOps"}
         </Text>
         {chat && (
           <>

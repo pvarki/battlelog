@@ -137,7 +137,7 @@ export const pullFeed = async (
     const message =
       error instanceof FeedReadError
         ? error.message
-        : "Could not save this pull. Battlelog will retry.";
+        : "Could not save this pull. BattleOps will retry.";
     await db
       .update(rssFeeds)
       .set({ leaseId: null, nextPullAt: nextPoll, lastCheckedAt: sql`now()`, lastError: message })

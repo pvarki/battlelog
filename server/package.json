@@ -1,7 +1,7 @@
 {
   "name": "server",
-  "version": "3.15.0+261220",
-  "description": "BattleLog backend (Hono + Drizzle + TypeScript)",
+  "version": "3.16.0+261220",
+  "description": "BattleOps backend (Hono + Drizzle + TypeScript)",
   "type": "module",
   "main": "dist/index.js",
   "scripts": {

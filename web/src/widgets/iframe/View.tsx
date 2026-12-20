@@ -39,8 +39,8 @@ const IframeView = ({ config, editMode, onConfigure }: WidgetViewProps<IframeCon
   if (isAppOrigin(url, window.location.origin)) {
     return (
       <Placeholder
-        title="BattleLog can't embed itself"
-        detail="Pages from BattleLog's own address are blocked so they can't act as you."
+        title="BattleOps can't embed itself"
+        detail="Pages from BattleOps's own address are blocked so they can't act as you."
         action={{ label: "Fix URL", onClick: onConfigure }}
       />
     );

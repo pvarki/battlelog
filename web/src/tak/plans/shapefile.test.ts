@@ -7,7 +7,7 @@ import { readShapefile } from "./shapefile.ts";
 
 bindPlanAccount("Fixture");
 
-const sender = { uid: "BattleLog-Eversti", callsign: "Eversti" };
+const sender = { uid: "BattleOps-Eversti", callsign: "Eversti" };
 
 type XY = [number, number];
 

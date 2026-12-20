@@ -207,7 +207,7 @@ const MapConfigForm = ({ config, onChange }: WidgetConfigProps<MapConfig>) => {
             clearable
           />
           <MultiSelect
-            label="BattleLog layers"
+            label="BattleOps layers"
             description="Empty: the viewer's own choice. Make layers in the Map page's Layers panel."
             data={[
               ...layers.map((l) => ({ value: l.eventId, label: l.definition.name || "(unnamed)" })),

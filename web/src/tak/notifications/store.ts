@@ -31,7 +31,7 @@ import {
  * saved picture, and only while saving is on.
  */
 
-const KEY_PREFIX = "battlelog.tak.notices|";
+const KEY_PREFIX = "battleops.tak.notices|";
 // A burst (a feed sync, a bulk add) is one toast, not dozens.
 const TOAST_DELAY_MS = 1_500;
 const TOAST_CLOSE_MS = 8_000;

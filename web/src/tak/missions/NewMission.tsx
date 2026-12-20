@@ -94,7 +94,7 @@ export const NewMission = ({
   return (
     <>
       <Tooltip
-        label="No callsign: open BattleLog from the deploy app to create feeds"
+        label="No callsign: open BattleOps from the deploy app to create feeds"
         disabled={!!clientUid}
         withArrow
       >

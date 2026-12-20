@@ -55,7 +55,7 @@ const SORT_OPTIONS = [
 
 // The URL holds the sort like the filters; the last choice is remembered so a
 // plain link to the explorer opens the way this user reads the log.
-const SORT_KEY = "battlelog.explorer.sort";
+const SORT_KEY = "battleops.explorer.sort";
 
 const rememberedSort = (): Filters["sort"] | undefined => {
   try {

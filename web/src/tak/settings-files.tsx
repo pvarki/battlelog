@@ -8,7 +8,7 @@ import { download } from "./download.ts";
 export const exportSettings = () =>
   download(
     new Blob([settingsFile(localStorage)], { type: "application/json" }),
-    "battlelog-settings.json",
+    "battleops-settings.json",
   );
 
 export const useSettingsImport = () => {

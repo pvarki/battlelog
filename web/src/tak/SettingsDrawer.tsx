@@ -185,7 +185,7 @@ export const SettingsDrawer = ({
         <PanelMenu>
           <Menu.Item
             leftSection={<IconDownload size={14} />}
-            title="Shortcuts, map choices and the rest of this browser's BattleLog settings; not sign-ins"
+            title="Shortcuts, map choices and the rest of this browser's BattleOps settings; not sign-ins"
             onClick={exportSettings}
           >
             Export settings
@@ -214,8 +214,8 @@ export const SettingsDrawer = ({
         onConfirm={clearAllTakData}
       >
         Plans, imported icon sets, offline maps, chat history, the saved picture, notices and all
-        map settings are permanently erased from this browser. Events on the BattleLog server and
-        data on the TAK server are not touched. Every open BattleLog tab reloads.
+        map settings are permanently erased from this browser. Events on the BattleOps server and
+        data on the TAK server are not touched. Every open BattleOps tab reloads.
       </ConfirmDialog>
 
       {page ? (

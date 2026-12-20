@@ -7,7 +7,7 @@ import { theme } from "../../theme.ts";
 import type { TakItem } from "../cot.ts";
 import { ItemDetails } from "./ItemDetails.tsx";
 
-// The fields list reads BattleLog's event stream, which has no place in a test of the buttons.
+// The fields list reads BattleOps's event stream, which has no place in a test of the buttons.
 vi.mock("./ItemFields.tsx", () => ({ ItemFields: () => null }));
 // The header's symbol paints on a canvas, which the test DOM lacks.
 vi.mock("../map/symbols.ts", async (importOriginal) => ({
@@ -51,7 +51,7 @@ const render = (areaTool: boolean, item: TakItem = area) =>
           onOpenTrack={vi.fn()}
           missions={[]}
           allMissions={[]}
-          clientUid="BattleLog-me"
+          clientUid="BattleOps-me"
           onOpenEvent={vi.fn()}
           items={[item]}
           onSelectItem={vi.fn()}

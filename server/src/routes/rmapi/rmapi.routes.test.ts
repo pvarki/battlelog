@@ -19,7 +19,7 @@ test("v2 description carries the home-grid card", async () => {
   const res = await rmRoutes.request("/api/v2/description/fi");
   expect(res.status).toBe(200);
   expect(await res.json()).toMatchObject({
-    shortname: "bl",
+    shortname: "bo",
     language: "fi",
     component: { type: "link" },
     docs: "https://docs.opendefence.fi/fi/guides/battlelog-guide",
@@ -27,11 +27,11 @@ test("v2 description carries the home-grid card", async () => {
 });
 
 test.each([
-  ["https://bl.example.test/path", "https://mtls.bl.example.test/path"],
-  ["https://mtls.bl.example.test/", "https://mtls.bl.example.test/"],
+  ["https://bo.example.test/path", "https://mtls.bo.example.test/path"],
+  ["https://mtls.bo.example.test/", "https://mtls.bo.example.test/"],
   ["https://localhost:3000/", "https://localhost:3000/"],
   ["https://[::1]:3000/", "https://[::1]:3000/"],
-  ["http://bl.example.test/", "http://bl.example.test/"],
+  ["http://bo.example.test/", "http://bo.example.test/"],
 ])("standalone launch URL for %s", async (manifestUri, expected) => {
   const uri = vi.spyOn(kraftwerk, "getManifestProductUri").mockReturnValue(manifestUri);
   try {
@@ -64,12 +64,12 @@ test("v1 description omits the v2-only fields", async () => {
     description: expect.any(String),
     icon: null,
     language: "en",
-    shortname: "bl",
+    shortname: "bo",
     title: expect.any(String),
   });
 });
 
-// Serving this would list BattleLog under admin tools as well as the main grid.
+// Serving this would list BattleOps under admin tools as well as the main grid.
 test("v2 admin description 404s so the card is not duplicated", async () => {
   const res = await rmRoutes.request("/api/v2/admin/description/en");
   expect(res.status).toBe(404);

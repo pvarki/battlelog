@@ -3,7 +3,7 @@ import type { Sender } from "../identity.ts";
 import { newShapeEvent } from "./new-items.ts";
 
 /**
- * MIL-STD-2525C tactical graphics BattleLog can draw, a subset of the lines and
+ * MIL-STD-2525C tactical graphics BattleOps can draw, a subset of the lines and
  * areas ATAK's drawing tools offer, written as ATAK writes them: a plain u-d-f
  * line or closed shape with `__milsym` holding the letter code with `*`
  * wildcards. The control points go out in the renderer's order (arrows tip

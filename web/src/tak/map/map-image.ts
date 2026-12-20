@@ -50,7 +50,7 @@ export const mapImage = async (
   const { lng, lat } = map.getCenter();
   const bearing = Math.round(map.getBearing());
   const header = [
-    `BattleLog · ${formatDateTime(now.getTime())}`,
+    `BattleOps · ${formatDateTime(now.getTime())}`,
     `Centre ${formatCoord([lng, lat], coordFormat)}`,
     bearing ? `Map rotated ${bearing}°` : "North up",
   ].join("   ·   ");
@@ -79,7 +79,7 @@ export const printImage = async (blob: Blob) => {
   const doc = frame.contentDocument as Document;
   doc.open();
   doc.write(
-    `<!doctype html><title>BattleLog map</title><style>@page{size:landscape;margin:8mm}html,body{margin:0}img{width:100%;height:auto}</style><img src="${url}">`,
+    `<!doctype html><title>BattleOps map</title><style>@page{size:landscape;margin:8mm}html,body{margin:0}img{width:100%;height:auto}</style><img src="${url}">`,
   );
   doc.close();
   await new Promise((resolve) => {

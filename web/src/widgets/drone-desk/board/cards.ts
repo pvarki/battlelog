@@ -8,7 +8,7 @@ import { type Board, type Part, part, type Row } from "./types.ts";
 import { asks, EMPTY_TEXTS, endedAt, hours, perDay, usedToday } from "./words.ts";
 
 /**
- * The Corridors and Quotas pages of an HQ (`CorridorsPage.kt`, `QuotasPage.kt`). A corridor is listed as BattleLog's
+ * The Corridors and Quotas pages of an HQ (`CorridorsPage.kt`, `QuotasPage.kt`). A corridor is listed as BattleOps's
  * own corridor list lists it (`corridorRows`); a quota is a card of the drone feed that is running (the not yet
  * started ones too) or ended, newest change first. The wire keeps times in epoch seconds and `now` is epoch
  * milliseconds, so every rule below counts in whole seconds, as the phone does.
@@ -59,7 +59,7 @@ const listed = <T extends { item: Card }>(entries: readonly T[], now: number) =>
 const dimmed = (text: string): Part => part(text, "dimmed");
 
 /**
- * The corridors the board lists at `now` (epoch milliseconds), as BattleLog's corridor list groups them: the rows that
+ * The corridors the board lists at `now` (epoch milliseconds), as BattleOps's corridor list groups them: the rows that
  * are open, then closed, then upcoming are the running ones, the rows that ended are the ended ones, and `live` counts
  * the open ones.
  */

@@ -26,7 +26,7 @@ import {
 const feedNotice = (name: string, state: "no-access" | "failed"): string =>
   state === "no-access"
     ? `${name}: locked with a password. Subscribe to it on the Map page.`
-    : `${name}: could not read. BattleLog tries again.`;
+    : `${name}: could not read. BattleOps tries again.`;
 
 const Reading = () => (
   <Center h="100%">
@@ -46,7 +46,7 @@ const Reading = () => (
  * between the user and reading them. It only reads.
  */
 export const Board = () => {
-  // The uid BattleLog writes as on TAK, which is also the client the unit list is asked for as; none without a callsign.
+  // The uid BattleOps writes as on TAK, which is also the client the unit list is asked for as; none without a callsign.
   const callsign = useCallsign();
   const clientUid = callsign ? takSender(callsign).uid : undefined;
   // Until the list is there, every unit reads "Unit not known".
@@ -85,7 +85,7 @@ export const Board = () => {
       return (
         <Placeholder
           title="Cannot read the feeds"
-          detail="Open BattleLog from the Deploy App, so your device certificate is used. If that does not help, TAK is unreachable or does not allow BattleLog yet."
+          detail="Open BattleOps from the Deploy App, so your device certificate is used. If that does not help, TAK is unreachable or does not allow BattleOps yet."
           action={{ label: "Reload", onClick: () => window.location.reload() }}
         />
       );

@@ -83,10 +83,10 @@ export const createReplay = (changes: TakChange[], seed: TakItem[]) => {
 
 export type Replay = ReturnType<typeof createReplay>;
 
-/** Something that happened during replay, shown on the scrubber: an observation (a BattleLog event) or a chat message. */
+/** Something that happened during replay, shown on the scrubber: an observation (a BattleOps event) or a chat message. */
 export type ReplayMark = { time: number; kind: "observation" | "message" };
 
-/** BattleLog events in the shown layers as observations, chat messages as messages. */
+/** BattleOps events in the shown layers as observations, chat messages as messages. */
 export const replayMarks = (
   layers: ReadonlyMap<string, LayerEvents>,
   messages: ChatMessage[],

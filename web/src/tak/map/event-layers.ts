@@ -9,18 +9,18 @@ import { labelImage } from "./symbols.ts";
 
 export const eventsAt = (map: MapLibreMap, point: { x: number; y: number }) =>
   map
-    .queryRenderedFeatures(slackBox(point), { layers: ["bl-event-points"] })
+    .queryRenderedFeatures(slackBox(point), { layers: ["bo-event-points"] })
     .map((f) => f.properties as EventFeature["properties"]);
 
 const EVENT_LABEL_MIN_ZOOM = 10;
 
-/** BattleLog events: coloured dots with a white ring, so they never pass for TAK symbols. */
+/** BattleOps events: coloured dots with a white ring, so they never pass for TAK symbols. */
 export const addEventLayers = (map: MapLibreMap) => {
-  map.addSource("bl-events", { type: "geojson", data: EMPTY_COLLECTION });
+  map.addSource("bo-events", { type: "geojson", data: EMPTY_COLLECTION });
   map.addLayer({
-    id: "bl-selected-event",
+    id: "bo-selected-event",
     type: "circle",
-    source: "bl-events",
+    source: "bo-events",
     filter: ["==", ["get", "eventId"], ""],
     paint: {
       "circle-radius": 13,
@@ -30,9 +30,9 @@ export const addEventLayers = (map: MapLibreMap) => {
     },
   });
   map.addLayer({
-    id: "bl-event-points",
+    id: "bo-event-points",
     type: "circle",
-    source: "bl-events",
+    source: "bo-events",
     paint: {
       "circle-radius": 7,
       "circle-color": ["get", "color"],
@@ -41,9 +41,9 @@ export const addEventLayers = (map: MapLibreMap) => {
     },
   });
   map.addLayer({
-    id: "bl-event-labels",
+    id: "bo-event-labels",
     type: "symbol",
-    source: "bl-events",
+    source: "bo-events",
     minzoom: EVENT_LABEL_MIN_ZOOM,
     layout: {
       "icon-image": ["get", "icon"],
@@ -71,10 +71,10 @@ export const useEventFeatures = (
         properties: { ...f.properties, icon: labelImage(f.properties.label).id },
       })),
     };
-    geoJsonSource(map, "bl-events").setData(withIcons);
+    geoJsonSource(map, "bo-events").setData(withIcons);
   }, [map, events]);
 
   useEffect(() => {
-    map?.setFilter("bl-selected-event", ["==", ["get", "eventId"], selectedEventId ?? ""]);
+    map?.setFilter("bo-selected-event", ["==", ["get", "eventId"], selectedEventId ?? ""]);
   }, [map, selectedEventId]);
 };

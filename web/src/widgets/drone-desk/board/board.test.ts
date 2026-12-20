@@ -57,7 +57,7 @@ const takItem = (source: CotEvent): TakItem => ({
 });
 
 /**
- * What the store holds of a drone feed's event: BattleLog's own reader (`toChange`) makes the item, as it does for every
+ * What the store holds of a drone feed's event: BattleOps's own reader (`toChange`) makes the item, as it does for every
  * event TAK sends, and gives a corridor its `corridor`. An event it does not take stays as `takItem` makes it.
  */
 const feedItem = (source: CotEvent): TakItem => {
@@ -585,7 +585,7 @@ describe("the corridors of the board", () => {
     expect(corridors?.live).toBe(3);
   });
 
-  test("an item that is no corridor for BattleLog's reader is not listed, whatever the desk could read of it", async () => {
+  test("an item that is no corridor for BattleOps's reader is not listed, whatever the desk could read of it", async () => {
     const element = { v: 1, t0: sec("06:00"), t1: sec("18:00") };
     const { corridors } = await boardOfEvents([
       corridorEvent(8, "Fine", element),

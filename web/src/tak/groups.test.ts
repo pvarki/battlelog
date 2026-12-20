@@ -35,9 +35,9 @@ test("toggling a group changes only that direction and keeps TAK's fields for th
   const groups = parseGroups(response);
   const next = withActive(groups, groups[0] as (typeof groups)[0], false);
 
-  expect(activeGroupsRequest(next, "BattleLog-Eversti")).toEqual({
+  expect(activeGroupsRequest(next, "BattleOps-Eversti")).toEqual({
     method: "PUT",
-    path: "/Marti/api/groups/active?clientUid=BattleLog-Eversti",
+    path: "/Marti/api/groups/active?clientUid=BattleOps-Eversti",
     body: [
       group("__ANON__", "IN", false),
       group("__ANON__", "OUT", true),

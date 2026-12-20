@@ -41,7 +41,7 @@ export const dataRows = (data: unknown, prefix = "", depth = 0): [string, string
   });
 };
 
-/** A BattleLog event picked on the map: what was logged, read-only. */
+/** A BattleOps event picked on the map: what was logged, read-only. */
 export const EventDetails = ({
   event,
   layerNames,

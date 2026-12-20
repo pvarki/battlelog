@@ -7,7 +7,7 @@ import { useEventLayers } from "./store.ts";
 
 const LAYER_CLOCK_MS = 60_000;
 
-/** The BattleLog layers on the map, their events as features, and the selected event. */
+/** The BattleOps layers on the map, their events as features, and the selected event. */
 export const useShownEventLayers = ({
   shownLayerIds,
   replayAt,

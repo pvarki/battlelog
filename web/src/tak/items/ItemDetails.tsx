@@ -72,7 +72,7 @@ type Props = {
   clientUid: string | undefined;
   /** The moment shown when replaying history; undefined when live. */
   replayAt?: number;
-  /** Opens a BattleLog log entry linked to the item. */
+  /** Opens a BattleOps log entry linked to the item. */
   onOpenEvent: (eventId: string) => void;
   /** The picture, for naming and selecting a drone's operator and its sensor point. */
   items: TakItem[];

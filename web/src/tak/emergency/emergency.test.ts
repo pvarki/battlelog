@@ -13,7 +13,7 @@ import {
   titleOf,
 } from "./emergency.ts";
 
-const sender = { uid: "BattleLog-KETTU", callsign: "KETTU-BL" };
+const sender = { uid: "BattleOps-KETTU", callsign: "KETTU-BO" };
 const [, nineOneOne, ringTheBell] = EMERGENCY_KINDS;
 
 const TRUE_DEGREES: Units = { northRef: "T", angle: "degrees", distance: "metric" };
@@ -26,7 +26,7 @@ test("an alert is written as ATAK's EmergencyManager writes it", () => {
     1000,
   );
   expect(event).toMatchObject({
-    uid: "BattleLog-KETTU-9-1-1",
+    uid: "BattleOps-KETTU-9-1-1",
     type: "b-a-o-tbl",
     how: "m-g",
     stale: 11_000,
@@ -36,14 +36,14 @@ test("an alert is written as ATAK's EmergencyManager writes it", () => {
     ce: 5,
   });
   expect(event.detail).toBe(
-    '<link uid="BattleLog-KETTU" type="a-f-G-U-C" relation="p-p"/><contact callsign="KETTU-BL-Alert"/><emergency type="911 Alert">KETTU-BL</emergency>',
+    '<link uid="BattleOps-KETTU" type="a-f-G-U-C" relation="p-p"/><contact callsign="KETTU-BO-Alert"/><emergency type="911 Alert">KETTU-BO</emergency>',
   );
   const change = toChange(event);
   if (change?.kind !== "upsert") throw new Error("expected upsert");
   expect(change.item.emergency).toEqual({
     kind: "911 Alert",
-    from: "KETTU-BL",
-    senderUid: "BattleLog-KETTU",
+    from: "KETTU-BO",
+    senderUid: "BattleOps-KETTU",
   });
 });
 
@@ -56,10 +56,10 @@ test("an alert at a picked point is marked as entered by hand", () => {
 
 test("a cancel reuses the alert's uid and removes it", () => {
   const event = cancelEmergencyEvent(sender, { position: [25, 60] }, 2000);
-  expect(event.uid).toBe("BattleLog-KETTU-9-1-1");
+  expect(event.uid).toBe("BattleOps-KETTU-9-1-1");
   expect(event.type).toBe("b-a-o-can");
-  expect(event.detail).toBe('<emergency cancel="true">KETTU-BL</emergency>');
-  expect(toChange(event)).toEqual({ kind: "delete", uid: "BattleLog-KETTU-9-1-1", time: 2000 });
+  expect(event.detail).toBe('<emergency cancel="true">KETTU-BO</emergency>');
+  expect(toChange(event)).toEqual({ kind: "delete", uid: "BattleOps-KETTU-9-1-1", time: 2000 });
 });
 
 test("the alert survives CoT XML, as TAK relays it", () => {

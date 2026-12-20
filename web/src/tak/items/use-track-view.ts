@@ -57,28 +57,28 @@ export const useTrackView = ({
   const now = useNow(60_000);
   const [trackedUids, setTrackedUids] = useState<ReadonlySet<string>>(new Set());
   const [styles, setStyles] = useStoredSetting<Record<string, TrackStyle>>({
-    key: "battlelog.tak.trackStyles",
+    key: "battleops.tak.trackStyles",
     defaultValue: {},
   });
   const [span, setSpan] = useStoredSetting<TrailSpan>({
-    key: "battlelog.tak.trailSpan",
+    key: "battleops.tak.trailSpan",
     defaultValue: "all",
   });
   const [timeLabels, setTimeLabels] = useStoredSetting({
-    key: "battlelog.tak.trackTimes",
+    key: "battleops.tak.trackTimes",
     defaultValue: false,
   });
   const [recording, setRecording] = useStoredSetting({
-    key: "battlelog.tak.recordOwnTrack",
+    key: "battleops.tak.recordOwnTrack",
     defaultValue: false,
   });
   // ponytail: the whole track is rewritten per fix that moves; IndexedDB if it gets slow.
   const [own, setOwn] = useStoredSetting<TrackPoint[]>({
-    key: "battlelog.tak.ownTrack",
+    key: "battleops.tak.ownTrack",
     defaultValue: [],
   });
   const [showOwn, setShowOwn] = useStoredSetting({
-    key: "battlelog.tak.showOwnTrack",
+    key: "battleops.tak.showOwnTrack",
     defaultValue: false,
   });
   const [openUid, setOpenUid] = useState<string>();

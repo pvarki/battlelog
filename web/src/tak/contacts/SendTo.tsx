@@ -166,7 +166,7 @@ const attachmentsDescription = (toContacts: boolean, toFeeds: boolean) =>
 
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-const LAST_RECIPIENTS = { key: "battlelog.tak.lastRecipients", defaultValue: [] as string[] };
+const LAST_RECIPIENTS = { key: "battleops.tak.lastRecipients", defaultValue: [] as string[] };
 
 type FormProps = {
   /** What is being sent, for the dialog title and notifications. */

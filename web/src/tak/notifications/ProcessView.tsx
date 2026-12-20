@@ -64,7 +64,7 @@ const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
-/** A BattleLog journal entry for the processed item, as "Log this…" files one. */
+/** A BattleOps journal entry for the processed item, as "Log this…" files one. */
 const logObservation = async (item: TakItem, conclusion: string) => {
   const [lng, lat] = anchorOf(item);
   const link = takLinkOf(item, Date.now());
@@ -77,7 +77,7 @@ const logObservation = async (item: TakItem, conclusion: string) => {
       data: { tak: link, ...(conclusion ? { remarks: conclusion } : {}) },
     },
   });
-  if (!res.ok) throw new Error(`BattleLog refused the entry (${res.status})`);
+  if (!res.ok) throw new Error(`BattleOps refused the entry (${res.status})`);
 };
 
 type Props = {
@@ -407,7 +407,7 @@ export const ProcessView = ({
           <SectionHeading>3 Forward</SectionHeading>
           {!canForward ? (
             <Text fz="xs" c="dimmed">
-              No callsign: open BattleLog from the deploy app to forward.
+              No callsign: open BattleOps from the deploy app to forward.
             </Text>
           ) : (
             <Group gap={6} role="group" aria-label="Forward to">
@@ -480,7 +480,7 @@ export const ProcessView = ({
             )}
             <Checkbox
               size="xs"
-              label="Log to BattleLog"
+              label="Log to BattleOps"
               checked={log}
               onChange={(e) => setLog(e.currentTarget.checked)}
             />

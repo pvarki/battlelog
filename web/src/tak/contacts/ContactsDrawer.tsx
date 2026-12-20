@@ -223,19 +223,19 @@ export const ContactsDrawer = ({
 }: Props) => {
   const [query, setQuery] = useState("");
   const [showDisconnected, setShowDisconnected] = useStoredSetting({
-    key: "battlelog.tak.contacts.showDisconnected",
+    key: "battleops.tak.contacts.showDisconnected",
     defaultValue: true,
   });
   const [filter, setFilter] = useStoredSetting<ContactFilter>({
-    key: "battlelog.tak.contacts.filter",
+    key: "battleops.tak.contacts.filter",
     defaultValue: "all",
   });
   const [sort, setSort] = useStoredSetting<ContactSort>({
-    key: "battlelog.tak.contacts.sort",
+    key: "battleops.tak.contacts.sort",
     defaultValue: "team",
   });
   const [favourites, setFavourites] = useStoredSetting<string[]>({
-    key: "battlelog.tak.contacts.favourites",
+    key: "battleops.tak.contacts.favourites",
     defaultValue: [],
   });
   const now = useNow(10_000);

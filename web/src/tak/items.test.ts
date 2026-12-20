@@ -94,10 +94,10 @@ test("a shape's extent covers its vertices, a circle its radius, and a marker no
 
 test("an emergency is named for who raised it and what kind, not ATAK's alert uid", () => {
   const alert = {
-    uid: "eversti-BL-9-1-1",
+    uid: "eversti-BO-9-1-1",
     type: "b-a-o-tbl",
-    callsign: "eversti-BL-Alert",
-    emergency: { kind: "911 Alert", from: "eversti-BL" },
+    callsign: "eversti-BO-Alert",
+    emergency: { kind: "911 Alert", from: "eversti-BO" },
   } as TakItem;
   const breach = {
     uid: "f",
@@ -105,7 +105,7 @@ test("an emergency is named for who raised it and what kind, not ATAK's alert ui
     callsign: "Fence",
     emergency: { kind: "Breach", from: "B" },
   };
-  expect(labelOf(alert)).toBe("eversti-BL · 911 Alert");
+  expect(labelOf(alert)).toBe("eversti-BO · 911 Alert");
   expect(describeType(alert)).toBe("Emergency");
   expect(labelOf(breach as TakItem)).toBe("Fence");
   expect(describeType(breach as TakItem)).toBe("Geofence breach");

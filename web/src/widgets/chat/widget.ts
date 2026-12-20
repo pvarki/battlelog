@@ -91,7 +91,7 @@ const descriptor: WidgetDescriptor<ChatConfig> = {
     ],
     technical: [
       "Talks to the Matrix server straight from this browser, signed in as you",
-      "Messages stay in Matrix; BattleLog does not store them",
+      "Messages stay in Matrix; BattleOps does not store them",
       "Works in end-to-end encrypted rooms once encryption is set up",
     ],
   },

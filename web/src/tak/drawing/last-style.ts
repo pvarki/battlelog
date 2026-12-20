@@ -46,7 +46,7 @@ export const lastStyleOf = (stored: Partial<Record<keyof LastStyle, unknown>>): 
 
 export const useLastStyle = () => {
   const [stored, setStored] = useStoredSetting<Partial<LastStyle>>({
-    key: "battlelog.tak.lastStyle",
+    key: "battleops.tak.lastStyle",
     defaultValue: DEFAULT_LAST_STYLE,
   });
   return [lastStyleOf(stored), setStored] as const;

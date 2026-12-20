@@ -525,7 +525,7 @@ export const MissionDetail = ({
     />
   ) : (
     <Text fz="xs" c="dimmed" p="xs">
-      No callsign: open BattleLog from the deploy app to see the members.
+      No callsign: open BattleOps from the deploy app to see the members.
     </Text>
   );
 
@@ -596,7 +596,7 @@ export const MissionDetail = ({
       </Group>
       {!clientUid ? (
         <Text fz="xs" c="dimmed">
-          No callsign: open BattleLog from the deploy app to change feeds.
+          No callsign: open BattleOps from the deploy app to change feeds.
         </Text>
       ) : !subscribed ? (
         <Stack gap={4}>

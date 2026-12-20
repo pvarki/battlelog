@@ -110,7 +110,7 @@ type Props = {
   onTag: (tag: string) => void;
   /** Names of the missions (Data Sync) that hold this item. */
   missions: string[];
-  /** Opens a BattleLog log entry linked to the item. */
+  /** Opens a BattleOps log entry linked to the item. */
   onOpenEvent: (eventId: string) => void;
   /** Shown after the facts, before the log entries. */
   geofence: ReactNode;

@@ -183,7 +183,7 @@ const AccountWorkspace = ({
   const tracks = useTakTracks();
   const status = useTakStatus();
   const now = useNow(60_000);
-  // Other tabs announce this same user; BattleLog never lists itself.
+  // Other tabs announce this same user; BattleOps never lists itself.
   const liveItems = picture.filter((i) => i.uid !== takSender(callsign).uid);
   const settings = useMapSettings();
   const clientUid = callsign ? takSender(callsign).uid : undefined;
@@ -328,7 +328,7 @@ const AccountWorkspace = ({
     liveItems.filter((i) => i.team && i.callsign && i.callsign !== callsign),
   );
   const sendReason = !callsign
-    ? "No callsign: open BattleLog from the deploy app to draw on TAK"
+    ? "No callsign: open BattleOps from the deploy app to draw on TAK"
     : status.connection !== "live"
       ? "Not connected to TAK"
       : undefined;
@@ -533,7 +533,7 @@ const AccountWorkspace = ({
   };
   const shareReason = callsign
     ? undefined
-    : "No callsign: open BattleLog from the deploy app to share";
+    : "No callsign: open BattleOps from the deploy app to share";
   const sharingState = positionSharing({
     sharing,
     hidden: settings.hidePosition,

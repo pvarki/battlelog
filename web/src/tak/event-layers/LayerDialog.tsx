@@ -32,7 +32,7 @@ const WINDOWS = [
   { value: "all", label: "Any time" },
 ];
 
-/** Make or change a shared BattleLog layer; everyone sees it. */
+/** Make or change a shared BattleOps layer; everyone sees it. */
 export const LayerDialog = ({
   layer,
   onClose,

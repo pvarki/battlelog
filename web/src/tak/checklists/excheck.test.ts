@@ -13,7 +13,7 @@ import {
 const CHECKLIST = `<checklist>
 <checklistDetails><name>Morning</name><uid>c1</uid><description>Daily</description>
 <startTime>2026-10-14T06:00:00.000Z</startTime><templateName>Routine</templateName>
-<creatorUid>BattleLog-Alpha</creatorUid><creatorCallsign>Alpha-BL</creatorCallsign>
+<creatorUid>BattleOps-Alpha</creatorUid><creatorCallsign>Alpha-BO</creatorCallsign>
 <missions><mission>c1</mission></missions></checklistDetails>
 <checklistColumns>
 <checklistColumn><columnName>Task</columnName><columnType>ShortString</columnType><columnEditable>false</columnEditable></checklistColumn>
@@ -41,7 +41,7 @@ test("a checklist reads with its details, columns and tasks", () => {
     uid: "c1",
     name: "Morning",
     templateName: "Routine",
-    creatorUid: "BattleLog-Alpha",
+    creatorUid: "BattleOps-Alpha",
     columns: [
       { name: "Task", type: "ShortString" },
       { name: "Due", type: "RelativeTime" },
@@ -73,19 +73,19 @@ test("the active list reads every checklist; an empty answer is none", () => {
 });
 
 test("completing a task keeps its other fields and says who and when", () => {
-  const xml = taskWithStatus(task(3), true, "Alpha-BL", new Date("2026-10-14T07:00:00.000Z"));
+  const xml = taskWithStatus(task(3), true, "Alpha-BO", new Date("2026-10-14T07:00:00.000Z"));
   expect(readTask(xml)).toMatchObject({
     uid: "t3",
     values: ["Comms check", ""],
     status: "Complete",
-    completeBy: "Alpha-BL",
+    completeBy: "Alpha-BO",
     completeDTG: "2026-10-14T07:00:00.000Z",
   });
   expect(xml).toContain("<number>3</number>");
 });
 
 test("reopening a task clears its completion", () => {
-  expect(readTask(taskWithStatus(task(1), false, "Alpha-BL", new Date()))).toMatchObject({
+  expect(readTask(taskWithStatus(task(1), false, "Alpha-BO", new Date()))).toMatchObject({
     status: "Pending",
     completeBy: undefined,
     completeDTG: undefined,
@@ -98,8 +98,8 @@ test("a template has one Task column and one task per line", () => {
       name: "Patrol <prep>",
       description: "Before leaving",
       tasks: ["Water", "Maps & compass"],
-      creatorUid: "BattleLog-Alpha",
-      creatorCallsign: "Alpha-BL",
+      creatorUid: "BattleOps-Alpha",
+      creatorCallsign: "Alpha-BO",
     }),
   );
   expect(template).toMatchObject({

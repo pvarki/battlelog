@@ -84,7 +84,7 @@ const Linkified = ({ text }: { text: string }) =>
     ),
   );
 
-// Blob URLs inherit BattleLog's origin, so anything a browser would render as
+// Blob URLs inherit BattleOps's origin, so anything a browser would render as
 // a document (HTML, SVG, …) could run script against the Matrix session. Only
 // raster images open in a tab; every other attachment is a forced download.
 const SAFE_INLINE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);

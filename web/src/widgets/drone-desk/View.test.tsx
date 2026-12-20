@@ -40,7 +40,7 @@ test("plugins support off says so and shows no role", () => {
 test("a server that could not be asked says so and offers a reload", () => {
   const html = view(null, "team");
   expect(html).toContain("Could not reach the server");
-  expect(html).toContain("BattleLog could not ask the server for its settings.");
+  expect(html).toContain("BattleOps could not ask the server for its settings.");
   expect(html).toContain("Reload");
   expectNoRoles(html);
   expectNoBoard(html);

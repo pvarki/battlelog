@@ -216,13 +216,13 @@ test("a breach alert to TAK reads back as ATAK's Geo-fence Breached from us", ()
   const walker = unit("walker", 60.05, 25.05);
   const sent = breachEvent(
     { fence, item: walker, entered: true, time: 5 },
-    { uid: "BattleLog-K", callsign: "K-BL" },
+    { uid: "BattleOps-K", callsign: "K-BO" },
     5000,
   );
   expect(sent.type).toBe("b-a-g");
   const alert = itemOf(sent);
   expect(alert.emergency).toMatchObject({ kind: "Geo-fence Breached", from: "walker" });
-  expect(alert.creator).toBe("K-BL");
+  expect(alert.creator).toBe("K-BO");
   expect(alert.remarks).toBe("walker entered Area");
   expect(alert.geometry.coordinates).toEqual([25.05, 60.05]);
 });

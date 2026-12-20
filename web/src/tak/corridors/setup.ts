@@ -5,7 +5,7 @@ import { fold, isFeedName, isWhitespace } from "./net-text.ts";
  * OpenDefence Main, an ATAK plugin, publishes its setup on TAK Server as the tool profile
  * `odmain-setup` (its contract/setup.md): the order of battle the units come from, each side's
  * favourites and a few settings. This reads that text and the zip TAK sends it in, as the plugin
- * does: a setup the plugin refuses is one no phone uses, so BattleLog must not use it either.
+ * does: a setup the plugin refuses is one no phone uses, so BattleOps must not use it either.
  */
 
 /** A unit of the order of battle. `path` is how the plugin writes it (`2R/1J`), see `labelled`. */
@@ -20,7 +20,7 @@ export type Meta = {
   checksum: string;
 };
 
-/** What a published setup tells BattleLog. */
+/** What a published setup tells BattleOps. */
 export type Setup = {
   units: Unit[];
   meta: Meta;
@@ -336,7 +336,7 @@ const sectionsOf = (lines: string[]): Map<string, string[]> => {
 };
 
 /**
- * What a published setup tells BattleLog, read as strictly as the plugin reads it: the plugin refuses
+ * What a published setup tells BattleOps, read as strictly as the plugin reads it: the plugin refuses
  * a setup whole for a key out of order, repeated, missing or unknown, any line it would skip, a field
  * out of range or a checksum that doesn't match, and then every phone stays on the setup it had. Throws
  * on any of that.

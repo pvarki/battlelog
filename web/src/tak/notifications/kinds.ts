@@ -7,7 +7,7 @@ import { NOTICE_SOURCES, type NoticeSource } from "./notices.ts";
  */
 export type NoticeKinds = Record<NoticeSource, { shown: boolean; sound: boolean }>;
 
-export const NOTICE_KINDS_KEY = "battlelog.tak.noticeKinds";
+export const NOTICE_KINDS_KEY = "battleops.tak.noticeKinds";
 
 export const DEFAULT_NOTICE_KINDS: NoticeKinds = {
   received: { shown: true, sound: false },

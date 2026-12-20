@@ -53,7 +53,7 @@ const configSchema = z.preprocess(
       groups: overlayGroups.optional(),
       /** Missions shown besides those this browser shows. */
       missions: z.array(z.string().min(1)).default([]),
-      /** The BattleLog layers shown, by layer event id. */
+      /** The BattleOps layers shown, by layer event id. */
       eventLayers: z.array(z.string().uuid()).optional(),
 
       /** Where the map opens; absent = wherever this browser last left it. */

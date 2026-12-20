@@ -18,7 +18,7 @@ const features = [
 ] as const;
 
 function gettingStarted(): Topic {
-  // Match BattleLog's mobile view (web/src/dashboard/mobile.ts), including landscape phones.
+  // Match BattleOps's mobile view (web/src/dashboard/mobile.ts), including landscape phones.
   return window.matchMedia("screen and (max-width: 1023px), screen and (max-height: 479px)").matches
     ? "read-a-view-on-a-phone"
     : "getting-started";
@@ -57,7 +57,7 @@ function Instructions({ data, meta }: Props) {
   const words = labels[language];
   const chapters = content[language];
   const url = launchUrl(data?.url);
-  const storageKey = (topic: Topic) => `bl-onboarding:${meta?.callsign ?? "guest"}:${topic}`;
+  const storageKey = (topic: Topic) => `bo-onboarding:${meta?.callsign ?? "guest"}:${topic}`;
   const [active, setActive] = useState<Topic | null>(() => {
     const initial = gettingStarted();
     return meta?.callsign &&
@@ -71,16 +71,16 @@ function Instructions({ data, meta }: Props) {
   const saved = key && onboarding ? Number(progress(key)) : 0;
 
   return (
-    <section className="bl-instructions" aria-labelledby="bl-address-title">
-      <div className="bl-inner">
-        <h1 id="bl-address-title">{words.address}</h1>
+    <section className="bo-instructions" aria-labelledby="bo-address-title">
+      <div className="bo-inner">
+        <h1 id="bo-address-title">{words.address}</h1>
         <p>{words.intro}</p>
-        <div className="bl-address-row">
-          {url && <input readOnly aria-labelledby="bl-address-title" value={url} />}
+        <div className="bo-address-row">
+          {url && <input readOnly aria-labelledby="bo-address-title" value={url} />}
           <LaunchLink url={url} words={words} />
         </div>
-        <h2 className="bl-feature-heading">{words.features}</h2>
-        <div className="bl-features">
+        <h2 className="bo-feature-heading">{words.features}</h2>
+        <div className="bo-features">
           {features.map(({ topic, Icon }) => (
             <button key={topic} type="button" onClick={() => setActive(topic)}>
               <Icon size={20} aria-hidden="true" />
@@ -93,7 +93,7 @@ function Instructions({ data, meta }: Props) {
         type="button"
         aria-label={words.help}
         title={words.help}
-        className="bl-help"
+        className="bo-help"
         onClick={() => setActive(gettingStarted())}
       >
         <IconInfoCircle aria-hidden="true" />
@@ -127,6 +127,6 @@ function Instructions({ data, meta }: Props) {
   );
 }
 
-export default function BattlelogGuide(props: Props) {
+export default function BattleOpsGuide(props: Props) {
   return <Instructions key={props.meta?.callsign} {...props} />;
 }

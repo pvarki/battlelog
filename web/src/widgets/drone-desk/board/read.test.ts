@@ -60,7 +60,7 @@ const otherMission = event({
     <archive/>`,
 });
 
-// 19.4. The desk's readers do not take it: BattleLog's corridor reader gives the store's item its `corridor`.
+// 19.4. The desk's readers do not take it: BattleOps's corridor reader gives the store's item its `corridor`.
 const corridor = event({
   uid: CORRIDOR_UID,
   type: "u-d-f",
@@ -71,7 +71,7 @@ const corridor = event({
     <archive/>`,
 });
 
-/** The store's item of that corridor, with the `corridor` BattleLog's reader (`tak/cot.ts`) makes of it. */
+/** The store's item of that corridor, with the `corridor` BattleOps's reader (`tak/cot.ts`) makes of it. */
 const corridorItem = (uid = CORRIDOR_UID): TakItem => ({
   ...takItem({ ...corridor, uid }),
   callsign: "Lehto",
@@ -274,7 +274,7 @@ describe("readFeeds", () => {
   test("holds only the drone feed's items that carry a corridor, in the feed's order", async () => {
     const first = corridorItem();
     const second = corridorItem("uavops.cor.0f1e2d3c4b5a69788796a5b4c3d2e1f0");
-    // The same u-d-f event as the store holds it when BattleLog's reader did not take it for a corridor.
+    // The same u-d-f event as the store holds it when BattleOps's reader did not take it for a corridor.
     const notOne = takItem(corridor);
     const read = await readFeeds([second, takItem(mission), notOne, first], []);
     expect(read.corridors).toEqual([second, first]);

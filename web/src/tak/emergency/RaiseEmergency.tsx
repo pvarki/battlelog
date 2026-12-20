@@ -73,7 +73,7 @@ export const useRaiseEmergency = (
   const [picking, setPicking] = useState<EmergencyKind>();
   const { last, locating } = useLastKnownFix(fix, choosing);
   const [kindType, setKindType] = useStoredSetting<string>({
-    key: "battlelog.tak.emergencyKind",
+    key: "battleops.tak.emergencyKind",
     defaultValue: EMERGENCY_KINDS[0].type,
   });
 

@@ -1290,7 +1290,7 @@ describe("readHistory of a corridor and a quota", () => {
     vi.stubGlobal("fetch", async () => new Response("", { status: 500 }));
     await expect(readHistory({ kind: "quota", uid: QUOTA })).rejects.toMatchObject({ status: 500 });
   });
-  describe("a corridor's copies are read by BattleLog's own corridor reader", () => {
+  describe("a corridor's copies are read by BattleOps's own corridor reader", () => {
     /** A stored copy of the corridor, `element` being its whole `<__uavops>` element; `extra` is its shape. */
     const copyXml = (
       at: string,

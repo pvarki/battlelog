@@ -38,7 +38,7 @@ export type PlansState = {
   status: "loading" | "loaded" | "failed";
 };
 
-const DB_NAME = "battlelog-tak-owned-plans";
+const DB_NAME = "battleops-tak-owned-plans";
 let owner: string | undefined;
 let locked = false;
 const scopeOf = (cn: string) =>
@@ -51,7 +51,7 @@ const STORE = "plans";
 /** Where map edits go when no named plan is active, like ATAK's placed markers: kept here, sent only on request. */
 export const LOCAL_PLAN_ID = "local";
 export const LOCAL_PLAN_NAME = "My drafts";
-const activeKey = () => "battlelog.tak.activePlan." + scope();
+const activeKey = () => "battleops.tak.activePlan." + scope();
 
 const readActive = () => {
   try {

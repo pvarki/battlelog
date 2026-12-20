@@ -55,7 +55,7 @@ export const MobileViews = ({
   const [favorites] = useStoredSetting<string[]>({ key: FAVORITES_KEY, defaultValue: [] });
   // Everything is open until the user folds a section; the choice is remembered.
   const [folded, setFolded] = useStoredSetting<string[]>({
-    key: "battlelog.mobile.folded",
+    key: "battleops.mobile.folded",
     defaultValue: [],
   });
   const onlyFavorites = filter === "favorites";
