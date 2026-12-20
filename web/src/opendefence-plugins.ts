@@ -29,17 +29,17 @@ export const loadOpendefencePlugins = (): Promise<boolean> => {
 
 /**
  * Whether the views for the OpenDefence ATAK plugins are on in this deployment; undefined until the
- * server has said, and when it can't be asked. Anything new waits for a true. After a failed ask the
+ * server has said, null when it couldn't be asked. Anything new waits for a true. After a failed ask the
  * server is asked again whenever the window regains focus, so one failure doesn't hide the views until a reload.
  */
-export const useOpendefencePlugins = (): boolean | undefined => {
-  const [on, setOn] = useState<boolean>();
+export const useOpendefencePlugins = (): boolean | null | undefined => {
+  const [on, setOn] = useState<boolean | null>();
   useEffect(() => {
     let current = true;
     const ask = () =>
       loadOpendefencePlugins().then(
         (value) => current && setOn(value),
-        () => current && setOn(undefined),
+        () => current && setOn(null),
       );
     void ask();
     // An answer is kept and a pending ask is shared, so only a failed ask makes this one go to the server.
