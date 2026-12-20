@@ -89,24 +89,28 @@
         "columns": [
           {
             "id": "time",
+            "width": 116,
             "label": "Toimija",
             "source": "data",
             "dataPath": "Ajoneuvot_toimija"
           },
           {
             "id": "header",
+            "width": 132,
             "label": "Kohde",
             "source": "data",
             "dataPath": "Ajoneuvot_kohde"
           },
           {
             "id": "type",
+            "width": 112,
             "label": "Aika",
             "source": "time",
             "dataPath": ""
           },
           {
             "id": "c0f5ba65-1906-410f-8359-cd31ca8b3ebd",
+            "width": 140,
             "label": "Lasti",
             "source": "data",
             "dataPath": "Ajoneuvot_lasti"
@@ -114,7 +118,7 @@
           {
             "id": "57c8bc87-a044-4e73-b974-590a6abbadfa",
             "label": "Rekisterinumero",
-            "width": 117,
+            "width": 128,
             "source": "data",
             "dataPath": "Ajoneuvot_rekisterinumero"
           }

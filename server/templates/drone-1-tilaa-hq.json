@@ -18,6 +18,7 @@
               "columns": [
                 {
                   "id": "tehtava",
+                  "width": 164,
                   "kind": "text",
                   "field": "",
                   "label": "Tehtävänimi",
@@ -27,6 +28,7 @@
                 },
                 {
                   "id": "alue",
+                  "width": 112,
                   "kind": "text",
                   "field": "alue",
                   "label": "Alue",
@@ -48,13 +50,14 @@
                   "kind": "text",
                   "field": "lentotyyppi",
                   "label": "Lentotyyppi",
-                  "width": 105,
+                  "width": 116,
                   "source": "data",
                   "options": [],
                   "editable": false
                 },
                 {
                   "id": "drone",
+                  "width": 140,
                   "kind": "text",
                   "field": "drone.label",
                   "label": "Drone",
@@ -64,6 +67,7 @@
                 },
                 {
                   "id": "lentaja",
+                  "width": 92,
                   "kind": "text",
                   "field": "lentaja",
                   "label": "Lentäjä",
@@ -76,13 +80,14 @@
                   "kind": "text",
                   "field": "",
                   "label": "Aloitus",
-                  "width": 79,
+                  "width": 120,
                   "source": "time",
                   "options": [],
                   "editable": false
                 },
                 {
                   "id": "tila",
+                  "width": 108,
                   "kind": "choice",
                   "field": "tila",
                   "label": "Tila",
@@ -121,6 +126,7 @@
                 },
                 {
                   "id": "varaus",
+                  "width": 92,
                   "kind": "text",
                   "field": "varaus",
                   "label": "Varaus",
@@ -130,6 +136,7 @@
                 },
                 {
                   "id": "kaytava",
+                  "width": 144,
                   "kind": "text",
                   "field": "kaytava.label",
                   "label": "Käytävä · korkeus",
@@ -162,6 +169,7 @@
               "columns": [
                 {
                   "id": "tehtava",
+                  "width": 164,
                   "kind": "text",
                   "field": "",
                   "label": "Tehtävänimi",
@@ -171,6 +179,7 @@
                 },
                 {
                   "id": "alue",
+                  "width": 112,
                   "kind": "text",
                   "field": "alue",
                   "label": "Alue",
@@ -189,6 +198,7 @@
                 },
                 {
                   "id": "lentotyyppi",
+                  "width": 116,
                   "kind": "text",
                   "field": "lentotyyppi",
                   "label": "Lentotyyppi",
@@ -198,6 +208,7 @@
                 },
                 {
                   "id": "drone",
+                  "width": 140,
                   "kind": "text",
                   "field": "drone.label",
                   "label": "Drone",
@@ -207,6 +218,7 @@
                 },
                 {
                   "id": "lentaja",
+                  "width": 92,
                   "kind": "text",
                   "field": "lentaja",
                   "label": "Lentäjä",
@@ -216,6 +228,7 @@
                 },
                 {
                   "id": "aloitus",
+                  "width": 120,
                   "kind": "text",
                   "field": "",
                   "label": "Aloitus",
@@ -225,6 +238,7 @@
                 },
                 {
                   "id": "tila",
+                  "width": 108,
                   "kind": "choice",
                   "field": "tila",
                   "label": "Tila",
@@ -263,6 +277,7 @@
                 },
                 {
                   "id": "varaus",
+                  "width": 92,
                   "kind": "text",
                   "field": "varaus",
                   "label": "Varaus",
@@ -272,6 +287,7 @@
                 },
                 {
                   "id": "kaytava",
+                  "width": 144,
                   "kind": "text",
                   "field": "kaytava.label",
                   "label": "Käytävä · korkeus",
@@ -304,6 +320,7 @@
               "columns": [
                 {
                   "id": "tehtava",
+                  "width": 152,
                   "kind": "text",
                   "field": "",
                   "label": "Tehtävänimi",
@@ -313,6 +330,7 @@
                 },
                 {
                   "id": "alue",
+                  "width": 76,
                   "kind": "text",
                   "field": "alue",
                   "label": "Alue",
@@ -331,6 +349,7 @@
                 },
                 {
                   "id": "lentotyyppi",
+                  "width": 116,
                   "kind": "text",
                   "field": "lentotyyppi",
                   "label": "Lentotyyppi",
@@ -340,6 +359,7 @@
                 },
                 {
                   "id": "drone",
+                  "width": 108,
                   "kind": "text",
                   "field": "drone.label",
                   "label": "Drone",
@@ -349,6 +369,7 @@
                 },
                 {
                   "id": "lentaja",
+                  "width": 92,
                   "kind": "text",
                   "field": "lentaja",
                   "label": "Lentäjä",
@@ -358,6 +379,7 @@
                 },
                 {
                   "id": "aloitus",
+                  "width": 120,
                   "kind": "text",
                   "field": "",
                   "label": "Aloitus",
@@ -367,6 +389,7 @@
                 },
                 {
                   "id": "tila",
+                  "width": 108,
                   "kind": "choice",
                   "field": "tila",
                   "label": "Tila",
@@ -405,6 +428,7 @@
                 },
                 {
                   "id": "varaus",
+                  "width": 92,
                   "kind": "text",
                   "field": "varaus",
                   "label": "Varaus",
@@ -414,6 +438,7 @@
                 },
                 {
                   "id": "kaytava",
+                  "width": 144,
                   "kind": "text",
                   "field": "kaytava.label",
                   "label": "Käytävä · korkeus",
@@ -446,6 +471,7 @@
               "columns": [
                 {
                   "id": "tehtava",
+                  "width": 148,
                   "kind": "text",
                   "field": "",
                   "label": "Tehtävänimi",
@@ -455,6 +481,7 @@
                 },
                 {
                   "id": "alue",
+                  "width": 112,
                   "kind": "text",
                   "field": "alue",
                   "label": "Alue",
@@ -473,6 +500,7 @@
                 },
                 {
                   "id": "lentotyyppi",
+                  "width": 116,
                   "kind": "text",
                   "field": "lentotyyppi",
                   "label": "Lentotyyppi",
@@ -482,6 +510,7 @@
                 },
                 {
                   "id": "drone",
+                  "width": 120,
                   "kind": "text",
                   "field": "drone.label",
                   "label": "Drone",
@@ -491,6 +520,7 @@
                 },
                 {
                   "id": "lentaja",
+                  "width": 92,
                   "kind": "text",
                   "field": "lentaja",
                   "label": "Lentäjä",
@@ -500,6 +530,7 @@
                 },
                 {
                   "id": "aloitus",
+                  "width": 120,
                   "kind": "text",
                   "field": "",
                   "label": "Aloitus",
@@ -509,6 +540,7 @@
                 },
                 {
                   "id": "tila",
+                  "width": 124,
                   "kind": "choice",
                   "field": "tila",
                   "label": "Tila",
@@ -547,6 +579,7 @@
                 },
                 {
                   "id": "varaus",
+                  "width": 92,
                   "kind": "text",
                   "field": "varaus",
                   "label": "Varaus",
@@ -556,6 +589,7 @@
                 },
                 {
                   "id": "kaytava",
+                  "width": 144,
                   "kind": "text",
                   "field": "kaytava.label",
                   "label": "Käytävä · korkeus",
@@ -588,6 +622,7 @@
               "columns": [
                 {
                   "id": "tehtava",
+                  "width": 148,
                   "kind": "text",
                   "field": "",
                   "label": "Tehtävänimi",
@@ -597,6 +632,7 @@
                 },
                 {
                   "id": "alue",
+                  "width": 76,
                   "kind": "text",
                   "field": "alue",
                   "label": "Alue",
@@ -615,6 +651,7 @@
                 },
                 {
                   "id": "lentotyyppi",
+                  "width": 116,
                   "kind": "text",
                   "field": "lentotyyppi",
                   "label": "Lentotyyppi",
@@ -624,6 +661,7 @@
                 },
                 {
                   "id": "drone",
+                  "width": 108,
                   "kind": "text",
                   "field": "drone.label",
                   "label": "Drone",
@@ -633,6 +671,7 @@
                 },
                 {
                   "id": "lentaja",
+                  "width": 92,
                   "kind": "text",
                   "field": "lentaja",
                   "label": "Lentäjä",
@@ -642,6 +681,7 @@
                 },
                 {
                   "id": "aloitus",
+                  "width": 120,
                   "kind": "text",
                   "field": "",
                   "label": "Aloitus",
@@ -651,6 +691,7 @@
                 },
                 {
                   "id": "tila",
+                  "width": 108,
                   "kind": "choice",
                   "field": "tila",
                   "label": "Tila",
@@ -689,6 +730,7 @@
                 },
                 {
                   "id": "varaus",
+                  "width": 92,
                   "kind": "text",
                   "field": "varaus",
                   "label": "Varaus",
@@ -698,6 +740,7 @@
                 },
                 {
                   "id": "kaytava",
+                  "width": 144,
                   "kind": "text",
                   "field": "kaytava.label",
                   "label": "Käytävä · korkeus",
@@ -730,6 +773,7 @@
               "columns": [
                 {
                   "id": "tehtava",
+                  "width": 140,
                   "kind": "text",
                   "field": "",
                   "label": "Tehtävänimi",
@@ -739,6 +783,7 @@
                 },
                 {
                   "id": "alue",
+                  "width": 76,
                   "kind": "text",
                   "field": "alue",
                   "label": "Alue",
@@ -757,6 +802,7 @@
                 },
                 {
                   "id": "lentotyyppi",
+                  "width": 116,
                   "kind": "text",
                   "field": "lentotyyppi",
                   "label": "Lentotyyppi",
@@ -766,6 +812,7 @@
                 },
                 {
                   "id": "drone",
+                  "width": 120,
                   "kind": "text",
                   "field": "drone.label",
                   "label": "Drone",
@@ -775,6 +822,7 @@
                 },
                 {
                   "id": "lentaja",
+                  "width": 92,
                   "kind": "text",
                   "field": "lentaja",
                   "label": "Lentäjä",
@@ -784,6 +832,7 @@
                 },
                 {
                   "id": "aloitus",
+                  "width": 120,
                   "kind": "text",
                   "field": "",
                   "label": "Aloitus",
@@ -793,6 +842,7 @@
                 },
                 {
                   "id": "tila",
+                  "width": 108,
                   "kind": "choice",
                   "field": "tila",
                   "label": "Tila",
@@ -831,6 +881,7 @@
                 },
                 {
                   "id": "varaus",
+                  "width": 92,
                   "kind": "text",
                   "field": "varaus",
                   "label": "Varaus",
@@ -840,6 +891,7 @@
                 },
                 {
                   "id": "kaytava",
+                  "width": 144,
                   "kind": "text",
                   "field": "kaytava.label",
                   "label": "Käytävä · korkeus",
@@ -872,6 +924,7 @@
               "columns": [
                 {
                   "id": "tehtava",
+                  "width": 148,
                   "kind": "text",
                   "field": "",
                   "label": "Tehtävänimi",
@@ -881,6 +934,7 @@
                 },
                 {
                   "id": "alue",
+                  "width": 76,
                   "kind": "text",
                   "field": "alue",
                   "label": "Alue",
@@ -899,6 +953,7 @@
                 },
                 {
                   "id": "lentotyyppi",
+                  "width": 116,
                   "kind": "text",
                   "field": "lentotyyppi",
                   "label": "Lentotyyppi",
@@ -908,6 +963,7 @@
                 },
                 {
                   "id": "drone",
+                  "width": 120,
                   "kind": "text",
                   "field": "drone.label",
                   "label": "Drone",
@@ -917,6 +973,7 @@
                 },
                 {
                   "id": "lentaja",
+                  "width": 92,
                   "kind": "text",
                   "field": "lentaja",
                   "label": "Lentäjä",
@@ -926,6 +983,7 @@
                 },
                 {
                   "id": "aloitus",
+                  "width": 120,
                   "kind": "text",
                   "field": "",
                   "label": "Aloitus",
@@ -935,6 +993,7 @@
                 },
                 {
                   "id": "tila",
+                  "width": 108,
                   "kind": "choice",
                   "field": "tila",
                   "label": "Tila",
@@ -973,6 +1032,7 @@
                 },
                 {
                   "id": "varaus",
+                  "width": 92,
                   "kind": "text",
                   "field": "varaus",
                   "label": "Varaus",
@@ -982,6 +1042,7 @@
                 },
                 {
                   "id": "kaytava",
+                  "width": 144,
                   "kind": "text",
                   "field": "kaytava.label",
                   "label": "Käytävä · korkeus",

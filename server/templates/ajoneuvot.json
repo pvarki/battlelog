@@ -231,6 +231,7 @@
           },
           {
             "id": "malli",
+            "width": 208,
             "label": "Merkki ja malli",
             "source": "data",
             "field": "malli",
@@ -240,6 +241,7 @@
           },
           {
             "id": "tyyppi",
+            "width": 120,
             "label": "Tyyppi",
             "source": "data",
             "field": "ajoneuvotyyppi",
@@ -249,6 +251,7 @@
           },
           {
             "id": "tehtava",
+            "width": 96,
             "label": "Tehtävä",
             "source": "data",
             "field": "tehtava.label",
@@ -258,6 +261,7 @@
           },
           {
             "id": "tila",
+            "width": 108,
             "label": "Tila",
             "source": "data",
             "field": "tila",
@@ -323,6 +327,7 @@
               "columns": [
                 {
                   "id": "tehtava",
+                  "width": 180,
                   "label": "Tehtävä",
                   "source": "header",
                   "field": "",
@@ -332,6 +337,7 @@
                 },
                 {
                   "id": "tilaaja",
+                  "width": 112,
                   "label": "Tilaaja",
                   "source": "data",
                   "field": "tilaaja",
@@ -341,6 +347,7 @@
                 },
                 {
                   "id": "lahto",
+                  "width": 160,
                   "label": "Lähtö",
                   "source": "data",
                   "field": "lahto",
@@ -350,6 +357,7 @@
                 },
                 {
                   "id": "kohde",
+                  "width": 208,
                   "label": "Kohde",
                   "source": "data",
                   "field": "kohde",
@@ -368,6 +376,7 @@
                 },
                 {
                   "id": "paluuaika",
+                  "width": 124,
                   "label": "Paluu",
                   "source": "data",
                   "field": "paluuaika",
@@ -377,6 +386,7 @@
                 },
                 {
                   "id": "tila",
+                  "width": 108,
                   "label": "Tila",
                   "source": "data",
                   "field": "tila",
@@ -426,6 +436,7 @@
               "columns": [
                 {
                   "id": "tehtava",
+                  "width": 164,
                   "label": "Tehtävä",
                   "source": "header",
                   "field": "",
@@ -435,6 +446,7 @@
                 },
                 {
                   "id": "tilaaja",
+                  "width": 112,
                   "label": "Tilaaja",
                   "source": "data",
                   "field": "tilaaja",
@@ -444,6 +456,7 @@
                 },
                 {
                   "id": "lahto",
+                  "width": 208,
                   "label": "Lähtö",
                   "source": "data",
                   "field": "lahto",
@@ -453,6 +466,7 @@
                 },
                 {
                   "id": "kohde",
+                  "width": 188,
                   "label": "Kohde",
                   "source": "data",
                   "field": "kohde",
@@ -471,6 +485,7 @@
                 },
                 {
                   "id": "paluuaika",
+                  "width": 124,
                   "label": "Paluu",
                   "source": "data",
                   "field": "paluuaika",
@@ -480,6 +495,7 @@
                 },
                 {
                   "id": "tila",
+                  "width": 108,
                   "label": "Tila",
                   "source": "data",
                   "field": "tila",
@@ -529,6 +545,7 @@
               "columns": [
                 {
                   "id": "tehtava",
+                  "width": 212,
                   "label": "Tehtävä",
                   "source": "header",
                   "field": "",
@@ -538,6 +555,7 @@
                 },
                 {
                   "id": "tilaaja",
+                  "width": 112,
                   "label": "Tilaaja",
                   "source": "data",
                   "field": "tilaaja",
@@ -547,6 +565,7 @@
                 },
                 {
                   "id": "lahto",
+                  "width": 188,
                   "label": "Lähtö",
                   "source": "data",
                   "field": "lahto",
@@ -556,6 +575,7 @@
                 },
                 {
                   "id": "kohde",
+                  "width": 188,
                   "label": "Kohde",
                   "source": "data",
                   "field": "kohde",
@@ -574,6 +594,7 @@
                 },
                 {
                   "id": "paluuaika",
+                  "width": 124,
                   "label": "Paluu",
                   "source": "data",
                   "field": "paluuaika",
@@ -583,6 +604,7 @@
                 },
                 {
                   "id": "tila",
+                  "width": 108,
                   "label": "Tila",
                   "source": "data",
                   "field": "tila",
