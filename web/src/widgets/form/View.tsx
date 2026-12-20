@@ -54,6 +54,7 @@ import {
   type PendingWriteBack,
   pendingWriteBacks,
   takPickValues,
+  unshownValues,
   type VisibleField,
   writeBackData,
 } from "./widget.ts";
@@ -329,6 +330,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
   };
 
   const visible = config.fields.filter((f): f is VisibleField => f.kind !== "fixed");
+  const unshown = editing ? unshownValues(config, values, editing) : [];
 
   const isMobile = useIsMobile();
   return (
@@ -436,21 +438,23 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
             />
           ) : (
             visible.map((f) => (
-              <FieldInput
-                key={`${editing?.eventId ?? "new"}-${f.id}`}
-                onBusy={(busy) => {
-                  if (busy) dirty.current = true;
-                  setUploads((n) => n + (busy ? 1 : -1));
-                }}
-                field={f}
-                value={values[f.id]}
-                error={missingIds.includes(f.id) ? "Required" : undefined}
-                onChange={(v) => set(f.id, v)}
-                picking={picking?.fieldId === f.id}
-                onPickOnMap={() => pickOnMap(f)}
-                takPrefill={editing || takTouched.includes(f.id) ? undefined : selectedTak}
-                onTakPick={(item, byUser) => pickTak(f, item, byUser)}
-              />
+              <Stack key={`${editing?.eventId ?? "new"}-${f.id}`} gap={4}>
+                <FieldInput
+                  onBusy={(busy) => {
+                    if (busy) dirty.current = true;
+                    setUploads((n) => n + (busy ? 1 : -1));
+                  }}
+                  field={f}
+                  value={values[f.id]}
+                  error={missingIds.includes(f.id) ? "Required" : undefined}
+                  onChange={(v) => set(f.id, v)}
+                  picking={picking?.fieldId === f.id}
+                  onPickOnMap={() => pickOnMap(f)}
+                  takPrefill={editing || takTouched.includes(f.id) ? undefined : selectedTak}
+                  onTakPick={(item, byUser) => pickTak(f, item, byUser)}
+                />
+                <UnshownNote unshown={unshown.find((u) => u.id === f.id)} />
+              </Stack>
             ))
           )}
         </Stack>
@@ -740,6 +744,16 @@ const FieldInput = ({
     }
   }
 };
+
+/** Under a field whose stored value the input can't fully show: what saving will do with it. */
+const UnshownNote = ({ unshown }: { unshown: { kept: boolean } | undefined }) =>
+  unshown && (
+    <Text fz="xs" c="warning.4">
+      {unshown.kept
+        ? "Part of the saved value doesn't fit this field and isn't shown. Saving keeps it unless you change this field."
+        : "Saving replaces the saved value that this field couldn't show."}
+    </Text>
+  );
 
 type CommonProps = {
   label: string;

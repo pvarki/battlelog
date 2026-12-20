@@ -7,8 +7,8 @@ import { baseWidgetConfig } from "../../dashboard/widget-base.ts";
 import { setPath } from "../../event-binding/paths.ts";
 import { eventQueryShape } from "../../event-binding/query.ts";
 import type { CREDIBILITY, RELIABILITY } from "../../events/admiralty.ts";
-import { imageItem } from "../../media/images.ts";
-import type { TakLink } from "../../tak/links.ts";
+import { imageItem, readImages } from "../../media/images.ts";
+import { parseTakLink, type TakLink } from "../../tak/links.ts";
 
 /** Built-in event columns the form can expose, with their input labels. */
 export const EVENT_FIELDS = {
@@ -341,33 +341,108 @@ const fixedTags = (config: FormConfig): string[] =>
 const isEmpty = (v: unknown): boolean =>
   v === undefined || v === null || v === "" || v === false || (Array.isArray(v) && v.length === 0);
 
-/** A list left on an old event by a field that now takes one choice. */
-const isLeftoverList = (f: FormField, v: unknown): v is unknown[] =>
-  f.kind === "data" && (f.input === "radio" || f.input === "select") && Array.isArray(v);
+/** A stored value as an input shows it; `lost` when part of the stored value can't be shown. */
+type Fitted = { value: unknown; lost: boolean };
+const shown = (value: unknown): Fitted => ({ value, lost: false });
+const notShown: Fitted = { value: undefined, lost: true };
+
+const scalarText = (v: unknown): string | undefined =>
+  typeof v === "string"
+    ? v
+    : typeof v === "number" || typeof v === "boolean"
+      ? String(v)
+      : undefined;
+
+/**
+ * Fit a stored data value to its field's input. Event data is free JSON that
+ * forms, tables, rules and the API all write, and a field's input can change
+ * under old events, so an input must never get a value it can't render.
+ */
+const fitData = (f: DataField, v: unknown): Fitted => {
+  if (v == null || v === "" || (Array.isArray(v) && !v.length)) return shown(undefined);
+  switch (f.input) {
+    case "text":
+    case "textarea": {
+      const text = scalarText(v);
+      return text === undefined ? notShown : shown(text);
+    }
+    case "number": {
+      const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
+      return Number.isFinite(n) ? shown(n) : notShown;
+    }
+    case "select":
+    case "radio": {
+      // A field switched to one choice: a one-item list becomes the choice; several can't.
+      const text = scalarText(Array.isArray(v) && v.length === 1 ? v[0] : v);
+      return text !== undefined && f.options.includes(text) ? shown(text) : notShown;
+    }
+    case "multiselect": {
+      // A field switched to multiple choice still has single values on old events.
+      const items: unknown[] = Array.isArray(v) ? v : [v];
+      const texts = [...new Set(items.map(scalarText).filter((t): t is string => !!t))];
+      return { value: texts.length ? texts : undefined, lost: texts.length < items.length };
+    }
+    case "checkbox":
+      return typeof v === "boolean" ? shown(v) : notShown;
+    case "event":
+      return isReference(v) ? shown(v) : notShown;
+    case "tak":
+      return parseTakLink(v) ? shown(v) : notShown;
+    case "images": {
+      if (!Array.isArray(v)) return notShown;
+      const items = readImages(v);
+      return items.length < v.length
+        ? { value: items.length ? items : undefined, lost: true }
+        : shown(v);
+    }
+  }
+};
+
+/** Per visible field: what its input shows of `event`. */
+const loadEvent = (config: FormConfig, event: EventResponse): Record<string, Fitted> => {
+  const data = isRecord(event.data) ? event.data : {};
+  const loaded: Record<string, Fitted> = {};
+  for (const f of config.fields) {
+    if (f.kind === "fixed" || f.kind === "referenceImages") continue;
+    if (f.kind === "data") {
+      loaded[f.id] = fitData(f, data[dataKey(f)]);
+      continue;
+    }
+    const v =
+      f.field === "eventTime"
+        ? event.eventTime && datetimeLocalValue(new Date(event.eventTime))
+        : f.field === "tags"
+          ? event.tags?.filter((t) => !fixedTags(config).includes(t))
+          : event[f.field];
+    loaded[f.id] = shown(v ?? undefined);
+  }
+  return loaded;
+};
 
 /** Inverse of buildEvent: the values that prefill the form when editing `event`. */
 export const eventToValues = (config: FormConfig, event: EventResponse): FormValues => {
-  const data = isRecord(event.data) ? event.data : {};
   const values: FormValues = {};
-  for (const f of config.fields) {
-    if (f.kind === "fixed" || f.kind === "referenceImages") continue;
-    const v =
-      f.kind === "data"
-        ? data[dataKey(f)]
-        : f.field === "eventTime"
-          ? event.eventTime && datetimeLocalValue(new Date(event.eventTime))
-          : f.field === "tags"
-            ? event.tags?.filter((t) => !fixedTags(config).includes(t))
-            : event[f.field];
-    // A field switched to multiple choice still has single values on old events.
-    const list = f.kind === "data" && f.input === "multiselect" && typeof v === "string";
-    // And the reverse: one item becomes the choice; several can't, so none is picked.
-    if (isLeftoverList(f, v)) {
-      if (v.length === 1) values[f.id] = v[0];
-    } else if (v != null) values[f.id] = list ? [v] : v;
+  for (const [id, { value }] of Object.entries(loadEvent(config, event))) {
+    if (value !== undefined) values[id] = value;
   }
   return values;
 };
+
+const sameValue = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Fields of `event` whose stored value the form can't fully show. `kept` while
+ * the field is as loaded: saving then keeps the stored value instead of what
+ * the input shows, so opening and saving an event never loses data.
+ */
+export const unshownValues = (
+  config: FormConfig,
+  values: FormValues,
+  event: EventResponse,
+): { id: string; kept: boolean }[] =>
+  Object.entries(loadEvent(config, event)).flatMap(([id, fit]) =>
+    fit.lost ? [{ id, kept: sameValue(values[id], fit.value) }] : [],
+  );
 
 /**
  * The PATCH that turns `event` into what the form now shows. Emptied inputs
@@ -394,11 +469,11 @@ export const buildPatch = (
     delete patch.eventTime;
   }
   Object.assign(data, formData);
-  // A list the input couldn't show survives an edit that picks nothing in its place.
+  // A value the input couldn't fully show survives an edit that leaves its field alone.
+  const kept = unshownValues(config, values, event).filter((u) => u.kept);
   for (const f of config.fields) {
-    if (f.kind !== "data" || !isEmpty(values[f.id])) continue;
-    const stored = isRecord(event.data) ? event.data[dataKey(f)] : undefined;
-    if (isLeftoverList(f, stored) && stored.length > 1) data[dataKey(f)] = stored;
+    if (f.kind !== "data" || !kept.some((u) => u.id === f.id)) continue;
+    data[dataKey(f)] = (event.data as Record<string, unknown>)[dataKey(f)];
   }
   return { ...patch, data: Object.keys(data).length ? data : null };
 };
