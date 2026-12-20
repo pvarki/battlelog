@@ -90,15 +90,16 @@ describe.runIf(await checkDbUp("reservation rules"))("event reservation rules", 
     ).toBe(200);
     expect((await get(second.eventId)).id).toBe(booked.id);
     const attempts = await Promise.all(
-      ["A", "B"].map((header) =>
-        body("events", {
-          type: sourceType,
-          header,
-          data: { state: "assigned", item: ref(first), other: ref(third) },
-        }),
+      ["A", "B"].map(
+        async (header) =>
+          await body("events", {
+            type: sourceType,
+            header,
+            data: { state: "assigned", item: ref(first), other: ref(third) },
+          }),
       ),
     );
-    expect(attempts.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(attempts.map((r) => r.status).sort((a, b) => a - b)).toEqual([201, 409]);
     expect(await attempts.find((r) => r.status === 409)!.json()).toMatchObject({
       code: "rule_conflict",
       resourceId: first.eventId,

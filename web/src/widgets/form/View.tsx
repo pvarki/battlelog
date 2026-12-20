@@ -124,8 +124,9 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
 
   const { event: selectedId, tak: selectedTak } = dashboardRoute.useSearch();
   const navigate = dashboardRoute.useNavigate();
-  const clearSelection = () =>
-    navigate({ search: (prev) => ({ ...prev, event: undefined }), replace: true });
+  const clearSelection = () => {
+    void navigate({ search: (prev) => ({ ...prev, event: undefined }), replace: true });
+  };
 
   const startOver = (event: EventResponse | null) => {
     generation.current++;

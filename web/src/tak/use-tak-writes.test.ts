@@ -143,7 +143,7 @@ test("forget removes only that item's steps, the rest of a shared step stays und
   await submit([marker("c", 61), marker("other", 61)]);
   act(() => writes.forget("c"));
   mocks.editPlan.mockClear();
-  await undo();
+  undo();
   expect(staged()).toEqual({ plan: "local", add: [], remove: ["other"] });
 });
 
@@ -163,7 +163,7 @@ test("undo leaves a corridor someone else changed since, and says who", async ()
     corridor(corridorDetail(nowS() - 10, nowS() - 10).replace('by="HQ-1"', 'by="Phone-2"')),
   );
   mocks.editPlan.mockClear();
-  await undo();
+  undo();
   expect(staged()).toEqual({ plan: "local", add: [], remove: ["other"] });
   expect(mocks.notify).toHaveBeenCalledWith(
     expect.objectContaining({

@@ -44,8 +44,9 @@ Root scripts fan out to both packages; run package-specific ones with `pnpm -C s
 | `pnpm dev`                           | Both watch-mode servers (Hono :3000, Vite :5173)             |
 | `pnpm build`                         | Compile server to `server/dist`, bundle UI to `web/dist`     |
 | `pnpm test`                          | Vitest for the server and web app (start the database first) |
-| `pnpm check` / `pnpm check:fix`      | Oxlint and Oxfmt across the workspace                        |
+| `pnpm check` / `pnpm check:fix`      | Oxlint (type-aware) and Oxfmt across the workspace           |
 | `pnpm typecheck`                     | Strict server and browser type checks, including tests       |
+| `pnpm verify`                        | Codegen, check, typecheck, and tests with `REQUIRE_DB=1`     |
 | `prek run --all-files`               | Run the PVARKI TypeScript pre-commit checks used by CI       |
 | `pnpm -C server start`               | Run the compiled server                                      |
 | `pnpm -C server db:generate`         | Generate migration from schema diff                          |

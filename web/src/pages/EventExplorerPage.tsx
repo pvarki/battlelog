@@ -204,7 +204,7 @@ export const EventExplorerPage = () => {
   const restoreSort = useEffectEvent(() => {
     const remembered = rememberedSort();
     if (!applied.sort && remembered)
-      navigate({ search: { ...applied, sort: remembered }, replace: true });
+      void navigate({ search: { ...applied, sort: remembered }, replace: true });
   });
   useEffect(() => restoreSort(), []);
 
@@ -220,7 +220,7 @@ export const EventExplorerPage = () => {
       const next = { ...applied };
       if (trimmed) next.search = trimmed;
       else delete next.search;
-      navigate({ search: next });
+      void navigate({ search: next });
     }, SEARCH_DEBOUNCE_MS);
   };
 
@@ -232,7 +232,7 @@ export const EventExplorerPage = () => {
   const applyDraft = () => {
     clearTimeout(searchTimer.current);
     setFiltersOpen(false);
-    navigate({ search: compact({ ...draft, search: searchInput.trim() }) });
+    void navigate({ search: compact({ ...draft, search: searchInput.trim() }) });
   };
 
   const sort = applied.sort ?? EMPTY.sort;
@@ -243,12 +243,12 @@ export const EventExplorerPage = () => {
     setFiltersOpen(false);
     setSearchInput("");
     setDraft({ ...EMPTY, sort });
-    navigate({ search: keptSort });
+    void navigate({ search: keptSort });
   };
 
   const setSort = (next: Filters["sort"]) => {
     rememberSort(next);
-    navigate({ search: compact({ ...EMPTY, ...applied, sort: next }) });
+    void navigate({ search: compact({ ...EMPTY, ...applied, sort: next }) });
   };
 
   const removeChip = (chip: FilterChip) => navigate({ search: chip.without });
@@ -670,7 +670,7 @@ export const EventExplorerPage = () => {
             }
             onShowHistory={() => {
               setSelected(null);
-              navigate({ search: { eventId: selected.eventId, includeHistory: true } });
+              void navigate({ search: { eventId: selected.eventId, includeHistory: true } });
             }}
           />
         )}

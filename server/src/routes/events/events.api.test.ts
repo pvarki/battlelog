@@ -29,8 +29,12 @@ describe.runIf(dbUp)("events HTTP contract", () => {
   });
 
   test("diary entries are numbered one after another and keep their number", async () => {
-    const post = (body: object) =>
-      app.request("/api/v1/events", { method: "POST", headers: json, body: JSON.stringify(body) });
+    const post = async (body: object) =>
+      await app.request("/api/v1/events", {
+        method: "POST",
+        headers: json,
+        body: JSON.stringify(body),
+      });
     const responses = await Promise.all(
       [1, 2, 3].map(() => post({ header: "diary entry", diary: true })),
     );
@@ -178,7 +182,7 @@ describe.runIf(dbUp)("events HTTP contract", () => {
     expect(res.status).toBe(201);
     const q = (data: unknown, types?: string) =>
       app.request(
-        `/api/v1/events?${new URLSearchParams({ data: JSON.stringify(data), ...(types ? { types } : {}) })}`,
+        `/api/v1/events?${new URLSearchParams({ data: JSON.stringify(data), ...(types ? { types } : {}) }).toString()}`,
       );
 
     expect((await q({ status: "inside" })).status).toBe(400);

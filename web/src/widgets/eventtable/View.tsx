@@ -371,7 +371,7 @@ const EventTable = ({
                     )
                   )
                     return;
-                  navigate({
+                  void navigate({
                     search: (prev) => ({ ...prev, event: event.eventId }),
                     replace: true,
                   });

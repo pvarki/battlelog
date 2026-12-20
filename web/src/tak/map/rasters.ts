@@ -34,7 +34,7 @@ const reindexGeoJson = (map: MapLibreMap) => {
     const source = map.getSource(id);
     // serialize() is synchronous: an update made right after the switch can't be overwritten.
     const data = source instanceof GeoJSONSource ? source.serialize().data : undefined;
-    if (source instanceof GeoJSONSource && data) source.setData(data);
+    if (source instanceof GeoJSONSource && data) void source.setData(data);
   }
 };
 

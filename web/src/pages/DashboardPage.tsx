@@ -345,7 +345,7 @@ const DashboardGrid = ({
             // Deleted while we were away — a cached offline copy can outlive
             // its dashboard. Reloading routes to the not-found screen instead
             // of retrying a save that can never land.
-            router.invalidate();
+            void router.invalidate();
             return;
           } else {
             // HTTP error: keep the payload and retry on a timer. Waiting for the

@@ -1,27 +1,32 @@
 {
   "name": "battlelog",
-  "version": "3.16.1+261220",
+  "version": "3.16.2+261220",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.3.0",
   "scripts": {
+    "codegen": "pnpm -C server exec varlock codegen",
     "dev": "pnpm -r --parallel dev",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
+    "precheck": "test -f server/src/env.d.ts || pnpm run codegen",
     "check": "pnpm run \"/^check:(oxlint|oxfmt)$/\"",
-    "check:oxlint": "oxlint --deny-warnings .",
+    "check:oxlint": "oxlint --type-aware --deny-warnings .",
     "check:oxfmt": "oxfmt --check .",
-    "check:fix": "oxlint --fix --deny-warnings . && oxfmt --write .",
+    "check:fix": "oxlint --type-aware --fix --deny-warnings . && oxfmt --write .",
+    "pretypecheck": "test -f server/src/env.d.ts || pnpm run codegen",
     "typecheck": "pnpm run \"/^typecheck:/\"",
     "typecheck:server": "tsc -p . --noEmit",
     "typecheck:web": "tsc -p web --noEmit",
-    "typecheck:rm-guide": "tsc -p rm-guide --noEmit"
+    "typecheck:rm-guide": "tsc -p rm-guide --noEmit",
+    "verify": "pnpm run codegen && pnpm check && pnpm typecheck && REQUIRE_DB=1 pnpm test"
   },
   "devDependencies": {
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "typescript": "^7.0.2"

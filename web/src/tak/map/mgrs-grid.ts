@@ -39,7 +39,7 @@ const ZONE_EXCEPTIONS: Record<string, Record<number, [number, number] | null>> =
 type Cell = Bounds & { zone: number; band: string };
 
 const gridZones = (): Cell[] =>
-  [...BANDS].flatMap((band, i) => {
+  BANDS.split("").flatMap((band, i) => {
     const south = -80 + 8 * i;
     const north = band === "X" ? 84 : south + 8;
     return Array.from({ length: 60 }, (_, z) => z + 1).flatMap((zone) => {

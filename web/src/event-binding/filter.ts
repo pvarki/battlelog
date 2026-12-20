@@ -51,7 +51,7 @@ export type FilterExtras = {
 export const dataValue = (data: unknown, path: string): string => {
   const v = getPath(data, path);
   if (isStringList(v)) return v.join(", ");
-  return v == null || typeof v === "object" ? "" : String(v);
+  return typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? String(v) : "";
 };
 
 /** A data filter matches the value itself, or a list that contains it. */

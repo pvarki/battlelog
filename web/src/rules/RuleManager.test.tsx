@@ -103,7 +103,8 @@ const open = async (
     if (url.includes("/events?")) return json(events);
     if (url.includes("/event-rules")) {
       if (init?.method !== "POST") return json({ canManage: true, rules: [saved] });
-      const body = JSON.parse(String(init.body));
+      if (typeof init.body !== "string") throw new Error("Expected JSON string request body");
+      const body = JSON.parse(init.body);
       posted.push(body);
       return json({ count: previewCount, rule: saved });
     }
@@ -220,9 +221,9 @@ test("a new rule is filled left to right from the form definitions", async () =>
   await ui.choose("Value on release", "free");
   const name = [...document.querySelectorAll("label")].find((l) => l.textContent === "Rule name")!;
   const input = document.getElementById(name.htmlFor) as HTMLInputElement;
-  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+  const valueDescriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
   flushSync(() => {
-    setValue.call(input, "New");
+    valueDescriptor?.set?.call(input, "New");
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await ui.press(ui.button("Save rule"));

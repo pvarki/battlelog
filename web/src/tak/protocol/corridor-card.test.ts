@@ -255,9 +255,10 @@ test("nextChange is the first instant the state differs, give or take a skipped 
         let first = at + 60 - (at % 60);
         while (stateAt(c, first) === now) first += 60;
         const next = nextChange(c, at) as number;
-        expect(stateAt(c, next), `${periods} at ${at}`).not.toBe(now);
-        expect(next, `${periods} at ${at}`).toBeGreaterThanOrEqual(first);
-        expect(next - first, `${periods} at ${at}`).toBeLessThanOrEqual(3600);
+        const label = `${JSON.stringify(periods)} at ${at}`;
+        expect(stateAt(c, next), label).not.toBe(now);
+        expect(next, label).toBeGreaterThanOrEqual(first);
+        expect(next - first, label).toBeLessThanOrEqual(3600);
       }
     }
   }

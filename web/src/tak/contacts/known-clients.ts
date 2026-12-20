@@ -100,10 +100,11 @@ export const useKnownClients = (): KnownClient[] => {
   const [clients, setClients] = useState<KnownClient[]>([]);
   useEffect(() => {
     const abort = new AbortController();
-    const load = () =>
-      fetchKnownClients(abort.signal).then(setClients, (err: unknown) => {
+    const load = () => {
+      void fetchKnownClients(abort.signal).then(setClients, (err: unknown) => {
         if (!abort.signal.aborted) console.warn("TAK client list unavailable", err);
       });
+    };
     load();
     const timer = setInterval(load, REFRESH_MS);
     return () => {

@@ -183,7 +183,7 @@ test("another account in the same browser never sees My drafts", async () => {
 
 test("broadcasting a selection sends only those drafts and keeps the rest private", async () => {
   const { writes, local, plans } = await page();
-  writes().submitAll([marker("one"), marker("two")]);
+  await writes().submitAll([marker("one"), marker("two")]);
   const plan = local();
   if (!plan) throw new Error("no drafts");
   await expect(plans.publishPlan(plan, new Set(["one"]))).resolves.toMatchObject({

@@ -45,7 +45,7 @@ import type { TableColumn } from "./widget.ts";
 
 // Spreadsheet-sized subset: the full mathjs/number build nearly doubles the View chunk.
 // Other functions (trig, matrices…) are undefined here and evaluate to "#ERR".
-const { evaluate } = create({
+const math = create({
   evaluateDependencies,
   addDependencies,
   subtractDependencies,
@@ -129,7 +129,7 @@ export const evaluateFormula = (
   columns: TableColumn[],
 ): string => {
   try {
-    const result: unknown = evaluate(formula, scopeFor(row, columns));
+    const result: unknown = math.evaluate(formula, scopeFor(row, columns));
     return typeof result === "number" && Number.isFinite(result)
       ? String(Number(result.toFixed(6)))
       : "#ERR";
@@ -142,7 +142,7 @@ export const evaluateFormula = (
  * unknown column references surface while typing. Null when the formula is ok. */
 export const formulaError = (formula: string, columns: TableColumn[]): string | null => {
   try {
-    evaluate(formula, scopeFor({}, columns));
+    math.evaluate(formula, scopeFor({}, columns));
     return null;
   } catch (err) {
     return err instanceof Error ? err.message : "Invalid formula";

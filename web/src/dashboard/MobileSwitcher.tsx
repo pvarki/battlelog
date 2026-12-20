@@ -55,7 +55,7 @@ export const MobileSwitcher = ({ dashboard }: { dashboard: DashboardResponse }) 
           json: { version: version.current, widgets: widgetsRef.current },
         });
         if (res.status === 200) version.current = (await res.json()).version;
-        else if (res.status === 409) router.invalidate();
+        else if (res.status === 409) void router.invalidate();
         else setTimeout(queueSave, 3000);
       } catch {
         // Network blip: the eventId must not be lost — retry until it lands.
