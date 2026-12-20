@@ -20,6 +20,20 @@ import { closeGuide, openGuide, turnOffAutoOpen, useGuideState } from "./store.t
 const resolve = (target: GuideStep["target"]) =>
   typeof target === "function" ? target() : target ? visible(target) : undefined;
 
+/** Keys the tour itself uses: moving between its buttons, pressing them, Esc and the arrows. */
+const TOUR_KEYS = new Set(["Tab", "Enter", " ", "Escape", "ArrowLeft", "ArrowRight"]);
+
+/**
+ * While a tour runs, the page's own shortcuts (M for Mark, / for search, the
+ * rail's numbers, undo) would change the screen under the card as a click
+ * would; they wait until it closes.
+ */
+const holdShortcuts = (event: KeyboardEvent) => {
+  if (TOUR_KEYS.has(event.key)) return;
+  event.stopPropagation();
+  event.preventDefault();
+};
+
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /** The card's extras: which guide and step, a progress line, and on the first step the quiet opt-out. */
@@ -76,6 +90,7 @@ export const GuideHost = () => {
     const stop = (how: Exclude<typeof outcome, "running">) => {
       if (outcome !== "running") return;
       outcome = how;
+      window.removeEventListener("keydown", holdShortcuts, true);
       void steps[shown]?.leave?.();
       tour.destroy();
     };
@@ -122,6 +137,11 @@ export const GuideHost = () => {
       stageRadius: 10,
       popoverOffset: 12,
       popoverClass: "bl-tour",
+      // The lit part is for looking at: a click on Mark, a rail button or a
+      // link would open a palette, a drawer or another page under the card
+      // and leave the tour pointing at the wrong place. Steps that need a menu
+      // or dialog open open it themselves.
+      disableActiveInteraction: true,
       nextBtnText: "Next",
       prevBtnText: "Back",
       doneBtnText: "Finish",
@@ -150,6 +170,7 @@ export const GuideHost = () => {
     });
     // The page under a first visit may still be loading: the first step is a
     // welcome card with nothing to light up, so the tour can start at once.
+    window.addEventListener("keydown", holdShortcuts, true);
     tour.drive(0);
 
     // Another guide took this one's place, or its page was left.

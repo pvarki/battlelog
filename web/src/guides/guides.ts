@@ -276,7 +276,8 @@ const rss: Guide = {
 /**
  * What TAK courses teach first (ATAK and WinTAK alike): your own position and
  * whether it is shared, moving the map, dropping and sharing points, drawing
- * and range & bearing, map layers, chat and contacts, and the emergency alert. The steps follow that order, on BattleLog's own controls.
+ * and range & bearing, map layers, chat and contacts, and the emergency
+ * alert. The steps follow that order, on BattleLog's own controls.
  */
 const map: Guide = {
   id: "map",
