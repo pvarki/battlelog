@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="6" fill="#394494"/>
-  <text x="16" y="23" font-family="Inter, system-ui, sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#f6f7f9">BL</text>
+  <path fill="#e6e6e6" stroke="#111418" stroke-width="2" stroke-linejoin="round" d="m2 8 9-5 10 5 9-5v21l-9 5-10-5-9 5Z"/>
+  <path fill="#bcbcbc" d="m11 4 10 5v19l-10-5Z"/>
+  <path fill="#111418" stroke="white" d="M22 4a7 7 0 0 0-7 7c0 4 7 12 7 12s7-8 7-12a7 7 0 0 0-7-7Z"/>
+  <circle cx="22" cy="11" r="2.5" fill="white"/>
 </svg>

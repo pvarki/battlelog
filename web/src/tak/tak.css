@@ -2190,6 +2190,7 @@ body:has(.tak-workspace[data-mobile] .tak-sos-own)
   height: 44px;
 }
 .tak-more-grid {
+  margin-top: 12px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(82px, 1fr));
   gap: 8px;
