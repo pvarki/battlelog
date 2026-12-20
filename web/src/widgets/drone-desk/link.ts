@@ -13,16 +13,19 @@ const caseTwin = (a: string, b: string): boolean =>
  * The listed mission that is the feed `want`, by its own name, as the phones
  * find it: the mission named exactly `want`, else the one mission whose name
  * differs in case alone (Data Sync's Create dialog lower-cases what is typed,
- * TAK's API keeps the case), else none. Two or more case twins and no exact
- * one are none: the feed cannot be told.
+ * TAK's API keeps the case), else none. Two or more case twins of different
+ * names and no exact one are none: the feed cannot be told. Entries with one
+ * name are one mission, as TAK's answer to a fetch by name can repeat a listed one.
  */
 export const findFeed = (
   missions: readonly Pick<Mission, "name">[],
   want: string,
 ): string | undefined => {
   if (missions.some((mission) => mission.name === want)) return want;
-  const twins = missions.filter((mission) => caseTwin(mission.name, want));
-  return twins.length === 1 ? twins[0]?.name : undefined;
+  const twins = new Set(
+    missions.filter((mission) => caseTwin(mission.name, want)).map((mission) => mission.name),
+  );
+  return twins.size === 1 ? [...twins][0] : undefined;
 };
 
 /** The name to ask the store for, per feed: the listed one, else the name as the plugins ship it. */

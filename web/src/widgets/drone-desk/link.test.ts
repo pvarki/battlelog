@@ -180,6 +180,13 @@ describe("both feeds listed", () => {
     }
   });
 
+  test("a feed listed twice under one name is one feed", () => {
+    expect(deskLink(state(["uav", "uav", "fires"]))).toMatchObject({
+      kind: "ready",
+      feeds: [{ name: "uav" }, { name: "fires" }],
+    });
+  });
+
   test("a feed in another case is found per feed", () => {
     expect(deskLink(state(["Uav", "FIRES"], { Uav: loaded(3) }))).toMatchObject({
       kind: "ready",
@@ -232,6 +239,10 @@ describe("findFeed", () => {
   test("is undefined for two case twins and no exact name", () => {
     expect(findFeed(listed("uav", "Uav"), "UAV")).toBeUndefined();
     expect(findFeed(listed("Uav", "uav"), "UAV")).toBeUndefined();
+  });
+
+  test("is the name that a list holds twice", () => {
+    expect(findFeed(listed("uav", "uav"), "UAV")).toBe("uav");
   });
 
   test("is undefined for a look-alike that only one fold matches", () => {
