@@ -10,6 +10,7 @@ import descriptor, {
   missingRequired,
   pendingWriteBacks,
   takPickValues,
+  unshownValues,
   writeBackData,
 } from "./widget.ts";
 
@@ -465,4 +466,72 @@ describe("multiple choice", () => {
     expect(eventToValues(config("multiselect"), event("Aino"))).toEqual({ crew: ["Aino"] });
     expect(eventToValues(config("radio"), event("Aino"))).toEqual({ crew: "Aino" });
   });
+
+  test.each([
+    [[{ name: "Pekka" }], undefined],
+    [["Aino", null], ["Aino"]],
+    [[1, "1"], ["1"]],
+  ])("shows only the text items of %j, and saving keeps the stored list", (crew, shown) => {
+    const multi = config("multiselect");
+    const values = eventToValues(multi, event(crew));
+    expect(values.crew).toEqual(shown);
+    expect(unshownValues(multi, values, event(crew))).toEqual([{ id: "crew", kept: true }]);
+    expect(buildPatch(multi, values, event(crew)).data).toEqual({ crew });
+    // A pick of the user's own replaces the stored list.
+    const picked = { crew: ["Pekka"] };
+    expect(unshownValues(multi, picked, event(crew))).toEqual([{ id: "crew", kept: false }]);
+    expect(buildPatch(multi, picked, event(crew)).data).toEqual(picked);
+  });
+
+  test("a value the input can show in full is not flagged", () => {
+    const multi = config("multiselect");
+    const values = eventToValues(multi, event(["Aino", "Pekka"]));
+    expect(unshownValues(multi, values, event(["Aino", "Pekka"]))).toEqual([]);
+  });
+});
+
+describe("a stored value of the wrong type", () => {
+  const field = (input: string, options: string[] = []) =>
+    descriptor.configSchema.parse({
+      fields: [{ id: "v", kind: "data", label: "Value", key: "v", input, options }],
+    });
+  const event = (v: unknown) => ({ header: "x", data: { v } }) as unknown as EventResponse;
+
+  test.each([
+    ["text", 5, "5"],
+    ["textarea", true, "true"],
+    ["number", "12", 12],
+    ["select", 1, "1", ["1", "2"]],
+    ["radio", ["2"], "2", ["1", "2"]],
+  ] as [string, unknown, unknown, string[]?][])(
+    "%s converts %j to %j",
+    (input, stored, value, options = []) => {
+      const config = field(input, options);
+      expect(eventToValues(config, event(stored))).toEqual({ v: value });
+      expect(unshownValues(config, { v: value }, event(stored))).toEqual([]);
+    },
+  );
+
+  test.each([
+    ["text", { a: 1 }],
+    ["number", "abc"],
+    ["select", "gone", ["1"]],
+    ["radio", null, ["1"]],
+    ["checkbox", "yes"],
+    ["event", "not a reference"],
+    ["tak", { uid: 1 }],
+    ["images", { imageId: "x" }],
+  ] as [string, unknown, string[]?][])(
+    "%s hides %j and keeps it on save",
+    (input, stored, options = []) => {
+      const config = field(input, options);
+      const values = eventToValues(config, event(stored));
+      expect(values).toEqual({});
+      const flagged = stored === null ? [] : [{ id: "v", kept: true }];
+      expect(unshownValues(config, values, event(stored))).toEqual(flagged);
+      expect(buildPatch(config, values, event(stored)).data).toEqual(
+        stored === null ? null : { v: stored },
+      );
+    },
+  );
 });
