@@ -34,7 +34,9 @@ const RESIZE_HIT_WIDTH = 9;
 
 const CELL: Record<Field, (e: EventResponse) => ReactNode> = {
   time: (e) => (
-    <span style={{ whiteSpace: "nowrap" }}>{formatShortDateTime(e.eventTime ?? e.createdAt)}</span>
+    <span style={{ whiteSpace: "nowrap" }} title={formatDateTime(e.eventTime ?? e.createdAt)}>
+      {formatShortDateTime(e.eventTime ?? e.createdAt)}
+    </span>
   ),
   header: (e) => e.header,
   type: (e) =>
@@ -177,15 +179,42 @@ export const FeedTable = ({
             onClick={onRowClick && (() => onRowClick(event))}
             style={onRowClick && { cursor: "pointer" }}
           >
-            {columns.map((col) => (
-              <Table.Td key={col.id}>
-                {relativeTime && col.source === "time" ? (
+            {columns.map((col) => {
+              const content =
+                relativeTime && col.source === "time" ? (
                   <LoggedAgo event={event} now={now} />
                 ) : (
                   cell(col, event)
-                )}
-              </Table.Td>
-            ))}
+                );
+              // A long value wraps over at most two lines, then ends in …; all of it shows on hover.
+              return (
+                <Table.Td
+                  key={col.id}
+                  title={
+                    typeof content === "string" || typeof content === "number"
+                      ? String(content)
+                      : undefined
+                  }
+                >
+                  <div
+                    style={
+                      col.source === "time"
+                        ? // A date stays on one line; a too-narrow column ends it in ….
+                          { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }
+                        : {
+                            display: "-webkit-box",
+                            WebkitBoxOrient: "vertical",
+                            WebkitLineClamp: 2,
+                            overflow: "hidden",
+                            overflowWrap: "anywhere",
+                          }
+                    }
+                  >
+                    {content}
+                  </div>
+                </Table.Td>
+              );
+            })}
           </Table.Tr>
         ))}
       </Table.Tbody>
@@ -245,7 +274,8 @@ const FeedView = ({ config, updateConfig }: WidgetViewProps<FeedConfig>) => {
           <IconFilterSearch size={16} />
         </ActionIcon>
       </WidgetHeaderAction>
-      <Box h="100%" p="xs" style={{ overflow: "auto" }}>
+      {/* No top padding: the sticky header row would stop below it and let rows show above. */}
+      <Box h="100%" px="xs" pb="xs" style={{ overflow: "auto" }}>
         {failed && <StaleNotice />}
         {followed && <TakSelectionPill uid={followed} events={events} />}
         <FeedTable

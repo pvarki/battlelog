@@ -58,14 +58,21 @@ const dashboardRoute = getRouteApi("/d/$dashboardId");
 
 let measureCanvas: HTMLCanvasElement | undefined;
 /** The header label's width in px, in the header's font (xs, semibold). */
-const measureHeaderText = (text: string): number => {
+const measureText = (text: string, weight: number, rem: number): number => {
   const ctx = (measureCanvas ??= document.createElement("canvas")).getContext("2d");
   if (!ctx) return text.length * 7;
   const root = getComputedStyle(document.documentElement);
-  const size = 0.75 * (parseFloat(root.fontSize) || 16);
-  ctx.font = `600 ${size}px ${getComputedStyle(document.body).fontFamily}`;
+  const size = rem * (parseFloat(root.fontSize) || 16);
+  ctx.font = `${weight} ${size}px ${getComputedStyle(document.body).fontFamily}`;
   return ctx.measureText(text).width;
 };
+const measureHeaderText = (text: string): number => measureText(text, 600, 0.75);
+
+/** A date cell's width at full size: `22.08. 14:35` plus the cell's padding. */
+const DATE_CELL_PADDING = 2 * 10 + 8;
+const dateCellWidth = (): number =>
+  Math.ceil(measureText(formatShortDateTime(Date.UTC(2026, 11, 28, 20, 48)), 400, 0.875)) +
+  DATE_CELL_PADDING;
 
 const EventTableView = ({
   config,
@@ -153,12 +160,14 @@ const EventTable = ({
   const [preview, setPreview] = useState<{ id: string; width: number } | null>(null);
   const defaultWidths = useMemo(
     () =>
-      config.columns.map((c) =>
-        headerWidth(columnLabel(c), measureHeaderText, {
+      config.columns.map((c) => {
+        const header = headerWidth(columnLabel(c), measureHeaderText, {
           sortable: config.allowSorting,
           filterable: config.allowFiltering,
-        }),
-      ),
+        });
+        // A date never wraps: its column starts wide enough to show all of it.
+        return c.source === "time" ? Math.max(header, dateCellWidth()) : header;
+      }),
     [config.columns, config.allowSorting, config.allowFiltering],
   );
   const [sessionFilters, setFilters] = useState<Record<string, ColumnFilter> | null>(null);
@@ -257,7 +266,6 @@ const EventTable = ({
   const anyFilter = config.columns.some((c) => isFilterActive(filters[c.id]));
 
   const widths = config.columns.map((c) => (preview?.id === c.id ? preview.width : c.width));
-  const fixed = widths.some((w) => w !== undefined);
   // Columns nobody resized start as wide as their header, so the header never wraps.
   const colWidths = widths.map((w, i) => w ?? defaultWidths[i]);
   const minWidth = colWidths.reduce<number>((sum, w) => sum + (w ?? 0), 0);
@@ -292,7 +300,8 @@ const EventTable = ({
           <IconFilterOff size={14} />
         </ActionIcon>
       )}
-      <Box flex={1} mih={0} p="xs" style={{ overflow: "auto" }}>
+      {/* No top padding: the sticky header row would stop below it and let rows show above. */}
+      <Box flex={1} mih={0} px="xs" pb="xs" style={{ overflow: "auto" }}>
         {failed && <StaleNotice />}
         <Table
           striped
@@ -300,25 +309,17 @@ const EventTable = ({
           stickyHeader
           fz="sm"
           verticalSpacing={4}
-          style={
-            fixed
-              ? {
-                  tableLayout: "fixed",
-                  width: widths.every((w) => w !== undefined)
-                    ? minWidth
-                    : `max(100%, ${minWidth}px)`,
-                  overflowWrap: "anywhere",
-                }
-              : undefined
-          }
+          // Fixed widths: a long value truncates instead of widening its column.
+          style={{
+            tableLayout: "fixed",
+            width: widths.every((w) => w !== undefined) ? minWidth : `max(100%, ${minWidth}px)`,
+          }}
         >
-          {fixed && (
-            <colgroup>
-              {config.columns.map((c, i) => (
-                <col key={c.id} style={{ width: colWidths[i] }} />
-              ))}
-            </colgroup>
-          )}
+          <colgroup>
+            {config.columns.map((c, i) => (
+              <col key={c.id} style={{ width: colWidths[i] }} />
+            ))}
+          </colgroup>
           <Table.Thead>
             <Table.Tr>
               {config.columns.map((col) => (
@@ -391,7 +392,9 @@ const EventTable = ({
                 }}
               >
                 {config.columns.map((col) => (
-                  <Table.Td key={col.id}>{renderCell(bound, event, col)}</Table.Td>
+                  <Table.Td key={col.id} style={{ overflow: "hidden" }}>
+                    {renderCell(bound, event, col)}
+                  </Table.Td>
                 ))}
               </Table.Tr>
             ))}
@@ -407,6 +410,10 @@ const EventTable = ({
   );
 };
 
+/** A long value wraps over at most two lines, then ends in …; the whole of it shows on hover. */
+const CELL_LINES = 2;
+const WRAP = { overflowWrap: "anywhere" } as const;
+
 const renderCell = (bound: Bound, event: EventResponse, col: TableColumn) => {
   const cell = cellState(bound, event, col);
   if (col.source === "data" && col.kind === "images")
@@ -414,13 +421,29 @@ const renderCell = (bound: Bound, event: EventResponse, col: TableColumn) => {
   if (col.source === "data") {
     const raw = getPath(event.data, col.field);
     if (raw && typeof raw === "object" && "eventId" in raw && "label" in raw)
-      return <Text size="sm">{String(raw.label)}</Text>;
+      return (
+        <Text size="sm" lineClamp={CELL_LINES} style={WRAP} title={String(raw.label)}>
+          {String(raw.label)}
+        </Text>
+      );
   }
   const editableHeader = col.source === "header" && col.editable;
   if (col.source !== "data" && !editableHeader) {
     const text = displayText(col, cell);
+    if (col.source === "time")
+      return (
+        <Text fz="sm" truncate c={text ? undefined : "dimmed"} title={text || undefined}>
+          {text || "—"}
+        </Text>
+      );
     return (
-      <Text fz="sm" c={text ? undefined : "dimmed"}>
+      <Text
+        fz="sm"
+        lineClamp={CELL_LINES}
+        style={WRAP}
+        c={text ? undefined : "dimmed"}
+        title={text || undefined}
+      >
         {text || "—"}
       </Text>
     );
@@ -429,9 +452,11 @@ const renderCell = (bound: Bound, event: EventResponse, col: TableColumn) => {
   return (
     <ValueCell
       spec={{ ...col, kind: col.source === "header" || col.kind === "images" ? "text" : col.kind }}
-      state={cell}
+      // A field this event doesn't have reads as empty; writing to it creates it.
+      state={cell.state === "missing-field" ? { state: "ok", value: null } : cell}
       field={col.source === "header" ? "header" : col.field}
       typeableCount
+      textLines={CELL_LINES}
       onWrite={(value) => bound.write(event.eventId, field, value)}
       onFlush={() => void bound.flush(event.eventId)}
     />
