@@ -39,7 +39,8 @@ export type Guide = { id: GuideId; title: string; steps: GuideStep[] };
 /** The round book button in the corner, or the Guide button in the map's rail. */
 const HELP = '.guide-help-button, [data-tour="help"]';
 
-const VIEWS_MENU = '[aria-label="Views menu"]';
+const SETTINGS = '[aria-label="Settings"]';
+const FROM_TEMPLATE = '[aria-label="Add from template"]';
 const WIDGET_MENU = '[aria-label="Widget menu"]';
 const FEED_MENU = '[aria-label^="Actions for"]';
 const OPEN_MENU = ".mantine-Menu-dropdown";
@@ -60,58 +61,20 @@ const basics: Guide = {
     },
     {
       title: "Views",
-      body: `Your views; bold names are groups. Click a view to open it. The arrow at the top hides the panel; ${MOD}+B or Views in the top bar brings it back.`,
+      body: `Your views; bold names are groups. Click a view to open it. The arrow at the foot hides the panel; ${MOD}+B or Views in the top bar brings it back.`,
       target: 'nav[aria-label="Views"]',
       side: "right",
-    },
-    {
-      title: "Views menu",
-      body: "The ⋯ button at the top of the panel creates a view: an empty one, one from a template, or one imported from a file someone shared.",
-      target: VIEWS_MENU,
-      side: "right",
-    },
-    {
-      title: "From template",
-      body: "Choose From template to start from a ready-made view instead of an empty one.",
-      target: () => menuItem("From template"),
-      side: "right",
-      enter: () => openMenu(VIEWS_MENU),
-      leave: () => closeMenu(VIEWS_MENU),
-    },
-    {
-      title: "Templates",
-      body: "The list shows the ready-made views: some came with BattleLog, others someone in your unit saved. You get your own copy; the template stays as it was.",
-      target: ".mantine-Modal-content",
-      side: "right",
-      enter: async () => {
-        await openMenu(VIEWS_MENU);
-        menuItem("From template")?.click();
-        await waitFor(() => visible(".mantine-Modal-content input[type=checkbox]"));
-        await settle(300);
-      },
-      leave: async () => {
-        await closeMenu(VIEWS_MENU);
-        await closeDialog();
-      },
-    },
-    {
-      title: "Edit views",
-      body: "The pencil at the top gives each row a star, a menu (rename, duplicate, delete) and a handle to drag it into a group. Show only favorites lists the starred views.",
-      target: 'nav[aria-label="Views"]',
-      side: "right",
-      enter: async () => {
-        visible('[aria-label="Edit views"]')?.click();
-        await waitFor(() => visible('[aria-label="Done editing views"]'));
-        await settle();
-      },
-      leave: () => {
-        visible('[aria-label="Done editing views"]')?.click();
-      },
     },
     {
       title: "Edit",
-      body: `Turns on edit mode, where you add, move and resize widgets (${MOD}+E). The first time, a short guide shows how.`,
+      body: `One Edit arranges both this view and the views panel: widgets, new views, groups and order (${MOD}+E). The first time, a short guide shows how.`,
       target: '[title^="Toggle edit mode"]',
+      side: "bottom",
+    },
+    {
+      title: "Settings",
+      body: "The cog beside Edit opens Event rules and RSS Feeds. RSS Feeds has a guide of its own the first time you open it.",
+      target: SETTINGS,
       side: "bottom",
     },
     {
@@ -141,7 +104,13 @@ const edit: Guide = {
   steps: [
     {
       title: "Edit mode is on",
-      body: "Widgets get a dashed outline while the view is editable. Changes save on their own, and everyone with the view open sees them.",
+      body: "Both this view and the views panel can now be changed. Changes save on their own, and everyone with the view open sees them.",
+    },
+    {
+      title: "Held until Done",
+      body: "The banner and frame show that edit mode is on. Widgets still work, but forms, messages, reactions and image saves wait for Done.",
+      target: ".view-bar[data-editing]",
+      side: "bottom",
     },
     {
       title: "Add widget and Done",
@@ -162,6 +131,30 @@ const edit: Guide = {
       side: "left",
       enter: () => openMenu(WIDGET_MENU),
       leave: () => closeMenu(WIDGET_MENU),
+    },
+    {
+      title: "New views",
+      body: "The icons above the list add an empty view, add one from a template, import a file someone shared, manage templates and add a group.",
+      target: '[data-tour="view-tools"]',
+      side: "right",
+    },
+    {
+      title: "From a template",
+      body: "The list shows the ready-made views: some came with BattleLog, others someone in your unit saved. You get your own copy; the template stays as it was.",
+      target: ".mantine-Modal-content",
+      side: "right",
+      enter: async () => {
+        visible(FROM_TEMPLATE)?.click();
+        await waitFor(() => visible(".mantine-Modal-content input[type=checkbox]"));
+        await settle(300);
+      },
+      leave: closeDialog,
+    },
+    {
+      title: "Arrange views",
+      body: "Drag views and groups to reorder them. Double-click a name to rename it; ⋯ holds the rest. The eye hides a view on this device only.",
+      target: 'nav[aria-label="Views"]',
+      side: "right",
     },
     {
       title: "Help",
