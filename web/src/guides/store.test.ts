@@ -1,6 +1,5 @@
-import { existsSync } from "node:fs";
 import { expect, test } from "vitest";
-import { GUIDES } from "./guides.ts";
+import { GUIDE_ORDER, GUIDES } from "./guides.ts";
 import { dequeue, enqueue, withdraw } from "./store.ts";
 
 const empty = { open: null, queue: [] };
@@ -25,21 +24,40 @@ test("closing shows the next waiting guide", () => {
   expect(dequeue({ open: "events", queue: [] })).toEqual(empty);
 });
 
-test("leaving a page drops its waiting guide but never the one on screen", () => {
+test("leaving a page drops its waiting guide and closes the one on screen", () => {
   const s = { open: "basics" as const, queue: ["events" as const] };
   expect(withdraw(s, "events")).toEqual({ open: "basics", queue: [] });
-  expect(withdraw(s, "basics")).toBe(s);
+  expect(withdraw(s, "basics")).toEqual({ open: "events", queue: [] });
+  expect(withdraw(s, "rss")).toBe(s);
 });
 
-test("every guide step has a title, a text and a screenshot", () => {
+test("every guide step has a title and a short text", () => {
   for (const guide of Object.values(GUIDES)) {
     expect(guide.steps.length, guide.id).toBeGreaterThan(0);
     for (const step of guide.steps) {
       expect(step.title && step.body, guide.id).toBeTruthy();
-      // Two lines of the dialog: longer texts make it grow and shrink per step.
+      // Longer texts make the card grow and shrink from step to step.
       expect(step.body.length, step.title).toBeLessThanOrEqual(170);
-      expect(step.image, step.title).toMatch(new RegExp(`^${guide.id}-\\d+\\.jpg$`));
-      expect(existsSync(new URL(`../../public/guide/${step.image}`, import.meta.url))).toBe(true);
     }
   }
+});
+
+test("a guide starts on a welcome card and ends on the button that reopens it", () => {
+  for (const guide of Object.values(GUIDES)) {
+    // The page may still be loading when a guide opens on a first visit.
+    expect(guide.steps[0]?.target, guide.id).toBeUndefined();
+    expect(guide.steps.at(-1)?.title, guide.id).toBe("Help");
+  }
+});
+
+test("a step that changes the screen also changes it back", () => {
+  for (const guide of Object.values(GUIDES)) {
+    for (const step of guide.steps) {
+      if (step.enter) expect(step.leave, step.title).toBeDefined();
+    }
+  }
+});
+
+test("every guide has a place in the queue", () => {
+  expect([...GUIDE_ORDER].sort()).toEqual(Object.keys(GUIDES).sort());
 });

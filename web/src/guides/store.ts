@@ -26,9 +26,16 @@ export const dequeue = (state: GuideState): GuideState => ({
   queue: state.queue.slice(1),
 });
 
-/** A page left before its guide's turn came: it no longer waits. */
+/**
+ * A page left: its guide no longer waits, and if it is on screen it closes,
+ * since what it points at is gone. The next waiting guide takes its place.
+ */
 export const withdraw = (state: GuideState, id: GuideId): GuideState =>
-  state.queue.includes(id) ? { ...state, queue: state.queue.filter((q) => q !== id) } : state;
+  state.open === id
+    ? dequeue(state)
+    : state.queue.includes(id)
+      ? { ...state, queue: state.queue.filter((q) => q !== id) }
+      : state;
 
 // Stored per browser, as the Deploy App does: a guide is shown through once.
 const seenKey = (id: GuideId) => `battlelog.guide.${id}.seen`;
@@ -80,6 +87,8 @@ const requestGuide = (id: GuideId) => {
 
 const withdrawGuide = (id: GuideId) => {
   pending.delete(id);
+  // Left in the middle counts as seen, as closing it does.
+  if (state.open === id) write(seenKey(id), "true");
   set(withdraw(state, id));
 };
 
@@ -93,7 +102,7 @@ export const closeGuide = () => {
   set(dequeue(state));
 };
 
-/** "Don't open guides automatically": closes this one; the help button still works. */
+/** "Skip guides": closes this one and opens none by themselves; the help button still works. */
 export const turnOffAutoOpen = () => {
   write(AUTO_OPEN_KEY, "off");
   autoOpenOn = false;

@@ -60,6 +60,7 @@ export function ImageEventUpload({
         px="xs"
         style={{ flexShrink: 0 }}
         leftSection={!isMobile && <IconPhotoPlus size={14} />}
+        data-tour="upload-images"
         onClick={() => {
           setImages([]);
           setTags(initialTags);

@@ -305,6 +305,7 @@ export const EventExplorerPage = () => {
       variant="default"
       leftSection={<IconFilter size={14} />}
       onClick={openFilters}
+      data-tour="event-filters"
     >
       Filters{drawerCount ? ` · ${drawerCount}` : ""}
     </Button>

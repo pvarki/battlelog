@@ -95,11 +95,12 @@ export const RssFeedsPage = () => {
             size="sm"
             leftSection={<IconPlus size={16} />}
             onClick={() => open({ kind: "add" })}
+            data-tour="add-feed"
           >
             Add feed
           </Button>
         </Group>
-        <Text c="dimmed" size="sm">
+        <Text c="dimmed" size="sm" data-tour="feed-polling">
           Enabled feeds are checked every five minutes. Headlines appear in the shared event log.
         </Text>
         {!editor && alert}
