@@ -38,9 +38,9 @@ import { CONNECTION_TEXT } from "./StatusBar.tsx";
 import { type MapView, viewParam } from "./tools.ts";
 import { trackFeatures } from "./tracks.ts";
 import { type Selection, useCentreWhenReady, useSelection } from "./use-selection.ts";
+import type { CardAction, MapControl } from "./view-options.ts";
 import { SelectionCard } from "./view/SelectionCard.tsx";
 import { ViewLayers } from "./view/ViewLayers.tsx";
-import type { CardAction, MapControl } from "./view-options.ts";
 
 type Props = {
   /** Where the map opens; absent = where this browser last left a map. */

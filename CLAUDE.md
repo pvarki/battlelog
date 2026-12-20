@@ -6,7 +6,7 @@ Event log for PVARKI's situational-awareness stack: Hono + Drizzle backend (`ser
 
 ```bash
 pnpm -C server exec varlock codegen
-pnpm check        # ESLint and Prettier
+pnpm check        # Oxlint and Oxfmt
 prek run --all-files
 pnpm typecheck    # tsc --noEmit in every package
 pnpm test         # Vitest in every package

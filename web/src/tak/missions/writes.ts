@@ -195,7 +195,8 @@ export type Subscription = { token: string; role?: MissionRole };
 export const parseSubscription = (json: unknown): Subscription | undefined => {
   const data = (json as { data?: unknown })?.data;
   const entry = (Array.isArray(data) ? data[0] : data) as
-    { token?: unknown; role?: { type?: unknown } } | undefined;
+    | { token?: unknown; role?: { type?: unknown } }
+    | undefined;
   const token = entry?.token;
   if (typeof token !== "string" || !token) return undefined;
   const role = MISSION_ROLES.find((r) => r === entry?.role?.type);

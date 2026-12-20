@@ -36,8 +36,8 @@ import { isNorthRef, NORTH_REFS } from "./north.ts";
 import { NoticeKindsSection } from "./notifications/NoticeKindsSection.tsx";
 import { PanelActions, PanelMenu, SettingRow, ToggleRow } from "./panel.tsx";
 import { setPictureSaving } from "./session.ts";
-import type { MapSettings } from "./settings.ts";
 import { exportSettings, useSettingsImport } from "./settings-files.tsx";
+import type { MapSettings } from "./settings.ts";
 import { ANGLE_UNITS, DISTANCE_UNITS, isAngleUnit, isDistanceUnit } from "./units.ts";
 
 type Props = {

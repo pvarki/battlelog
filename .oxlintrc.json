@@ -1,0 +1,55 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": [
+    ".claude/worktrees/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "server/uploads/**",
+    "server/src/env.d.ts"
+  ],
+  "plugins": ["typescript"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "no-empty": "error",
+    "no-case-declarations": "error",
+    "no-prototype-builtins": "error",
+    "no-var": "error",
+    "prefer-const": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-empty-object-type": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-require-imports": "error",
+    "typescript/no-unsafe-function-type": "error"
+  },
+  "overrides": [
+    {
+      "files": ["{web,rm-guide}/src/**/*.{js,jsx,mjs,ts,tsx,mts}"],
+      "plugins": ["typescript", "react"],
+      "rules": {
+        "react/rules-of-hooks": "error",
+        "react/exhaustive-deps": "error",
+        "react/refs": "off",
+        "react/set-state-in-effect": "off",
+        "react/immutability": "off",
+        "react/purity": "off",
+        "react/no-children-prop": "off",
+        "react/globals": "off",
+        "react/jsx-key": "off",
+        "react/no-unescaped-entities": "off",
+        "react/no-direct-mutation-state": "off",
+        "react/no-render-return-value": "off",
+        "react/no-string-refs": "off",
+        "react/no-unknown-property": "off",
+        "react/require-render-return": "off",
+        "react/void-dom-elements-no-children": "off",
+        "react/jsx-no-duplicate-props": "off",
+        "react/jsx-no-undef": "off",
+        "react/no-danger-with-children": "off",
+        "react/no-find-dom-node": "off",
+        "react/no-is-mounted": "off"
+      }
+    }
+  ]
+}

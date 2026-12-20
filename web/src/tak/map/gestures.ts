@@ -85,7 +85,8 @@ export const followCameraGestures = (map: MapLibreMap, dragged: { current: boole
 
   // WebKit exposes trackpad twist and pinch together. Touchscreens already use MapLibre.
   let twist:
-    { rotation: number; zoom: number; bearing: number; at: ReturnType<typeof pivot> } | undefined;
+    | { rotation: number; zoom: number; bearing: number; at: ReturnType<typeof pivot> }
+    | undefined;
   const gesture = (event: Event) => {
     const e = event as MouseEvent & { rotation: number; scale: number };
     if (e.type === "gestureend") {
