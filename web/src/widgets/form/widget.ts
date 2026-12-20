@@ -223,6 +223,9 @@ export const buildEvent = (config: FormConfig, values: FormValues): FormEventPay
     const v = values[f.id];
     if (f.kind === "data") {
       if (v !== undefined && v !== null && v !== "") data[dataKey(f)] = v;
+      // A blank field is still saved, so tables show it as empty, not as missing:
+      // a text as "", anything else (number, choice, …) as null.
+      else data[dataKey(f)] = f.input === "text" || f.input === "textarea" ? "" : null;
       continue;
     }
     switch (f.field) {
