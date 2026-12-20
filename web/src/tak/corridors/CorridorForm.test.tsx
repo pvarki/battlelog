@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+// @vitest-environment-options {"settings":{"device":{"prefersReducedMotion":"reduce"}}}
 import { MantineProvider } from "@mantine/core";
 import { Notifications, notifications } from "@mantine/notifications";
 import { act } from "react";
@@ -90,7 +91,8 @@ const open = async (
 ) => {
   await act(async () =>
     root.render(
-      <MantineProvider env="test" theme={theme}>
+      // The Send button's loading transition can otherwise outlive the test window.
+      <MantineProvider env="test" theme={{ ...theme, respectReducedMotion: true }}>
         <Notifications />
         <CorridorForm
           subject={subject}
