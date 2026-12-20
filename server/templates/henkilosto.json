@@ -13,6 +13,7 @@
         "columns": [
           {
             "id": "nimi",
+            "width": 124,
             "label": "Nimi",
             "source": "header",
             "field": "",
@@ -31,6 +32,7 @@
           },
           {
             "id": "tehtava",
+            "width": 148,
             "label": "Tehtävä",
             "source": "data",
             "field": "tehtava",
@@ -40,6 +42,7 @@
           },
           {
             "id": "yksikko",
+            "width": 108,
             "label": "Yksikkö",
             "source": "data",
             "field": "yksikko",
@@ -49,6 +52,7 @@
           },
           {
             "id": "puhelin",
+            "width": 112,
             "label": "Puhelin",
             "source": "data",
             "field": "puhelin",
@@ -58,6 +62,7 @@
           },
           {
             "id": "tila",
+            "width": 108,
             "label": "Tila",
             "source": "data",
             "field": "tila",
@@ -356,6 +361,7 @@
               "columns": [
                 {
                   "id": "henkilo",
+                  "width": 124,
                   "label": "Henkilö",
                   "source": "data",
                   "field": "henkilo.label",
@@ -365,6 +371,7 @@
                 },
                 {
                   "id": "koulutus",
+                  "width": 176,
                   "label": "Koulutus",
                   "source": "data",
                   "field": "koulutus",
@@ -383,6 +390,7 @@
                 },
                 {
                   "id": "kouluttaja",
+                  "width": 132,
                   "label": "Kouluttaja",
                   "source": "data",
                   "field": "kouluttaja",
@@ -392,6 +400,7 @@
                 },
                 {
                   "id": "tulos",
+                  "width": 92,
                   "label": "Tulos",
                   "source": "data",
                   "field": "tulos",
@@ -418,6 +427,7 @@
               "columns": [
                 {
                   "id": "henkilo",
+                  "width": 120,
                   "label": "Henkilö",
                   "source": "data",
                   "field": "henkilo.label",
@@ -427,6 +437,7 @@
                 },
                 {
                   "id": "osa-alue",
+                  "width": 112,
                   "label": "Osa-alue",
                   "source": "data",
                   "field": "osa-alue",
@@ -436,6 +447,7 @@
                 },
                 {
                   "id": "arvosana",
+                  "width": 104,
                   "label": "Arvosana",
                   "source": "data",
                   "field": "arvosana",
@@ -445,6 +457,7 @@
                 },
                 {
                   "id": "arvioija",
+                  "width": 112,
                   "label": "Arvioija",
                   "source": "data",
                   "field": "arvioija",

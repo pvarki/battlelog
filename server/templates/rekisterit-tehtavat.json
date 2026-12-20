@@ -86,6 +86,7 @@
               "columns": [
                 {
                   "id": "col-header",
+                  "width": 164,
                   "kind": "text",
                   "field": "",
                   "label": "Tehtävänimi",
@@ -95,6 +96,7 @@
                 },
                 {
                   "id": "time",
+                  "width": 120,
                   "kind": "text",
                   "field": "",
                   "label": "Aloitusaika",
@@ -104,6 +106,7 @@
                 },
                 {
                   "id": "tila",
+                  "width": 124,
                   "kind": "choice",
                   "field": "tila",
                   "label": "Tila",
@@ -142,6 +145,7 @@
                 },
                 {
                   "id": "varaus",
+                  "width": 92,
                   "kind": "text",
                   "field": "varaus",
                   "label": "Varaus",
@@ -151,6 +155,7 @@
                 },
                 {
                   "id": "pyytaja",
+                  "width": 148,
                   "kind": "text",
                   "field": "pyytaja",
                   "label": "Pyytäjä",
@@ -160,6 +165,7 @@
                 },
                 {
                   "id": "prioriteetti",
+                  "width": 108,
                   "kind": "text",
                   "field": "prioriteetti",
                   "label": "Prioriteetti",
@@ -169,6 +175,7 @@
                 },
                 {
                   "id": "alue",
+                  "width": 112,
                   "kind": "text",
                   "field": "alue",
                   "label": "Alue",
@@ -178,6 +185,7 @@
                 },
                 {
                   "id": "ohje",
+                  "width": 280,
                   "kind": "text",
                   "field": "ohje",
                   "label": "Kuvaus",
@@ -187,6 +195,7 @@
                 },
                 {
                   "id": "lentotyyppi",
+                  "width": 116,
                   "kind": "text",
                   "field": "lentotyyppi",
                   "label": "Lentotyyppi",
@@ -196,6 +205,7 @@
                 },
                 {
                   "id": "tehtavatyyppi",
+                  "width": 128,
                   "kind": "text",
                   "field": "tehtavatyyppi",
                   "label": "Tehtävätyyppi",
@@ -205,6 +215,7 @@
                 },
                 {
                   "id": "yolento",
+                  "width": 92,
                   "kind": "text",
                   "field": "yolento",
                   "label": "Yölento",
@@ -214,6 +225,7 @@
                 },
                 {
                   "id": "matka",
+                  "width": 124,
                   "kind": "text",
                   "field": "matka",
                   "label": "Etäisyys (km)",
@@ -223,6 +235,7 @@
                 },
                 {
                   "id": "kesto",
+                  "width": 112,
                   "kind": "text",
                   "field": "kesto",
                   "label": "Kesto (min)",
@@ -232,6 +245,7 @@
                 },
                 {
                   "id": "saa_arvio",
+                  "width": 108,
                   "kind": "choice",
                   "field": "saa_arvio",
                   "label": "Sää",
@@ -254,6 +268,7 @@
                 },
                 {
                   "id": "hairinta_tarkistus",
+                  "width": 108,
                   "kind": "choice",
                   "field": "hairinta_tarkistus",
                   "label": "Häirintä",
@@ -276,6 +291,7 @@
                 },
                 {
                   "id": "kaytava",
+                  "width": 144,
                   "kind": "text",
                   "field": "kaytava.label",
                   "label": "Käytävä · korkeus",
@@ -285,6 +301,7 @@
                 },
                 {
                   "id": "drone",
+                  "width": 140,
                   "kind": "text",
                   "field": "drone.label",
                   "label": "Drone",
@@ -303,6 +320,7 @@
                 },
                 {
                   "id": "akku",
+                  "width": 140,
                   "kind": "text",
                   "field": "akku.label",
                   "label": "Akku",
@@ -312,6 +330,7 @@
                 },
                 {
                   "id": "kuorma",
+                  "width": 136,
                   "kind": "text",
                   "field": "kuorma.label",
                   "label": "Hyötykuorma",
@@ -321,6 +340,7 @@
                 },
                 {
                   "id": "reittipisteet",
+                  "width": 160,
                   "kind": "text",
                   "field": "reittipisteet",
                   "label": "Reittipisteet",
@@ -330,6 +350,7 @@
                 },
                 {
                   "id": "varsinainen-taajuus",
+                  "width": 156,
                   "kind": "text",
                   "field": "varsinainen-taajuus",
                   "label": "Varsinainen taajuus",
@@ -339,6 +360,7 @@
                 },
                 {
                   "id": "1-varataajuus",
+                  "width": 128,
                   "kind": "text",
                   "field": "1-varataajuus",
                   "label": "1. Varataajuus",
@@ -348,6 +370,7 @@
                 },
                 {
                   "id": "2-varataajuus",
+                  "width": 128,
                   "kind": "text",
                   "field": "2-varataajuus",
                   "label": "2. Varataajuus",
@@ -357,6 +380,7 @@
                 },
                 {
                   "id": "paattymisaika",
+                  "width": 104,
                   "kind": "text",
                   "field": "paattymisaika",
                   "label": "Paluuaika",
@@ -366,6 +390,7 @@
                 },
                 {
                   "id": "toc_huomio",
+                  "width": 192,
                   "kind": "text",
                   "field": "toc_huomio",
                   "label": "TOC:n huomio",
@@ -375,6 +400,7 @@
                 },
                 {
                   "id": "huomio",
+                  "width": 92,
                   "kind": "text",
                   "field": "huomio",
                   "label": "Huomio",
@@ -384,6 +410,7 @@
                 },
                 {
                   "id": "raportti",
+                  "width": 96,
                   "kind": "text",
                   "field": "raportti.label",
                   "label": "Raportti",
@@ -393,6 +420,7 @@
                 },
                 {
                   "id": "ennuste_lampotila",
+                  "width": 112,
                   "kind": "text",
                   "field": "ennuste_lampotila",
                   "label": "Ennuste °C",
@@ -402,6 +430,7 @@
                 },
                 {
                   "id": "ennuste_tuuli",
+                  "width": 120,
                   "kind": "text",
                   "field": "ennuste_tuuli",
                   "label": "Ennuste tuuli",
@@ -428,6 +457,7 @@
               "columns": [
                 {
                   "id": "tehtava",
+                  "width": 152,
                   "kind": "text",
                   "field": "tehtava.label",
                   "label": "Tehtävä",
@@ -437,6 +467,7 @@
                 },
                 {
                   "id": "alkoi",
+                  "width": 120,
                   "kind": "text",
                   "field": "",
                   "label": "Alkoi",
@@ -446,6 +477,7 @@
                 },
                 {
                   "id": "perilla",
+                  "width": 88,
                   "kind": "text",
                   "field": "perilla",
                   "label": "Perillä",
@@ -455,6 +487,7 @@
                 },
                 {
                   "id": "paattynyt",
+                  "width": 88,
                   "kind": "text",
                   "field": "paattynyt",
                   "label": "Päättyi",
@@ -464,6 +497,7 @@
                 },
                 {
                   "id": "lentoaika",
+                  "width": 132,
                   "kind": "text",
                   "field": "lentoaika",
                   "label": "Lentoaika (min)",
@@ -473,6 +507,7 @@
                 },
                 {
                   "id": "akku",
+                  "width": 140,
                   "kind": "text",
                   "field": "akku.label",
                   "label": "Akku",
@@ -482,6 +517,7 @@
                 },
                 {
                   "id": "akku_alussa",
+                  "width": 128,
                   "kind": "text",
                   "field": "akku_alussa",
                   "label": "Akku alussa %",
@@ -491,6 +527,7 @@
                 },
                 {
                   "id": "akku_lopussa",
+                  "width": 136,
                   "kind": "text",
                   "field": "akku_lopussa",
                   "label": "Akku lopussa %",
@@ -509,6 +546,7 @@
                 },
                 {
                   "id": "tuuli_ms",
+                  "width": 100,
                   "kind": "text",
                   "field": "tuuli_ms",
                   "label": "Tuuli m/s",
@@ -518,6 +556,7 @@
                 },
                 {
                   "id": "tulos",
+                  "width": 132,
                   "kind": "text",
                   "field": "tulos",
                   "label": "Tulos",
@@ -527,6 +566,7 @@
                 },
                 {
                   "id": "havainnot",
+                  "width": 176,
                   "kind": "text",
                   "field": "havainnot",
                   "label": "Havainnot",

@@ -240,6 +240,7 @@
               "columns": [
                 {
                   "id": "h",
+                  "width": 236,
                   "kind": "text",
                   "field": "",
                   "label": "Pari",
@@ -249,6 +250,7 @@
                 },
                 {
                   "id": "lentaja",
+                  "width": 92,
                   "kind": "text",
                   "field": "lentaja.label",
                   "label": "Lentäjä",
@@ -267,6 +269,7 @@
                 },
                 {
                   "id": "tila",
+                  "width": 104,
                   "kind": "text",
                   "field": "tila",
                   "label": "Tila",
@@ -293,6 +296,7 @@
               "columns": [
                 {
                   "id": "lentaja",
+                  "width": 104,
                   "kind": "text",
                   "field": "lentaja.label",
                   "label": "Lentäjä",
@@ -302,6 +306,7 @@
                 },
                 {
                   "id": "laji",
+                  "width": 104,
                   "kind": "text",
                   "field": "laji",
                   "label": "Laji",
@@ -311,6 +316,7 @@
                 },
                 {
                   "id": "drooni",
+                  "width": 120,
                   "kind": "text",
                   "field": "drooni.label",
                   "label": "Drone-malli",
@@ -320,6 +326,7 @@
                 },
                 {
                   "id": "tehtavatyyppi",
+                  "width": 128,
                   "kind": "text",
                   "field": "tehtavatyyppi",
                   "label": "Tehtävätyyppi",
@@ -329,6 +336,7 @@
                 },
                 {
                   "id": "kuorma",
+                  "width": 124,
                   "kind": "text",
                   "field": "kuorma.label",
                   "label": "Hyötykuorma",
@@ -338,6 +346,7 @@
                 },
                 {
                   "id": "taso",
+                  "width": 108,
                   "kind": "text",
                   "field": "taso",
                   "label": "Taso",
@@ -382,6 +391,7 @@
                 },
                 {
                   "id": "tila",
+                  "width": 104,
                   "kind": "text",
                   "field": "tila",
                   "label": "Tila",
@@ -391,6 +401,7 @@
                 },
                 {
                   "id": "huomio",
+                  "width": 148,
                   "kind": "text",
                   "field": "huomio",
                   "label": "Huomio",

@@ -110,6 +110,22 @@ test("buildEvent skips empty fixed values and falls back for an empty reportType
   expect(payload.data).toBeUndefined();
 });
 
+test("buildEvent keeps a blank text as an empty string and other blank fields as null", () => {
+  const payload = buildEvent(
+    {
+      reportType: "r",
+      fields: [
+        { id: "a", kind: "data", input: "text", label: "Note", key: "note" },
+        { id: "b", kind: "data", input: "textarea", label: "Long", key: "long" },
+        { id: "c", kind: "data", input: "number", label: "Count", key: "count" },
+        { id: "d", kind: "data", input: "select", label: "Pick", key: "pick" },
+      ],
+    } as unknown as FormConfig,
+    {},
+  );
+  expect(payload.data).toEqual({ note: "", long: "", count: null, pick: null });
+});
+
 const config: FormConfig = {
   title: "Spot report",
   reportType: "spotrep",
@@ -145,13 +161,13 @@ test("buildEvent assembles the payload", () => {
   expect(payload.data).toEqual({ "enemy-strength": 12, confirmed: true, team: "alpha" });
 });
 
-test("buildEvent omits empty values and falls back to title for the header", () => {
+test("buildEvent keeps blank data fields as null and falls back to title for the header", () => {
   const payload = buildEvent(config, { g: [], p: { lat: 60.2 } });
   expect(payload.header).toBe("Spot report");
   expect(payload.eventTime).toBeUndefined();
   expect(payload.locationPoint).toBeUndefined();
   expect(payload.tags).toEqual(["recon"]);
-  expect(payload.data).toEqual({ team: "alpha" });
+  expect(payload.data).toEqual({ "enemy-strength": null, confirmed: null, team: "alpha" });
 });
 
 test("datetimeLocalValue formats the current moment for event time inputs", () => {
@@ -306,7 +322,12 @@ test("buildPatch clears emptied inputs and keeps data the form doesn't own", () 
   expect(patch.locationPoint).toBeNull();
   expect(patch.admiraltyReliability).toBeNull();
   expect(patch.tags).toEqual(["recon"]);
-  expect(patch.data).toEqual({ "enemy-strength": 20, team: "alpha", foreign: "keep" });
+  expect(patch.data).toEqual({
+    "enemy-strength": 20,
+    confirmed: null,
+    team: "alpha",
+    foreign: "keep",
+  });
 });
 
 test("buildPatch leaves columns the form has no input for untouched", () => {
@@ -403,7 +424,7 @@ test("a TAK item field stores its link under data.tak and loads it back for edit
   expect(payload.data).toEqual({ tak: link });
   expect(payload.locationPoint).toEqual({ lat: 60.2, lng: 24.9 });
   expect(eventToValues(takForm, stored(payload))).toEqual(values);
-  expect(buildPatch(takForm, { p: values.p }, stored(payload)).data).toBeNull();
+  expect(buildPatch(takForm, { p: values.p }, stored(payload)).data).toEqual({ tak: null });
 });
 
 test("a TAK item pick leaves Coordinates alone unless the field asks for it", () => {

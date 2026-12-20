@@ -498,6 +498,7 @@
               "columns": [
                 {
                   "id": "valmistaja",
+                  "width": 108,
                   "kind": "text",
                   "field": "valmistaja",
                   "label": "Valmistaja",
@@ -507,6 +508,7 @@
                 },
                 {
                   "id": "malli",
+                  "width": 120,
                   "kind": "text",
                   "field": "",
                   "label": "Malli",
@@ -516,6 +518,7 @@
                 },
                 {
                   "id": "liikkumismuoto",
+                  "width": 136,
                   "kind": "text",
                   "field": "liikkumismuoto",
                   "label": "Liikkumismuoto",
@@ -525,6 +528,7 @@
                 },
                 {
                   "id": "maksiminopeus",
+                  "width": 172,
                   "kind": "text",
                   "field": "maksiminopeus",
                   "label": "Maksiminopeus (km/h)",
@@ -534,6 +538,7 @@
                 },
                 {
                   "id": "siirtymanopeus",
+                  "width": 236,
                   "kind": "text",
                   "field": "siirtymanopeus",
                   "label": "Siirtymänopeus, maanopeus (km/h)",
@@ -543,6 +548,7 @@
                 },
                 {
                   "id": "kestavyys",
+                  "width": 180,
                   "kind": "text",
                   "field": "kestavyys",
                   "label": "Kestävyys ilmassa (min)",
@@ -552,6 +558,7 @@
                 },
                 {
                   "id": "lentokorkeus",
+                  "width": 180,
                   "kind": "text",
                   "field": "lentokorkeus",
                   "label": "Lentokorkeus, maks. (m)",
@@ -561,6 +568,7 @@
                 },
                 {
                   "id": "etaisyys",
+                  "width": 160,
                   "kind": "text",
                   "field": "etaisyys",
                   "label": "Etäisyys, maks. (km)",
@@ -570,6 +578,7 @@
                 },
                 {
                   "id": "hyotykuorma",
+                  "width": 148,
                   "kind": "text",
                   "field": "hyotykuorma",
                   "label": "Hyötykuorma (kg)",
@@ -579,6 +588,7 @@
                 },
                 {
                   "id": "modulaarisuus",
+                  "width": 208,
                   "kind": "choice",
                   "field": "modulaarisuus",
                   "label": "Hyötykuorman modulaarisuus",
@@ -597,6 +607,7 @@
                 },
                 {
                   "id": "kameratyyppi",
+                  "width": 128,
                   "kind": "choice",
                   "field": "kameratyyppi",
                   "label": "Kameratyyppi",
@@ -619,6 +630,7 @@
                 },
                 {
                   "id": "kameran_laatu",
+                  "width": 224,
                   "kind": "text",
                   "field": "kameran_laatu",
                   "label": "Kameran laatu (resoluutio, zoom)",
@@ -628,6 +640,7 @@
                 },
                 {
                   "id": "yolentokyky",
+                  "width": 116,
                   "kind": "choice",
                   "field": "yolentokyky",
                   "label": "Yölentokyky",
@@ -646,6 +659,7 @@
                 },
                 {
                   "id": "tuuli",
+                  "width": 196,
                   "kind": "text",
                   "field": "tuuli",
                   "label": "Tuulen nopeus, maks. (m/s)",
@@ -655,6 +669,7 @@
                 },
                 {
                   "id": "sade",
+                  "width": 156,
                   "kind": "text",
                   "field": "sade",
                   "label": "Sade, maks. (mm/h)",
@@ -664,6 +679,7 @@
                 },
                 {
                   "id": "lampotilan_vaikutus",
+                  "width": 200,
                   "kind": "text",
                   "field": "lampotilan_vaikutus",
                   "label": "Lämpötilan vaikutus",
@@ -673,6 +689,7 @@
                 },
                 {
                   "id": "kayttolampotila",
+                  "width": 156,
                   "kind": "text",
                   "field": "kayttolampotila",
                   "label": "Käyttölämpötila (°C)",
@@ -682,6 +699,7 @@
                 },
                 {
                   "id": "lisatiedot",
+                  "width": 156,
                   "kind": "text",
                   "field": "lisatiedot",
                   "label": "Lisätiedot",
@@ -691,6 +709,7 @@
                 },
                 {
                   "id": "valmisteluaika",
+                  "width": 156,
                   "kind": "text",
                   "field": "valmisteluaika",
                   "label": "Valmisteluaika (min)",
@@ -700,6 +719,7 @@
                 },
                 {
                   "id": "akunvaihtoaika",
+                  "width": 164,
                   "kind": "text",
                   "field": "akunvaihtoaika",
                   "label": "Akunvaihtoaika (min)",
@@ -709,6 +729,7 @@
                 },
                 {
                   "id": "latausaika",
+                  "width": 164,
                   "kind": "text",
                   "field": "latausaika",
                   "label": "Akun latausaika (min)",
@@ -718,6 +739,7 @@
                 },
                 {
                   "id": "purkuaika",
+                  "width": 148,
                   "kind": "text",
                   "field": "purkuaika",
                   "label": "Pakkausaika (min)",
@@ -727,6 +749,7 @@
                 },
                 {
                   "id": "miehisto",
+                  "width": 124,
                   "kind": "text",
                   "field": "miehisto",
                   "label": "Miehistö (hlö)",
@@ -736,6 +759,7 @@
                 },
                 {
                   "id": "lentopaino",
+                  "width": 172,
                   "kind": "text",
                   "field": "lentopaino",
                   "label": "Lentoonlähtöpaino (kg)",
@@ -779,6 +803,7 @@
                 },
                 {
                   "id": "hyotykuormat",
+                  "width": 184,
                   "kind": "text",
                   "field": "hyotykuormat",
                   "label": "Hyötykuormavaihtoehdot",
@@ -788,6 +813,7 @@
                 },
                 {
                   "id": "hairinnan_sieto",
+                  "width": 232,
                   "kind": "choice",
                   "field": "hairinnan_sieto",
                   "label": "GNSS/RF-häirinnän sieto (dummy)",
@@ -810,6 +836,7 @@
                 },
                 {
                   "id": "havaittavuus",
+                  "width": 252,
                   "kind": "choice",
                   "field": "havaittavuus",
                   "label": "Havaittavuus: ääni/näkyvyys (dummy)",
@@ -849,6 +876,7 @@
               "columns": [
                 {
                   "id": "malli",
+                  "width": 120,
                   "kind": "text",
                   "field": "",
                   "label": "Malli",
@@ -858,6 +886,7 @@
                 },
                 {
                   "id": "hinta",
+                  "width": 132,
                   "kind": "text",
                   "field": "hinta",
                   "label": "Hinta-arvio (€)",
@@ -867,6 +896,7 @@
                 },
                 {
                   "id": "hintaluokka",
+                  "width": 116,
                   "kind": "choice",
                   "field": "hintaluokka",
                   "label": "Hintaluokka",
@@ -911,6 +941,7 @@
                 },
                 {
                   "id": "ihminen_100m",
+                  "width": 132,
                   "kind": "choice",
                   "field": "ihminen_100m",
                   "label": "Ihminen 100 m",
@@ -933,6 +964,7 @@
                 },
                 {
                   "id": "ajoneuvo_100m",
+                  "width": 140,
                   "kind": "choice",
                   "field": "ajoneuvo_100m",
                   "label": "Ajoneuvo 100 m",
@@ -955,6 +987,7 @@
                 },
                 {
                   "id": "yotoiminta",
+                  "width": 148,
                   "kind": "text",
                   "field": "yotoiminta",
                   "label": "Yötoimintakyky",
@@ -964,6 +997,7 @@
                 },
                 {
                   "id": "hairinta",
+                  "width": 216,
                   "kind": "text",
                   "field": "hairinta",
                   "label": "Häirinnän vastakeinot (dummy)",
@@ -990,6 +1024,7 @@
               "columns": [
                 {
                   "id": "h",
+                  "width": 136,
                   "kind": "text",
                   "field": "",
                   "label": "Nimi",
@@ -999,6 +1034,7 @@
                 },
                 {
                   "id": "kategoria",
+                  "width": 116,
                   "kind": "choice",
                   "field": "kategoria",
                   "label": "Kategoria",
@@ -1049,6 +1085,7 @@
                 },
                 {
                   "id": "paino",
+                  "width": 100,
                   "kind": "text",
                   "field": "paino",
                   "label": "Paino (g)",
@@ -1058,6 +1095,7 @@
                 },
                 {
                   "id": "hinta",
+                  "width": 132,
                   "kind": "text",
                   "field": "hinta",
                   "label": "Hinta-arvio (€)",
@@ -1067,6 +1105,7 @@
                 },
                 {
                   "id": "hintaluokka",
+                  "width": 116,
                   "kind": "choice",
                   "field": "hintaluokka",
                   "label": "Hintaluokka",
@@ -1098,6 +1137,7 @@
                 },
                 {
                   "id": "tila",
+                  "width": 108,
                   "kind": "choice",
                   "field": "tila",
                   "label": "Tila",
@@ -1124,6 +1164,7 @@
                 },
                 {
                   "id": "kuvaus",
+                  "width": 180,
                   "kind": "text",
                   "field": "kuvaus",
                   "label": "Kuvaus",
@@ -1159,6 +1200,7 @@
                 },
                 {
                   "id": "osa",
+                  "width": 136,
                   "kind": "text",
                   "field": "osa.label",
                   "label": "Osa",
@@ -1168,6 +1210,7 @@
                 },
                 {
                   "id": "sopivuus",
+                  "width": 136,
                   "kind": "choice",
                   "field": "sopivuus",
                   "label": "Sopivuus",
@@ -1190,6 +1233,7 @@
                 },
                 {
                   "id": "huomio",
+                  "width": 172,
                   "kind": "text",
                   "field": "huomio",
                   "label": "Huomio",

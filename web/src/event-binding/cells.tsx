@@ -34,6 +34,7 @@ export const ValueCell = ({
   onWrite,
   onFlush,
   typeableCount,
+  textLines,
 }: {
   spec: ValueSpec;
   state: BoundState;
@@ -43,6 +44,8 @@ export const ValueCell = ({
   onFlush?: () => void;
   /** Counts also accept a typed number (tables), not only −/+. */
   typeableCount?: boolean;
+  /** Read-only text wraps over at most this many lines (tables); one line otherwise. */
+  textLines?: number;
 }) => {
   if (state.state !== "ok") {
     return (
@@ -66,7 +69,13 @@ export const ValueCell = ({
       );
     case "text":
       return (
-        <TextCell value={shown ?? ""} readOnly={readOnly} onWrite={onWrite} onFlush={onFlush} />
+        <TextCell
+          value={shown ?? ""}
+          readOnly={readOnly}
+          lines={textLines}
+          onWrite={onWrite}
+          onFlush={onFlush}
+        />
       );
     case "boolean":
       return typeof state.value === "boolean" || state.value === null ? (
@@ -96,17 +105,26 @@ export const ValueCell = ({
 export const TextCell = ({
   value,
   readOnly,
+  lines = 1,
   onWrite,
   onFlush,
 }: {
   value: string;
   readOnly: boolean;
+  lines?: number;
   onWrite: (value: string) => void;
   onFlush?: () => void;
 }) => {
   if (readOnly) {
     return (
-      <Text fz="sm" truncate c={value ? undefined : "dimmed"}>
+      <Text
+        fz="sm"
+        {...(lines > 1
+          ? { lineClamp: lines, style: { overflowWrap: "anywhere" } }
+          : { truncate: true })}
+        c={value ? undefined : "dimmed"}
+        title={value || undefined}
+      >
         {value || "—"}
       </Text>
     );
@@ -126,6 +144,9 @@ export const TextCell = ({
   );
 };
 
+/** A status chip is at least 12 characters wide, so short and long statuses line up. */
+const CHIP_MIN_WIDTH = "12ch";
+
 export const ChoiceChip = ({
   options,
   current,
@@ -143,7 +164,12 @@ export const ChoiceChip = ({
   const label = selected?.value ?? unknownLabel ?? "not set";
   if (readOnly) {
     return (
-      <Badge color={selected?.color ?? "gray"} variant={selected ? "filled" : "outline"} tt="none">
+      <Badge
+        color={selected?.color ?? "gray"}
+        variant={selected ? "filled" : "outline"}
+        tt="none"
+        miw={CHIP_MIN_WIDTH}
+      >
         {label}
       </Badge>
     );
@@ -164,6 +190,9 @@ export const ChoiceChip = ({
             type="button"
             color={selected?.color ?? "gray"}
             variant={selected ? "filled" : "outline"}
+            tt="none"
+            miw={CHIP_MIN_WIDTH}
+            maw="100%"
             style={{ cursor: "pointer" }}
           >
             {label}

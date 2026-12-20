@@ -1,4 +1,5 @@
-import { Group, Loader, Stack, Text, Tooltip } from "@mantine/core";
+import { Box, Group, Loader, Stack, Text, Tooltip } from "@mantine/core";
+import type { ReactNode } from "react";
 import { Placeholder } from "../../components/Placeholder.tsx";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { DOC_STATUS_LABEL, useWidgetDocument } from "../../dashboard/useEventDocument.ts";
@@ -13,6 +14,13 @@ import { buildStatusTree, flattenTree } from "./tree.ts";
 import { type StatusConfig, type StatusGroup, type StatusRow, widgetDocument } from "./widget.ts";
 
 type Bound = ReturnType<typeof useBoundEvents>;
+
+/** A row's value keeps its width (up to 70% of the row); the label beside it truncates first. */
+const ValueSlot = ({ children }: { children: ReactNode }) => (
+  <Box style={{ flexShrink: 0, maxWidth: "70%", display: "flex", justifyContent: "flex-end" }}>
+    {children}
+  </Box>
+);
 
 const boundCell = (bound: Bound, spec: ValueSpec, eventId: string, field: string) => (
   <ValueCell
@@ -94,22 +102,24 @@ const StatusView = ({
                     {node.name}
                   </Text>
                 </Tooltip>
-                {row && source
-                  ? boundCell(bound, row, source.eventId.trim(), source.field)
-                  : row &&
-                    row.kind !== "text" &&
-                    (row.kind === "count" ? (
-                      <CountChip
-                        count={countOf(value.values[row.id])}
-                        onChange={(n) => setRowValue(row.id, n)}
-                      />
-                    ) : (
-                      <ChoiceChip
-                        options={row.options}
-                        current={value.values[row.id]}
-                        onChange={(v) => setRowValue(row.id, v)}
-                      />
-                    ))}
+                <ValueSlot>
+                  {row && source
+                    ? boundCell(bound, row, source.eventId.trim(), source.field)
+                    : row &&
+                      row.kind !== "text" &&
+                      (row.kind === "count" ? (
+                        <CountChip
+                          count={countOf(value.values[row.id])}
+                          onChange={(n) => setRowValue(row.id, n)}
+                        />
+                      ) : (
+                        <ChoiceChip
+                          options={row.options}
+                          current={value.values[row.id]}
+                          onChange={(v) => setRowValue(row.id, v)}
+                        />
+                      ))}
+                </ValueSlot>
               </Group>
             );
           })
@@ -206,13 +216,15 @@ const GroupRows = ({
             <Text fz="sm" truncate>
               {property.label.trim() || property.field}
             </Text>
-            {property.field.trim() ? (
-              boundCell(bound, property, event.eventId, property.field)
-            ) : (
-              <Text c="dimmed" fz="xs">
-                set field
-              </Text>
-            )}
+            <ValueSlot>
+              {property.field.trim() ? (
+                boundCell(bound, property, event.eventId, property.field)
+              ) : (
+                <Text c="dimmed" fz="xs">
+                  set field
+                </Text>
+              )}
+            </ValueSlot>
           </Group>
         ))}
       </Stack>
@@ -223,7 +235,7 @@ const GroupRows = ({
       <Text fz="sm" truncate>
         {event.header}
       </Text>
-      {boundCell(bound, row, event.eventId, group.field)}
+      <ValueSlot>{boundCell(bound, row, event.eventId, group.field)}</ValueSlot>
     </Group>
   ));
 };

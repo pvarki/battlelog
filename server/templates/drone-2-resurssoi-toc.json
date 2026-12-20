@@ -199,6 +199,7 @@
               "columns": [
                 {
                   "id": "tehtava",
+                  "width": 164,
                   "kind": "text",
                   "field": "",
                   "label": "Tehtävänimi",
@@ -208,6 +209,7 @@
                 },
                 {
                   "id": "alue",
+                  "width": 112,
                   "kind": "text",
                   "field": "alue",
                   "label": "Alue",
@@ -217,6 +219,7 @@
                 },
                 {
                   "id": "pari",
+                  "width": 76,
                   "kind": "text",
                   "field": "pari.label",
                   "label": "Pari",
@@ -226,6 +229,7 @@
                 },
                 {
                   "id": "lentotyyppi",
+                  "width": 116,
                   "kind": "text",
                   "field": "lentotyyppi",
                   "label": "Lentotyyppi",
@@ -235,6 +239,7 @@
                 },
                 {
                   "id": "drone",
+                  "width": 140,
                   "kind": "text",
                   "field": "drone.label",
                   "label": "Drone",
@@ -244,6 +249,7 @@
                 },
                 {
                   "id": "lentaja",
+                  "width": 92,
                   "kind": "text",
                   "field": "lentaja",
                   "label": "Lentäjä",
@@ -256,7 +262,7 @@
                   "kind": "text",
                   "field": "",
                   "label": "Aloitus",
-                  "width": 74,
+                  "width": 120,
                   "source": "time",
                   "options": [],
                   "editable": false
@@ -266,7 +272,7 @@
                   "kind": "choice",
                   "field": "tila",
                   "label": "Tila",
-                  "width": 93,
+                  "width": 124,
                   "source": "data",
                   "options": [
                     {
@@ -305,6 +311,7 @@
                 },
                 {
                   "id": "varaus",
+                  "width": 92,
                   "kind": "text",
                   "field": "varaus",
                   "label": "Varaus",
@@ -314,6 +321,7 @@
                 },
                 {
                   "id": "kaytava",
+                  "width": 144,
                   "kind": "text",
                   "field": "kaytava.label",
                   "label": "Käytävä · korkeus",
@@ -332,6 +340,7 @@
                 },
                 {
                   "id": "hairinta_tarkistus",
+                  "width": 96,
                   "kind": "text",
                   "field": "hairinta_tarkistus",
                   "label": "Häirintä",
@@ -358,6 +367,7 @@
               "columns": [
                 {
                   "id": "h",
+                  "width": 108,
                   "kind": "text",
                   "field": "",
                   "label": "Käytävä",
@@ -367,6 +377,7 @@
                 },
                 {
                   "id": "reitti",
+                  "width": 176,
                   "kind": "text",
                   "field": "reitti",
                   "label": "Reitti",
@@ -376,6 +387,7 @@
                 },
                 {
                   "id": "tila",
+                  "width": 108,
                   "kind": "choice",
                   "field": "tila",
                   "label": "Tila",
@@ -407,6 +419,7 @@
                 },
                 {
                   "id": "huomio",
+                  "width": 180,
                   "kind": "text",
                   "field": "huomio",
                   "label": "Huomiot",
@@ -433,6 +446,7 @@
               "columns": [
                 {
                   "id": "kaytava",
+                  "width": 96,
                   "kind": "text",
                   "field": "kaytava",
                   "label": "Käytävä",
@@ -442,6 +456,7 @@
                 },
                 {
                   "id": "korkeus",
+                  "width": 132,
                   "kind": "text",
                   "field": "korkeus",
                   "label": "Korkeus (m)",
@@ -451,6 +466,7 @@
                 },
                 {
                   "id": "tila",
+                  "width": 108,
                   "kind": "choice",
                   "field": "tila",
                   "label": "Tila",
@@ -820,39 +836,6 @@
         "w": 30,
         "x": 18,
         "y": 16
-      }
-    },
-    {
-      "id": "50851555-1a94-42ce-8e6f-a368e309884d",
-      "type": "drone-weather",
-      "config": {},
-      "layout": {
-        "h": 20,
-        "w": 36,
-        "x": 0,
-        "y": 64
-      }
-    },
-    {
-      "id": "50b778d1-8642-42d3-bf3b-af08c4610533",
-      "type": "drone-weather",
-      "config": {},
-      "layout": {
-        "h": 20,
-        "w": 36,
-        "x": 0,
-        "y": 84
-      }
-    },
-    {
-      "id": "cea18479-89b8-4963-b4f7-427b66180776",
-      "type": "drone-weather",
-      "config": {},
-      "layout": {
-        "h": 20,
-        "w": 36,
-        "x": 0,
-        "y": 104
       }
     }
   ],

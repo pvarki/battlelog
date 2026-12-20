@@ -1,6 +1,12 @@
 import { expect, test } from "vitest";
 import type { BoundState } from "../../event-binding/paths.ts";
-import { compareCells, defaultFilters, matchesFilter } from "./table.ts";
+import {
+  compareCells,
+  DEFAULT_COLUMN_WIDTH,
+  defaultFilters,
+  headerWidth,
+  matchesFilter,
+} from "./table.ts";
 import type { TableColumn } from "./widget.ts";
 
 const ok = (value: string | number | boolean | null): BoundState => ({ state: "ok", value });
@@ -45,4 +51,16 @@ test("only active default filters are applied on open", () => {
       { ...col, id: "c" },
     ]),
   ).toEqual({ a: { text: "x" } });
+});
+
+test("an unresized column is as wide as its header, 96 px at least", () => {
+  const measure = (text: string) => text.length * 7;
+  const plain = { sortable: false, filterable: false };
+  expect(headerWidth("ID", measure, plain)).toBe(DEFAULT_COLUMN_WIDTH);
+  // 21 chars × 7 px + 24 px padding
+  expect(headerWidth("A rather long heading", measure, plain)).toBe(21 * 7 + 24);
+  // The sort arrow and filter button need room too.
+  expect(headerWidth("Tehtävänimi", measure, { sortable: true, filterable: true })).toBe(
+    Math.max(DEFAULT_COLUMN_WIDTH, 11 * 7 + 24 + 14 + 22),
+  );
 });
