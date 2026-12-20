@@ -8,9 +8,14 @@
     "dev": "pnpm -r --parallel dev",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
-    "check": "eslint . --max-warnings 0 && prettier --check .",
+    "check": "pnpm run \"/^check:(eslint|prettier)$/\"",
+    "check:eslint": "eslint . --max-warnings 0",
+    "check:prettier": "prettier --check .",
     "check:fix": "eslint . --fix --max-warnings 0 && prettier --write .",
-    "typecheck": "tsc -p . --noEmit && tsc -p web --noEmit && tsc -p rm-guide --noEmit"
+    "typecheck": "pnpm run \"/^typecheck:/\"",
+    "typecheck:server": "tsc -p . --noEmit",
+    "typecheck:web": "tsc -p web --noEmit",
+    "typecheck:rm-guide": "tsc -p rm-guide --noEmit"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
