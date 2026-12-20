@@ -33,6 +33,19 @@ export type BoundValue = string | number | boolean | string[] | null;
 export const isStringList = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((item) => typeof item === "string");
 
+/** The items of a list as text, for display only: empties dropped, objects by label or as JSON. */
+export const listItemsText = (list: unknown[]): string[] =>
+  list.flatMap((item) => {
+    if (item === null || item === undefined || item === "") return [];
+    if (typeof item !== "object") return [String(item)];
+    const label = (item as { label?: unknown }).label;
+    return [typeof label === "string" ? label : JSON.stringify(item)];
+  });
+
+/** The picks a multiple choice cell shows: a single value left by an earlier field type counts as one. */
+export const picksOf = (value: BoundValue): string[] =>
+  Array.isArray(value) ? value : value === null || value === "" ? [] : [String(value)];
+
 export type BoundState =
   | { state: "loading" }
   | { state: "missing-event" }
