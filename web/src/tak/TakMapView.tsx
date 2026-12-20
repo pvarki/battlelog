@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { answerPick, cancelPick, usePickRequest } from "../map-pick.ts";
 import { useNow } from "../use-now.ts";
+import { useIsMobile } from "../viewport.ts";
 import { useTakSession } from "./connect.ts";
 import type { Position, TakItem } from "./cot.ts";
 import type { Brightness } from "./display.ts";
@@ -103,6 +104,11 @@ export const TakMapView = ({
   onMap,
 }: Props) => {
   useTakSession();
+  // The Map page is desktop only, so phones are offered no way to it.
+  const canOpenMap = !useIsMobile();
+  const offeredActions = canOpenMap
+    ? cardActions
+    : new Set([...cardActions].filter((action) => action !== "openInMap"));
   const picture = useTakItems();
   const takTracks = useTakTracks();
   const status = useTakStatus();
@@ -231,7 +237,7 @@ export const TakMapView = ({
     select && !selectedOutside && selected ? (
       <SelectionCard
         item={selected}
-        actions={cardActions}
+        actions={offeredActions}
         coordFormat={settings.coordFormat}
         now={now}
         onCentre={hasPosition(selected) ? () => centreOn(selected) : undefined}
@@ -242,7 +248,7 @@ export const TakMapView = ({
     ) : select && !selectedOutside && !selected && selectedEvent ? (
       <SelectionCard
         event={selectedEvent}
-        actions={cardActions}
+        actions={offeredActions}
         coordFormat={settings.coordFormat}
         now={now}
         onCentre={
@@ -328,7 +334,7 @@ export const TakMapView = ({
                 onShownLayers={setOwnLayers}
               />
             )}
-            {controls.has("openInMap") && (
+            {canOpenMap && controls.has("openInMap") && (
               <ActionIcon
                 variant="default"
                 size="md"

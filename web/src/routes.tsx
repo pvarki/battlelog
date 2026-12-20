@@ -33,7 +33,7 @@ import { RssFeedsPage } from "./pages/RssFeedsPage.tsx";
 import { RuleManager } from "./rules/RuleManager.tsx";
 import { useStoredSetting } from "./stored-setting.ts";
 import { TakIndicator } from "./tak/TakIndicator.tsx";
-import { useIsMobile } from "./viewport.ts";
+import { MOBILE_QUERY, useIsMobile } from "./viewport.ts";
 
 // The current page renders full-strength; elsewhere links stay dimmed.
 const CURRENT = { color: "var(--mantine-color-dark-0)", fontWeight: 600 };
@@ -216,7 +216,7 @@ const Shell = ({
                     Views
                   </NavLink>
                   <NavLink to="/events">Events</NavLink>
-                  <NavLink to="/map">Map</NavLink>
+                  {!isMobile && <NavLink to="/map">Map</NavLink>}
                 </Group>
                 <Group gap="md" ml="auto" wrap="nowrap">
                   {onView && !settingsOnPage && (
@@ -429,6 +429,14 @@ export const mapRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/map",
   validateSearch: (search: unknown) => mapSearchSchema.parse(search),
+  // Desktop only. A phone gets a shared link's spot (MapPage); with nothing shared, Views.
+  // ("stay" is a selection changing the address on the Map itself.)
+  beforeLoad: ({ cause, search }) => {
+    const shared = search.tak || search.event || search.at;
+    if (cause !== "stay" && !shared && window.matchMedia(MOBILE_QUERY).matches) {
+      throw redirect({ to: "/", replace: true });
+    }
+  },
   component: lazyRouteComponent(() => import("./pages/MapPage.tsx"), "MapPage"),
 });
 
