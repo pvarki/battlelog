@@ -231,6 +231,29 @@
   border-radius: var(--mantine-radius-sm);
 }
 
+/* The gap a dragged view or group will drop into: the rows part around a line. */
+.nav-drop-line {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  overflow: hidden;
+  animation: nav-drop-open 120ms ease-out;
+}
+
+.nav-drop-line::before {
+  content: "";
+  flex: 1;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--mantine-primary-color-filled);
+}
+
+@keyframes nav-drop-open {
+  from {
+    height: 0;
+  }
+}
+
 /* Sections: breathing room above each top-level group, tighter when nested. */
 .nav-section {
   margin-top: var(--mantine-spacing-md);
@@ -404,6 +427,54 @@
 /* WCAG 2.2 AA's 24px touch target: Mantine's sm icon button is 22px at a 16px root, 19px on the map's 14px one. */
 .mantine-ActionIcon-root {
   --ai-size-sm: 24px;
+}
+
+/* Editing is announced across the top of the view, under its name. */
+.view-bar[data-editing] {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  /* Out over the page's own padding, so it runs from frame to frame. */
+  margin-inline: calc(-1 * var(--mantine-spacing-xs));
+  margin-top: -2px;
+  background: var(--mantine-color-accent-8);
+  color: var(--mantine-color-white);
+}
+
+.view-bar[data-editing] .mantine-Text-root:not([data-error]),
+.view-bar[data-editing] .mantine-Title-root {
+  color: var(--mantine-color-white) !important;
+}
+
+.view-bar[data-editing] [data-error] {
+  padding: 2px 8px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-7);
+}
+
+/* The frame says the whole view is being edited. It is there unseen outside edit
+ * mode too, so turning it on moves nothing. */
+.view-page {
+  border: 3px solid transparent;
+}
+
+.view-page[data-editing] {
+  border-color: var(--mantine-color-accent-8);
+}
+
+/* The Done button calling attention to itself. */
+.done-hint {
+  animation: done-hint 600ms ease-in-out 3;
+}
+
+@keyframes done-hint {
+  50% {
+    box-shadow: 0 0 0 4px var(--mantine-color-accent-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .done-hint {
+    animation-duration: 1ms;
+  }
 }
 
 /* A settings sub-view puts its own header in the drawer title, replacing the widget's. */

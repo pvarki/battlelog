@@ -11,28 +11,19 @@ import {
   TextInput,
   UnstyledButton,
 } from "@mantine/core";
-import {
-  IconChevronDown,
-  IconDots,
-  IconSearch,
-  IconStar,
-  IconStarFilled,
-} from "@tabler/icons-react";
+import { IconChevronDown, IconDots, IconSearch } from "@tabler/icons-react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import type { DashboardResponse } from "../api.ts";
 import { Placeholder } from "../components/Placeholder.tsx";
 import { useStoredSetting } from "../stored-setting.ts";
-import { FAVORITES_KEY, type Filter, NAV_FILTER_KEY } from "./nav-prefs.ts";
-import { splitPath } from "./tree.ts";
-
-const byName = (a: { leaf: string }, b: { leaf: string }) =>
-  a.leaf.localeCompare(b.leaf, undefined, { numeric: true });
+import { HIDDEN_KEY, ORDER_KEY } from "./nav-prefs.ts";
+import { buildTree, splitPath, type TreeNode } from "./tree.ts";
 
 /**
  * The phone's views panel: the desktop side panel as a slide-in sheet, opened
  * from Views in the top bar. A plain picker — whole row tappable, no
- * create/rename/delete/import/templates and no starring: managing views is
+ * create/rename/delete/import/templates and no hiding: managing views is
  * desktop work, a phone is for getting to one.
  */
 export const MobileViews = ({
@@ -47,19 +38,14 @@ export const MobileViews = ({
   const { dashboardId } = useParams({ strict: false });
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
-  // Same keys as the desktop panel: favorites follow the device, not the view.
-  const [filter, setFilter] = useStoredSetting<Filter>({
-    key: NAV_FILTER_KEY,
-    defaultValue: "all",
-  });
-  const [favorites] = useStoredSetting<string[]>({ key: FAVORITES_KEY, defaultValue: [] });
+  // Same key as the desktop panel: hiding follows the device.
+  const [hidden] = useStoredSetting<string[]>({ key: HIDDEN_KEY, defaultValue: [] });
+  const [order] = useStoredSetting<string[]>({ key: ORDER_KEY, defaultValue: [] });
   // Everything is open until the user folds a section; the choice is remembered.
   const [folded, setFolded] = useStoredSetting<string[]>({
     key: "battlelog.mobile.folded",
     defaultValue: [],
   });
-  const onlyFavorites = filter === "favorites";
-  const toggleFilter = () => setFilter(onlyFavorites ? "all" : "favorites");
   const closeSearch = () => {
     setSearching(false);
     setQuery("");
@@ -69,21 +55,25 @@ export const MobileViews = ({
     onClose();
   };
 
+  // The panel's order, flattened.
+  const flat = (nodes: TreeNode[]): string[] =>
+    nodes.flatMap((n) => (n.kind === "folder" ? flat(n.children) : [n.id]));
+  const ranked = flat(
+    buildTree(
+      dashboards.filter((d) => !d.isTemplate),
+      order,
+    ),
+  );
   const q = query.trim().toLowerCase();
   const entries = dashboards
     .filter(
-      (d) =>
-        !d.isTemplate &&
-        (!onlyFavorites || favorites.includes(d.id)) &&
-        (!q || d.name.toLowerCase().includes(q)),
+      (d) => !d.isTemplate && !hidden.includes(d.id) && (!q || d.name.toLowerCase().includes(q)),
     )
     .map((d) => ({ d, ...splitPath(d.name) }))
-    .sort(byName);
+    .sort((a, b) => ranked.indexOf(a.d.id) - ranked.indexOf(b.d.id));
   // Nested folders share one header ("Ops / Medical"): indentation costs too
-  // much of a phone's width. Folders first, loose views last, as in the panel.
-  const sections = [...new Set(entries.map((e) => e.folder).filter(Boolean))].sort((a, b) =>
-    a.localeCompare(b, undefined, { numeric: true }),
-  );
+  // much of a phone's width. In the panel's order, loose views last.
+  const sections = [...new Set(entries.map((e) => e.folder).filter(Boolean))];
   const loose = entries.filter((e) => !e.folder);
   const toggle = (folder: string) =>
     setFolded((f) => (f.includes(folder) ? f.filter((x) => x !== folder) : [...f, folder]));
@@ -137,18 +127,18 @@ export const MobileViews = ({
       <Box flex={1} mih={0} style={{ overflowY: "auto" }}>
         {entries.length === 0 ? (
           <Placeholder
-            title={q ? "No matches" : onlyFavorites ? "No favorites" : "No views yet"}
+            title={q ? "No matches" : hidden.length > 0 ? "All views hidden" : "No views yet"}
             detail={
               q
                 ? "Try a different search."
-                : onlyFavorites
-                  ? "Star a view on a desktop screen to see it here."
+                : hidden.length > 0
+                  ? "Unhide views on a desktop screen to see them here."
                   : "Views are created and managed on a desktop screen."
             }
           />
         ) : q ? (
           // Flat with the folder as a subtitle: a match inside a folded section
-          // would be invisible. Favorites keep their folders.
+          // would be invisible.
           <Stack gap="xs">{entries.map((e) => card(e, e.folder || undefined))}</Stack>
         ) : (
           <Stack gap="lg">
@@ -199,28 +189,8 @@ export const MobileViews = ({
             <Menu.Item leftSection={<IconSearch size={16} />} onClick={() => setSearching(true)}>
               Search views
             </Menu.Item>
-            <Menu.Item
-              leftSection={onlyFavorites ? <IconStarFilled size={16} /> : <IconStar size={16} />}
-              onClick={toggleFilter}
-            >
-              {onlyFavorites ? "Show all views" : "Show only favorites"}
-            </Menu.Item>
           </Menu.Dropdown>
         </Menu>
-        {/* The filter the menu turned on stays visible, and one tap away from off. */}
-        {onlyFavorites && (
-          <ActionIcon
-            ml="auto"
-            variant="subtle"
-            color="gray"
-            c="white"
-            size="xl"
-            aria-label="Showing favorites — show all views"
-            onClick={toggleFilter}
-          >
-            <IconStarFilled size={20} />
-          </ActionIcon>
-        )}
       </Group>
     </Drawer>
   );
