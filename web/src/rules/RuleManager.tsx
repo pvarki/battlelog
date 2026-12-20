@@ -46,7 +46,7 @@ const RULES_HELP: WidgetHelp = {
     "A rule watches one field of one event type. When it takes the chosen value, every event the source points to gets its field changed.",
     "When the watched field changes to anything else, or the reference changes, the target is released; at the completion value it is completed instead.",
     "Rules run on the server with every event write. A reserved target changes only through the event that holds it, and an exclusive target is held by one event at a time.",
-    "Only configured rule editors can save rules, and a rule acts only while it is enabled.",
+    "Rules affect the whole deployment. A rule acts only while it is enabled.",
   ],
 };
 

@@ -4,6 +4,7 @@ import { makeEventRow } from "./db/test-helpers.ts";
 import * as events from "./services/events/events.service.ts";
 
 const ingress = "traefik.traefik-system.serviceaccount.identity.linkerd.cluster.local";
+let ruleEditors = "*";
 const rm = "rmapi.opendefence-system.serviceaccount.identity.linkerd.cluster.local";
 const uri = "https://bo.example.test/";
 vi.mock("varlock/env", () => ({
@@ -11,6 +12,9 @@ vi.mock("varlock/env", () => ({
     BASE_URL: "/",
     LOG_LEVEL: "silent",
     OPENDEFENCE_MODE: true,
+    get RULE_EDITORS() {
+      return ruleEditors;
+    },
     RM_API_ENABLED: true,
     get OPENDEFENCE_INGRESS_IDENTITY() {
       return ingress;
@@ -86,25 +90,47 @@ test("the first heartbeat resumes across renewal when a smaller UUID commits lat
   }
 });
 
-test("browser requests need the trusted peer and RM's positive callsign verdict", async () => {
-  const app = createApp();
-  for (const [peer, valid, callsign, status] of [
-    [rm, "true", "TEST", 403],
-    [ingress, "false", "TEST", 401],
-    [ingress, "true", "", 401],
-    [ingress, "true", "TEST", 400],
-  ] as const) {
-    // Invalid application input reaches validation only after authentication.
-    const res = await app.request("/api/v1/dashboards", {
+test.each(["dashboards", "event-rules"])(
+  "%s writes need the trusted peer and a verified callsign",
+  async (path) => {
+    const app = createApp();
+    for (const [peer, valid, callsign, status] of [
+      [rm, "true", "TEST", 403],
+      [ingress, "false", "TEST", 401],
+      [ingress, "true", "", 401],
+      [ingress, "true", "TEST", 400],
+    ] as const) {
+      // Invalid application input reaches validation only after authentication.
+      const res = await app.request(`/api/v1/${path}`, {
+        method: "POST",
+        headers: {
+          "l5d-client-id": peer,
+          Callsign: callsign,
+          "Callsign-Valid": valid,
+          "content-type": "application/json",
+        },
+        body: "{}",
+      });
+      expect(res.status).toBe(status);
+    }
+  },
+);
+
+test.each([
+  ["", 403],
+  ["ALPHA,BRAVO", 403],
+  ["ALPHA, TEST", 400],
+  ["ALPHA, *", 403],
+] as const)("rule editors %j retain explicit access control", async (editors, status) => {
+  ruleEditors = editors;
+  try {
+    const result = await createApp().request("/api/v1/event-rules", {
       method: "POST",
-      headers: {
-        "l5d-client-id": peer,
-        Callsign: callsign,
-        "Callsign-Valid": valid,
-        "content-type": "application/json",
-      },
+      headers: { "l5d-client-id": ingress, "Callsign-Valid": "true", Callsign: "TEST" },
       body: "{}",
     });
-    expect(res.status).toBe(status);
+    expect(result.status).toBe(status);
+  } finally {
+    ruleEditors = "*";
   }
 });
