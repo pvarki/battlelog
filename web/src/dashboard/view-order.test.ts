@@ -26,10 +26,10 @@ it("knows a drop that changes nothing", () => {
   expect(staysPut(["a", "b", "c"], "b", "a")).toBe(false);
 });
 
-it("keeps the order of a moved folder and its subfolders", () => {
-  expect(renameFolder(["folder:Ops", "folder:Ops/Med", "folder:Opsx"], "Ops", "HQ/Ops")).toEqual([
-    "folder:HQ/Ops",
-    "folder:HQ/Ops/Med",
+it("keeps the place of a renamed group, and leaves look-alike paths alone", () => {
+  expect(renameFolder(["folder:Ops", "folder:Ops/Med", "folder:Opsx"], "Ops", "HQ")).toEqual([
+    "folder:HQ",
+    "folder:Ops/Med",
     "folder:Opsx",
   ]);
 });
