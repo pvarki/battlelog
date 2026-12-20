@@ -561,7 +561,7 @@ export const DashboardNav = ({
   return (
     <Stack gap="xs" h="100%" p="xs" data-editing={editing || undefined}>
       {tools && (
-        <Group gap={4} wrap="nowrap">
+        <Group gap={4} wrap="nowrap" data-tour="view-tools">
           {actions.map(({ label, Icon, run }) => (
             <Tooltip key={label} label={label}>
               <ActionIcon
