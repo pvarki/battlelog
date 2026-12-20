@@ -22,7 +22,7 @@ import { Placeholder } from "../../components/Placeholder.tsx";
 import { formatAge } from "../../time.ts";
 import { useNow } from "../../use-now.ts";
 import { type RecipientGroup, SendTo } from "../contacts/SendTo.tsx";
-import type { TakItem } from "../cot.ts";
+import type { CotEvent, TakItem } from "../cot.ts";
 import { download } from "../download.ts";
 import type { Sender } from "../identity.ts";
 import { InboxSection } from "../inbox/InboxSection.tsx";
@@ -44,6 +44,7 @@ import {
   publishPlan,
   removeFromPlan,
   renamePlan,
+  replacementProblem,
   setActivePlan,
 } from "./plans.ts";
 
@@ -61,6 +62,11 @@ type Props = {
   contacts: RecipientGroup[];
   /** Who this browser writes to TAK missions as; undefined without a callsign. */
   clientUid: string | undefined;
+  /**
+   * Hears what a broadcast sent to TAK, so the feeds that hold a changed item can be told of the change;
+   * `replaces` names the corridor each replacement took over from.
+   */
+  onPublished?: (events: CotEvent[], replaces: Record<string, string>) => void;
   /** The plan shown in full, or undefined for the list. */
   open: string | undefined;
   onOpen: (id: string | undefined) => void;
@@ -91,10 +97,16 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
 
   const publishAll = async () => {
     if (props.publishReason || publishing || !drafts.length) return;
+    const problem = replacementProblem(plan, uids);
+    if (problem) {
+      notifications.show({ color: "danger", title: "Nothing was broadcast", message: problem });
+      return;
+    }
     setPublishing(true);
-    const { sent, kept } = await publishPlan(plan, uids);
+    const { sent, kept, published, replaces } = await publishPlan(plan, uids);
     setPicked(new Set());
     setPublishing(false);
+    props.onPublished?.(published, replaces);
     notifications.show(
       kept
         ? {
@@ -227,7 +239,11 @@ const PlanDetail = ({ plan, onBack, ...props }: Props & { plan: Plan; onBack: ()
           contacts={props.contacts}
           note="It arrives as a data package; the drafts stay here. Photos stay in this browser: send an item from its details to include them."
           disabledReason={drafts.length === 0 ? "The plan is empty" : props.publishReason}
-          onSend={(callsigns) => sendPlan(planSubset(plan, uids), props.sender, callsigns)}
+          onSend={async (callsigns) => {
+            const problem = replacementProblem(plan, uids);
+            if (problem) throw new Error(problem);
+            await sendPlan(planSubset(plan, uids), props.sender, callsigns);
+          }}
         />
         <Text fz="xs" c="dimmed">
           Sends {scope}. Only the people you pick get a copy; TAK keeps the package for them.

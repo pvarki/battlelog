@@ -22,6 +22,7 @@ test("only BattleLog's settings travel, and come back as they were", () => {
     "battlelog.matrix.session": '{"accessToken":"secret"}',
     "battlelog.dashboards": '[{"url":"https://x/?token=cached"}]',
     "battlelog.tak.activePlan": '"p1"',
+    "battlelog.tak.units": '{"tak":"https://tak.a.test:8443","units":[]}',
     "someone-else": "x",
   });
   const to = memoryStorage({ "battlelog.tak.mgrsGrid": "false" });
@@ -32,6 +33,15 @@ test("only BattleLog's settings travel, and come back as they were", () => {
   expect(settingsFile(from)).not.toContain("secret");
   expect(settingsFile(from)).not.toContain("cached");
   expect(to.getItem("battlelog.tak.activePlan")).toBeNull();
+  // The unit list a browser kept stays with its own TAK: neither exported nor taken from a file.
+  expect(settingsFile(from)).not.toContain("battlelog.tak.units");
+  expect(to.getItem("battlelog.tak.units")).toBeNull();
+  const planted = JSON.stringify({
+    app: "battlelog-settings",
+    version: 1,
+    settings: { "battlelog.tak.units": "[]", "battlelog.tak.mgrsGrid": "true" },
+  });
+  expect(readSettingsFile(planted)).toEqual({ "battlelog.tak.mgrsGrid": "true" });
 });
 
 test("a file that isn't ours says so, and foreign keys inside one are dropped", () => {

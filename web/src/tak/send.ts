@@ -1,9 +1,11 @@
-import { editEvent, ensureChild } from "./commands.ts";
+import { areaClockProblem, editEvent, ensureChild } from "./commands.ts";
 import type { CotEvent, TakItem } from "./cot.ts";
 import { itemPackage, sendDataPackage } from "./datapackage.ts";
 import type { Sender } from "./identity.ts";
 import { labelOf } from "./items.ts";
 import {
+  draftSendProblem,
+  endsFirst,
   exportPlan,
   type Plan,
   planAccountVerified,
@@ -36,6 +38,11 @@ export const addressedEvent = (item: TakItem, callsigns: string[], now = Date.no
 
 /** The addressed copy isn't applied here: it would carry its recipients into the next ordinary edit. */
 export const sendItem = (item: TakItem, callsigns: string[]) => {
+  const replacement = draftSendProblem(item.uid);
+  if (replacement) throw new Error(replacement);
+  // Before the re-stamp: an area refused here must not use up a `mod`.
+  const clock = areaClockProblem([item.event]);
+  if (clock) throw new Error(clock);
   if (!sendCot(addressedEvent(item, callsigns), { local: false }))
     throw new Error("Not connected to TAK");
 };
@@ -51,12 +58,17 @@ export const sendItemWithFiles = async (
   sender: Sender,
   callsigns: string[],
 ) => {
+  const replacement = draftSendProblem(item.uid);
+  if (replacement) throw new Error(replacement);
   const packed = await Promise.all(
     files.map(async (file) => ({
       name: file.name,
       bytes: new Uint8Array(await file.arrayBuffer()),
     })),
   );
+  // Before the package goes: the item inside it is stamped as the plain send is.
+  const clock = areaClockProblem([item.event]);
+  if (clock) throw new Error(clock);
   const event = editEvent(item, (detail) => childNamed(detail, "marti")?.remove());
   const zip = itemPackage(item, event, packed);
   await sendDataPackage(
@@ -71,7 +83,9 @@ export const sendItemWithFiles = async (
 
 /** The plan as a data package for `callsigns`; ATAK imports its items on receipt. */
 export const sendPlan = async (plan: Plan, sender: Sender, callsigns: string[]) => {
-  const zip = new Uint8Array(await exportPlan(reissuePlan(plan)).arrayBuffer());
+  const clock = areaClockProblem(plan.entries.map((entry) => entry.event));
+  if (clock) throw new Error(clock);
+  const zip = new Uint8Array(await exportPlan(reissuePlan(endsFirst(plan))).arrayBuffer());
   if (!(await planAccountVerified(plan))) throw new Error("Plan account could not be verified");
   await sendDataPackage(zip, `${safeZipName(plan.name)}.zip`, plan.name, sender, callsigns);
 };

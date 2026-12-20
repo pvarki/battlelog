@@ -1,7 +1,16 @@
 // @vitest-environment happy-dom
-import { expect, test } from "vitest";
-import { deleteEvent, editEvent, setCallsign, setRemarks } from "./commands.ts";
+import { notifications } from "@mantine/notifications";
+import { expect, test, vi } from "vitest";
+import { noteServerDate } from "../server-clock.ts";
+import { deleteEvent, editEvent, publish, setCallsign, setRemarks } from "./commands.ts";
+import { corridorUid } from "./corridors/test-corridor.ts";
 import { type CotEvent, toChange } from "./cot.ts";
+
+const mocks = vi.hoisted(() => ({ sendCot: vi.fn<(event: CotEvent) => boolean>(() => true) }));
+vi.mock("./session.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./session.ts")>()),
+  sendCot: mocks.sendCot,
+}));
 
 const event: CotEvent = {
   uid: "hostile-1",
@@ -74,4 +83,56 @@ test("classification markings travel with the edit", () => {
     access: "Unclassified",
     caveat: "FOUO",
   });
+});
+
+test("an area isn't sent while this computer's clock is unchecked or off from the server's, and says why", async () => {
+  vi.useFakeTimers({ now: Date.parse("2026-12-19T12:00:00Z") });
+  vi.stubGlobal("fetch", async () => new Response("", { status: 404 }));
+  const serverSays = (offsetMs: number) =>
+    noteServerDate({
+      headers: new Headers({ Date: new Date(Date.now() + offsetMs).toUTCString() }),
+    });
+  const area = { ...event, uid: corridorUid(1), type: "u-d-f" };
+  const send = async (e: CotEvent) => {
+    const sent = publish(e);
+    await vi.advanceTimersByTimeAsync(5_000);
+    return sent;
+  };
+  const shown = vi.spyOn(notifications, "show");
+  const said = () => shown.mock.calls.map(([n]) => n.message);
+  try {
+    // No time from the server yet: nothing says the clock is right.
+    expect(await send(area)).toBe(false);
+    expect(mocks.sendCot).not.toHaveBeenCalled();
+    serverSays(30 * 60_000);
+    expect(await send(area)).toBe(false);
+    expect(mocks.sendCot).not.toHaveBeenCalled();
+    expect(said()).toEqual([
+      expect.stringMatching(/server hasn't given its time yet/),
+      expect.stringMatching(/clock is 30 min behind BattleLog's server/),
+    ]);
+    // Anything else, and the area once the clock is right, goes out.
+    await send(event);
+    serverSays(0);
+    await send(area);
+    expect(mocks.sendCot.mock.calls.map(([e]) => e.uid)).toEqual(["hostile-1", area.uid]);
+    expect(shown).toHaveBeenCalledTimes(2);
+  } finally {
+    shown.mockRestore();
+    serverSays(0);
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
+});
+
+test("a delete of an area is never sent, whoever asks", async () => {
+  mocks.sendCot.mockClear();
+  const area = {
+    ...item(),
+    uid: corridorUid(2),
+    type: "u-d-f",
+    event: { ...event, uid: corridorUid(2) },
+  };
+  expect(await publish(deleteEvent(area))).toBe(false);
+  expect(mocks.sendCot).not.toHaveBeenCalled();
 });

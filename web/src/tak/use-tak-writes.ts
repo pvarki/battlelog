@@ -1,5 +1,8 @@
+import { notifications } from "@mantine/notifications";
 import { useState } from "react";
+import { newerCopy } from "./corridors/held.ts";
 import { type CotEvent, type TakItem, toChange } from "./cot.ts";
+import { labelOf } from "./items.ts";
 import {
   draftOf,
   editPlan,
@@ -10,7 +13,7 @@ import {
   type PlansState,
 } from "./plans/plans.ts";
 import { takStore } from "./session.ts";
-import { type UndoStep, withStep } from "./undo.ts";
+import { overtaken, type UndoStep, withoutItem, withStep } from "./undo.ts";
 
 /**
  * Map changes are kept in this browser, in the active plan or else in My
@@ -39,35 +42,48 @@ export const useTakWrites = ({
         : undefined);
   const target = () => activePlan ?? ensureLocalPlan();
   const targetId = activePlan?.id ?? LOCAL_PLAN_ID;
-  const stageAll = (plan: Plan, events: CotEvent[]) => {
+  const stageAll = (plan: Plan, events: CotEvent[], replaces?: string) => {
     const add: PlanEntry[] = [];
     const remove: string[] = [];
     for (const event of events) {
       const existing = takStore.get(event.uid) ?? missionItem(event.uid);
+      const draft = draftOf(plan, event.uid);
       // Deleting an item that exists only in the plan just drops its draft.
-      if (toChange(event)?.kind === "delete" && !existing && draftOf(plan, event.uid))
-        remove.push(event.uid);
-      else add.push({ event, basedOn: existing?.time });
+      if (toChange(event)?.kind === "delete" && !existing && draft) remove.push(event.uid);
+      else {
+        // A later edit of a replacement still replaces the same corridor.
+        const replaced = replaces ?? draft?.replaces;
+        add.push({ event, basedOn: existing?.time, ...(replaced && { replaces: replaced }) });
+      }
     }
     editPlan(plan, { add, remove });
   };
   const [undoSteps, setUndoSteps] = useState<UndoStep[]>([]);
-  /** Stages one action's changes and remembers how to take them back. */
-  const submitAll = (events: CotEvent[]) => {
-    if (events.length === 0 || writeReason) return;
+  /**
+   * Stages one action's changes and remembers how to take them back; says per event whether
+   * it was staged. `undo: false` records nothing, for a change that undo could not safely reverse.
+   * `replaces` is the uid of the corridor these replace, whose feeds they join when broadcast.
+   */
+  const submitAll = (
+    events: CotEvent[],
+    { undo = true, replaces }: { undo?: boolean; replaces?: string } = {},
+  ): Promise<boolean[]> => {
+    if (writeReason) return Promise.resolve(events.map(() => false));
+    if (events.length === 0) return Promise.resolve([]);
     const plan = target();
     // From the store and the stored plan: two quick changes would both see the last render's state.
     const changes = events.map((after) => {
       const draft = draftOf(plan, after.uid) ?? null;
       const drafted = draft && toChange(draft.event);
+      // A corridor's later copy, live or in a feed: undo puts back the one phones hold, not an older one.
       const before =
         (drafted?.kind === "upsert" ? drafted.item : undefined) ??
-        takStore.get(after.uid) ??
-        missionItem(after.uid);
+        newerCopy(takStore.get(after.uid), missionItem(after.uid));
       return { before, after, draft };
     });
-    setUndoSteps((steps) => withStep(steps, { planId: plan.id, changes }));
-    stageAll(plan, events);
+    if (undo) setUndoSteps((steps) => withStep(steps, { planId: plan.id, changes }));
+    stageAll(plan, events, replaces);
+    return Promise.resolve(events.map(() => true));
   };
   /** Keeps the photo with the item's draft here; nothing is uploaded. */
   const attachPhoto = (item: TakItem, photo: File) => {
@@ -85,7 +101,9 @@ export const useTakWrites = ({
       ],
     });
   };
-  const submit = (event: CotEvent) => submitAll([event]);
+  /** Drops a corridor's earlier undo steps, for when it changed version. */
+  const forget = (uid: string) => setUndoSteps((steps) => withoutItem(steps, uid));
+  const submit = (event: CotEvent) => void submitAll([event]);
   const readOnlyReason = (item: TakItem) => {
     if (writeReason) return writeReason;
     if (item.team) return "A TAK user's own position comes from their device";
@@ -104,10 +122,21 @@ export const useTakWrites = ({
     if (!latestStep || undoReason) return;
     const plan = target();
     setUndoSteps(undoSteps.slice(0, -1));
+    // The live copy or a feed's, whichever is later: either may carry someone else's change.
+    const held = (uid: string) => newerCopy(takStore.get(uid), missionItem(uid));
+    const changedSince = new Set<string>();
+    for (const item of overtaken(latestStep, held)) {
+      changedSince.add(item.uid);
+      notifications.show({
+        color: "warning",
+        message: `${labelOf(item)} was changed on TAK by ${item.corridor?.by ?? "someone else"} since, so Undo left it as it is.`,
+      });
+    }
     const add: PlanEntry[] = [];
     const remove: string[] = [];
     for (const { before, after, draft } of latestStep.changes) {
       if (before && !canChange(before)) continue;
+      if (changedSince.has(after.uid)) continue;
       const photos = draftOf(plan, after.uid)?.photos;
       if (draft) add.push(draft);
       // Photos attached since stay with the item as it was.
@@ -120,6 +149,7 @@ export const useTakWrites = ({
     writeReason,
     submitAll,
     submit,
+    forget,
     attachPhoto,
     readOnlyReason,
     canChange,

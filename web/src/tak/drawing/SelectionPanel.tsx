@@ -21,6 +21,8 @@ type Props = {
   /** How many of the selected items this user may move and delete. */
   movable: number;
   deletable: number;
+  /** How many of the selected items are areas, which can be moved but never deleted. */
+  areas?: number;
   moving: boolean;
   onMove: () => void;
   onCancelMove: () => void;
@@ -39,12 +41,13 @@ type Props = {
   children?: ReactNode;
 };
 
-const hintFor = ({ items, movable, deletable, moving }: Props) => {
+const hintFor = ({ items, movable, deletable, areas = 0, moving }: Props) => {
   const count = items.length;
   if (moving) return "Click where the middle of the group goes.";
-  const locked = count - Math.min(movable, deletable);
+  const locked = count - Math.min(movable, deletable + areas);
   const lockedNote = locked > 0 ? ` ${locked} of them can't be changed from here.` : "";
-  return `Shift-click, Shift-drag or the lasso (Tools) adds or removes items.${lockedNote}`;
+  const areaNote = areas > 0 ? " Areas are never deleted: end them instead." : "";
+  return `Shift-click, Shift-drag or the lasso (Tools) adds or removes items.${lockedNote}${areaNote}`;
 };
 
 /** ATAK's "+" on the Hashtags list: one tag added to every picked item. */
