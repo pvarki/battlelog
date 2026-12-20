@@ -1,6 +1,7 @@
 import { Button, Modal, Stack, Text } from "@mantine/core";
 import { useState } from "react";
 import { api, type EventResponse } from "../../api.ts";
+import { useHeldForDone } from "../../dashboard/editing-context.ts";
 import { getPath, setPath } from "../../event-binding/paths.ts";
 import { type ImageItem, readImages } from "../../media/images.ts";
 import { ImageEditor } from "../../media/Images.tsx";
@@ -15,6 +16,7 @@ export function ImageCell({
   field: string;
   editable: boolean;
 }) {
+  const held = useHeldForDone();
   const items = readImages(getPath(event.data, field));
   const [base, setBase] = useState<EventResponse | null>(null),
     [draft, setDraft] = useState<ImageItem[]>([]),
@@ -46,6 +48,7 @@ export function ImageCell({
           variant="subtle"
           size="compact-xs"
           onClick={() => {
+            if (held()) return;
             setBase(event);
             setDraft(items);
             setError("");

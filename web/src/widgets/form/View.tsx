@@ -21,9 +21,11 @@ import { DateTimePicker } from "@mantine/dates";
 import { notifications } from "@mantine/notifications";
 import { IconCurrentLocation, IconMapPin } from "@tabler/icons-react";
 import { getRouteApi } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from "react";
+import { lazy, Suspense, useContext, useEffect, useEffectEvent, useRef, useState } from "react";
 import { api, type EventResponse } from "../../api.ts";
 import { Placeholder } from "../../components/Placeholder.tsx";
+import { EditingContext } from "../../dashboard/editing-context.ts";
+import { pointToDone } from "../../dashboard/panel-state.ts";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { matchesEventFilter, queryFor } from "../../event-binding/filter.ts";
 import { eventLabel } from "../../event-binding/paths.ts";
@@ -98,6 +100,7 @@ import { ImageEditor } from "../../media/Images.tsx";
 import { ImageStrip } from "../../media/ImageViewer.tsx";
 
 const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
+  const editingView = useContext(EditingContext);
   const [uploads, setUploads] = useState(0);
   const [values, setValues] = useState<FormValues>({});
   const [status, setStatus] = useState<Status>("idle");
@@ -262,6 +265,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
   };
 
   const submit = async () => {
+    if (editingView) return pointToDone();
     if (uploads) return;
     const missing = missingRequired(config, values);
     if (missing.length) {
@@ -404,6 +408,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
                 size="compact-xs"
                 variant="default"
                 onClick={async () => {
+                  if (editingView) return pointToDone();
                   const results = await Promise.all(
                     failedWriteBacks.map((f) => runWriteBacks(f.pending, f.submitted)),
                   );
@@ -472,6 +477,8 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
             <Button
               size="xs"
               onClick={submit}
+              // Looks off but still takes the click, to say where Done is.
+              data-disabled={editingView || undefined}
               loading={status === "sending"}
               disabled={visible.length === 0 || uploads > 0}
             >

@@ -34,7 +34,7 @@ export const forgetOpened = (id: string) => {
   }
 };
 
-/** Per device, like favorites: what this screen has had open lately. */
+/** Per device, like hidden views: what this screen has had open lately. */
 export const rememberOpened = (id: string) => {
   try {
     localStorage.setItem(RECENT_KEY, JSON.stringify(withOpened(recentlyOpened(), id)));

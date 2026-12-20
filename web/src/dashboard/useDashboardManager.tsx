@@ -25,7 +25,7 @@ import {
   IconPencil,
   IconPlus,
   IconSearch,
-  IconSettings,
+  IconStack2,
   IconTemplate,
   IconTrash,
 } from "@tabler/icons-react";
@@ -91,7 +91,7 @@ const DETAILS_TITLE: Record<NonNullable<DetailsTarget>["kind"], string> = {
   new: "New view",
   fromTemplate: "New view from template",
   saveTemplate: "Save as template",
-  edit: "Name & description",
+  edit: "Edit name and description",
 };
 
 const DETAILS_NAME_HINT: Record<NonNullable<DetailsTarget>["kind"], string | undefined> = {
@@ -441,14 +441,14 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
               disabled={busy}
               onClick={() => openEdit(d)}
             >
-              Name & description…
+              Edit name and description
             </Menu.Item>
             <Menu.Item
               leftSection={<IconTemplate size={14} />}
               disabled={busy}
               onClick={() => openSaveTemplate(d)}
             >
-              Save as template…
+              Save as template
             </Menu.Item>
             <Menu.Item
               leftSection={<IconCopy size={14} />}
@@ -501,36 +501,29 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
     </Paper>
   );
 
-  // Items for the panel's menu. A template is a starting point, not a place
+  // The panel's create actions. A template is a starting point, not a place
   // you can go — so it belongs with creating, not in a list beside the real views.
-  const newItems = (
-    <>
-      <Menu.Item leftSection={<IconPlus size={14} />} onClick={openNew}>
-        Empty view
-      </Menu.Item>
-      {/* One item rather than the template list inline: the picker has room to
-          say what each template contains, and the menu stops growing with them. */}
-      {templates.length > 0 && (
-        <Menu.Item leftSection={<IconTemplate size={14} />} onClick={openFromTemplate}>
-          From template
-        </Menu.Item>
-      )}
-      <Menu.Item leftSection={<IconFileImport size={14} />} onClick={() => setImportOpen(true)}>
-        Import from JSON
-      </Menu.Item>
-      {templates.length > 0 && (
-        <Menu.Item
-          leftSection={<IconSettings size={14} />}
-          onClick={() => {
-            setTemplateQuery("");
-            setTemplatesOpen(true);
-          }}
-        >
-          Manage templates
-        </Menu.Item>
-      )}
-    </>
-  );
+  const actions = [
+    { label: "Add empty", Icon: IconPlus, run: openNew },
+    // One action rather than the template list inline: the picker has room to
+    // say what each template contains.
+    ...(templates.length > 0
+      ? [{ label: "Add from template", Icon: IconTemplate, run: openFromTemplate }]
+      : []),
+    { label: "Import", Icon: IconFileImport, run: () => setImportOpen(true) },
+    ...(templates.length > 0
+      ? [
+          {
+            label: "Manage templates",
+            Icon: IconStack2,
+            run: () => {
+              setTemplateQuery("");
+              setTemplatesOpen(true);
+            },
+          },
+        ]
+      : []),
+  ];
 
   const errorText = error && !target && (
     <Text c="danger.4" fz="xs" role="status">
@@ -629,7 +622,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
                   Templates
                 </Text>
                 <Text fz="xs" c="dimmed">
-                  Tick templates or a whole folder. Each becomes a view copying its widgets and
+                  Tick templates or a whole group. Each becomes a view copying its widgets and
                   layout — editing a copy never changes the template.
                 </Text>
               </Box>
@@ -664,9 +657,9 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
           )}
           {target?.kind === "saveTemplate" && (
             <Autocomplete
-              label="Folder"
-              description="Pick a folder or type a new one; leave empty for the top level. Use / for a folder inside a folder."
-              placeholder="No folder"
+              label="Group"
+              description="Pick a group or type a new one; leave empty for the top level. Use / for a group inside a group."
+              placeholder="No group"
               data={templateFolders}
               value={saveFolder}
               onChange={setSaveFolder}
@@ -805,7 +798,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
     </>
   );
 
-  return { newItems, creating, rowMenu, modals, errorText };
+  return { actions, creating, rowMenu, modals, errorText };
 };
 
 const RowInfo = ({ dashboard }: { dashboard: DashboardResponse }) => (

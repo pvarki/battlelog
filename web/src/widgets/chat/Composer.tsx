@@ -4,7 +4,9 @@
 import { ActionIcon, Box, Group, Paper, Text, Textarea, UnstyledButton } from "@mantine/core";
 import { IconPaperclip, IconSend, IconX } from "@tabler/icons-react";
 import type { MatrixClient, MatrixEvent, Room, RoomMember } from "matrix-js-sdk";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useContext, useEffect, useEffectEvent, useRef, useState } from "react";
+import { EditingContext } from "../../dashboard/editing-context.ts";
+import { pointToDone } from "../../dashboard/panel-state.ts";
 import {
   buildEditContent,
   buildTextContent,
@@ -62,6 +64,7 @@ export const Composer = ({
   /** Set when posting into a thread instead of the room. */
   thread?: ThreadTarget;
 }) => {
+  const editingView = useContext(EditingContext);
   const [draft, setDraft] = useState("");
   const [mentions, setMentions] = useState<Mention[]>([]);
   const [caret, setCaret] = useState(0);
@@ -106,6 +109,7 @@ export const Composer = ({
   const send = () => {
     const text = draft.trim();
     if (!text) return;
+    if (editingView) return pointToDone();
     const replyId = replyingTo?.getId();
     const replySender = replyingTo?.getSender();
     const reply = replyId && replySender ? { eventId: replyId, senderId: replySender } : undefined;
@@ -290,6 +294,7 @@ export const Composer = ({
           variant="filled"
           aria-label="Send"
           disabled={!draft.trim()}
+          data-disabled={editingView || undefined}
           onClick={send}
         >
           <IconSend size={16} />

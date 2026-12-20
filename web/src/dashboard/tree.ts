@@ -1,3 +1,5 @@
+import { folderKey } from "./view-order.ts";
+
 export type FolderNode = { kind: "folder"; name: string; path: string; children: TreeNode[] };
 export type ItemNode = { kind: "item"; name: string; id: string };
 export type TreeNode = FolderNode | ItemNode;
@@ -9,10 +11,16 @@ const byKindThenName = (a: TreeNode, b: TreeNode) =>
       : 1
     : a.name.localeCompare(b.name, undefined, { numeric: true });
 
-const sortTree = (nodes: TreeNode[]): TreeNode[] =>
-  nodes
-    .map((n) => (n.kind === "folder" ? { ...n, children: sortTree(n.children) } : n))
-    .sort(byKindThenName);
+export const nodeKey = (node: TreeNode) =>
+  node.kind === "folder" ? folderKey(node.path) : node.id;
+
+/** By place in `rank` first; what isn't ranked follows, folders first then by name. */
+const sortTree = (nodes: TreeNode[], rank: Map<string, number>): TreeNode[] => {
+  const place = (n: TreeNode) => rank.get(nodeKey(n)) ?? rank.size;
+  return nodes
+    .map((n) => (n.kind === "folder" ? { ...n, children: sortTree(n.children, rank) } : n))
+    .sort((a, b) => place(a) - place(b) || byKindThenName(a, b));
+};
 
 /** "Ops/Medical/Triage" → folder "Ops / Medical", leaf "Triage". */
 export const splitPath = (name: string) => {
@@ -28,14 +36,14 @@ export const collectItemIds = (node: TreeNode): string[] =>
   node.kind === "item" ? [node.id] : node.children.flatMap(collectItemIds);
 
 /** Folders come from the name itself: "Ops/Medical/Triage" is Triage in Ops › Medical. */
-export const buildTree = (items: { id: string; name: string }[]): TreeNode[] => {
+export const buildTree = (
+  items: { id: string; name: string }[],
+  order: string[] = [],
+  emptyFolders: string[] = [],
+): TreeNode[] => {
   const root: TreeNode[] = [];
-  for (const item of items) {
-    const segments = item.name
-      .split("/")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const leaf = segments.pop() ?? item.name;
+  // The children of the folder these segments lead to, made on the way.
+  const levelOf = (segments: string[]) => {
     let level = root;
     let path = "";
     for (const segment of segments) {
@@ -47,9 +55,18 @@ export const buildTree = (items: { id: string; name: string }[]): TreeNode[] => 
       }
       level = folder.children;
     }
-    level.push({ kind: "item", name: leaf, id: item.id });
+    return level;
+  };
+  for (const item of items) {
+    const segments = item.name
+      .split("/")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const leaf = segments.pop() ?? item.name;
+    levelOf(segments).push({ kind: "item", name: leaf, id: item.id });
   }
-  return sortTree(root);
+  for (const path of emptyFolders) levelOf(path.split("/").filter(Boolean));
+  return sortTree(root, new Map(order.map((key, i) => [key, i])));
 };
 
 const segmentsOf = (name: string) =>

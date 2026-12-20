@@ -37,17 +37,17 @@ export const GUIDES: Record<GuideId, Guide> = {
       },
       {
         title: "1 · Views",
-        body: `Your views; bold names are groups. Click a view to open it. The arrow at the top hides the panel; ${MOD}+B or Views in the top bar brings it back.`,
+        body: `Your views; bold names are groups. Click a view to open it. The arrow at the foot hides the panel; ${MOD}+B or Views in the top bar brings it back.`,
         image: "basics-1.jpg",
       },
       {
-        title: "2 · Views menu",
-        body: "The ⋯ button at the top of the panel creates a view: an empty one, one from a template, or one imported from a file someone shared.",
+        title: "2 · New views",
+        body: "In edit mode, the icons above the list create a view: an empty one, one from a template, or one imported from a shared file.",
         image: "basics-2.jpg",
       },
       {
-        title: "2 · From template",
-        body: "Open the ⋯ menu and choose From template to start from a ready-made view instead of an empty one.",
+        title: "2 · Add from template",
+        body: "In edit mode, choose Add from template above the list to start from a ready-made view instead of an empty one.",
         image: "basics-3.jpg",
       },
       {
@@ -57,7 +57,7 @@ export const GUIDES: Record<GuideId, Guide> = {
       },
       {
         title: "2 · Edit views",
-        body: "The pencil at the top gives each row a star, a menu (rename, duplicate, delete) and a handle to drag it into a group. Show only favorites lists the starred views.",
+        body: "While editing, each row has an eye to hide it, a menu (rename, duplicate, delete) and a drag handle. Hidden views are left out on this device.",
         image: "basics-5.jpg",
       },
       {

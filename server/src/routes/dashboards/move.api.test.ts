@@ -35,4 +35,21 @@ describe.runIf(await checkDbUp("dashboard moves"))("shared navigation", () => {
     expect((await get(a.id)).name).toBe(actor + "/Next/From/One");
     expect((await get(b.id)).name).toBe(actor + "/Next/From/Sub/Two");
   });
+  test("renames a group in place, and refuses to merge it into another", async () => {
+    const make = async (name: string) =>
+      dashboardResponseSchema.parse(await (await post("dashboards", { name })).json());
+    const a = await make(actor + "/R/Old/One");
+    await make(actor + "/R/Taken/Two");
+    const rename = (name: string) =>
+      post("dashboard-moves", {
+        source: { kind: "group", path: actor + "/R/Old", name },
+        versions: { [a.id]: a.version },
+        destination: actor + "/R",
+      });
+    expect((await rename("Taken")).status).toBe(409);
+    expect((await rename("A/B")).status).toBe(400);
+    expect((await rename("New")).status).toBe(204);
+    const renamed = await (await app.request("/api/dashboards/" + a.id)).json();
+    expect(dashboardResponseSchema.parse(renamed).name).toBe(actor + "/R/New/One");
+  });
 });

@@ -15,8 +15,18 @@ import {
   RoomEvent,
   RoomMemberEvent,
 } from "matrix-js-sdk";
-import { type CSSProperties, useEffect, useEffectEvent, useReducer, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { Placeholder } from "../../components/Placeholder.tsx";
+import { EditingContext } from "../../dashboard/editing-context.ts";
+import { pointToDone } from "../../dashboard/panel-state.ts";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { formatDate } from "../../time.ts";
 import { Composer, type ComposerTarget } from "./Composer.tsx";
@@ -96,6 +106,7 @@ const RoomChat = ({
   const size = useElementSize();
   const display = chatDisplay(config, size);
   const [loadingOlder, setLoadingOlder] = useState(false);
+  const editingView = useContext(EditingContext);
   const [uploading, setUploading] = useState<{ id: string; name: string }[]>([]);
   const [dragging, setDragging] = useState(false);
   const [target, setTarget] = useState<ComposerTarget>();
@@ -245,6 +256,11 @@ const RoomChat = ({
   }, [newestId]);
 
   const upload = (files: File[]) => {
+    // An attached file is sent at once, so it waits for Done like a message.
+    if (editingView) {
+      notifications.show({ message: "Press Done, then attach the file again" });
+      return pointToDone();
+    }
     for (const file of files) {
       const id = crypto.randomUUID();
       setUploading((list) => [...list, { id, name: file.name }]);
@@ -319,7 +335,9 @@ const RoomChat = ({
           bg="color-mix(in srgb, var(--mantine-color-body) 85%, transparent)"
           style={{ zIndex: 3, border: "2px dashed var(--mantine-color-dark-2)", borderRadius: 6 }}
         >
-          <Text fw={600}>Drop to send to {room.name}</Text>
+          <Text fw={600}>
+            {editingView ? "Press Done to attach files" : `Drop to send to ${room.name}`}
+          </Text>
         </Stack>
       )}
       <EncryptionBanner client={client} unlock={unlock} short={display.short} />

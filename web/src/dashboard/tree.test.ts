@@ -68,3 +68,11 @@ describe("folder paths", () => {
     expect(joinPath("  ", "Sää")).toBe("Sää");
   });
 });
+
+it("shows folders that hold no view yet", () => {
+  const tree = buildTree([{ id: "1", name: "Ops/A" }], [], ["Ops/Empty", "New"]);
+  expect(tree).toMatchObject([
+    { path: "New", children: [] },
+    { path: "Ops", children: [{ path: "Ops/Empty", children: [] }, { id: "1" }] },
+  ]);
+});

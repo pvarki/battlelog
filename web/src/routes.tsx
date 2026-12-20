@@ -1,21 +1,6 @@
-import {
-  ActionIcon,
-  Anchor,
-  AppShell,
-  Box,
-  Group,
-  Menu,
-  Text,
-  VisuallyHidden,
-} from "@mantine/core";
+import { Anchor, AppShell, Box, Group, Text, VisuallyHidden } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import {
-  IconLoader2,
-  IconPlugConnectedX,
-  IconPointFilled,
-  IconRss,
-  IconSettings,
-} from "@tabler/icons-react";
+import { IconLoader2, IconPlugConnectedX, IconPointFilled } from "@tabler/icons-react";
 import {
   createRootRoute,
   createRoute,
@@ -35,7 +20,10 @@ import { type DashboardResponse, dashboardsApi, rssApi } from "./api.ts";
 import { Placeholder } from "./components/Placeholder.tsx";
 import { DashboardNav, DashboardRail } from "./dashboard/DashboardNav.tsx";
 import { MobileViews } from "./dashboard/MobileViews.tsx";
+import { NAV_OPEN_KEY, readHidden } from "./dashboard/nav-prefs.ts";
+import { setEditMode, useEditMode } from "./dashboard/panel-state.ts";
 import { forgetOpened, recentlyOpened, viewToOpen } from "./dashboard/recent.ts";
+import { SettingsMenu, ShowRulesContext } from "./dashboard/SettingsMenu.tsx";
 import { validateEventSearch } from "./events/event-filters.ts";
 import { CONNECTION_LABEL, useConnectionState } from "./events/live-events.ts";
 import { GuideHost } from "./guides/GuideHost.tsx";
@@ -140,11 +128,26 @@ const Shell = ({
 }) => {
   // Phones already have their own switchers; the panel is a desktop affordance.
   const isMobile = useIsMobile();
-  const [navOpen, setNavOpen] = useStoredSetting({ key: "battlelog.nav-open", defaultValue: true });
+  const [navOpen, setNavOpen] = useStoredSetting({ key: NAV_OPEN_KEY, defaultValue: true });
+  // Editing a view edits the list too, so the panel comes out for it.
+  const editing = useEditMode();
+  useEffect(() => {
+    if (editing) setNavOpen(true);
+  }, [editing, setNavOpen]);
   // The panel belongs to Views: Events and Map are whole-screen workspaces of their own.
   const onView = useRouterState({
     select: (s) => s.location.pathname === "/" || s.location.pathname.startsWith("/d/"),
   });
+  // The cog belongs to Views. A view on desktop has it beside its Edit button; up here it
+  // is left for where there is no such button: phones and an empty list.
+  const viewLoaded = useRouterState({
+    select: (s) => s.matches.some((m) => m.routeId === "/d/$dashboardId" && m.status === "success"),
+  });
+  const settingsOnPage = viewLoaded && !isMobile;
+  // Editing is something done to a view: leaving for Events or Map ends it.
+  useEffect(() => {
+    if (!onView) setEditMode(false);
+  }, [onView]);
   const [mobileViewsOpen, setMobileViewsOpen] = useState(false);
   const hasNav = !!dashboards && !isMobile && onView;
   // Only where there is a panel to toggle: registered elsewhere it would still
@@ -173,97 +176,79 @@ const Shell = ({
   // switcher, which the tour's pictures don't show.
   useAutoGuide("basics", !isMobile);
   return (
-    <AppShell
-      header={{ height: 48 }}
-      navbar={{
-        width: navOpen ? 260 : NAV_RAIL,
-        breakpoint: "sm",
-        collapsed: { mobile: true, desktop: !hasNav },
-      }}
-      padding={0}
-    >
-      <AppShell.Header>
-        <Group h="100%" px="md" gap={isMobile ? "sm" : "lg"} wrap="nowrap">
-          <Text fw={700} style={{ letterSpacing: "0.04em" }}>
-            BATTLELOG
-          </Text>
-          {/* Coming back from Events or Map, Views returns to the view with the panel
+    <RuleManager>
+      {(showRules) => (
+        <ShowRulesContext value={showRules}>
+          <AppShell
+            header={{ height: 48 }}
+            navbar={{
+              width: navOpen ? 260 : NAV_RAIL,
+              breakpoint: "sm",
+              collapsed: { mobile: true, desktop: !hasNav },
+            }}
+            padding={0}
+          >
+            <AppShell.Header>
+              <Group h="100%" px="md" gap={isMobile ? "sm" : "lg"} wrap="nowrap">
+                <Text fw={700} style={{ letterSpacing: "0.04em" }}>
+                  BATTLELOG
+                </Text>
+                {/* Coming back from Events or Map, Views returns to the view with the panel
               as it was left. With a view already open there is nowhere to go (following
               the link would only reload it), so asking again brings the list up: the
               side panel if hidden, the sheet on a phone. */}
-          <NavLink
-            to="/"
-            current={onView}
-            onClick={(e) => {
-              // Without the list (it failed to load) the link is the way to retry it,
-              // and a modified click means "open in a new tab": both follow the link.
-              const plain = e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
-              if (!onView || !dashboards || !plain) return;
-              e.preventDefault();
-              if (isMobile) setMobileViewsOpen(true);
-              else setNavOpen(true);
-            }}
-          >
-            Views
-          </NavLink>
-          <NavLink to="/events">Events</NavLink>
-          <NavLink to="/map">Map</NavLink>
-          <Group gap="md" ml="auto" wrap="nowrap">
-            <Menu position="bottom-end">
-              <Menu.Target>
-                <ActionIcon aria-label="Settings" title="Settings" variant="subtle" color="gray">
-                  <IconSettings size={19} />
-                </ActionIcon>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Item
-                  leftSection={<IconRss size={16} />}
-                  renderRoot={(props) => <Link to="/settings/rss-feeds" {...props} />}
+                <NavLink
+                  to="/"
+                  current={onView}
+                  onClick={(e) => {
+                    // Without the list (it failed to load) the link is the way to retry it,
+                    // and a modified click means "open in a new tab": both follow the link.
+                    const plain =
+                      e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+                    if (!onView || !dashboards || !plain) return;
+                    e.preventDefault();
+                    if (isMobile) setMobileViewsOpen(true);
+                    else setNavOpen(true);
+                  }}
                 >
-                  RSS Feeds
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-            <TakIndicator />
-            <ConnectionIndicator />
-          </Group>
-        </Group>
-      </AppShell.Header>
-      {/* Outside the panel's condition: narrowing the window or turning a tablet
-          drops the panel, and an open rule must not go with it. */}
-      <RuleManager>
-        {(showRules) =>
-          dashboards &&
-          !isMobile && (
-            // The panel stays mounted while hidden or away on Events and Map, so its
-            // folded groups, edit mode, search and open dialogs are there on return.
-            // inert: out of sight, its controls would otherwise stay tabbable.
-            <AppShell.Navbar aria-label="Views" inert={!hasNav}>
-              <Box h="100%" display={navOpen ? undefined : "none"}>
-                <DashboardNav
-                  dashboards={dashboards}
-                  onCollapse={() => setNavOpen(false)}
-                  onShowRules={showRules}
-                />
-              </Box>
-              {/* Hidden, the panel leaves a rail beside the view rather than a button over it. */}
-              {!navOpen && (
-                <DashboardRail dashboards={dashboards} onExpand={() => setNavOpen(true)} />
-              )}
-            </AppShell.Navbar>
-          )
-        }
-      </RuleManager>
-      {isMobile && dashboards && (
-        <MobileViews
-          dashboards={dashboards}
-          opened={mobileViewsOpen}
-          onClose={() => setMobileViewsOpen(false)}
-        />
+                  Views
+                </NavLink>
+                <NavLink to="/events">Events</NavLink>
+                <NavLink to="/map">Map</NavLink>
+                <Group gap="md" ml="auto" wrap="nowrap">
+                  {onView && !settingsOnPage && <SettingsMenu />}
+                  <TakIndicator />
+                  <ConnectionIndicator />
+                </Group>
+              </Group>
+            </AppShell.Header>
+            {dashboards && !isMobile && (
+              // The panel stays mounted while hidden or away on Events and Map, so its
+              // folded groups, edit mode, search and open dialogs are there on return.
+              // inert: out of sight, its controls would otherwise stay tabbable.
+              <AppShell.Navbar aria-label="Views" inert={!hasNav}>
+                <Box h="100%" display={navOpen ? undefined : "none"}>
+                  <DashboardNav dashboards={dashboards} onCollapse={() => setNavOpen(false)} />
+                </Box>
+                {/* Hidden, the panel leaves a rail beside the view rather than a button over it. */}
+                {!navOpen && (
+                  <DashboardRail dashboards={dashboards} onExpand={() => setNavOpen(true)} />
+                )}
+              </AppShell.Navbar>
+            )}
+            {isMobile && dashboards && (
+              <MobileViews
+                dashboards={dashboards}
+                opened={mobileViewsOpen}
+                onClose={() => setMobileViewsOpen(false)}
+              />
+            )}
+            <AppShell.Main>{children}</AppShell.Main>
+            <GuideHost />
+          </AppShell>
+        </ShowRulesContext>
       )}
-      <AppShell.Main>{children}</AppShell.Main>
-      <GuideHost />
-    </AppShell>
+    </RuleManager>
   );
 };
 
@@ -371,7 +356,10 @@ export const dashboardsRoute = createRoute({
   // invalidate(), and a view someone else deleted since would be opened as a 404.
   loader: async () => {
     const views = (await loadDashboards()).filter((d) => !d.isTemplate);
-    const target = viewToOpen(views, recentlyOpened());
+    // A hidden view is opened only when there is nothing else to open.
+    const hidden = readHidden();
+    const shown = views.filter((d) => !hidden.includes(d.id));
+    const target = viewToOpen(shown, recentlyOpened()) ?? viewToOpen(views, recentlyOpened());
     if (target) {
       throw redirect({ to: "/d/$dashboardId", params: { dashboardId: target.id }, replace: true });
     }

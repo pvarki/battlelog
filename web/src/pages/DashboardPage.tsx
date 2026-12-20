@@ -10,6 +10,7 @@ import {
   Text,
   TextInput,
   Title,
+  Tooltip,
   UnstyledButton,
 } from "@mantine/core";
 import { useElementSize, useMergedRef } from "@mantine/hooks";
@@ -39,9 +40,11 @@ import {
   maximizedWidgetId,
 } from "../dashboard/maximize.ts";
 import { MobileSwitcher } from "../dashboard/MobileSwitcher.tsx";
+import { setEditMode, toggleEditMode, useDoneHint, useEditMode } from "../dashboard/panel-state.ts";
 import { placeAll } from "../dashboard/placement.ts";
 import { rememberOpened } from "../dashboard/recent.ts";
 import { finalizedConfig, getWidget, mapChildWidgets } from "../dashboard/registry.ts";
+import { SettingsMenu } from "../dashboard/SettingsMenu.tsx";
 import { SettingsHeaderSlot } from "../dashboard/SettingsSubview.tsx";
 import { TEMPLATE_TAG, templateEventFor, widgetEventPointers } from "../dashboard/transfer.ts";
 import { splitPath } from "../dashboard/tree.ts";
@@ -78,14 +81,27 @@ export const DashboardPage = () => {
   // No edit machinery mounts at all, so mobile editing is disabled by
   // construction, not by flags.
   const isMobile = useIsMobile();
+  // Bumped to start the grid over, when the view was changed somewhere else.
+  const [generation, setGeneration] = useState(0);
   if (isMobile) {
     return <MobileSwitcher key={`${dashboard.id}:${dashboard.version}`} dashboard={dashboard} />;
   }
-  // Key by version too: a conflict reload must remount with fresh server state.
-  return <DashboardGrid key={`${dashboard.id}:${dashboard.version}`} dashboard={dashboard} />;
+  return (
+    <DashboardGrid
+      key={`${dashboard.id}:${generation}`}
+      dashboard={dashboard}
+      onStale={() => setGeneration((g) => g + 1)}
+    />
+  );
 };
 
-const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
+const DashboardGrid = ({
+  dashboard,
+  onStale,
+}: {
+  dashboard: DashboardResponse;
+  onStale: () => void;
+}) => {
   const router = useRouter();
   const [widgets, setWidgets] = useState<Widget[]>(dashboard.widgets);
   const [name, setName] = useState(dashboard.name);
@@ -106,7 +122,8 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
   // save read identically. `loading`/`unavailable` never occur here — the
   // router loader owns loading.
   const [saveState, setSaveState] = useState<DocStatus>("idle");
-  const [editMode, setEditMode] = useState(false);
+  const editMode = useEditMode();
+  const doneHint = useDoneHint();
   // The first time edit mode opens on this browser, its guide walks through it.
   useAutoGuide("edit", editMode);
   // Undo covers *composition* — layout, widget config, add/remove, the name.
@@ -166,6 +183,27 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
   const version = useRef(dashboard.version);
   const pending = useRef<PendingPatch | null>(null);
   const saving = useRef(false);
+  // What the server holds, as last seen, and the versions written from here.
+  const serverWidgets = useRef(dashboard.widgets);
+  const ownVersions = useRef(new Set<string>());
+
+  // A new version arrives when the panel renames or moves this view: take in the
+  // name and keep the widgets mounted, with whatever is typed in them. Only a
+  // change to the widgets themselves starts over, as does a save that lost.
+  const takeIn = useEffectEvent(() => {
+    const incoming = dashboard.version;
+    if (incoming === version.current || ownVersions.current.has(incoming)) return;
+    if (saving.current || pending.current) return;
+    if (JSON.stringify(dashboard.widgets) !== JSON.stringify(serverWidgets.current)) {
+      onStale();
+      return;
+    }
+    version.current = incoming;
+    setName(dashboard.name);
+    // Undo must not bring back the old name.
+    history.current.entries = history.current.entries.map((e) => ({ ...e, name: dashboard.name }));
+  });
+  useEffect(() => takeIn(), [dashboard.version]);
 
   // Unmount with an unsent edit: fire it keepalive so navigation (or tab
   // close) can't silently drop the last change. If a save is in flight, its
@@ -194,7 +232,7 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
     const key = e.key.toLowerCase();
     if (key === "e") {
       e.preventDefault();
-      toggleEditMode();
+      onToggleEdit();
       return;
     }
     // Composition only changes in edit mode, so undo only lives there.
@@ -285,8 +323,12 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
             json: { version: version.current, ...json },
           });
           if (res.status === 200) {
-            version.current = (await res.json()).version;
-            if (json.name !== undefined) void router.invalidate();
+            const saved = await res.json();
+            version.current = saved.version;
+            serverWidgets.current = saved.widgets;
+            ownVersions.current.add(saved.version);
+            // The panel renames and moves by version, so it needs this one.
+            void router.invalidate();
             setSaveState("saved");
             // A permanent "Saved" is noise on an ops display: fade to idle.
             clearTimeout(savedTimer.current);
@@ -295,9 +337,9 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
               2000,
             );
           } else if (res.status === 409) {
-            // Edited elsewhere: reload server state (remounts via the version key).
+            // Edited elsewhere: reload server state and start over from it.
             setSaveState("stale");
-            router.invalidate();
+            void router.invalidate().then(onStale);
             return;
           } else if (res.status === 404) {
             // Deleted while we were away — a cached offline copy can outlive
@@ -336,12 +378,12 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
     saveTimer.current = setTimeout(runSave, SAVE_DEBOUNCE_MS);
   };
 
-  const toggleEditMode = () => {
+  const onToggleEdit = () => {
     if (editMode && dashboard.isTemplate) schedule({ widgets });
     setAdding(false);
     setAdded(null);
     setMaximizedSlot(null);
-    setEditMode((v) => !v);
+    toggleEditMode();
   };
 
   const syncHistoryFlags = () => {
@@ -546,9 +588,16 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
         px="xs"
         py={2}
         h="calc(100dvh - 48px)"
+        className="view-page"
+        data-editing={editMode || undefined}
         style={{ display: "flex", flexDirection: "column" }}
       >
-        <Group justify="space-between" mb={2}>
+        <Group
+          justify="space-between"
+          mb={2}
+          className="view-bar"
+          data-editing={editMode || undefined}
+        >
           <Group gap="xs">
             {renaming ? (
               <TextInput
@@ -579,10 +628,20 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
                 Template
               </Badge>
             )}
-            <Text c={saveState === "error" ? "danger.4" : "dimmed"} fz="xs" role="status">
+            <Text
+              c={saveState === "error" ? "danger.4" : "dimmed"}
+              fz="xs"
+              role="status"
+              data-error={saveState === "error" || undefined}
+            >
               {DOC_STATUS_LABEL[saveState]}
             </Text>
           </Group>
+          {editMode && (
+            <Text fz="sm" fw={600}>
+              Edit mode active · forms and messages are not sent
+            </Text>
+          )}
           <Group gap="xs">
             <HelpButton guide={editMode ? "edit" : "basics"} />
             {editMode && (
@@ -630,13 +689,22 @@ const DashboardGrid = ({ dashboard }: { dashboard: DashboardResponse }) => {
                 Add widget
               </Button>
             )}
-            <Button
-              variant={editMode ? "filled" : "default"}
-              onClick={toggleEditMode}
-              title={`Toggle edit mode (${MOD}E)`}
+            <Tooltip
+              label="Press Done to save or send"
+              opened={doneHint && editMode}
+              position="bottom-end"
+              withArrow
             >
-              {editMode ? "Done" : "Edit"}
-            </Button>
+              <Button
+                className={doneHint ? "done-hint" : undefined}
+                variant={editMode ? "white" : "default"}
+                onClick={onToggleEdit}
+                title={`Toggle edit mode (${MOD}E)`}
+              >
+                {editMode ? "Done" : "Edit"}
+              </Button>
+            </Tooltip>
+            <SettingsMenu variant="default" />
           </Group>
         </Group>
 

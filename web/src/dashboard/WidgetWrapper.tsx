@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import type { Widget } from "../api.ts";
 import { Placeholder } from "../components/Placeholder.tsx";
 import { formatDateTime } from "../time.ts";
+import { EditingContext } from "./editing-context.ts";
 import { getWidget, validateWidgetConfig } from "./registry.ts";
 import { configTitle } from "./widget-base.ts";
 import { WidgetHeaderSlotContext } from "./WidgetHeaderSlot.tsx";
@@ -383,14 +384,16 @@ export const WidgetBody = ({
           </Stack>
         }
       >
-        <descriptor.View
-          config={validation.value}
-          instanceId={instance.id}
-          editMode={editMode}
-          dashboardIsTemplate={dashboardIsTemplate}
-          updateConfig={onUpdateConfig}
-          onConfigure={onConfigure}
-        />
+        <EditingContext value={editMode}>
+          <descriptor.View
+            config={validation.value}
+            instanceId={instance.id}
+            editMode={editMode}
+            dashboardIsTemplate={dashboardIsTemplate}
+            updateConfig={onUpdateConfig}
+            onConfigure={onConfigure}
+          />
+        </EditingContext>
       </Suspense>
     </WidgetErrorBoundary>
   );

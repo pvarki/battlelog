@@ -10,8 +10,10 @@
  * URLs with tokens) or this browser's own state, and a new key stays home until added here.
  */
 const SETTINGS = new Set([
-  "battlelog.favorites",
-  "battlelog.nav-filter",
+  "battlelog.hidden-views",
+  "battlelog.view-order",
+  "battlelog.folders",
+  "battlelog.search-shown",
   "battlelog.nav-open",
   "battlelog.explorer.sort",
 ]);

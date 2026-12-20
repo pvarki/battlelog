@@ -11,6 +11,7 @@ import {
   type Room,
 } from "matrix-js-sdk";
 import { useState } from "react";
+import { useHeldForDone } from "../../dashboard/editing-context.ts";
 
 const QUICK_REACTIONS = ["👍", "👎", "✅", "❌", "👀", "❤️", "😂", "😮"];
 
@@ -50,6 +51,7 @@ export const ReactionChips = ({
   ev: MatrixEvent;
   readOnly: boolean;
 }) => {
+  const held = useHeldForDone();
   const me = client.getUserId();
   const reactions = reactionsFor(room, ev)
     .map(([key, events]) => [key, [...events].filter((r) => !r.isRedacted())] as const)
@@ -69,7 +71,7 @@ export const ReactionChips = ({
               variant={reacted ? "light" : "default"}
               aria-pressed={reacted}
               style={readOnly ? { pointerEvents: "none" } : undefined}
-              onClick={() => toggleReaction(client, room, ev, key)}
+              onClick={() => !held() && toggleReaction(client, room, ev, key)}
             >
               {key} {events.length}
             </Button>
@@ -89,6 +91,7 @@ export const ReactionPicker = ({
   room: Room;
   ev: MatrixEvent;
 }) => {
+  const held = useHeldForDone();
   const [opened, setOpened] = useState(false);
   return (
     <Popover opened={opened} onChange={setOpened} position="top-end" withArrow shadow="md">
@@ -112,7 +115,7 @@ export const ReactionPicker = ({
               size="md"
               aria-label={`React ${key}`}
               onClick={() => {
-                toggleReaction(client, room, ev, key);
+                if (!held()) toggleReaction(client, room, ev, key);
                 setOpened(false);
               }}
             >

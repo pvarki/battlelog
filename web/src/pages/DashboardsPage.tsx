@@ -19,7 +19,7 @@ export const DashboardsPage = () => {
         detail={
           isMobile
             ? "Views are created and managed on a desktop screen."
-            : "A view is a screen of widgets over the event log. Create one from the ⋯ menu at the bottom of the side panel."
+            : "A view is a screen of widgets over the event log. Create one with the icons at the top of the side panel."
         }
       />
       {!isMobile && <HelpButton guide="basics" />}

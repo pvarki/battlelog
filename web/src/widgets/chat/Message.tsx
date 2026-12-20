@@ -23,6 +23,7 @@ import {
 } from "@tabler/icons-react";
 import { EventStatus, type MatrixClient, MatrixEvent, type Room } from "matrix-js-sdk";
 import { useEffect, useRef, useState } from "react";
+import { useHeldForDone } from "../../dashboard/editing-context.ts";
 import { formatClockTime, formatDateTime } from "../../time.ts";
 import { type EncryptedFile, fetchAttachment } from "./media.ts";
 import {
@@ -545,6 +546,7 @@ export const Message = ({
   threadReplies?: number;
   inThread?: boolean;
 }) => {
+  const held = useHeldForDone();
   const sender = ev.getSender() ?? "";
   const iso = new Date(ev.getTs()).toISOString();
   const failed = ev.status === EventStatus.NOT_SENT;
@@ -562,6 +564,7 @@ export const Message = ({
   const editable =
     mine && EDITABLE_MSGTYPES.has(ev.getContent<{ msgtype?: string }>().msgtype ?? "");
   const deleteMessage = () =>
+    !held() &&
     void client.redactEvent(room.roomId, ev.getId() ?? "").catch((err: unknown) =>
       notifications.show({
         color: "danger",
@@ -637,7 +640,11 @@ export const Message = ({
           <Text fz="xs" c="danger.4">
             Not sent
           </Text>
-          <Anchor component="button" fz="xs" onClick={() => void client.resendEvent(ev, room)}>
+          <Anchor
+            component="button"
+            fz="xs"
+            onClick={() => !held() && void client.resendEvent(ev, room)}
+          >
             Retry
           </Anchor>
         </Group>

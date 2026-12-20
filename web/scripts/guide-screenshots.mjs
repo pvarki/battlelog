@@ -416,7 +416,7 @@ const main = async () => {
   const templateDialog = page.getByRole("dialog", { name: "New view from template" });
   await titleCard(page, composer, "basics-0", "BattleLog");
   const panel = page.locator(".mantine-AppShell-navbar");
-  const viewsMenu = page.getByRole("button", { name: "Views menu" });
+  const fromTemplate = panel.getByRole("button", { name: "Add from template" });
   // The fraction of `box` where `target`'s point (fx, fy) lies: a pointer on one control.
   const pointerAt = (box, target, fx = 0.5, fy = 0.5) => ({
     x: (target.x + target.width * fx - box.x) / box.width,
@@ -430,30 +430,24 @@ const main = async () => {
       return { box, pointer: pointerAt(box, row, 0.75, 0.5) };
     },
   });
+  // The list's tools are part of edit mode, which stays on through basics-5.
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await fromTemplate.waitFor();
   await step(page, composer, "basics-2", {
-    box: await boxOf([viewsMenu]),
-    // High in the box: the button sits at the foot of the screen, and the arrow hangs below its tip.
-    pointer: { x: 0.7, y: 0.1 },
+    box: await boxOf([panel.getByRole("button", { name: "Add empty" }), fromTemplate], 6),
+    pointer: { x: 0.7, y: 0.8 },
   });
   await step(page, composer, "basics-3", {
     prepare: async () => {
-      await viewsMenu.click();
-      const menu = page.locator(".mantine-Menu-dropdown");
-      const item = page.getByRole("menuitem", { name: "From template" });
-      await item.waitFor();
-      // Hovered, so the item is highlighted as it is under a real pointer.
-      await item.hover();
+      // Hovered, so its tooltip names it.
+      await fromTemplate.hover();
       await settle(page, 300);
-      const box = await boxOf([viewsMenu, menu], 6);
-      // At the item's far end, so the arrow covers no text.
-      return { box, pointer: pointerAt(box, await item.boundingBox(), 0.95, 0.4) };
+      return boxOf([fromTemplate], 6);
     },
-    reset: escape,
   });
   await step(page, composer, "basics-4", {
     prepare: async () => {
-      await viewsMenu.click();
-      await page.getByRole("menuitem", { name: "From template" }).click();
+      await fromTemplate.click();
       await templateDialog.getByRole("radio").first().waitFor();
       await settle(page, 400);
       return boxOf([templateDialog], 2);
@@ -462,25 +456,22 @@ const main = async () => {
     // Beside the list, not over a template's name.
     pointer: { x: 0.1, y: 0.42 },
   });
-  // The panel's own edit mode: one view starred, pointer on its star.
-  const doneEditingViews = page.getByRole("button", { name: "Done editing views" });
+  // The panel in edit mode: one view hidden, pointer on its eye.
   await step(page, composer, "basics-5", {
     prepare: async () => {
-      await panel.getByRole("button", { name: "Edit views" }).click();
-      await doneEditingViews.waitFor();
-      await panel.getByRole("button", { name: "Add to favorites" }).last().click();
-      const star = panel.getByRole("button", { name: "Remove from favorites" });
-      await star.waitFor();
+      await panel.getByRole("button", { name: "Hide view" }).last().click();
+      const eye = panel.getByRole("button", { name: "Unhide view" });
+      await eye.waitFor();
       // Off the row, so no hover state is in the picture.
       await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
       await settle(page, 300);
       const box = await boxOf([panel], -2);
-      // On the star's lower edge, so the arrow leaves it in view.
-      return { box, pointer: pointerAt(box, await star.boundingBox(), 0.7, 0.85) };
+      // On the eye's lower edge, so the arrow leaves it in view.
+      return { box, pointer: pointerAt(box, await eye.boundingBox(), 0.7, 0.85) };
     },
     reset: async () => {
-      await panel.getByRole("button", { name: "Remove from favorites" }).click();
-      await doneEditingViews.click();
+      await panel.getByRole("button", { name: "Unhide view" }).click();
+      await page.getByRole("button", { name: "Done", exact: true }).click();
       await settle(page, 300);
     },
   });
