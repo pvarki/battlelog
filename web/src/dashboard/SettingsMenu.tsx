@@ -1,7 +1,21 @@
 import { ActionIcon, Menu } from "@mantine/core";
-import { IconArrowDown, IconBolt, IconBook, IconRss, IconSettings } from "@tabler/icons-react";
+import {
+  IconArrowDown,
+  IconBolt,
+  IconBook,
+  IconRss,
+  IconSettings,
+  IconUserShield,
+} from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
-import { type ComponentPropsWithRef, createContext, useContext } from "react";
+import {
+  type ComponentPropsWithRef,
+  createContext,
+  lazy,
+  Suspense,
+  useContext,
+  useState,
+} from "react";
 import type { GuideId } from "../guides/guides.ts";
 import { openGuide, useBookInMenu } from "../guides/store.ts";
 import { useIsMobile } from "../viewport.ts";
@@ -9,6 +23,9 @@ import { useEditMode } from "./panel-state.ts";
 
 /** Opens Event rules. The dialog itself is held by the shell, above every layout. */
 export const ShowRulesContext = createContext<() => void>(() => {});
+
+// The TAK client's code loads only when asked for.
+const PhoneTakSettings = lazy(() => import("../tak/PhoneTakSettings.tsx"));
 
 type Variant = "subtle" | "default";
 
@@ -52,29 +69,49 @@ export const SettingsMenu = ({
   const [bookInMenu, setBookInMenu] = useBookInMenu();
   // Moving the book is arranging the screen, so it goes back in edit mode, as it came.
   const editing = useEditMode();
+  const [takSettings, setTakSettings] = useState(false);
   return (
-    <Menu position="bottom-end" shadow="md">
-      <Menu.Target>
-        <Cog variant={variant} />
-      </Menu.Target>
-      <Menu.Dropdown>
-        {bookInMenu && guide && (
-          <Menu.Item leftSection={<IconBook size={14} />} onClick={() => openGuide(guide)}>
-            Guide
-          </Menu.Item>
-        )}
-        {bookInMenu && guide && editing && (
-          <Menu.Item leftSection={<IconArrowDown size={14} />} onClick={() => setBookInMenu(false)}>
-            Put the book back in the corner
-          </Menu.Item>
-        )}
-        {!isMobile && (
-          <Menu.Item leftSection={<IconBolt size={14} />} onClick={showRules}>
-            Event rules
-          </Menu.Item>
-        )}
-        <RssItem />
-      </Menu.Dropdown>
-    </Menu>
+    <>
+      <Menu position="bottom-end" shadow="md">
+        <Menu.Target>
+          <Cog variant={variant} />
+        </Menu.Target>
+        <Menu.Dropdown>
+          {bookInMenu && guide && (
+            <Menu.Item leftSection={<IconBook size={14} />} onClick={() => openGuide(guide)}>
+              Guide
+            </Menu.Item>
+          )}
+          {bookInMenu && guide && editing && (
+            <Menu.Item
+              leftSection={<IconArrowDown size={14} />}
+              onClick={() => setBookInMenu(false)}
+            >
+              Put the book back in the corner
+            </Menu.Item>
+          )}
+          {!isMobile && (
+            <Menu.Item leftSection={<IconBolt size={14} />} onClick={showRules}>
+              Event rules
+            </Menu.Item>
+          )}
+          <RssItem />
+          {/* A desktop screen has these on the Map page. */}
+          {isMobile && (
+            <Menu.Item
+              leftSection={<IconUserShield size={14} />}
+              onClick={() => setTakSettings(true)}
+            >
+              TAK settings
+            </Menu.Item>
+          )}
+        </Menu.Dropdown>
+      </Menu>
+      {takSettings && (
+        <Suspense>
+          <PhoneTakSettings onClose={() => setTakSettings(false)} />
+        </Suspense>
+      )}
+    </>
   );
 };
