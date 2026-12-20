@@ -22,6 +22,7 @@ import {
   corridorEndedFor,
   corridorFor,
   corridorWords,
+  declinedBy,
   EMPTY_TEXTS,
   ENDED_HEADING,
   endedAt,
@@ -230,6 +231,13 @@ describe("the request row phrases", () => {
     expect(withUnit("2R/1J")).toBe("With 2R/1J, no plan yet");
     expect(withUnit(UNIT_NOT_KNOWN)).toBe("With Unit not known, no plan yet");
     expect(askedFor(UNIT_NOT_KNOWN)).toBe("for Unit not known");
+  });
+
+  test("declinedBy names the unit as shown and the reason in lower case", () => {
+    expect(declinedBy("2R/1J", "busy")).toBe("Declined by 2R/1J: busy");
+    expect(declinedBy(UNIT_NOT_KNOWN, REASON_WORDS.wx.toLowerCase())).toBe(
+      "Declined by Unit not known: weather",
+    );
   });
 
   test("AREA is the part of an area request", () => {

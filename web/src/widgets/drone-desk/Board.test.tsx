@@ -73,6 +73,7 @@ const NOTHING_READ: Read = {
   corridors: [],
   quotas: [],
   assignments: [],
+  declines: [],
   picks: new Map(),
 };
 

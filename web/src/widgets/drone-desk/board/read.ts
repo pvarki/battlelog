@@ -10,6 +10,7 @@ import {
 import {
   readUavops,
   type UavopsAssignment,
+  type UavopsDecline,
   type UavopsMission,
   type UavopsQuota,
 } from "../wire/uavops.ts";
@@ -36,6 +37,8 @@ export type Read = {
   corridors: TakItem[];
   quotas: Held<UavopsQuota>[];
   assignments: Held<UavopsAssignment>[];
+  /** The decline cards (`k="dec"`): a team's Decline of a request asked of its unit or assigned to it. */
+  declines: Held<UavopsDecline>[];
   /** Unit id to its value in a request's pick (`u` and 10 hex of the SHA-256 of the id): see `pickValues`. */
   picks: ReadonlyMap<string, string>;
 };
@@ -74,8 +77,9 @@ const held = <T>(item: T, { time, type }: CotEvent): Held<T> => ({ item, time, t
  * The board's items out of the drone feed (`uav`) and the fires feed (`fires`). An item its reader does not take is
  * left out, and so is a drone marker. A corridor is no item of the desk's readers: the drone feed's items that carry
  * `TakItem.corridor` are kept as they are. `picks` holds the value of every unit a pick could name (`Whos.known`, before
- * any filter by age or `mod`): each quota's unit, each quota's holder that is a unit, each assignment's unit. The
- * readers never throw and never reject, and a hash that cannot be made leaves `picks` empty, so this never rejects.
+ * any filter by age or `mod`): each quota's unit, each quota's holder that is a unit, each assignment's unit, and the
+ * unit of each decline card, whose route reads its value (`Routing.routeUntaken`). The readers never throw and never
+ * reject, and a hash that cannot be made leaves `picks` empty, so this never rejects.
  */
 // ponytail: TAK's feed gives one stored copy per uid, the last one written. The phones keep the copy their own rules
 // pick (greater `mod`, a team's final report over an observer's). A stale copy written last shows here until the
@@ -92,6 +96,7 @@ export const readFeeds = async (
     corridors: uav.filter(({ corridor }) => corridor !== undefined),
     quotas: [],
     assignments: [],
+    declines: [],
   };
   const drone = await Promise.all(
     uav.map(async ({ event }) => ({ event, item: await readUavops(event) })),
@@ -107,6 +112,9 @@ export const readFeeds = async (
         break;
       case "asg":
         read.assignments.push(held(item, event));
+        break;
+      case "dec":
+        read.declines.push(held(item, event));
         break;
       case "trk":
         break;
@@ -133,6 +141,7 @@ export const readFeeds = async (
       ...(unitId(item.to) === undefined ? [] : [item.to]),
     ]),
     ...read.assignments.map(({ item }) => item.to),
+    ...read.declines.map(({ item }) => item.on),
   ];
   let picks: ReadonlyMap<string, string> = new Map();
   try {

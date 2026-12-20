@@ -107,6 +107,17 @@ const assignment = event({
     <archive/>`,
 });
 
+// `uavops-dec-card.md`: the unit `k-j1-r2` declined the request, a minute after the assignment above gave it to `1j-2`.
+const decline = event({
+  uid: "uavops.dec.ccf75384175048f99e25d804d3811066",
+  type: "b-m-p-s-m",
+  time: Date.parse("2026-10-28T04:23:00Z"),
+  detail: `
+    <contact callsign="Bunker declined by 2R/1J"/>
+    <__uavops v="1" k="dec" lnk="${REQUEST_ID}" on="k-j1-r2" reason="busy" by="TEAM-2" mod="1793161380"/>
+    <archive/>`,
+});
+
 // 19.9.
 const track = event({
   uid: `${MISSION_UID}.drone`,
@@ -186,6 +197,7 @@ const itemsOf = (read: Read): unknown[] =>
     read.corridors,
     read.quotas,
     read.assignments,
+    read.declines,
   ].flat();
 
 afterEach(() => {
@@ -195,13 +207,14 @@ afterEach(() => {
 describe("readFeeds", () => {
   test("sorts the items of both feeds by their kind", async () => {
     const read = await readFeeds(
-      [takItem(mission), corridorItem(), takItem(quota), takItem(assignment)],
+      [takItem(mission), corridorItem(), takItem(quota), takItem(assignment), takItem(decline)],
       [mark, request, received].map(takItem),
     );
     expect(uids(read.missions)).toEqual([MISSION_UID]);
     expect(itemUids(read.corridors)).toEqual([CORRIDOR_UID]);
     expect(uids(read.quotas)).toEqual(["uavops.quo.5e676c1dc2ea6269dae2717474b9bf9e"]);
     expect(uids(read.assignments)).toEqual(["uavops.asg.ccf75384175048f99e25d804d3811066"]);
+    expect(uids(read.declines)).toEqual(["uavops.dec.ccf75384175048f99e25d804d3811066"]);
     expect(uids(read.marks)).toEqual([ODMAIN_MARK]);
     expect(uids(read.requests)).toEqual([`odmain-req-${REQUEST_ID}`]);
     expect(uids(read.answers)).toEqual([`odmain-ans-${REQUEST_ID}-b0b9bfc8`]);
@@ -360,6 +373,7 @@ describe("readFeeds", () => {
       corridors: [],
       quotas: [],
       assignments: [],
+      declines: [],
       picks: new Map(),
     });
   });
@@ -398,6 +412,18 @@ describe("readFeeds", () => {
       // formats.md section 19: the who value for `1j-2`.
       expect(read.picks.get("1j-2")).toBe("u17ae801bd2");
       expect(read.picks.get("KOIRA/11")).toBeUndefined();
+    });
+
+    test("holds the value of the unit a decline card names, as the route reads it", async () => {
+      const read = await readFeeds([decline].map(takItem), []);
+      expect(read.declines[0]?.item).toMatchObject({
+        k: "dec",
+        requestId: REQUEST_ID,
+        on: "k-j1-r2",
+        reason: "busy",
+      });
+      expect([...read.picks.keys()]).toEqual(["k-j1-r2"]);
+      expect(read.picks.get("k-j1-r2")).toBe("uec55d93979");
     });
 
     test("holds a unit once, whatever names it, and nothing for what no card names", async () => {

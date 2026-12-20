@@ -149,6 +149,33 @@ const assignmentItem = {
   modified: 1793161320,
 };
 
+// `uavops-dec-card.md`, "The CoT event": a team's Decline of the request that the assignment above gave it, five
+// minutes after the assignment.
+const decline = event({
+  uid: "uavops.dec.ccf75384175048f99e25d804d3811066",
+  type: "b-m-p-s-m",
+  time: Date.parse("2026-10-28T04:27:00Z"),
+  detail: `
+    <contact callsign="Bunker declined by 2R/1J"/>
+    <archive/>
+    <remarks>280627OCT26
+Bunker, by KILO-4, declined by 2R/1J: busy</remarks>
+    <link relation="p-p" uid="ANDROID-9f8e7d6c5b4a" type="a-f-G-U-C" parent_callsign="TEAM-2" production_time="2026-10-28T04:27:00Z"/>
+    <__uavops v="1" k="dec" lnk="${REQUEST_ID}" on="1j-2" reason="busy" by="TEAM-2" mod="1793161620"/>`,
+});
+
+const declineItem = {
+  k: "dec",
+  uid: "uavops.dec.ccf75384175048f99e25d804d3811066",
+  name: "Bunker declined by 2R/1J",
+  point: { lat: 60.1699, lon: 24.9384 },
+  requestId: REQUEST_ID,
+  on: "1j-2",
+  reason: "busy",
+  by: "TEAM-2",
+  modified: 1793161620,
+};
+
 // 19.9.
 const track = event({
   uid: `${MISSION_UID}.drone`,
@@ -221,6 +248,17 @@ describe.each([
       MISSION_UID,
       "uavops.asg.ccf75384175048f99e25d804d381106",
       "uavops.quo.ccf75384175048f99e25d804d3811066",
+    ],
+  },
+  {
+    k: "dec",
+    source: decline,
+    wrongType: "u-d-f",
+    wrongUids: [
+      MISSION_UID,
+      "uavops.dec.ccf75384175048f99e25d804d381106",
+      "uavops.dec.CCF75384175048F99E25D804D3811066",
+      "uavops.asg.ccf75384175048f99e25d804d3811066",
     ],
   },
   {
@@ -814,6 +852,89 @@ describe("the hash of a quota's and an assignment's uid", () => {
       await expect(readUavops(assignment)).resolves.toBeNull();
       // The kinds that are not hashed do not need it.
       await expect(readUavops(mission)).resolves.toMatchObject({ k: "mis" });
+    } finally {
+      digest.mockRestore();
+    }
+  });
+});
+
+describe("a decline card", () => {
+  test("is read into its item", async () => {
+    expect(await readUavops(decline)).toEqual(declineItem);
+  });
+
+  test("is read from every reason, and no other", async () => {
+    for (const reason of ["wx", "range", "eq", "busy", "other"]) {
+      expect(await readUavops(swap(decline, 'reason="busy"', `reason="${reason}"`))).toMatchObject({
+        k: "dec",
+        reason,
+      });
+    }
+    for (const bad of ["", "BUSY", "weather", "busy "]) {
+      expect(await readUavops(swap(decline, 'reason="busy"', `reason="${bad}"`)), bad).toBeNull();
+    }
+  });
+
+  test("is read only under the uid that is the hash of its request id", async () => {
+    for (const uid of [
+      "uavops.dec.00000000000000000000000000000000",
+      // The assignment's uid is the same hash, under its own prefix.
+      "uavops.asg.ccf75384175048f99e25d804d3811066",
+      "uavops.dec.85c994f0445852677e952dd3acca9d7f",
+    ]) {
+      expect(await readUavops({ ...decline, uid }), uid).toBeNull();
+    }
+    expect(
+      await readUavops(swap(decline, `lnk="${REQUEST_ID}"`, `lnk="${OTHER_REQUEST_ID}"`)),
+    ).toBeNull();
+    expect(
+      await readUavops(
+        swap(
+          { ...decline, uid: "uavops.dec.85c994f0445852677e952dd3acca9d7f" },
+          `lnk="${REQUEST_ID}"`,
+          `lnk="${OTHER_REQUEST_ID}"`,
+        ),
+      ),
+    ).toMatchObject({ k: "dec", requestId: OTHER_REQUEST_ID });
+  });
+
+  test("is not read when the type is not b-m-p-s-m", async () => {
+    for (const type of ["b-m-p-s-p-i", "a-f-G-U-C", "b-m-r"]) {
+      expect(await readUavops({ ...decline, type }), type).toBeNull();
+    }
+  });
+
+  test("a required attribute that is missing or malformed drops the card", async () => {
+    for (const name of ["lnk", "on", "reason", "by", "mod"]) {
+      const bare = decline.detail.replace(new RegExp(`\\s${name}="[^"]*"`), "");
+      expect(bare, name).not.toBe(decline.detail);
+      expect(await readUavops({ ...decline, detail: bare }), name).toBeNull();
+    }
+    for (const [from, to] of [
+      ['on="1j-2"', 'on="1j 2"'],
+      ['on="1j-2"', `on="${"a".repeat(33)}"`],
+      ['by="TEAM-2"', 'by=""'],
+      ['by="TEAM-2"', `by="${"a".repeat(25)}"`],
+      ['by="TEAM-2"', 'by="TEAM|2"'],
+      ['mod="1793161620"', 'mod="01793161620"'],
+      ['mod="1793161620"', 'mod="soon"'],
+      ['mod="1793161620"', 'mod=""'],
+      // More than 30 days from the event's time.
+      ['mod="1793161620"', `mod="${1793161620 + 31 * DAY}"`],
+      ['mod="1793161620"', `mod="${1793161620 - 31 * DAY}"`],
+    ]) {
+      expect(
+        await readUavops(swap(decline, from as string, to as string)),
+        `${from} ${to}`,
+      ).toBeNull();
+    }
+  });
+
+  test("ignores an attribute it does not know, and a digest that fails gives null", async () => {
+    expect(await readUavops(swap(decline, 'v="1"', 'zz="x" v="1"'))).toEqual(declineItem);
+    const digest = vi.spyOn(crypto.subtle, "digest").mockRejectedValue(new Error("no digest"));
+    try {
+      await expect(readUavops(decline)).resolves.toBeNull();
     } finally {
       digest.mockRestore();
     }

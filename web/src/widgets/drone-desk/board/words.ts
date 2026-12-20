@@ -163,6 +163,10 @@ export const markNotOnFeed = (area: boolean): string =>
 /** `assigned_not_planned`. */
 export const withUnit = (unit: string): string => `With ${unit}, no plan yet`;
 
+/** `declined_by`: `reason` is the reason's word in lower case, `Declined by 2R/1J: busy`. */
+export const declinedBy = (unit: string, reason: string): string =>
+  `Declined by ${unit}: ${reason}`;
+
 /** `area`: the part of a request for a drawn area. */
 export const AREA = "area";
 

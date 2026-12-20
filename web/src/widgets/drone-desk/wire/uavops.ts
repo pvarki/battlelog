@@ -27,7 +27,7 @@ import {
 
 /**
  * What UAVOps puts on the UAV feed, read off the CoT event: one `<__uavops>`
- * element (`formats.md` sections 3 to 10), checked as the phones check it.
+ * element (`formats.md` sections 3 to 10, and `uavops-dec-card.md` for a decline card), checked as the phones check it.
  * Values stay as the wire has them: wire strings, epoch seconds, counts.
  * A corridor (`k="cor"`) is not read here: BattleLog's own reader, `tak/protocol/corridor-card.ts`, reads it into
  * `TakItem.corridor`.
@@ -172,6 +172,26 @@ export type UavopsAssignment = Envelope & {
   modified: number;
 };
 
+/**
+ * A decline card (`k="dec"`): `b-m-p-s-m`, uid `uavops.dec.` and 32 hex of the SHA-256 of the request id. A team's
+ * Decline of a request asked of its unit or assigned to it, sent back to the HQ.
+ */
+export type UavopsDecline = Envelope & {
+  k: "dec";
+  /** The request mark's own position, or an area's centre. */
+  point?: LatLon;
+  /** `lnk`: the request id. */
+  requestId: string;
+  /** `on`: ORBAT id of the unit that declined. */
+  on: string;
+  /** `reason`. */
+  reason: DeclineReason;
+  /** `by`: callsign of the declining phone. */
+  by: string;
+  /** `mod`: when the Decline was written, epoch seconds. */
+  modified: number;
+};
+
 /** A drone marker (`k="trk"`): an air track, usually uid `<mission uid>.drone`. */
 export type UavopsTrack = Envelope & {
   k: "trk";
@@ -185,7 +205,8 @@ export type UavopsTrack = Envelope & {
   stale?: number;
 };
 
-export type UavopsItem = UavopsMission | UavopsQuota | UavopsAssignment | UavopsTrack;
+export type UavopsItem =
+  UavopsMission | UavopsQuota | UavopsAssignment | UavopsDecline | UavopsTrack;
 
 const HOUR_S = 3600;
 const DAY_S = 24 * HOUR_S;
@@ -194,9 +215,10 @@ const UNKNOWN_HAE = 9_999_999;
 
 const HEX_UID = (prefix: string) => matching(new RegExp(`^uavops\\.${prefix}[0-9a-f]{32}$`), 43);
 const MISSION_UID = HEX_UID("");
-// The grammar of a quota's and an assignment's uid. `readUavops` also checks the hash after it.
+// The grammar of a quota's, an assignment's and a decline card's uid. `readUavops` also checks the hash after it.
 const QUOTA_UID = HEX_UID("quo\\.");
 const ASSIGNMENT_UID = HEX_UID("asg\\.");
+const DECLINE_UID = HEX_UID("dec\\.");
 
 const DRONE_TYPE = matching(/^[a-z0-9_]{1,16}$/, 16);
 const callsign = text(24);
@@ -292,6 +314,20 @@ const assignment = (
   };
 };
 
+const decline = (event: CotEvent, detail: Element, f: Fields, time: number): UavopsDecline => {
+  if (event.type !== "b-m-p-s-m" || !DECLINE_UID(event.uid)) drop();
+  return {
+    k: "dec",
+    ...envelopeOf(event, detail),
+    point: pointOf(event),
+    requestId: f.req("lnk", unitId),
+    on: f.req("on", unitId),
+    reason: f.req("reason", oneOf(DECLINE_REASONS)),
+    by: f.req("by", callsign),
+    modified: f.req("mod", uavopsEpoch(time)),
+  };
+};
+
 const DRONE_MARKER_UID = /^(uavops\.[0-9a-f]{32})\.drone$/;
 /** `uavops.`, 32 hex and `.drone`. */
 const DRONE_MARKER_UID_LENGTH = 45;
@@ -330,13 +366,15 @@ const parseUavops = (event: CotEvent): UavopsItem | null =>
       unlimited: "cmt",
     });
     f.req("v", oneOf(["1"]));
-    switch (f.req("k", oneOf(["mis", "quo", "asg", "trk"] as const))) {
+    switch (f.req("k", oneOf(["mis", "quo", "asg", "dec", "trk"] as const))) {
       case "mis":
         return mission(event, detail, f, time);
       case "quo":
         return quota(event, detail, f, time);
       case "asg":
         return assignment(event, detail, f, time);
+      case "dec":
+        return decline(event, detail, f, time);
       case "trk":
         return track(event, detail, f, time);
     }
@@ -349,18 +387,17 @@ const keyedUid = async (prefix: string, key: string): Promise<string> =>
 /**
  * The UAVOps item an event carries, or `null` when it carries none, or one
  * this reader does not take: another kind, a `v` it does not know, the wrong
- * carrier, or an element the phones would drop whole. A quota or an assignment
- * is also null when its uid is not the hash of its key, as on the phones. It
- * never throws and never rejects.
+ * carrier, or an element the phones would drop whole. A quota, an assignment or a decline card is also null when
+ * its uid is not the hash of its key, as on the phones. It never throws and never rejects.
  */
 export const readUavops = async (event: CotEvent): Promise<UavopsItem | null> => {
   const item = parseUavops(event);
-  if (item === null || (item.k !== "quo" && item.k !== "asg")) return item;
+  if (item === null || (item.k !== "quo" && item.k !== "asg" && item.k !== "dec")) return item;
   try {
     const expected =
       item.k === "quo"
         ? await keyedUid("uavops.quo.", `${item.to}|${item.on}`)
-        : await keyedUid("uavops.asg.", item.requestId);
+        : await keyedUid(item.k === "asg" ? "uavops.asg." : "uavops.dec.", item.requestId);
     return item.uid === expected ? item : null;
   } catch {
     return null;

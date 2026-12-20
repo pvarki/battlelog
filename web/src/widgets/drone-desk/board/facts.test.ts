@@ -123,6 +123,7 @@ const readOf = (part: Partial<Read> & { mission?: UavopsMission }): Read => {
     corridors: [],
     quotas: [],
     assignments: [],
+    declines: [],
     picks: new Map(),
     ...rest,
   };

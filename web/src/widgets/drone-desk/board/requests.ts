@@ -2,11 +2,13 @@ import type { LatLon } from "../wire/checks.ts";
 import { strictText, unitId } from "../wire/checks.ts";
 import type { OdmainMark, OdmainRequest } from "../wire/odmain.ts";
 import {
+  type DeclineReason,
   MISSION_STATES,
   type MissionKind,
   PRIORITIES,
   type Priority,
   type UavopsAssignment,
+  type UavopsDecline,
   type UavopsMission,
   type UavopsQuota,
 } from "../wire/uavops.ts";
@@ -18,6 +20,7 @@ import {
   AREA,
   askedAt,
   askedFor,
+  declinedBy,
   EMPTY_TEXTS,
   KIND_WORDS,
   lapsesIn,
@@ -26,6 +29,7 @@ import {
   observedBy,
   onIt,
   PRIORITY_FLAG_WORDS,
+  REASON_WORDS,
   RESULT_WORDS,
   seenAgo,
   STATE_WORDS,
@@ -48,6 +52,8 @@ const LAPSE_S = 120 * 60;
 const LAPSE_WARN_S = 20 * 60;
 /** `Requests.OLD_MARK_S`: how much older than its request the mark may be before the row says when it was seen. */
 const OLD_MARK_S = 120;
+/** `DeclineCards.KEEP_AFTER_S`: a decline card is kept two days after its `mod`. */
+const DECLINE_KEEP_S = 2 * 86_400;
 /** `OnTarget.SAME_PLACE_M`, `LAPSED_S` and `MAX`. */
 const SAME_PLACE_M = 50;
 const BUSY_GRACE_S = 900;
@@ -82,12 +88,18 @@ export type FireRequest = {
 /** `Route.Why`. */
 export type Why = "picked" | "no-quota" | "used-up" | "outside-hours" | "no-mark";
 
-/** `Route`, rule 1 left out: where a request that no mission has taken goes. */
+/**
+ * `Route`, rule 1 left out: where a request that no mission has taken goes. `declined` is `Route.Declined`, either
+ * setting: the unit `on` declined it with a decline card, after it was asked of that unit (no `by`) or after the newest
+ * assignment gave it to that unit (`by` the callsign that assigned it). With quotas and corridors on, it waits for the
+ * HQ again; with them off the Decline told the asker too, so the request is `ended`.
+ */
 export type OpenRoute =
   | { kind: "assigned"; to: string; by: string }
   | { kind: "quota"; on: string; quota: UavopsQuota }
   | { kind: "hq"; why: Why }
   | { kind: "team"; value: string }
+  | { kind: "declined"; on: string; reason: DeclineReason; by?: string; ended: boolean }
   | { kind: "teams" };
 export type Route = OpenRoute | { kind: "taken"; mission: UavopsMission };
 
@@ -97,6 +109,8 @@ export type Scene = {
   quotasOn: boolean;
   missions: readonly UavopsMission[];
   assignments: readonly UavopsAssignment[];
+  /** The decline cards that hold: not ahead of the clock, and not past their keep time (`DeclineCards`). */
+  declines: readonly UavopsDecline[];
   quotas: readonly UavopsQuota[];
   /** Every request held, lapsed ones too: they count toward a day's quota. */
   requests: readonly FireRequest[];
@@ -255,9 +269,13 @@ const takenBy = (s: Scene, id: string): UavopsMission | undefined =>
     s.missions.filter((m) => m.requestId === id && m.state !== "cancel" && m.state !== "abort"),
   );
 
-/** `Routing.routeUntaken`: where the request was before a mission took it. */
-export const routeUntaken = (r: FireRequest, s: Scene): OpenRoute => {
-  const assignment = newest(s.assignments.filter((a) => a.requestId === r.id));
+/** The newest assignment of request `id`. */
+const assignmentOf = (s: Scene, id: string): UavopsAssignment | undefined =>
+  newest(s.assignments.filter((a) => a.requestId === id));
+
+/** `Routing.untaken`: where the request was before a mission took it, a decline card left out. */
+const untaken = (r: FireRequest, s: Scene): OpenRoute => {
+  const assignment = assignmentOf(s, r.id);
   if (assignment) return { kind: "assigned", to: assignment.to, by: assignment.by };
   const who = r.who;
   if (!s.quotasOn) {
@@ -283,6 +301,31 @@ export const routeUntaken = (r: FireRequest, s: Scene): OpenRoute => {
     inHours.filter((c) => usedToday(c.to, before, s.todayStart, s.isAtOrUnder) < c.perDay),
   );
   return q ? { kind: "quota", on: q.on, quota: q } : miss("used-up");
+};
+
+/**
+ * `Routing.routeUntaken`: where the request was before a mission took it. With either setting, the newest decline card
+ * for it makes it `declined`: one from the unit asked, when no assignment names the request, or one from the unit the
+ * newest assignment names, when the card's `mod` is greater than the assignment's. A card from a unit the request is no
+ * longer assigned to, or one not newer than the assignment, is ignored. With quotas and corridors off the team's Decline
+ * told the asker too, so the decline is `ended`.
+ */
+export const routeUntaken = (r: FireRequest, s: Scene): OpenRoute => {
+  const route = untaken(r, s);
+  const d = newest(s.declines.filter((c) => c.requestId === r.id));
+  if (d === undefined) return route;
+  const ended = !s.quotasOn;
+  // The unit asked declined it: the HQ lists it.
+  if (route.kind === "team" && s.values.get(d.on) === route.value) {
+    return { kind: "declined", on: d.on, reason: d.reason, ended };
+  }
+  // The unit assigned declined it after the assignment: the HQ and the assigner list it.
+  const assignment =
+    route.kind === "assigned" && route.to === d.on ? assignmentOf(s, r.id) : undefined;
+  if (assignment !== undefined && d.modified > assignment.modified) {
+    return { kind: "declined", on: d.on, reason: d.reason, by: assignment.by, ended };
+  }
+  return route;
 };
 
 /** `Routing.route`: where `r` goes at `s.now`. */
@@ -362,7 +405,8 @@ const titleOf = (r: FireRequest, mark: OdmainMark | undefined): string => {
 /**
  * The unit a row of group 2 is with, none when the route names no unit the desk knows: the assignment's, the quota's, or
  * the unit the asker picked when the cards name it (`RequestLine.parts`: `assigned?.to ?: asked`). The quota's is the
- * desk's own addition: a phone's row of its own unit says nothing.
+ * desk's own addition: a phone's row of its own unit says nothing. A declined route is with none: its own part says
+ * who declined it.
  */
 const withWhom = (route: OpenRoute, asked: string | undefined, look: Look): string | undefined => {
   if (route.kind === "assigned") return unitOf(look.setup, route.to);
@@ -370,7 +414,10 @@ const withWhom = (route: OpenRoute, asked: string | undefined, look: Look): stri
   return asked === undefined ? undefined : unitOf(look.setup, asked);
 };
 
-/** `RequestLine.parts`, with `Inboxes.waiting` as the desk has it: nobody has the request yet, it is the HQ's or any team's. */
+/**
+ * `RequestLine.parts`, with `Inboxes.waiting` as the desk has it: nobody has the request yet, it is the HQ's or any
+ * team's, or a team declined it and the HQ waits for it again.
+ */
 const openRow = (r: FireRequest, route: OpenRoute, look: Look): Row => {
   const mark = look.marks.get(r.target);
   const nameless = mark?.point === undefined && r.name === undefined;
@@ -387,6 +434,12 @@ const openRow = (r: FireRequest, route: OpenRoute, look: Look): Row => {
     r.declined === undefined ? null : part(r.declined, "warning"),
     mark?.point === undefined && !nameless ? part(markNotOnFeed(r.area), "warning") : null,
     withUnitName === undefined ? null : part(withUnit(withUnitName), "plain"),
+    route.kind === "declined"
+      ? part(
+          declinedBy(unitOf(look.setup, route.on), REASON_WORDS[route.reason].toLowerCase()),
+          "warning",
+        )
+      : null,
     nameless ? null : part(KIND_WORDS[r.kind], "dimmed"),
     r.area ? part(AREA, "dimmed") : null,
     part(askedAt(r.ts * 1000, look.now, r.requester), "dimmed"),
@@ -419,8 +472,9 @@ const takenRow = (r: FireRequest, m: UavopsMission, look: Look): Row => {
 };
 
 /**
- * The requests page: the open requests that wait, those already with a team, and the taken ones (`Inboxes.of` for an
- * HQ that covers every unit). A request leaves 120 minutes after it was asked, taken or not.
+ * The requests page: the open requests that wait (a team's Decline waits for the HQ again), those already with a team
+ * (and the requests a team's Decline ended), and the taken ones (`Inboxes.of` for an HQ that covers every unit). A
+ * request leaves 120 minutes after it was asked, taken or not.
  */
 export const requestsOf = (read: Read, setup: DeskSetup, now: number): Board["requests"] => {
   const nowS = Math.floor(now / 1000);
@@ -433,6 +487,9 @@ export const requestsOf = (read: Read, setup: DeskSetup, now: number): Board["re
     quotasOn: quotasOn(setup),
     missions: notAhead(read.missions, nowS).map(({ item }) => item),
     assignments: notAhead(read.assignments, nowS).map(({ item }) => item),
+    declines: notAhead(read.declines, nowS)
+      .map(({ item }) => item)
+      .filter((d) => d.modified + DECLINE_KEEP_S >= nowS),
     quotas: notAhead(read.quotas, nowS).map(({ item }) => item),
     requests,
     now: nowS,
@@ -455,9 +512,12 @@ export const requestsOf = (read: Read, setup: DeskSetup, now: number): Board["re
     if (route.kind === "taken") {
       taken.push({ row: takenRow(r, route.mission, look), modified: route.mission.modified });
     } else {
-      (route.kind === "hq" || route.kind === "teams" ? waiting : withTeam).push(
-        openRow(r, route, look),
-      );
+      // A team's Decline waits for the HQ again, unless it ended the request (quotas and corridors off).
+      const waits =
+        route.kind === "hq" ||
+        route.kind === "teams" ||
+        (route.kind === "declined" && !route.ended);
+      (waits ? waiting : withTeam).push(openRow(r, route, look));
     }
   }
   // The newest mission change first.

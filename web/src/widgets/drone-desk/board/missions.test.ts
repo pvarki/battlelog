@@ -67,6 +67,7 @@ const readOf = (missions: UavopsMission[], { marks = [], requests = [] }: Feeds 
   corridors: [],
   quotas: [],
   assignments: [],
+  declines: [],
   picks: new Map(),
 });
 

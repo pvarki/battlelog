@@ -5,7 +5,13 @@ process.env.TZ = "Europe/Helsinki";
 import { describe, expect, test } from "vitest";
 import type { LatLon } from "../wire/checks.ts";
 import type { OdmainAnswer, OdmainMark, OdmainRequest } from "../wire/odmain.ts";
-import type { MissionState, UavopsAssignment, UavopsMission, UavopsQuota } from "../wire/uavops.ts";
+import type {
+  MissionState,
+  UavopsAssignment,
+  UavopsDecline,
+  UavopsMission,
+  UavopsQuota,
+} from "../wire/uavops.ts";
 import { type Held, pickValues, type Read } from "./read.ts";
 import {
   busyOn,
@@ -139,6 +145,21 @@ const assignment = (
   ...over,
 });
 
+const decline = (
+  requestId: string,
+  on = "k-j1-r2",
+  over: Partial<UavopsDecline> = {},
+): UavopsDecline => ({
+  k: "dec",
+  uid: `uavops.dec.${requestId}`,
+  requestId,
+  on,
+  reason: "busy",
+  by: "TEAM-2",
+  modified: NOW_S,
+  ...over,
+});
+
 const readOf = (over: Partial<Read> = {}): Read => ({
   requests: [],
   answers: [],
@@ -147,6 +168,7 @@ const readOf = (over: Partial<Read> = {}): Read => ({
   corridors: [],
   quotas: [],
   assignments: [],
+  declines: [],
   picks: PICKS,
   ...over,
 });
@@ -167,6 +189,7 @@ const sceneOf = (over: Partial<Scene> = {}): Scene => ({
   quotasOn: true,
   missions: [],
   assignments: [],
+  declines: [],
   quotas: [],
   requests: [],
   now: NOW_S,
@@ -2105,6 +2128,259 @@ describe("a change stamped ahead of the clock (UavopsDetail: mod <= now + CardMo
     });
     expect(waiting(ahead(HOUR + 1))).toBe(1);
     expect(waiting(ahead(HOUR))).toBe(0);
+  });
+});
+
+describe("a team's Decline (a decline card: Routing.routeUntaken, Inboxes.of, RequestLine.parts)", () => {
+  const DAY_S = 86_400;
+  const HOUR = 3600;
+  const UNIT = "k-j1-r2";
+  /** The request asked of `UNIT` by name (`x`'s third value): with no quota on it, it goes straight there. */
+  const asked = fire("r1", { who: { kind: "unit", value: unitValue(UNIT) } });
+  const DECLINED = { kind: "declined", on: UNIT, reason: "busy", ended: false } as const;
+
+  describe("the route", () => {
+    test("a request asked of the unit that declined it is declined, and waits for the HQ with quotas on", () => {
+      expect(route(asked, { declines: [decline("r1")] })).toEqual(DECLINED);
+    });
+
+    test("with quotas off the Decline ended it: the asker was told too", () => {
+      expect(route(asked, { quotasOn: false, declines: [decline("r1")] })).toEqual({
+        ...DECLINED,
+        ended: true,
+      });
+    });
+
+    test("a card names its reason as it came", () => {
+      for (const reason of ["wx", "range", "eq", "busy", "other"] as const) {
+        expect(route(asked, { declines: [decline("r1", UNIT, { reason })] })).toMatchObject({
+          kind: "declined",
+          reason,
+        });
+      }
+    });
+
+    test("a card from another unit, or for another request, is ignored", () => {
+      const team = toTeam(UNIT);
+      expect(route(asked, { declines: [decline("r1", "k-j1-r3")] })).toEqual(team);
+      expect(route(asked, { declines: [decline("r2")] })).toEqual(team);
+      // A unit with no value in the picks cannot be the one asked.
+      expect(route(asked, { declines: [decline("r1")], values: new Map() })).toEqual(team);
+    });
+
+    test("a card changes no route but a team's or an assignment's", () => {
+      const hq = fire("r1", { who: { kind: "hq" } });
+      expect(route(hq, { declines: [decline("r1")] })).toEqual({ kind: "hq", why: "picked" });
+      const any = fire("r1", { who: { kind: "any" } });
+      expect(route(any, { declines: [decline("r1")] })).toEqual({ kind: "teams" });
+      const q = quota("KILO-4", UNIT);
+      expect(route(fire("r1"), { quotas: [q], declines: [decline("r1")] })).toEqual({
+        kind: "quota",
+        on: UNIT,
+        quota: q,
+      });
+    });
+
+    test("the newest card wins", () => {
+      const older = decline("r1", UNIT, { reason: "wx", modified: NOW_S - 60 });
+      const newer = decline("r1", UNIT, { reason: "range", modified: NOW_S - 30 });
+      expect(route(asked, { declines: [older, newer] })).toMatchObject({ reason: "range" });
+      expect(route(asked, { declines: [newer, older] })).toMatchObject({ reason: "range" });
+    });
+
+    test("a card newer than the assignment to the unit declines it, and says who assigned it", () => {
+      const given = assignment("r1", UNIT, { by: "TOC-1J", modified: NOW_S - 60 });
+      expect(route(asked, { assignments: [given], declines: [decline("r1")] })).toEqual({
+        ...DECLINED,
+        by: "TOC-1J",
+      });
+      expect(
+        route(asked, {
+          quotasOn: false,
+          assignments: [given],
+          declines: [decline("r1")],
+        }),
+      ).toEqual({ ...DECLINED, by: "TOC-1J", ended: true });
+    });
+
+    test("a card that is not newer than the assignment to the unit is ignored: it was given back", () => {
+      const to = { kind: "assigned", to: UNIT, by: "TOC-1J" };
+      expect(
+        route(asked, {
+          assignments: [assignment("r1", UNIT, { modified: NOW_S })],
+          declines: [decline("r1", UNIT, { modified: NOW_S })],
+        }),
+      ).toEqual(to);
+      expect(
+        route(asked, {
+          assignments: [assignment("r1", UNIT, { modified: NOW_S + 60 })],
+          declines: [decline("r1", UNIT, { modified: NOW_S })],
+        }),
+      ).toEqual(to);
+    });
+
+    test("a card from a unit the request is assigned to no longer is ignored", () => {
+      expect(
+        route(asked, {
+          assignments: [assignment("r1", "k-j1-r3", { modified: NOW_S - 60 })],
+          declines: [decline("r1")],
+        }),
+      ).toEqual({ kind: "assigned", to: "k-j1-r3", by: "TOC-1J" });
+      // The newest assignment is the one that counts, not an older one to the unit.
+      expect(
+        route(asked, {
+          assignments: [
+            assignment("r1", UNIT, { modified: NOW_S - 120 }),
+            assignment("r1", "k-j1-r3", { modified: NOW_S - 60 }),
+          ],
+          declines: [decline("r1")],
+        }),
+      ).toMatchObject({ kind: "assigned", to: "k-j1-r3" });
+    });
+
+    test("a card does not hold against an assignment to another unit when the asked unit declined it", () => {
+      expect(
+        route(asked, {
+          assignments: [assignment("r1", "k-j1-r3", { modified: NOW_S - 60 })],
+          declines: [decline("r1", UNIT, { modified: NOW_S })],
+        }),
+      ).toMatchObject({ kind: "assigned", to: "k-j1-r3" });
+    });
+
+    test("a mission that took the request leaves the card unread; a cancelled or aborted one does not", () => {
+      const cards = [decline("r1")];
+      expect(route(asked, { declines: cards, missions: [mission(1, "exe", "r1")] }).kind).toBe(
+        "taken",
+      );
+      expect(
+        route(asked, {
+          declines: cards,
+          missions: [mission(1, "cancel", "r1"), mission(2, "abort", "r1")],
+        }),
+      ).toEqual(DECLINED);
+    });
+
+    test("routeUntaken gives the same route", () => {
+      const r = fire("r1", { who: { kind: "unit", value: unitValue(UNIT) } });
+      expect(routeUntaken(r, sceneOf({ requests: [r], declines: [decline("r1")] }))).toEqual(
+        DECLINED,
+      );
+    });
+  });
+
+  describe("on the board", () => {
+    const board = (read: Partial<Read>, setup: DeskSetup = READY): Board["requests"] =>
+      requestsOf(
+        readOf({
+          requests: [ask("r1", { choices: ["strike", "normal", unitValue(UNIT)] })],
+          marks: [mark("mark-r1")],
+          ...read,
+        }),
+        setup,
+        NOW,
+      );
+    const lines = (b: Board["requests"]) =>
+      b.groups.map((g) => [g.heading, g.rows.map((r) => r.key)]);
+    const said = (b: Board["requests"]) => rowsOf(b).flatMap(text);
+    const DECLINED_BY = { text: "Declined by 2R/1J: busy", tone: "warning" };
+
+    test("quotas on: the row waits for the HQ, amber, and is counted", () => {
+      const b = board({ declines: [held(decline("r1"))] });
+      expect(b.waiting).toBe(1);
+      expect(lines(b)).toEqual([[undefined, ["r1"]]]);
+      expect(rowsOf(b)[0]?.parts).toEqual([
+        DECLINED_BY,
+        { text: "Strike", tone: "dimmed" },
+        { text: "asked by KILO-4 at 1250", tone: "dimmed" },
+      ]);
+    });
+
+    test("quotas off: the row is with a team, ended, and not counted", () => {
+      const b = board({ declines: [held(decline("r1"))] }, { ...READY, quotas: false });
+      expect(b.waiting).toBe(0);
+      expect(lines(b)).toEqual([["With a team", ["r1"]]]);
+      expect(rowsOf(b)[0]?.parts[0]).toEqual(DECLINED_BY);
+    });
+
+    test("the reason is said in lower case, and the unit as the setup names it", () => {
+      const words = (reason: UavopsDecline["reason"], setup: DeskSetup = READY) =>
+        said(board({ declines: [held(decline("r1", UNIT, { reason }))] }, setup))[0];
+      expect(words("wx")).toBe("Declined by 2R/1J: weather");
+      expect(words("range")).toBe("Declined by 2R/1J: range");
+      expect(words("eq")).toBe("Declined by 2R/1J: equipment");
+      expect(words("other")).toBe("Declined by 2R/1J: other");
+      expect(words("busy", NO_SETUP)).toBe("Declined by Unit not known: busy");
+    });
+
+    test("a card from another unit is ignored: the request stays with the team asked", () => {
+      const b = board({ declines: [held(decline("r1", "k-j1-r3"))] });
+      expect(b.waiting).toBe(0);
+      expect(lines(b)).toEqual([["With a team", ["r1"]]]);
+      expect(said(b).filter((t) => t.startsWith("Declined"))).toEqual([]);
+    });
+
+    test("assigned to the card's unit, and the card is newer: the row says it was declined, with no unit part", () => {
+      const b = board({
+        assignments: [held(assignment("r1", UNIT, { modified: NOW_S - 60 }))],
+        declines: [held(decline("r1"))],
+      });
+      expect(b.waiting).toBe(1);
+      expect(lines(b)).toEqual([[undefined, ["r1"]]]);
+      expect(rowsOf(b)[0]?.parts[0]).toEqual(DECLINED_BY);
+      expect(said(b).filter((t) => t.startsWith("With"))).toEqual([]);
+    });
+
+    test("assigned to the card's unit with a mod equal to or greater than the card's: it stays assigned", () => {
+      for (const modified of [NOW_S, NOW_S + 60]) {
+        const b = board({
+          assignments: [held(assignment("r1", UNIT, { modified }))],
+          declines: [held(decline("r1"))],
+        });
+        expect(b.waiting, String(modified)).toBe(0);
+        expect(lines(b)).toEqual([["With a team", ["r1"]]]);
+        expect(text(rowsOf(b)[0] as Row)[0]).toBe("With 2R/1J, no plan yet");
+      }
+    });
+
+    test("assigned to another unit: it stays assigned there", () => {
+      const b = board({
+        assignments: [held(assignment("r1", "k-j1-r3", { modified: NOW_S - 60 }))],
+        declines: [held(decline("r1"))],
+      });
+      expect(b.waiting).toBe(0);
+      expect(lines(b)).toEqual([["With a team", ["r1"]]]);
+      expect(said(b).filter((t) => t.startsWith("Declined"))).toEqual([]);
+    });
+
+    test("a mission that takes it gives the taken row, with no Decline on it, whatever the setting", () => {
+      for (const setup of [READY, { ...READY, quotas: false }]) {
+        const b = board(
+          {
+            declines: [held(decline("r1"))],
+            missions: [held(mission(3, "exe", "r1", { team: UNIT }))],
+          },
+          setup,
+        );
+        expect(b.waiting).toBe(0);
+        expect(text(rowsOf(b)[0] as Row).slice(0, 2)).toEqual(["Strike 3", "Flying"]);
+        expect(said(b).filter((t) => t.startsWith("Declined"))).toEqual([]);
+      }
+    });
+
+    test("a card is kept two days after its mod, and no longer", () => {
+      const at = (modified: number) =>
+        board({ declines: [held(decline("r1", UNIT, { modified }))] });
+      expect(at(NOW_S - 2 * DAY_S).waiting).toBe(1);
+      expect(at(NOW_S - 2 * DAY_S - 1).waiting).toBe(0);
+      expect(said(at(NOW_S - 2 * DAY_S - 1)).filter((t) => t.startsWith("Declined"))).toEqual([]);
+    });
+
+    test("a card whose mod is more than an hour ahead of the clock is ignored; one at the hour is read", () => {
+      const at = (modified: number) =>
+        board({ declines: [held(decline("r1", UNIT, { modified }))] });
+      expect(at(NOW_S + HOUR + 1).waiting).toBe(0);
+      expect(at(NOW_S + HOUR).waiting).toBe(1);
+    });
   });
 });
 
