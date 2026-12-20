@@ -276,8 +276,7 @@ const rss: Guide = {
 /**
  * What TAK courses teach first (ATAK and WinTAK alike): your own position and
  * whether it is shared, moving the map, dropping and sharing points, drawing
- * and range & bearing, map layers, chat and contacts, the emergency alert and
- * the night display. The steps follow that order, on BattleLog's own controls.
+ * and range & bearing, map layers, chat and contacts, and the emergency alert. The steps follow that order, on BattleLog's own controls.
  */
 const map: Guide = {
   id: "map",
@@ -368,12 +367,6 @@ const map: Guide = {
       body: "Alerts everyone on TAK with your position. Choose the kind, then hold the button for 1.5 s, so a slip can't send it; holding again cancels it.",
       target: ".tak-sos",
       side: "left",
-    },
-    {
-      title: "Day, Dim and Night",
-      body: "Darkens the map for night work, so the screen doesn't light you up. Click to step through, or press N.",
-      target: ".tak-statusbar-brightness",
-      side: "top",
     },
     {
       title: "Help",
