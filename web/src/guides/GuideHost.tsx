@@ -1,14 +1,14 @@
 import "driver.js/dist/driver.css";
 import "./tour.css";
-import { ActionIcon, Affix } from "@mantine/core";
+import { ActionIcon, Affix, Group, Tooltip } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconBook } from "@tabler/icons-react";
+import { IconArrowUpRight, IconBook } from "@tabler/icons-react";
 import { type Driver, driver, type DriveStep } from "driver.js";
 import { useEffect } from "react";
 import { DIM_OPACITY } from "./dim.ts";
 import { visible } from "./dom.ts";
 import { type Guide, type GuideId, GUIDES, type GuideStep } from "./guides.ts";
-import { closeGuide, openGuide, turnOffAutoOpen, useGuideState } from "./store.ts";
+import { closeGuide, openGuide, turnOffAutoOpen, useBookInMenu, useGuideState } from "./store.ts";
 
 /*
  * The guides walk through the real screen with Driver.js: the rest of the page
@@ -184,21 +184,51 @@ export const GuideHost = () => {
  * The round help button in the bottom-right corner (the Deploy App's "review
  * onboarding" button). Each page points it at its own guide.
  */
-export const HelpButton = ({ guide }: { guide: GuideId }) => {
+/**
+ * The book in the corner. On a view (`movable`) edit mode puts a small arrow beside
+ * it that moves it into the Settings menu, out of the way of the widgets. Moved, it
+ * leaves nothing in the corner; the menu holds the way back.
+ */
+export const HelpButton = ({
+  guide,
+  movable = false,
+  editing = false,
+}: {
+  guide: GuideId;
+  movable?: boolean;
+  editing?: boolean;
+}) => {
+  const [inMenu, setInMenu] = useBookInMenu();
+  if (movable && inMenu) return null;
   const label = `Guide: ${GUIDES[guide].title}`;
   return (
     <Affix position={{ bottom: 24, right: 24 }} className="screen-only" zIndex={150}>
-      <ActionIcon
-        className="guide-help-button"
-        variant="filled"
-        size={48}
-        radius="xl"
-        aria-label={label}
-        title={label}
-        onClick={() => openGuide(guide)}
-      >
-        <IconBook size={20} stroke={1.5} />
-      </ActionIcon>
+      <Group gap="xs" wrap="nowrap" data-tour="book">
+        {movable && editing && (
+          <Tooltip label="Move the book under Settings" position="top">
+            <ActionIcon
+              variant="default"
+              size={32}
+              radius="xl"
+              aria-label="Move the book under Settings"
+              onClick={() => setInMenu(true)}
+            >
+              <IconArrowUpRight size={16} stroke={1.5} />
+            </ActionIcon>
+          </Tooltip>
+        )}
+        <ActionIcon
+          className="guide-help-button"
+          variant="filled"
+          size={48}
+          radius="xl"
+          aria-label={label}
+          title={label}
+          onClick={() => openGuide(guide)}
+        >
+          <IconBook size={20} stroke={1.5} />
+        </ActionIcon>
+      </Group>
     </Affix>
   );
 };

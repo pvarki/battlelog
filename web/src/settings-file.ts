@@ -16,6 +16,7 @@ const SETTINGS = new Set([
   "battlelog.search-shown",
   "battlelog.nav-open",
   "battlelog.explorer.sort",
+  "battlelog.guides.book-in-menu",
 ]);
 const TAK_PREFIX = "battlelog.tak.";
 /**

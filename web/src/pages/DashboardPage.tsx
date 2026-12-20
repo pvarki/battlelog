@@ -650,7 +650,7 @@ const DashboardGrid = ({
             </Text>
           )}
           <Group gap="xs" data-tour="edit-toolbar">
-            <HelpButton guide={editMode ? "edit" : "basics"} />
+            <HelpButton guide={editMode ? "edit" : "basics"} movable editing={editMode} />
             {editMode && (
               <>
                 <ActionIcon
@@ -711,7 +711,7 @@ const DashboardGrid = ({
                 {editMode ? "Done" : "Edit"}
               </Button>
             </Tooltip>
-            <SettingsMenu variant="default" />
+            <SettingsMenu variant="default" guide={editMode ? "edit" : "basics"} />
           </Group>
         </Group>
 

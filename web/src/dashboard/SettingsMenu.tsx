@@ -1,8 +1,11 @@
 import { ActionIcon, Menu } from "@mantine/core";
-import { IconBolt, IconRss, IconSettings } from "@tabler/icons-react";
+import { IconArrowDownRight, IconBolt, IconBook, IconRss, IconSettings } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import { type ComponentPropsWithRef, createContext, useContext } from "react";
+import type { GuideId } from "../guides/guides.ts";
+import { openGuide, useBookInMenu } from "../guides/store.ts";
 import { useIsMobile } from "../viewport.ts";
+import { useEditMode } from "./panel-state.ts";
 
 /** Opens Event rules. The dialog itself is held by the shell, above every layout. */
 export const ShowRulesContext = createContext<() => void>(() => {});
@@ -33,16 +36,41 @@ const Cog = ({ variant, ...target }: ComponentPropsWithRef<"button"> & { variant
   </ActionIcon>
 );
 
-/** The cog. Event rules are managed on a desktop screen only. */
-export const SettingsMenu = ({ variant = "subtle" }: { variant?: Variant }) => {
+/**
+ * The cog. Event rules are managed on a desktop screen only. `guide` is the guide the
+ * book opens here, listed when the book has been moved into this menu.
+ */
+export const SettingsMenu = ({
+  variant = "subtle",
+  guide,
+}: {
+  variant?: Variant;
+  guide?: GuideId;
+}) => {
   const isMobile = useIsMobile();
   const showRules = useContext(ShowRulesContext);
+  const [bookInMenu, setBookInMenu] = useBookInMenu();
+  // Moving the book is arranging the screen, so it goes back in edit mode, as it came.
+  const editing = useEditMode();
   return (
     <Menu position="bottom-end" shadow="md">
       <Menu.Target>
         <Cog variant={variant} />
       </Menu.Target>
       <Menu.Dropdown>
+        {bookInMenu && guide && (
+          <Menu.Item leftSection={<IconBook size={14} />} onClick={() => openGuide(guide)}>
+            Guide
+          </Menu.Item>
+        )}
+        {bookInMenu && guide && editing && (
+          <Menu.Item
+            leftSection={<IconArrowDownRight size={14} />}
+            onClick={() => setBookInMenu(false)}
+          >
+            Put the book back in the corner
+          </Menu.Item>
+        )}
         {!isMobile && (
           <Menu.Item leftSection={<IconBolt size={14} />} onClick={showRules}>
             Event rules

@@ -219,7 +219,9 @@ const Shell = ({
                   <NavLink to="/map">Map</NavLink>
                 </Group>
                 <Group gap="md" ml="auto" wrap="nowrap">
-                  {onView && !settingsOnPage && <SettingsMenu />}
+                  {onView && !settingsOnPage && (
+                    <SettingsMenu guide={isMobile ? undefined : "basics"} />
+                  )}
                   <TakIndicator />
                   <ConnectionIndicator />
                 </Group>
