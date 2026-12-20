@@ -27,7 +27,12 @@ import {
   matchesEventFilter,
   queryFor,
 } from "../../event-binding/filter.ts";
-import { type BoundState, getPath, isStringList } from "../../event-binding/paths.ts";
+import {
+  type BoundState,
+  getPath,
+  isStringList,
+  listItemsText,
+} from "../../event-binding/paths.ts";
 import { type EventQuery, queryFilter } from "../../event-binding/query.ts";
 import { HEADER_FIELD, useBoundEvents } from "../../event-binding/useBoundEvents.ts";
 import { useLiveEvents } from "../../events/live-events.ts";
@@ -87,11 +92,18 @@ const EventTableView = ({
 
 type Bound = ReturnType<typeof useBoundEvents>;
 
+/** A list holding more than text (numbers, nulls, objects): shown, but not edited or filtered by. */
+const isMixedList = (raw: unknown): raw is unknown[] => Array.isArray(raw) && !isStringList(raw);
+
+const rawData = (bound: Bound, event: EventResponse, col: TableColumn): unknown =>
+  getPath((bound.heads[event.eventId] ?? event).data, col.field);
+
 const cellState = (bound: Bound, event: EventResponse, col: TableColumn): BoundState => {
   if (col.source === "data") {
-    const raw = getPath((bound.heads[event.eventId] ?? event).data, col.field);
+    const raw = rawData(bound, event, col);
     if (col.kind === "images" || (raw && typeof raw === "object" && "eventId" in raw))
       return rawCell(bound.heads[event.eventId] ?? event, col);
+    if (isMixedList(raw)) return { state: "ok", value: listItemsText(raw) };
     const state = bound.resolve(event.eventId, col.field);
     // A list nobody has picked from yet is not stored: show it empty, so it can be filled.
     return col.kind === "multi" && raw === undefined && state.state === "missing-field"
@@ -330,6 +342,9 @@ const EventTable = ({
                       <ColumnFilterButton
                         column={col}
                         seen={events.flatMap((e) => {
+                          // The server matches text items only; offer nothing it can't find.
+                          if (col.source === "data" && isMixedList(rawData(bound, e, col)))
+                            return [];
                           const cell = cellState(bound, e, col);
                           return cell.state === "ok" && Array.isArray(cell.value)
                             ? cell.value
@@ -402,6 +417,15 @@ const renderCell = (bound: Bound, event: EventResponse, col: TableColumn) => {
     const raw = getPath(event.data, col.field);
     if (raw && typeof raw === "object" && "eventId" in raw && "label" in raw)
       return <Text size="sm">{String(raw.label)}</Text>;
+    // Read-only: writing the shown text back would replace the items it can't show.
+    if (isMixedList(rawData(bound, event, col))) {
+      const text = displayText(col, cell);
+      return (
+        <Text fz="sm" c={text ? undefined : "dimmed"}>
+          {text || "—"}
+        </Text>
+      );
+    }
   }
   const editableHeader = col.source === "header" && col.editable;
   if (col.source !== "data" && !editableHeader) {
