@@ -16,7 +16,23 @@
     <title>BattleLog</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div
+        role="status"
+        style="
+          display: grid;
+          justify-items: center;
+          align-content: center;
+          gap: 12px;
+          min-height: 95dvh;
+          color: #e6e6e6;
+          font: 1rem system-ui;
+        "
+      >
+        <img src="/battlelog.svg" alt="BattleLog" width="92" height="92" />
+        Loading…
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

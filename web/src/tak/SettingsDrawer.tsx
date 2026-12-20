@@ -21,6 +21,7 @@ import {
   IconUsersGroup,
 } from "@tabler/icons-react";
 import { type ComponentType, type ReactNode, useState } from "react";
+import { AppInfo } from "../components/AppInfo.tsx";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { SectionHeading } from "../components/SectionHeading.tsx";
 import { clearAllTakData } from "./clear-content.ts";
@@ -264,6 +265,8 @@ export const SettingsDrawer = ({
           })}
         </Stack>
       )}
+
+      {!page && <AppInfo size={92} />}
 
       {!page && children && (
         <Stack gap={6}>
