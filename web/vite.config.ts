@@ -75,7 +75,8 @@ const devTak = (mode: string) => {
 };
 
 export default defineConfig(({ command, mode }) => {
-  const tak = command === "serve" ? devTak(mode) : undefined;
+  // Vitest serves too, but its tests expect the plain TAK settings, not the dev proxy's.
+  const tak = command === "serve" && !process.env.VITEST ? devTak(mode) : undefined;
   return {
     define: tak
       ? {
