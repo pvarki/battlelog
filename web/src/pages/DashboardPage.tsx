@@ -47,7 +47,7 @@ import { finalizedConfig, getWidget, mapChildWidgets } from "../dashboard/regist
 import { SettingsMenu } from "../dashboard/SettingsMenu.tsx";
 import { SettingsHeaderSlot } from "../dashboard/SettingsSubview.tsx";
 import { TEMPLATE_TAG, templateEventFor, widgetEventPointers } from "../dashboard/transfer.ts";
-import { splitPath } from "../dashboard/tree.ts";
+import { folderOf, joinPath, nameProblem, splitPath } from "../dashboard/tree.ts";
 import { DOC_STATUS_LABEL, type DocStatus } from "../dashboard/useEventDocument.ts";
 import { WidgetConfigPanel } from "../dashboard/WidgetConfigPanel.tsx";
 import { WidgetWrapper } from "../dashboard/WidgetWrapper.tsx";
@@ -106,7 +106,7 @@ const DashboardGrid = ({
   const [widgets, setWidgets] = useState<Widget[]>(dashboard.widgets);
   const [name, setName] = useState(dashboard.name);
   const [renaming, setRenaming] = useState(false);
-  // The folder path is context, the last segment is the view.
+  // The group is context above the view's own name.
   const { leaf, folder } = splitPath(name);
   const heading = (
     <Stack gap={0}>
@@ -418,10 +418,17 @@ const DashboardGrid = ({
   const rename = (value: string) => {
     setRenaming(false);
     const trimmed = value.trim();
-    if (!trimmed || trimmed === name) return;
-    setName(trimmed);
-    remember({ name: trimmed, widgets }, null);
-    schedule({ name: trimmed });
+    if (!trimmed || trimmed === leaf) return;
+    const problem = nameProblem(folderOf(name), trimmed);
+    if (problem) {
+      notifications.show({ color: "warning", message: problem });
+      return;
+    }
+    // Only the name is typed here; the view stays in its group.
+    const next = joinPath(folderOf(name), trimmed);
+    setName(next);
+    remember({ name: next, widgets }, null);
+    schedule({ name: next });
   };
 
   const onLayoutChange = (layout: Layout) => {
@@ -603,7 +610,7 @@ const DashboardGrid = ({
               <TextInput
                 size="xs"
                 w={260}
-                defaultValue={name}
+                defaultValue={leaf}
                 autoFocus
                 onKeyDown={(e) => {
                   if (e.key === "Enter") rename(e.currentTarget.value);
@@ -615,7 +622,7 @@ const DashboardGrid = ({
               <UnstyledButton
                 onClick={() => setRenaming(true)}
                 title="Rename view"
-                aria-label={`Rename view ${name}`}
+                aria-label={`Rename view ${leaf}`}
                 style={{ cursor: "text" }}
               >
                 {heading}

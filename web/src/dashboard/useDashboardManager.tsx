@@ -9,6 +9,7 @@ import {
   Group,
   Menu,
   Modal,
+  NativeSelect,
   Paper,
   Stack,
   Text,
@@ -35,8 +36,10 @@ import type { DashboardResponse } from "../api.ts";
 import { api, dashboardsApi } from "../api.ts";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { Placeholder } from "../components/Placeholder.tsx";
+import { useStoredSetting } from "../stored-setting.ts";
 import { formatDateTime } from "../time.ts";
 import { LayoutThumbnail } from "./LayoutThumbnail.tsx";
+import { FOLDERS_KEY } from "./nav-prefs.ts";
 import {
   exportFilename,
   forkWidgets,
@@ -50,7 +53,10 @@ import {
   collectItemIds,
   folderOf,
   folderPaths,
+  groupFromLabel,
+  groupLabel,
   joinPath,
+  nameProblem,
   splitPath,
   type TreeNode,
 } from "./tree.ts";
@@ -130,7 +136,9 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
   const [form, setForm] = useState({ name: "", description: "" });
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [templateQuery, setTemplateQuery] = useState("");
-  const [saveFolder, setSaveFolder] = useState("");
+  // The group picked in the details dialog. For a template it is what was typed.
+  const [group, setGroup] = useState("");
+  const [emptyFolders] = useStoredSetting<string[]>({ key: FOLDERS_KEY, defaultValue: [] });
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState("");
   const [importError, setImportError] = useState<string | null>(null);
@@ -140,6 +148,8 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
   const shownTemplates = templates.filter((t) => matchesQuery(t, templateQuery));
   const searchable = templates.length > SEARCH_FROM;
   const templateFolders = folderPaths(templates.map((t) => t.name));
+  const viewNames = all.filter((d) => !d.isTemplate).map((d) => d.name);
+  const viewGroups = [...new Set([...folderPaths(viewNames), ...emptyFolders])].sort();
 
   // Navigation alone keeps the root loader's list: the side panel only refetches when invalidated.
   const openCreated = async (dashboardId: string) => {
@@ -223,6 +233,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
 
   const openNew = () => {
     setTemplateIds([]);
+    setGroup("");
     open({ kind: "new" }, "", null);
   };
 
@@ -238,9 +249,9 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
 
   // Naming the template here is the point: reusing the dashboard's name is what
   // made a second save collide with the first and report an unfixable failure.
-  // The folder gets its own field; the name field holds only the template's own name.
+  // The group gets its own field; the name field holds only the template's own name.
   const openSaveTemplate = (d: DashboardResponse) => {
-    setSaveFolder(folderOf(d.name));
+    setGroup(groupLabel(folderOf(d.name)));
     open({ kind: "saveTemplate", id: d.id }, splitPath(d.name).leaf, d.description);
   };
 
@@ -270,15 +281,28 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
   // pre-filled with exactly what Create would otherwise use.
   const startRenaming = () => {
     if (!single) return;
-    setForm({ name: single.name, description: single.description ?? "" });
+    setGroup(folderOf(single.name));
+    setForm({ name: splitPath(single.name).leaf, description: single.description ?? "" });
     setRenaming(true);
   };
 
-  const openEdit = (d: DashboardResponse) =>
-    open({ kind: "edit", id: d.id }, d.name, d.description);
+  const openEdit = (d: DashboardResponse) => {
+    setGroup(folderOf(d.name));
+    open({ kind: "edit", id: d.id }, splitPath(d.name).leaf, d.description);
+  };
+
+  const named = target?.kind !== "fromTemplate" || renameActive;
+  // A template's group can be typed, so it can be new; an old deeper one reads with "›".
+  const templateGroup = groupFromLabel(group, [...templateFolders, ...viewGroups]);
+  const nameError = named
+    ? nameProblem(target?.kind === "saveTemplate" ? templateGroup : group, form.name.trim())
+    : null;
+  const groupError =
+    target?.kind === "saveTemplate" && group.includes("/") ? "A group can't contain /." : null;
+  const invalid = Boolean(nameError || groupError);
 
   const submitDetails = () => {
-    if (!target) return;
+    if (!target || invalid) return;
     if (target.kind === "fromTemplate") {
       if (selected.length === 0) return;
       // Rename only applies to a lone selection; otherwise every copy keeps the
@@ -287,7 +311,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
       if (renameActive && !renamed) return;
       createFromTemplates(
         selected.map((t) => ({
-          name: renameActive ? renamed : t.name,
+          name: renameActive ? joinPath(group, renamed) : t.name,
           description: renameActive ? form.description.trim() || null : t.description,
           // Documents come only from the snapshots; a pointer left in the
           // template's widgets would make the copy write into the template's.
@@ -303,14 +327,14 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
     // same but make every reader test two cases.
     const description = form.description.trim() || null;
     if (target.kind === "new") {
-      create({ name, description, widgets: [] });
+      create({ name: joinPath(group, name), description, widgets: [] });
       return;
     }
     const current = all.find((d) => d.id === target.id);
     if (!current) return;
     if (target.kind === "saveTemplate") {
       create({
-        name: joinPath(saveFolder, name),
+        name: joinPath(templateGroup, name),
         description,
         isTemplate: true,
         // Without this every dashboard made from the template would write into
@@ -322,7 +346,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
     void mutate("Save", async () => {
       const res = await dashboardsApi.dashboards[":dashboardId"].$patch({
         param: { dashboardId: current.id },
-        json: { version: current.version, name, description },
+        json: { version: current.version, name: joinPath(group, name), description },
       });
       if (res.ok) setTarget(null);
       return res;
@@ -385,7 +409,10 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
 
     navigator.clipboard.writeText(json).then(
       () =>
-        notifications.show({ color: "success", message: `Copied “${d.name}” JSON to clipboard` }),
+        notifications.show({
+          color: "success",
+          message: `Copied “${splitPath(d.name).leaf}” JSON to clipboard`,
+        }),
       () =>
         notifications.show({
           color: "danger",
@@ -424,7 +451,7 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
           variant="subtle"
           color="gray"
           size="sm"
-          aria-label={`Actions for ${d.name}`}
+          aria-label={`Actions for ${splitPath(d.name).leaf}`}
           title="Actions"
         >
           <IconDots size={16} />
@@ -658,21 +685,38 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
           {target?.kind === "saveTemplate" && (
             <Autocomplete
               label="Group"
-              description="Pick a group or type a new one; leave empty for the top level. Use / for a group inside a group."
+              description="Pick a group or type a new one; leave empty for none."
               placeholder="No group"
-              data={templateFolders}
-              value={saveFolder}
-              onChange={setSaveFolder}
+              data={templateFolders.map(groupLabel)}
+              value={group}
+              onChange={setGroup}
+              error={groupError}
               maxLength={100}
             />
           )}
-          {(target?.kind !== "fromTemplate" || renameActive) && (
+          {named && target?.kind !== "saveTemplate" && (
+            <NativeSelect
+              label="Group"
+              data={[
+                { value: "", label: "No group" },
+                // A template's own group may be one no view is in yet.
+                ...[...new Set([...viewGroups, ...(group ? [group] : [])])].map((g) => ({
+                  value: g,
+                  label: groupLabel(g),
+                })),
+              ]}
+              value={group}
+              onChange={(e) => setGroup(e.currentTarget.value)}
+            />
+          )}
+          {named && (
             <>
               <TextInput
                 label="Name"
                 description={DETAILS_NAME_HINT[target?.kind ?? "new"]}
                 data-autofocus
                 value={form.name}
+                error={nameError}
                 onChange={(e) => setForm({ ...form, name: e.currentTarget.value })}
                 maxLength={100}
               />
@@ -698,9 +742,10 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
               onClick={submitDetails}
               loading={creating || busy}
               disabled={
-                target?.kind === "fromTemplate"
+                invalid ||
+                (target?.kind === "fromTemplate"
                   ? selected.length === 0 || (renameActive && !form.name.trim())
-                  : !form.name.trim()
+                  : !form.name.trim())
               }
             >
               {target?.kind === "edit"
@@ -788,11 +833,13 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
 
       <ConfirmDialog
         opened={pendingDelete !== null}
-        title={`Delete ${pendingDelete?.isTemplate ? "template" : "view"} "${pendingDelete?.name}"?`}
+        title={`Delete ${pendingDelete?.isTemplate ? "template" : "view"} "${splitPath(pendingDelete?.name ?? "").leaf}"?`}
         confirmLabel="Delete"
         onConfirm={() => pendingDelete && remove(pendingDelete)}
         onClose={() => setPendingDelete(null)}
       >
+        {splitPath(pendingDelete?.name ?? "").folder &&
+          `In group ${splitPath(pendingDelete?.name ?? "").folder}. `}
         This cannot be undone.
       </ConfirmDialog>
     </>
@@ -804,14 +851,14 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
 const RowInfo = ({ dashboard }: { dashboard: DashboardResponse }) => (
   <Box mih={0} style={{ flex: 1 }}>
     {dashboard.isTemplate ? (
-      <Text>{dashboard.name}</Text>
+      <Text>{splitPath(dashboard.name).leaf}</Text>
     ) : (
       <Anchor
         renderRoot={(props) => (
           <Link to="/d/$dashboardId" params={{ dashboardId: dashboard.id }} {...props} />
         )}
       >
-        {dashboard.name}
+        {splitPath(dashboard.name).leaf}
       </Anchor>
     )}
     {dashboard.description && (
@@ -820,6 +867,7 @@ const RowInfo = ({ dashboard }: { dashboard: DashboardResponse }) => (
       </Text>
     )}
     <Text c="dimmed" fz="xs">
+      {splitPath(dashboard.name).folder && `${splitPath(dashboard.name).folder} · `}
       {widgetCount(dashboard.widgets.length)} · updated {formatDateTime(dashboard.updatedAt)}
     </Text>
   </Box>

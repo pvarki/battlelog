@@ -17,39 +17,49 @@ describe.runIf(await checkDbUp("dashboard moves"))("shared navigation", () => {
     await db.delete(dashboards).where(eq(dashboards.createdBy, actor));
     await pool.end();
   });
-  test("moves the subtree together, rejects descendant and stale moves, keeps dashboard IDs", async () => {
+  test("moves a view into a group, but never makes a group inside a group", async () => {
     const make = async (name: string) =>
       dashboardResponseSchema.parse(await (await post("dashboards", { name })).json());
-    const a = await make(actor + "/From/One"),
-      b = await make(actor + "/From/Sub/Two");
-    const source = { kind: "group", path: actor + "/From" },
-      versions = { [a.id]: a.version, [b.id]: b.version };
-    const move = (destination: string, expected = versions) =>
-      post("dashboard-moves", { source, versions: expected, destination });
-    expect((await move(actor + "/From/Sub")).status).toBe(409);
-    expect((await move(actor + "/Next", { ...versions, [b.id]: "stale" })).status).toBe(409);
     const get = async (id: string) =>
       dashboardResponseSchema.parse(await (await app.request("/api/dashboards/" + id)).json());
+    const a = await make(actor + "-view");
+    const move = (destination: string, version = a.version) =>
+      post("dashboard-moves", {
+        source: { kind: "view", id: a.id },
+        versions: { [a.id]: version },
+        destination,
+      });
+    expect((await move(actor + "-g/Sub")).status).toBe(409);
+    expect((await move(actor + "-g", "stale")).status).toBe(409);
     expect((await get(a.id)).name).toBe(a.name);
-    expect((await move(actor + "/Next")).status).toBe(204);
-    expect((await get(a.id)).name).toBe(actor + "/Next/From/One");
-    expect((await get(b.id)).name).toBe(actor + "/Next/From/Sub/Two");
+    expect((await move(actor + "-g")).status).toBe(204);
+    expect((await get(a.id)).name).toBe(actor + "-g/" + a.name);
   });
-  test("renames a group in place, and refuses to merge it into another", async () => {
+  test("renames a group, keeps deeper names apart, and refuses to merge two", async () => {
     const make = async (name: string) =>
       dashboardResponseSchema.parse(await (await post("dashboards", { name })).json());
-    const a = await make(actor + "/R/Old/One");
-    await make(actor + "/R/Taken/Two");
-    const rename = (name: string) =>
+    const get = async (id: string) =>
+      dashboardResponseSchema.parse(await (await app.request("/api/dashboards/" + id)).json());
+    const a = await make(actor + "-old/One"),
+      deeper = await make(actor + "-old/Sub/Two");
+    await make(actor + "-taken/Three");
+    const rename = (name: string, destination = "") =>
       post("dashboard-moves", {
-        source: { kind: "group", path: actor + "/R/Old", name },
+        source: { kind: "group", path: actor + "-old", name },
         versions: { [a.id]: a.version },
-        destination: actor + "/R",
+        destination,
       });
-    expect((await rename("Taken")).status).toBe(409);
+    const ungrouped = await post("dashboard-moves", {
+      source: { kind: "group", path: "/", name: actor + "-all" },
+      versions: { [a.id]: a.version },
+      destination: "",
+    });
+    expect(await ungrouped.json()).toEqual({ error: "No such group" });
+    expect((await rename(actor + "-taken")).status).toBe(409);
     expect((await rename("A/B")).status).toBe(400);
-    expect((await rename("New")).status).toBe(204);
-    const renamed = await (await app.request("/api/dashboards/" + a.id)).json();
-    expect(dashboardResponseSchema.parse(renamed).name).toBe(actor + "/R/New/One");
+    expect((await rename(actor + "-new", actor + "-taken")).status).toBe(409);
+    expect((await rename(actor + "-new")).status).toBe(204);
+    expect((await get(a.id)).name).toBe(actor + "-new/One");
+    expect((await get(deeper.id)).name).toBe(deeper.name);
   });
 });

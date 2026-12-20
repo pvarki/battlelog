@@ -1,12 +1,12 @@
 import {
   ActionIcon,
-  Autocomplete,
   Box,
   Button,
   CloseButton,
   Group,
   Menu,
   Modal,
+  NativeSelect,
   NavLink,
   ScrollArea,
   Stack,
@@ -25,6 +25,7 @@ import {
   IconGripVertical,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
+  IconPencil,
   IconSearch,
   IconTrash,
 } from "@tabler/icons-react";
@@ -35,7 +36,17 @@ import { MOD } from "../platform.ts";
 import { useStoredSetting } from "../stored-setting.ts";
 import { FOLDERS_KEY, HIDDEN_KEY, ORDER_KEY, SEARCH_KEY } from "./nav-prefs.ts";
 import { useEditMode } from "./panel-state.ts";
-import { buildTree, folderOf, joinPath, nodeKey, splitPath, type TreeNode } from "./tree.ts";
+import {
+  buildTree,
+  folderOf,
+  folderPaths,
+  groupLabel,
+  joinPath,
+  nameProblem,
+  nodeKey,
+  splitPath,
+  type TreeNode,
+} from "./tree.ts";
 import { useDashboardManager } from "./useDashboardManager.tsx";
 import { folderKey, renameFolder, reorder, staysPut } from "./view-order.ts";
 
@@ -126,15 +137,9 @@ function NavigationGroup({
     </>
   );
 }
-/** `to`: the group path, "" at the top, null for a new subgroup. `before`: a sibling's key. */
-type Target = { to: string | null; before: string | null };
+/** `to`: the group path, "" for no group. `before`: a sibling's key. */
+type Target = { to: string; before: string | null };
 type Source = { kind: "view"; id: string } | { kind: "group"; path: string };
-const pathOf = (name: string) =>
-  name
-    .split("/")
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .join("/");
 export const DashboardNav = ({
   dashboards,
   onCollapse,
@@ -151,85 +156,51 @@ export const DashboardNav = ({
   // Where the drag would land.
   const [over, setOver] = useState<Target>();
   const [order, setOrder] = useStoredSetting<string[]>({ key: ORDER_KEY, defaultValue: [] });
-  const [moving, setMoving] = useState<Source | null>(null);
+  // The view whose group is being picked.
+  const [moving, setMoving] = useState<string | null>(null);
   const [destination, setDestination] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  // Folders come from view names, so one without a view can only be remembered here.
+  // Groups come from view names, so one without a view can only be remembered here.
   const [emptyFolders, setEmptyFolders] = useStoredSetting<string[]>({
     key: FOLDERS_KEY,
     defaultValue: [],
   });
   const [newFolder, setNewFolder] = useState<string | null>(null);
   const holdsViews = (path: string) =>
-    dashboards.some((v) => !v.isTemplate && pathOf(v.name).startsWith(path + "/"));
+    dashboards.some((v) => !v.isTemplate && folderOf(v.name) === path);
   // Once it holds a view it exists for everyone, and needs no remembering.
   const filled = emptyFolders.filter(holdsViews);
   useEffect(() => {
     if (filled.length > 0) setEmptyFolders((all) => all.filter((p) => !filled.includes(p)));
   }, [filled, setEmptyFolders]);
+  const newName = newFolder?.trim() ?? "";
   const addFolder = () => {
-    const path = pathOf(newFolder ?? "");
-    if (path && !holdsViews(path) && !emptyFolders.includes(path)) {
-      setEmptyFolders((all) => [...all, path]);
+    if (!newName || newName.includes("/")) return;
+    if (!holdsViews(newName) && !emptyFolders.includes(newName)) {
+      setEmptyFolders((all) => [...all, newName]);
     }
     setNewFolder(null);
   };
-  // A folder that moves takes its place in the order and its empty subfolders along.
+  // A renamed group takes its place in the order along.
   const relocate = (from: string, to: string) => {
-    setEmptyFolders((all) =>
-      all.map((p) => (p === from || p.startsWith(from + "/") ? to + p.slice(from.length) : p)),
-    );
+    setEmptyFolders((all) => all.map((p) => (p === from ? to : p)));
     setOrder((current) => renameFolder(current, from, to));
   };
-  const groups = [
-    ...new Set(
-      dashboards
-        .filter((v) => !v.isTemplate)
-        .flatMap((v) => {
-          const parts = pathOf(v.name).split("/");
-          return parts.slice(0, -1).map((_, i) => parts.slice(0, i + 1).join("/"));
-        })
-        .concat(emptyFolders),
-    ),
-  ].sort();
-  const openMove = (source: Source) => {
-    setMoving(source);
-    setDestination("");
+  const viewNames = dashboards.filter((v) => !v.isTemplate).map((v) => v.name);
+  const groups = [...new Set([...folderPaths(viewNames), ...emptyFolders])].sort();
+  const openMove = (id: string) => {
+    setMoving(id);
+    setDestination(folderOf(dashboards.find((d) => d.id === id)?.name ?? ""));
     setError("");
   };
-  // `before`: the sibling to land in front of (null: at the end); left out, after the ordered ones.
-  // `name`: a new one for a group being renamed, which stays where it is.
-  const move = async (source: Source, to: string, before?: string | null, name?: string) => {
-    const entries = dashboards.filter(
-      (v) =>
-        !v.isTemplate &&
-        (source.kind === "view"
-          ? v.id === source.id
-          : pathOf(v.name).startsWith(source.path + "/")),
-    );
-    const path =
-      source.kind === "group" ? joinPath(to, name ?? splitPath(source.path).leaf) : undefined;
-    const key = path === undefined ? keyOf(source) : folderKey(path);
-    const siblings = childrenOf(to).map(nodeKey);
-    const place = () =>
-      !name &&
-      setOrder((current) =>
-        before === undefined
-          ? current.filter((k) => k !== key)
-          : reorder(current, siblings, key, before),
-      );
-    if (source.kind === "group" && (to === source.path || to.startsWith(source.path + "/"))) {
-      setError("A group cannot be moved inside itself");
-      return;
-    }
-    // Nothing on the server to move yet.
-    if (source.kind === "group" && path !== undefined && !holdsViews(source.path)) {
-      relocate(source.path, path);
-      place();
-      setMoving(null);
-      return;
-    }
+  // One call moves a view between groups or renames a group.
+  const send = async (
+    source: { kind: "view"; id: string } | { kind: "group"; path: string; name: string },
+    to: string,
+    entries: DashboardResponse[],
+    done: () => void,
+  ) => {
     setBusy(true);
     setError("");
     setDrag(null);
@@ -238,15 +209,13 @@ export const DashboardNav = ({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          source: name ? { ...source, name } : source,
+          source,
           destination: to,
           versions: Object.fromEntries(entries.map((e) => [e.id, e.version])),
         }),
       });
       if (!res.ok) throw new Error((await res.json()).error || "Move failed");
-      if (source.kind === "group" && path !== undefined) relocate(source.path, path);
-      place();
-      setMoving(null);
+      done();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Move failed");
     } finally {
@@ -254,23 +223,43 @@ export const DashboardNav = ({
       await router.invalidate();
     }
   };
+  // `before`: the sibling to land in front of (null: at the end); left out, after the ordered ones.
+  const move = (id: string, to: string, before?: string | null) => {
+    // Confirming the group it is already in must not lose its place there.
+    if (to === folderOf(dashboards.find((d) => d.id === id)?.name ?? "")) return setMoving(null);
+    const siblings = childrenOf(to).map(nodeKey);
+    void send(
+      { kind: "view", id },
+      to,
+      dashboards.filter((v) => v.id === id),
+      () => {
+        setOrder((current) =>
+          before === undefined
+            ? current.filter((k) => k !== id)
+            : reorder(current, siblings, id, before),
+        );
+        setMoving(null);
+      },
+    );
+  };
   // The key of the view or group whose name is being typed.
   const [renamingKey, setRenamingKey] = useState<string | null>(null);
   const startRename = (key: string) => {
     setError("");
     setRenamingKey(key);
   };
-  // What a typed name changes to: nothing if dropped, unchanged or not a single name.
-  const accept = (next: string | null, current: string) => {
+  // What a typed name changes to: nothing if dropped, unchanged or unusable.
+  const accept = (next: string | null, current: string, group = "") => {
     setRenamingKey(null);
     if (!next || next === current) return undefined;
-    if (!next.includes("/")) return next;
-    setError("A name can't contain /. Use Move to group instead.");
+    const problem = nameProblem(group, next);
+    if (!problem) return next;
+    setError(problem);
     return undefined;
   };
   const renameView = async (d: DashboardResponse, next: string | null) => {
     const { leaf } = splitPath(d.name);
-    const name = accept(next, leaf);
+    const name = accept(next, leaf, folderOf(d.name));
     if (!name) return;
     try {
       const res = await dashboardsApi.dashboards[":dashboardId"].$patch({
@@ -285,14 +274,20 @@ export const DashboardNav = ({
     }
   };
   const renameGroup = (path: string, next: string | null) => {
-    const name = accept(next, splitPath(path).leaf);
+    const name = accept(next, groupLabel(path));
     if (!name) return;
-    const parent = path.split("/").slice(0, -1).join("/");
-    if (childrenOf(parent).some((n) => n.kind === "folder" && n.name === name)) {
+    if (groups.includes(name)) {
       setError("A group with that name already exists");
       return;
     }
-    void move({ kind: "group", path }, parent, undefined, name);
+    // Nothing on the server to rename yet.
+    if (!holdsViews(path)) return relocate(path, name);
+    void send(
+      { kind: "group", path, name },
+      "",
+      dashboards.filter((v) => !v.isTemplate && folderOf(v.name) === path),
+      () => relocate(path, name),
+    );
   };
   const endDrag = () => {
     setDrag(null);
@@ -309,15 +304,9 @@ export const DashboardNav = ({
     },
     onDragEnd: endDrag,
   });
-  // The group a view or group sits in now ("" for the top level).
+  // The group a view sits in now ("" for none); a group is always at the top.
   const parentOf = (source: Source) =>
-    (source.kind === "view"
-      ? pathOf(dashboards.find((d) => d.id === source.id)?.name ?? "")
-      : source.path
-    )
-      .split("/")
-      .slice(0, -1)
-      .join("/");
+    source.kind === "view" ? folderOf(dashboards.find((d) => d.id === source.id)?.name ?? "") : "";
   const keyOf = (source: Source) => (source.kind === "view" ? source.id : folderKey(source.path));
   const tree = buildTree(
     dashboards.filter((d) => !d.isTemplate),
@@ -325,27 +314,22 @@ export const DashboardNav = ({
     emptyFolders,
   );
   const childrenOf = (path: string) => {
-    let level = tree;
-    for (const segment of path.split("/").filter(Boolean)) {
-      const folder = level.find((n) => n.kind === "folder" && n.name === segment);
-      level = folder?.kind === "folder" ? folder.children : [];
-    }
-    return level;
+    if (!path) return tree;
+    const folder = tree.find((n) => n.kind === "folder" && n.path === path);
+    return folder?.kind === "folder" ? folder.children : [];
   };
   // A drop where the thing already is — a drag that barely left its own row — changes
-  // nothing, and a group can't go inside itself.
+  // nothing, and a group can't go inside another.
   const lands = (target: Target | undefined) => {
     if (!drag || !target) return false;
     const { to, before } = target;
-    if (to === null) return true;
-    if (drag.kind === "group" && (to === drag.path || to.startsWith(drag.path + "/"))) return false;
+    if (drag.kind === "group" && to !== "") return false;
     return to !== parentOf(drag) || !staysPut(childrenOf(to).map(nodeKey), keyOf(drag), before);
   };
   const drop = (target: Target | undefined) => {
     if (!drag || !target || !lands(target)) return endDrag();
     const { to, before } = target;
-    if (to === null) openMove(drag);
-    else if (to !== parentOf(drag)) void move(drag, to, before);
+    if (drag.kind === "view" && to !== parentOf(drag)) move(drag.id, to, before);
     else setOrder(reorder(order, childrenOf(to).map(nodeKey), keyOf(drag), before));
     endDrag();
   };
@@ -366,13 +350,16 @@ export const DashboardNav = ({
     },
   });
   // In front of a row from its upper half, behind it from its lower half.
-  const beside = (e: React.DragEvent, path: string, key: string): Target => {
+  const beside = (e: React.DragEvent, path: string, key: string): Target | undefined => {
+    // A dragged group only goes between top-level rows.
+    if (drag?.kind === "group" && path) return undefined;
     const { top, height } = e.currentTarget.getBoundingClientRect();
     const siblings = childrenOf(path).map(nodeKey);
     const after = e.clientY > top + height / 2;
     return { to: path, before: after ? (siblings[siblings.indexOf(key) + 1] ?? null) : key };
   };
-  // A folder's heading takes a drop inside it; its edges, one beside it.
+  // A group's heading takes a view inside it; its edges, a drop beside it. A dragged
+  // group only goes beside.
   const onFolder = (e: React.DragEvent, path: string): Target | undefined => {
     const heading = e.currentTarget.firstElementChild;
     if (!heading) return undefined;
@@ -380,13 +367,19 @@ export const DashboardNav = ({
     // Between the rows inside, keep the line where it is.
     if (e.clientY > bottom) return undefined;
     const at = (e.clientY - top) / height;
-    const edge = at < 0.3 ? "before" : at > 0.7 && heading.hasAttribute("data-closed") && "after";
+    const inside = drag?.kind === "view";
+    const edge = inside
+      ? at < 0.3
+        ? "before"
+        : at > 0.7 && heading.hasAttribute("data-closed") && "after"
+      : at < 0.5
+        ? "before"
+        : "after";
     if (!edge) return { to: path, before: null };
-    const parent = path.split("/").slice(0, -1).join("/");
-    const siblings = childrenOf(parent).map(nodeKey);
+    const siblings = tree.map(nodeKey);
     const key = folderKey(path);
     return {
-      to: parent,
+      to: "",
       before: edge === "before" ? key : (siblings[siblings.indexOf(key) + 1] ?? null),
     };
   };
@@ -397,16 +390,13 @@ export const DashboardNav = ({
       ? undefined
       : { to: "", before: null };
   };
-  const moveItem = (source: Source) => (
-    <Menu.Item
-      leftSection={<IconArrowsMove size={16} stroke={1.5} />}
-      onClick={() => openMove(source)}
-    >
+  const moveItem = (id: string) => (
+    <Menu.Item leftSection={<IconArrowsMove size={16} stroke={1.5} />} onClick={() => openMove(id)}>
       Move to group
     </Menu.Item>
   );
   const groupMenu = (path: string, name: string) => (
-    <Menu position="bottom-end" shadow="md">
+    <Menu position="bottom-end" shadow="md" returnFocus={false}>
       <Menu.Target>
         <ActionIcon
           className="nav-reveal"
@@ -420,14 +410,17 @@ export const DashboardNav = ({
         </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
-        {moveItem({ kind: "group", path })}
+        <Menu.Item
+          leftSection={<IconPencil size={14} />}
+          onClick={() => startRename(folderKey(path))}
+        >
+          Rename
+        </Menu.Item>
         {!holdsViews(path) && (
           <Menu.Item
             color="danger"
             leftSection={<IconTrash size={16} stroke={1.5} />}
-            onClick={() =>
-              setEmptyFolders((all) => all.filter((p) => p !== path && !p.startsWith(path + "/")))
-            }
+            onClick={() => setEmptyFolders((all) => all.filter((p) => p !== path))}
           >
             Delete group
           </Menu.Item>
@@ -501,7 +494,7 @@ export const DashboardNav = ({
           />
         )}
         <Group className="nav-actions" gap={2} wrap="nowrap">
-          {editing && rowMenu(d, moveItem({ kind: "view", id }))}
+          {editing && rowMenu(d, moveItem(id))}
           {editing && (
             <Tooltip label={hideLabel}>
               <ActionIcon
@@ -651,19 +644,16 @@ export const DashboardNav = ({
           </Box>
         )}
       </ScrollArea>
-      {drag && (
+      {drag?.kind === "view" && (
         <Group>
           <Button size="compact-xs" {...dropProps(() => ({ to: "", before: null }))}>
-            Top level
-          </Button>
-          <Button size="compact-xs" {...dropProps(() => ({ to: null, before: null }))}>
-            New subgroup…
+            No group
           </Button>
         </Group>
       )}
       {editing && (
         <Text fz="xs" c="dimmed">
-          Hide views with the eye. Drag views and groups to reorder them, or into another group.
+          Hide views with the eye. Drag to reorder, or drag a view into a group.
         </Text>
       )}
       <Group gap="xs" wrap="nowrap">
@@ -687,32 +677,35 @@ export const DashboardNav = ({
         >
           <TextInput
             label="Group name"
-            description="Drag views into it. Others see it once it holds one. Use / for a group inside a group."
+            description="Drag views into it. Others see it once it holds one."
+            error={newName.includes("/") && "A name can't contain /."}
             data-autofocus
             value={newFolder ?? ""}
             onChange={(e) => setNewFolder(e.currentTarget.value)}
             maxLength={100}
           />
-          <Button type="submit" disabled={!pathOf(newFolder ?? "")}>
+          <Button type="submit" disabled={!newName || newName.includes("/")}>
             Create
           </Button>
         </Stack>
       </Modal>
       <Modal opened={!!moving} onClose={() => setMoving(null)} title="Move to group">
         <Stack>
-          <Autocomplete
-            label="Destination group"
-            description="Choose a group or enter a new nested path. Leave empty for the top level."
-            data={groups}
+          <NativeSelect
+            label="Group"
+            data={[
+              { value: "", label: "No group" },
+              ...groups.map((g) => ({ value: g, label: groupLabel(g) })),
+            ]}
             value={destination}
-            onChange={setDestination}
+            onChange={(e) => setDestination(e.currentTarget.value)}
           />
           {error && (
             <Text role="alert" c="red">
               {error}
             </Text>
           )}
-          <Button loading={busy} onClick={() => moving && void move(moving, destination)}>
+          <Button loading={busy} onClick={() => moving && move(moving, destination)}>
             Move
           </Button>
         </Stack>

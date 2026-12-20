@@ -24,10 +24,6 @@ export const reorder = (
   return [...order.filter((k) => !level.includes(k)), ...level];
 };
 
-/** A folder that moved keeps its place, and its subfolders keep theirs. */
+/** A renamed folder keeps its place. */
 export const renameFolder = (order: string[], from: string, to: string) =>
-  order.map((key) =>
-    key === folderKey(from) || key.startsWith(`${folderKey(from)}/`)
-      ? folderKey(to) + key.slice(folderKey(from).length)
-      : key,
-  );
+  order.map((key) => (key === folderKey(from) ? folderKey(to) : key));
