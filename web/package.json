@@ -1,6 +1,6 @@
 {
   "name": "web",
-  "version": "3.17.1+261220",
+  "version": "3.18.0+261220",
   "description": "BattleLog UI (React + TanStack Router + Mantine)",
   "private": true,
   "type": "module",
