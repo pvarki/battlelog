@@ -88,14 +88,14 @@ import { LayersDrawer } from "./layers/LayersDrawer.tsx";
 import { nextViewName, viewOf } from "./layers/saved-views.ts";
 import { ActionRing } from "./map/ActionRing.tsx";
 import { DEFAULT_BASEMAP, type MapSource, projectionOf, useMapSources } from "./map/basemaps.ts";
-import { centreOnItem, flyToPosition } from "./map/camera.ts";
+import { centreOnItem, flyToPosition, setCameraMode } from "./map/camera.ts";
 import { CentreDesignator } from "./map/CentreDesignator.tsx";
 import { createCursor } from "./map/cursor.ts";
 import { lockPosition, useLockOn } from "./map/follow.ts";
 import { GoToCard } from "./map/GoToCard.tsx";
 import { LockChip } from "./map/LockChip.tsx";
 import { drawnOverlays } from "./map/map-overlays.ts";
-import { MapCanvas } from "./map/MapCanvas.tsx";
+import { MapCanvas, viewOf as cameraView } from "./map/MapCanvas.tsx";
 import { MapMenu } from "./map/MapMenu.tsx";
 import { OffscreenIndicators } from "./map/OffscreenIndicators.tsx";
 import { PickChooser } from "./map/PickChooser.tsx";
@@ -165,7 +165,9 @@ type Props = {
  */
 export const TakWorkspace = (props: Props) => (
   <PlanAccountGate>
-    {(callsign) => <AccountWorkspace {...props} callsign={callsign} />}
+    {(callsign, canvasKey) => (
+      <AccountWorkspace {...props} callsign={callsign} canvasKey={canvasKey} />
+    )}
   </PlanAccountGate>
 );
 
@@ -174,7 +176,8 @@ const AccountWorkspace = ({
   selection,
   onSelect,
   callsign,
-}: Props & { callsign: string }) => {
+  canvasKey,
+}: Props & { callsign: string; canvasKey: number }) => {
   useTakSession();
   const picture = useTakItems();
   const tracks = useTakTracks();
@@ -295,6 +298,9 @@ const AccountWorkspace = ({
     callsign,
   });
   const submitLabel = `Save to ${targetName}`;
+  const resumeCamera = useRef<(MapView & { pitch: number; threeD: boolean }) | undefined>(
+    undefined,
+  );
   const mapRef = useRef<MapLibreMap>(undefined);
   const [map, setMap] = useState<MapLibreMap>();
   const dem = settings.dems.find(
@@ -1202,6 +1208,7 @@ const AccountWorkspace = ({
 
       <div className="tak-main">
         <MapCanvas
+          key={canvasKey}
           cursor={cursor}
           preview={{ sketch: drawing.sketch, build: previewOf }}
           items={[
@@ -1256,6 +1263,19 @@ const AccountWorkspace = ({
           onLasso={tools.lassoing && !tools.busy ? addToGroup : undefined}
           laser={tools.laser}
           onReady={(ready) => {
+            const previous = mapRef.current;
+            if (!ready && previous) {
+              resumeCamera.current = {
+                ...cameraView(previous),
+                pitch: previous.getPitch(),
+                threeD: previous.getMaxPitch() > 0,
+              };
+            }
+            if (ready && resumeCamera.current) {
+              const { threeD, ...camera } = resumeCamera.current;
+              setCameraMode(ready, threeD);
+              ready.jumpTo(camera);
+            }
             mapRef.current = ready;
             setMap(ready);
           }}
