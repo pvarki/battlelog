@@ -173,7 +173,15 @@ export default defineConfig(({ command, mode }) => {
     server: {
       // Dev: vite serves the SPA, the Hono server owns /api (incl. SSE).
       proxy: {
-        "/api": "http://localhost:3000",
+        // With the TAK proxy on, the API sees the same test certificate's CN as
+        // TAK does, as the deployment's mTLS ingress would send it: the map
+        // stays locked to a verified account and has none locally otherwise.
+        "/api": tak
+          ? {
+              target: "http://localhost:3000",
+              headers: { "x-clientcert-dn": `CN=${tak.callsign}` },
+            }
+          : "http://localhost:3000",
         ...(tak && { "/tak": tak.proxy }),
       },
     },
