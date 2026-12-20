@@ -3,7 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 import type { IncomingMessage } from "node:http";
 import https from "node:https";
 import tls from "node:tls";
-import react from "@vitejs/plugin-react";
+import babel from "@rolldown/plugin-babel";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type ProxyOptions } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
@@ -85,7 +86,8 @@ export default defineConfig(({ command, mode }) => {
         }
       : {},
     plugins: [
-      react({ babel: { plugins: ["babel-plugin-react-compiler"] } }),
+      react(),
+      babel({ presets: [reactCompilerPreset()] }),
       VitePWA({
         registerType: "autoUpdate",
         manifest: {
@@ -158,10 +160,10 @@ export default defineConfig(({ command, mode }) => {
     // The TM35FIN worker script is imported into MapLibre's module workers.
     worker: { format: "es" },
     build: {
-      rollupOptions: {
+      rolldownOptions: {
         output: {
-          manualChunks(id) {
-            return id.includes("/node_modules/@univerjs/") ? "univer" : undefined;
+          codeSplitting: {
+            groups: [{ name: "univer", test: /\/node_modules\/@univerjs\// }],
           },
         },
       },

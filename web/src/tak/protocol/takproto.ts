@@ -107,7 +107,7 @@ export const decodeTakMessages = (message: Uint8Array): { events: CotEvent[]; er
 };
 
 /** One framed TakMessage for `event`; the whole detail travels as XML, which TAK accepts. */
-export const encodeTakMessage = (event: CotEvent): Uint8Array => {
+export const encodeTakMessage = (event: CotEvent): Uint8Array<ArrayBuffer> => {
   const detail = new Writer().string(1, event.detail).finish();
   const cot = new Writer()
     .string(1, event.type)

@@ -27,7 +27,9 @@ export type Tool = keyof typeof TOOLS;
 
 /** What the user just drew, before it has a name and style. */
 export type Drawn =
-  { kind: "marker"; position: Position } | NewShape | { kind: "route"; points: Position[] };
+  | { kind: "marker"; position: Position }
+  | NewShape
+  | { kind: "route"; points: Position[] };
 
 const drawnFrom = (
   tool: Tool,

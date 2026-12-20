@@ -5,7 +5,9 @@ import { areaChangedSince } from "./held.ts";
 
 /** What Save of a reshaped outline comes to: refused, held for the user's choice, or sent. */
 export type AreaSave =
-  { kind: "problem"; message: string } | { kind: "moved"; held: TakItem } | { kind: "send" };
+  | { kind: "problem"; message: string }
+  | { kind: "moved"; held: TakItem }
+  | { kind: "send" };
 
 /**
  * What to do when the user saves a reshaped outline. `start` is the area as it was when "Edit area" began

@@ -31,10 +31,8 @@ coverage
 # Test & tooling configs not needed at runtime
 **/*.test.ts
 **/vitest.config.ts
-eslint.config.js
-.prettier_cache
-.prettierrc.json
-.prettierignore
+.oxlintrc.json
+.oxfmtrc.json
 .pre-commit-config.yaml
 .secrets.baseline
 .tool-versions

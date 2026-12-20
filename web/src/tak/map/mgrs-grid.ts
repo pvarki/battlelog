@@ -10,7 +10,8 @@ export type GridLevel = "gzd" | "100km" | "10km" | "1km" | "100m";
 export type LabelAnchor = "center" | "bottom" | "left";
 
 export type GridFeature =
-  Feature<LineString, { level: GridLevel }> | Feature<Point, { text: string; anchor: LabelAnchor }>;
+  | Feature<LineString, { level: GridLevel }>
+  | Feature<Point, { text: string; anchor: LabelAnchor }>;
 
 // Each level starts where its lines are 40–80 px apart at Finnish latitudes.
 const LEVELS = [

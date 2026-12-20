@@ -6,7 +6,14 @@ import type { WidgetDocumentDescriptor } from "./registry.ts";
 import { TEMPLATE_TAG } from "./transfer.ts";
 
 export type DocStatus =
-  "idle" | "loading" | "waiting" | "saving" | "saved" | "error" | "stale" | "unavailable";
+  | "idle"
+  | "loading"
+  | "waiting"
+  | "saving"
+  | "saved"
+  | "error"
+  | "stale"
+  | "unavailable";
 
 export const DOC_STATUS_LABEL: Record<DocStatus, string> = {
   idle: "",
