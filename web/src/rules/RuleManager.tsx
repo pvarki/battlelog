@@ -88,7 +88,10 @@ const useActiveCount = (rule: RuleInput, on: boolean) => {
       // Data filters also match list items. Rules only trigger on scalar values.
       const count = rows.filter(({ data }) => {
         const value = getPath(data, field);
-        return value != null && typeof value !== "object" && String(value) === active;
+        return (
+          (typeof value === "string" || typeof value === "number" || typeof value === "boolean") &&
+          String(value) === active
+        );
       }).length;
       if (alive) setFound({ key, count, limited: rows.length === limit });
     };

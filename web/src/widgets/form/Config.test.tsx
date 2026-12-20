@@ -96,11 +96,11 @@ const openSettings = (initial: FormConfig) => {
     },
     /** Types `text` one character at a time over what the input holds. */
     type: (el: HTMLInputElement, text: string) => {
-      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      const valueDescriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
       el.focus();
       for (let length = text ? 1 : 0; length <= text.length; length++) {
         flushSync(() => {
-          setValue.call(el, text.slice(0, length));
+          valueDescriptor?.set?.call(el, text.slice(0, length));
           el.dispatchEvent(new Event("input", { bubbles: true }));
         });
       }

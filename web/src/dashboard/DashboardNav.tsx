@@ -525,7 +525,7 @@ export const DashboardNav = ({
     const rows = nodes.map((node) => renderNode(node, path));
     if (over?.to === path && lands(over)) {
       const index = nodes.findIndex((n) => nodeKey(n) === over.before);
-      rows.splice(
+      void rows.splice(
         index < 0 ? rows.length : index,
         0,
         // The line takes the drop itself: it sits under the pointer once the rows part.

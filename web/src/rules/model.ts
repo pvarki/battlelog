@@ -32,7 +32,10 @@ const YES_NO: Choice[] = [
 ];
 const plain = (values: string[]): Choice[] => values.map((value) => ({ value, label: value }));
 const csv = (value: unknown): string[] =>
-  String(value ?? "")
+  (typeof value === "string" || typeof value === "number" || typeof value === "boolean"
+    ? String(value)
+    : ""
+  )
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);

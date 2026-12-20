@@ -21,6 +21,14 @@ import { type DeskSetup, NO_SETUP } from "./setup.ts";
 
 const ms = (iso: string): number => Date.parse(iso);
 const sec = (iso: string): number => Date.parse(iso) / 1000;
+const urlText = (input: unknown): string =>
+  typeof input === "string"
+    ? input
+    : input instanceof URL
+      ? input.href
+      : input instanceof Request
+        ? input.url
+        : "";
 
 // Friday 18 December 2026, 14:00 in Helsinki.
 const NOW = ms("2026-12-18T14:00:00+02:00");
@@ -401,7 +409,7 @@ describe("readHistory", () => {
     await readHistory({ kind: "mission", uid: MISSION }, controller.signal);
     expect(fetch).toHaveBeenCalledTimes(1);
     const [url, init] = fetch.mock.calls[0] ?? [];
-    expect(String(url)).toMatch(
+    expect(urlText(url)).toMatch(
       new RegExp(`:8443/Marti/api/cot/xml/${MISSION}/all\\?secago=${LOOK_BACK_S}$`),
     );
     expect(init).toEqual({ credentials: "include", signal: controller.signal });
@@ -413,17 +421,17 @@ describe("readHistory", () => {
     const fetch = answer("");
     vi.stubGlobal("fetch", fetch);
     await readHistory({ kind: "mission", uid: MISSION });
-    expect(new URL(String(fetch.mock.calls[0]?.[0])).searchParams.get("secago")).toBe(
+    expect(new URL(urlText(fetch.mock.calls[0]?.[0])).searchParams.get("secago")).toBe(
       String(LOOK_BACK_S),
     );
-    expect(String(fetch.mock.calls[0]?.[0])).not.toContain("secago=604800");
+    expect(urlText(fetch.mock.calls[0]?.[0])).not.toContain("secago=604800");
   });
 
   test("encodes the uid in the path", async () => {
     const fetch = answer("");
     vi.stubGlobal("fetch", fetch);
     await readHistory({ kind: "mission", uid: "uavops.a/b?c" });
-    expect(String(fetch.mock.calls[0]?.[0])).toContain(
+    expect(urlText(fetch.mock.calls[0]?.[0])).toContain(
       `/xml/uavops.a%2Fb%3Fc/all?secago=${LOOK_BACK_S}`,
     );
   });
@@ -1231,7 +1239,7 @@ describe("readHistory of a corridor and a quota", () => {
       await readHistory({ kind, uid }, controller.signal);
       expect(fetch).toHaveBeenCalledTimes(1);
       const [url, init] = fetch.mock.calls[0] ?? [];
-      expect(String(url)).toMatch(
+      expect(urlText(url)).toMatch(
         new RegExp(`:8443/Marti/api/cot/xml/${uid}/all\\?secago=${LOOK_BACK_S}$`),
       );
       expect(init).toEqual({ credentials: "include", signal: controller.signal });

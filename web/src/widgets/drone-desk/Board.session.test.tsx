@@ -29,7 +29,7 @@ test("the board asks for the unit list with a plain request and opens no TAK ses
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string | URL | Request) => {
-      asked.push(String(url));
+      asked.push(typeof url === "string" ? url : url instanceof URL ? url.href : url.url);
       return new Response("", { status: 404 });
     }),
   );
