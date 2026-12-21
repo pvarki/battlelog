@@ -8,7 +8,7 @@ const NOW = Date.UTC(2026, 9, 13, 12);
 
 test("a self SA is written as ATAK writes its own", () => {
   const event = newSelfSaEvent(
-    { position: [25.5, 64.1], hae: 120, accuracy: 8, speed: 1.5, course: 90 },
+    { position: [25.5, 64.1], time: NOW, hae: 120, accuracy: 8, speed: 1.5, course: 90 },
     self,
     { os: "MacIntel", battery: 77 },
     NOW,
@@ -45,7 +45,12 @@ test("a self SA is written as ATAK writes its own", () => {
 });
 
 test("without altitude or battery the report says so", () => {
-  const event = newSelfSaEvent({ position: [25, 64], accuracy: 30 }, self, { os: "x" }, NOW);
+  const event = newSelfSaEvent(
+    { position: [25, 64], time: NOW, accuracy: 30 },
+    self,
+    { os: "x" },
+    NOW,
+  );
   expect(event.hae).toBe(9_999_999);
   expect(event.detail).toContain('altsrc="???"');
   expect(event.detail).not.toContain("<status");
