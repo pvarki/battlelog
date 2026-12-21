@@ -74,23 +74,14 @@ const TimerRow = ({
   );
 };
 
-const ScheduleView = ({
-  config,
-  dashboardIsTemplate,
-  updateConfig,
-}: WidgetViewProps<ScheduleConfig>) => {
+const ScheduleView = (props: WidgetViewProps<ScheduleConfig>) => {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  const { value, update, status } = useWidgetDocument({
-    config,
-    updateConfig,
-    dashboardIsTemplate,
-    document: widgetDocument,
-  });
+  const { value, update, status } = useWidgetDocument(props, widgetDocument);
   const timers = [...value.timers].sort(
     (a, b) => nextTarget(a, now).getTime() - nextTarget(b, now).getTime(),
   );

@@ -13,14 +13,9 @@ import { type TodoConfig, type TodoItem, widgetDocument } from "./widget.ts";
 /** Empty rows at the end of a printout, for tasks added by hand. */
 const BLANK_PRINT_ROWS = ["blank-1", "blank-2", "blank-3", "blank-4"];
 
-const TodoView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProps<TodoConfig>) => {
+const TodoView = (props: WidgetViewProps<TodoConfig>) => {
   const [draft, setDraft] = useState("");
-  const { value, update, status } = useWidgetDocument({
-    config,
-    updateConfig,
-    dashboardIsTemplate,
-    document: widgetDocument,
-  });
+  const { value, update, status } = useWidgetDocument(props, widgetDocument);
   const items = value.items;
 
   const commit = (next: TodoItem[]) => update({ items: next });

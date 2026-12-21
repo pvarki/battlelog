@@ -1,8 +1,8 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { api } from "../api.ts";
+import { createContext, useContext, useEffect, useEffectEvent, useRef, useState } from "react";
+import { api, type DashboardResponse, type EventResponse } from "../api.ts";
 import { cacheEvents, loadCachedEventHead } from "../events/events-cache.ts";
 import { subscribeToEvents } from "../events/live-events.ts";
-import type { WidgetDocumentDescriptor } from "./registry.ts";
+import type { WidgetDocumentDescriptor, WidgetViewProps } from "./registry.ts";
 import { TEMPLATE_TAG } from "./transfer.ts";
 
 export type DocStatus =
@@ -19,6 +19,11 @@ export const DOC_STATUS_LABEL: Record<DocStatus, string> = {
   unavailable: "Load failed — retrying",
 };
 
+export const TemplateDocuments = createContext<{
+  events: DashboardResponse["templateEvents"];
+  onSaved: (event: EventResponse) => void;
+} | null>(null);
+
 type Options<T> = {
   /** Logical event id the document follows (from widget config). */
   eventId: string | undefined;
@@ -32,7 +37,10 @@ type Options<T> = {
   /** First save created the event — persist the id into widget config. */
   onEventIdCaptured: (id: string) => void;
   /** Template editor documents keep the template tag; normal dashboard edits remove it. */
-  templateDocument?: boolean;
+  templateDocument?: {
+    snapshot?: DashboardResponse["templateEvents"][number];
+    onSaved: (event: EventResponse) => void;
+  };
   debounceMs?: number;
 };
 
@@ -169,7 +177,7 @@ export const useEventDocument = <T>(opts: Options<T>) => {
 
   // One save in flight at a time; edits made mid-save coalesce into the next.
   const tagsForSave = (): string[] | null | undefined => {
-    const current = tags.current ?? [];
+    const current = tags.current ?? optsRef.current.templateDocument?.snapshot?.tags ?? [];
     if (optsRef.current.templateDocument) return [...new Set([...current, TEMPLATE_TAG])];
     if (!current.includes(TEMPLATE_TAG)) return undefined;
     const withoutTemplate = current.filter((tag) => tag !== TEMPLATE_TAG);
@@ -212,6 +220,7 @@ export const useEventDocument = <T>(opts: Options<T>) => {
             eventId.current = created.eventId;
             selfCaptured.current = created.eventId;
             optsRef.current.onEventIdCaptured(created.eventId);
+            optsRef.current.templateDocument?.onSaved(created);
             setStatus("saved");
           } else {
             const savedEventId = eventId.current;
@@ -223,6 +232,7 @@ export const useEventDocument = <T>(opts: Options<T>) => {
               const row = await res.json();
               if (followsAnotherDocument()) continue;
               adoptVersion(row);
+              optsRef.current.templateDocument?.onSaved(row);
               setStatus("saved");
             } else if (res.status === 409) {
               // Someone else saved first: show theirs; this edit is dropped,
@@ -278,19 +288,20 @@ export const useEventDocument = <T>(opts: Options<T>) => {
   return { value, update, flush, status };
 };
 
-export const useWidgetDocument = <TConfig extends { eventId?: string }, TDoc>(opts: {
-  config: TConfig;
-  updateConfig: (next: TConfig) => void;
-  dashboardIsTemplate?: boolean;
-  document: WidgetDocumentDescriptor<TConfig, TDoc>;
-}) =>
-  useEventDocument<TDoc>({
-    eventId: opts.config.eventId,
-    eventType: opts.document.eventType,
-    headerFor: (doc) => opts.document.headerFor(opts.config, doc),
-    empty: opts.document.empty,
-    parse: opts.document.parse,
-    onEventIdCaptured: (id) => opts.updateConfig({ ...opts.config, eventId: id }),
-    templateDocument: opts.dashboardIsTemplate,
-    debounceMs: opts.document.debounceMs,
+export const useWidgetDocument = <TConfig extends { eventId?: string }, TDoc>(
+  { config, instanceId, updateConfig }: WidgetViewProps<TConfig>,
+  document: WidgetDocumentDescriptor<TConfig, TDoc>,
+) => {
+  const template = useContext(TemplateDocuments);
+  const snapshot = template?.events.find((event) => event.widgetId === instanceId);
+  return useEventDocument<TDoc>({
+    eventId: config.eventId,
+    eventType: document.eventType,
+    headerFor: (doc) => document.headerFor(config, doc),
+    empty: snapshot ? document.parse(snapshot.data) : document.empty,
+    parse: document.parse,
+    onEventIdCaptured: (id) => updateConfig({ ...config, eventId: id }),
+    templateDocument: template ? { snapshot, onSaved: template.onSaved } : undefined,
+    debounceMs: document.debounceMs,
   });
+};

@@ -1,4 +1,4 @@
-import type { DashboardResponse, EventResponse } from "../api.ts";
+import { api, type DashboardResponse, type EventResponse } from "../api.ts";
 import { type ChildWidget, childWidgetsOf, getWidget, mapChildWidgets } from "./registry.ts";
 
 /**
@@ -44,20 +44,21 @@ const forkWidget = <T extends ChildWidget>(widget: T): T => ({
 export const forkWidgets = (widgets: DashboardResponse["widgets"]): DashboardResponse["widgets"] =>
   widgets.map(forkWidget);
 
+const widgetsAndChildren = (widgets: DashboardResponse["widgets"]) =>
+  widgets.flatMap((widget) => [widget, ...childWidgetsOf(widget)]);
+
 /** Every widget document, including those of widgets inside containers (keyed by the child's id). */
 export const widgetEventPointers = (widgets: DashboardResponse["widgets"]): WidgetEventPointer[] =>
-  widgets
-    .flatMap((widget) => [widget, ...childWidgetsOf(widget)])
-    .flatMap((widget) => {
-      if (!getWidget(widget.type)?.document) return [];
-      if (!widget.config || typeof widget.config !== "object") return [];
-      const { eventId } = widget.config as Record<string, unknown>;
-      return typeof eventId === "string"
-        ? [{ widgetId: widget.id, widgetType: widget.type, eventId }]
-        : [];
-    });
+  widgetsAndChildren(widgets).flatMap((widget) => {
+    if (!getWidget(widget.type)?.document) return [];
+    if (!widget.config || typeof widget.config !== "object") return [];
+    const { eventId } = widget.config as Record<string, unknown>;
+    return typeof eventId === "string"
+      ? [{ widgetId: widget.id, widgetType: widget.type, eventId }]
+      : [];
+  });
 
-export const templateEventFor = (
+const templateEventFor = (
   pointer: WidgetEventPointer,
   event: EventResponse,
 ): DashboardResponse["templateEvents"][number] => ({
@@ -67,6 +68,45 @@ export const templateEventFor = (
   tags: [...new Set([...(event.tags ?? []), TEMPLATE_TAG])],
   ...(event.data === null || event.data === undefined ? {} : { data: event.data }),
 });
+
+/** Keep starter documents by widget id, including inactive tabs. Dropped widgets lose theirs. */
+export const templateEventsForWidgets = (
+  widgets: DashboardResponse["widgets"],
+  snapshots: DashboardResponse["templateEvents"],
+  previous = widgets,
+  saved?: EventResponse,
+) => {
+  const documents = new Map(snapshots.map((doc) => [doc.widgetId, doc]));
+  if (widgets !== previous || saved) {
+    // “Start fresh” explicitly unlinks a document. Seeds never had a link to clear.
+    const unlinked = new Set(widgetEventPointers(previous).map((p) => p.widgetId));
+    for (const pointer of widgetEventPointers(widgets)) {
+      unlinked.delete(pointer.widgetId);
+      if (pointer.eventId === saved?.eventId) {
+        documents.set(pointer.widgetId, templateEventFor(pointer, saved));
+      }
+    }
+    for (const id of unlinked) documents.delete(id);
+  }
+  return widgetsAndChildren(widgets).flatMap(({ id }) => documents.get(id) ?? []);
+};
+
+/** A newly linked document may have no snapshot yet. */
+export const currentTemplateEvents = async (
+  widgets: DashboardResponse["widgets"],
+  snapshots: DashboardResponse["templateEvents"],
+) => {
+  const live = await Promise.all(
+    widgetEventPointers(widgets).map(async (pointer) => {
+      const { eventId, widgetId } = pointer;
+      const res = await api.events[":eventId"].$get({ param: { eventId } });
+      if (res.status === 404 && snapshots.some((doc) => doc.widgetId === widgetId)) return [];
+      if (!res.ok) throw new Error(`event ${eventId}`);
+      return [templateEventFor(pointer, await res.json())];
+    }),
+  );
+  return templateEventsForWidgets(widgets, [...snapshots, ...live.flat()]);
+};
 
 export const toExportJson = (d: DashboardResponse): string =>
   JSON.stringify(

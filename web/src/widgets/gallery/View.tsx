@@ -19,7 +19,7 @@ import { ImageStrip } from "../../media/ImageViewer.tsx";
 import { type GalleryConfig, galleryDocument, galleryFilter } from "./widget.ts";
 
 function Curated(props: WidgetViewProps<GalleryConfig>) {
-  const { value, status, update } = useWidgetDocument({ ...props, document: galleryDocument });
+  const { value, status, update } = useWidgetDocument(props, galleryDocument);
   return (
     <>
       {props.editMode ? (

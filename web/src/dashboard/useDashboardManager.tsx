@@ -33,7 +33,7 @@ import {
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState, useTransition } from "react";
 import type { DashboardResponse } from "../api.ts";
-import { api, dashboardsApi } from "../api.ts";
+import { dashboardsApi } from "../api.ts";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { Placeholder } from "../components/Placeholder.tsx";
 import { useStoredSetting } from "../stored-setting.ts";
@@ -41,12 +41,11 @@ import { formatDateTime } from "../time.ts";
 import { LayoutThumbnail } from "./LayoutThumbnail.tsx";
 import { FOLDERS_KEY } from "./nav-prefs.ts";
 import {
+  currentTemplateEvents,
   exportFilename,
   forkWidgets,
   parseDashboardImport,
-  templateEventFor,
   toExportJson,
-  widgetEventPointers,
 } from "./transfer.ts";
 import {
   buildTree,
@@ -379,26 +378,13 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
     setTimeout(() => URL.revokeObjectURL(url), 0);
   };
 
-  const exportJsonWithCurrentDocuments = async (d: DashboardResponse): Promise<string> => {
-    const pointers = widgetEventPointers(d.widgets);
-    if (pointers.length === 0) return toExportJson(d);
-
-    const templateEvents = await Promise.all(
-      pointers.map(async (pointer) => {
-        const res = await api.events[":eventId"].$get({ param: { eventId: pointer.eventId } });
-        if (!res.ok) throw new Error(`event ${pointer.eventId}`);
-        return templateEventFor(pointer, await res.json());
-      }),
-    );
-    return toExportJson({ ...d, templateEvents });
-  };
-
   // navigator.clipboard rejects outside a secure context — say so rather than
   // letting the menu item look like it did nothing.
   const copy = async (d: DashboardResponse) => {
     let json: string;
     try {
-      json = await exportJsonWithCurrentDocuments(d);
+      const templateEvents = await currentTemplateEvents(d.widgets, d.templateEvents);
+      json = toExportJson({ ...d, templateEvents });
     } catch {
       notifications.show({
         color: "danger",

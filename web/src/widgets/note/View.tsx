@@ -3,13 +3,8 @@ import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { DOC_STATUS_LABEL, useWidgetDocument } from "../../dashboard/useEventDocument.ts";
 import { type NoteConfig, widgetDocument } from "./widget.ts";
 
-const NoteView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProps<NoteConfig>) => {
-  const { value, update, flush, status } = useWidgetDocument({
-    config,
-    updateConfig,
-    dashboardIsTemplate,
-    document: widgetDocument,
-  });
+const NoteView = (props: WidgetViewProps<NoteConfig>) => {
+  const { value, update, flush, status } = useWidgetDocument(props, widgetDocument);
 
   return (
     <>
@@ -25,7 +20,7 @@ const NoteView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProps
           onChange={(e) => update({ text: e.currentTarget.value })}
           onBlur={flush}
           placeholder="Write a note…"
-          aria-label={config.title || "Note"}
+          aria-label={props.config.title || "Note"}
           variant="unstyled"
           disabled={status === "loading" || status === "unavailable"}
           styles={{

@@ -358,13 +358,9 @@ const Spreadsheet = ({
   return <Box ref={hostRef} h="100%" style={{ minHeight: 0, overflow: "hidden" }} />;
 };
 
-const TableView = ({ config, dashboardIsTemplate, updateConfig }: WidgetViewProps<TableConfig>) => {
-  const { value, update, flush, status } = useWidgetDocument({
-    config,
-    updateConfig,
-    dashboardIsTemplate,
-    document: widgetDocument,
-  });
+const TableView = (props: WidgetViewProps<TableConfig>) => {
+  const { config } = props;
+  const { value, update, flush, status } = useWidgetDocument(props, widgetDocument);
   const savedByThisView = useRef<string | undefined>(undefined);
   const renderedDocument = useRef(documentSignature(value));
   // The first event fetch supplies the document used to mount Univer. It is
