@@ -2,13 +2,22 @@ import { createContext, useContext, useEffect, useEffectEvent, useRef, useState 
 import { api, type DashboardResponse, type EventResponse } from "../api.ts";
 import { cacheEvents, loadCachedEventHead } from "../events/events-cache.ts";
 import { subscribeToEvents } from "../events/live-events.ts";
+import { isTerminal, retryDelay, SaveError } from "../save-retry.ts";
 import type { WidgetDocumentDescriptor, WidgetViewProps } from "./registry.ts";
 import { TEMPLATE_TAG } from "./transfer.ts";
 import { useDocumentActivity } from "./WidgetActivity.tsx";
 import { type DocumentVersion, offerDraft, sameData } from "./widgetDraft.tsx";
 
 export type DocStatus =
-  "idle" | "loading" | "waiting" | "saving" | "saved" | "error" | "stale" | "unavailable";
+  | "idle"
+  | "loading"
+  | "waiting"
+  | "saving"
+  | "saved"
+  | "error"
+  | "rejected"
+  | "stale"
+  | "unavailable";
 
 export const DOC_STATUS_LABEL: Record<DocStatus, string> = {
   idle: "",
@@ -17,8 +26,9 @@ export const DOC_STATUS_LABEL: Record<DocStatus, string> = {
   saving: "Saving…",
   saved: "Saved",
   error: "Save failed — retrying",
+  rejected: "Save rejected — changes not saved",
   stale: "Updated elsewhere",
-  unavailable: "Load failed — retrying",
+  unavailable: "Document unavailable",
 };
 
 export const TemplateDocuments = createContext<{
@@ -74,6 +84,9 @@ export const useEventDocument = <T>(opts: Options<T>) => {
   // an empty doc over the real remote content.
   const loaded = useRef(!opts.eventId);
   const saving = useRef(false);
+  const mounted = useRef(false);
+  const saveRejected = useRef(false);
+  const retries = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const optsRef = useRef(opts);
   optsRef.current = opts;
@@ -91,6 +104,8 @@ export const useEventDocument = <T>(opts: Options<T>) => {
       clearTimeout(timer.current);
       pending.current = null;
       eventId.current = followedId;
+      saveRejected.current = false;
+      retries.current = 0;
     }
     loaded.current = !followedId;
     creating.current = undefined;
@@ -108,6 +123,7 @@ export const useEventDocument = <T>(opts: Options<T>) => {
     }
     let cancelled = false;
     let retry: ReturnType<typeof setTimeout>;
+    let attempts = 0;
     const load = async () => {
       setStatus("loading");
       try {
@@ -125,6 +141,7 @@ export const useEventDocument = <T>(opts: Options<T>) => {
           setStatus("idle");
           return;
         }
+        if (isTerminal(res.status)) return setStatus("unavailable");
         if (res.status !== 200) throw new Error(`load failed (${res.status})`);
         const row = await res.json();
         if (cancelled) return;
@@ -134,12 +151,11 @@ export const useEventDocument = <T>(opts: Options<T>) => {
         setStatus("idle");
       } catch {
         // Doc stays read-only (update() no-ops) until a load succeeds.
-        // ponytail: blanket retry on transport/5xx errors — back off if it matters.
         if (cancelled) return;
         // Status and retry first: a throwing `parse` below must not leave the
         // widget stuck at "Loading…" with the retry loop dead.
         setStatus("unavailable");
-        retry = setTimeout(load, 5000);
+        retry = setTimeout(load, retryDelay(attempts++, 5000));
         // Offline fallback: show the newest cached version while retrying.
         // `loaded` stays false on purpose — an edit of a stale copy could
         // overwrite a newer remote version the moment the link returns.
@@ -183,7 +199,7 @@ export const useEventDocument = <T>(opts: Options<T>) => {
   const flushOnUnmount = useEffectEvent(() => {
     clearTimeout(timer.current);
     if (!eventId.current || creating.current) followGeneration.current++;
-    if (pending.current !== null && eventId.current && !saving.current) {
+    if (pending.current !== null && eventId.current && !saving.current && !saveRejected.current) {
       fetch(`/api/v1/events/${eventId.current}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
@@ -192,7 +208,13 @@ export const useEventDocument = <T>(opts: Options<T>) => {
       }).catch(() => {});
     }
   });
-  useEffect(() => () => flushOnUnmount(), []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      flushOnUnmount();
+    };
+  }, []);
 
   // One save in flight at a time; edits made mid-save coalesce into the next.
   const tagsForSave = (): string[] | null | undefined => {
@@ -225,7 +247,7 @@ export const useEventDocument = <T>(opts: Options<T>) => {
       .catch(() => undefined);
 
   const runSave = async () => {
-    if (saving.current) return;
+    if (saving.current || saveRejected.current) return;
     saving.current = true;
     const savedGeneration = followGeneration.current;
     const followsAnotherDocument = () => followGeneration.current !== savedGeneration;
@@ -245,8 +267,8 @@ export const useEventDocument = <T>(opts: Options<T>) => {
             if (doc !== json.data) pending.current = doc;
             const res = await api.events.$post({ json });
             if (followsAnotherDocument()) return;
-            if (res.status === 400 || res.status === 409) creating.current = undefined;
-            if (res.status !== 201) throw new Error(`create failed (${res.status})`);
+            if (isTerminal(res.status)) creating.current = undefined;
+            if (res.status !== 201) throw new SaveError(res.status);
             const created = await res.json();
             if (followsAnotherDocument()) return;
             eventId.current = created.eventId;
@@ -280,19 +302,24 @@ export const useEventDocument = <T>(opts: Options<T>) => {
               if (followsAnotherDocument()) return;
               if (head) buffer(head);
             } else {
-              // Non-2xx falls through to the catch: keep the edit, retry.
-              throw new Error(`save failed (${res.status})`);
+              throw new SaveError(res.status);
             }
           }
-        } catch {
-          if (followsAnotherDocument()) return;
-          if (eventId.current) unconfirmed.current = doc;
-          // Network blip or server error: keep the newest unsaved value and
-          // retry shortly. ponytail: retries forever, even on a permanent 4xx.
-          pending.current ??= doc;
-          setStatus("error");
+          retries.current = 0;
+        } catch (error) {
+          if (followsAnotherDocument() || !mounted.current) return;
           clearTimeout(timer.current);
-          timer.current = setTimeout(runSave, 3000);
+          pending.current ??= doc;
+          if (error instanceof SaveError && isTerminal(error.status)) {
+            // Leave the draft visible until the user edits it again.
+            saveRejected.current = true;
+            retries.current = 0;
+            setStatus("rejected");
+            return;
+          }
+          if (eventId.current) unconfirmed.current = doc;
+          setStatus("error");
+          timer.current = setTimeout(runSave, retryDelay(retries.current++));
           return;
         }
 
@@ -336,6 +363,7 @@ export const useEventDocument = <T>(opts: Options<T>) => {
   const update = (next: T) => {
     if (!loaded.current) return;
     setValue(next);
+    saveRejected.current = false;
     pending.current = next;
     setStatus("waiting");
     clearTimeout(timer.current);

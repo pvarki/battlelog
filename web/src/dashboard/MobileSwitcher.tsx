@@ -2,10 +2,11 @@ import { Anchor, Box, Drawer, Group, Stack, Text, UnstyledButton } from "@mantin
 import { notifications } from "@mantine/notifications";
 import { IconMenu2 } from "@tabler/icons-react";
 import { useRouter } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DashboardResponse, Widget } from "../api.ts";
 import { dashboardsApi } from "../api.ts";
 import { Placeholder } from "../components/Placeholder.tsx";
+import { isTerminal, retryDelay } from "../save-retry.ts";
 import { DashboardWidgetsContext } from "./DashboardWidgetsContext.ts";
 import { mergeDocumentLinks, mobileWidgets, withWidgetConfig } from "./mobile.ts";
 import { getWidget, type WidgetDescriptor } from "./registry.ts";
@@ -43,25 +44,48 @@ export const MobileSwitcher = ({ dashboard }: { dashboard: DashboardResponse }) 
 
   const widgetsRef = useRef(dashboard.widgets);
   const server = useRef(dashboard);
-  const chain = useRef(Promise.resolve());
+  const saving = useRef(false);
+  const mounted = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const retries = useRef(0);
 
-  // Serialize config changes so the next save uses the previous response's version.
-  const queueSave = () => {
-    chain.current = chain.current.then(async () => {
-      try {
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      clearTimeout(timer.current);
+    };
+  }, []);
+
+  // A new config replaces any queued retry. Only the latest widgets need saving.
+  const queueSave = async () => {
+    if (saving.current) return;
+    clearTimeout(timer.current);
+    saving.current = true;
+    try {
+      for (;;) {
+        const sent = widgetsRef.current;
         const endpoint = dashboardsApi.dashboards[":dashboardId"];
         const param = { dashboardId: dashboard.id };
         const res = await endpoint.$patch({
           param,
-          json: { version: server.current.version, widgets: widgetsRef.current },
+          json: { version: server.current.version, widgets: sent },
         });
         if (res.status === 200) {
           server.current = await res.json();
+          retries.current = 0;
+          if (sent === widgetsRef.current) return;
         } else if (res.status === 404) {
-          void router.invalidate();
+          if (mounted.current) void router.invalidate();
+          return;
         } else if (res.status === 409) {
+          if (!mounted.current) return;
           const head = await endpoint.$get({ param });
           if (head.status === 404) return void router.invalidate();
+          if (isTerminal(head.status)) {
+            notifications.show({ color: "red", message: "Could not reload widget settings." });
+            return;
+          }
           if (head.status !== 200) throw new Error("Dashboard reload failed");
           const latest = await head.json();
           const { widgets, conflicts } = mergeDocumentLinks(
@@ -84,19 +108,26 @@ export const MobileSwitcher = ({ dashboard }: { dashboard: DashboardResponse }) 
           server.current = latest;
           widgetsRef.current = widgets;
           setAllWidgets(widgets);
-          if (widgets !== latest.widgets) queueSave();
-        } else setTimeout(queueSave, 3000);
-      } catch {
-        // Network blip: the eventId must not be lost — retry until it lands.
-        setTimeout(queueSave, 3000);
+          if (widgets === latest.widgets) return;
+        } else if (isTerminal(res.status)) {
+          retries.current = 0;
+          notifications.show({ color: "red", message: "Could not save widget settings." });
+          return;
+        } else {
+          throw new Error(`Save failed (${res.status})`);
+        }
       }
-    });
+    } catch {
+      if (mounted.current) timer.current = setTimeout(queueSave, retryDelay(retries.current++));
+    } finally {
+      saving.current = false;
+    }
   };
 
   const updateConfig = (id: string, config: unknown) => {
     widgetsRef.current = withWidgetConfig(widgetsRef.current, id, config);
     setAllWidgets(widgetsRef.current);
-    queueSave();
+    void queueSave();
   };
 
   // Views render "configure me" CTAs for empty configs; there is no config UI

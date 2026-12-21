@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { api, type EventResponse } from "../api.ts";
 import { subscribeToEvents } from "../events/live-events.ts";
+import { isTerminal, retryDelay } from "../save-retry.ts";
 
 /** undefined while loading, null when the event does not exist. */
 export type EventHead = EventResponse | null;
@@ -14,7 +15,7 @@ export const isNewerHead = (row: EventHead, current: EventHead | undefined): boo
   row === null ? current === undefined : !current || row.id > current.id;
 
 type Options = {
-  /** A failed load is tried again after this long, for as long as the event is wanted. */
+  /** Initial delay before retrying a temporary load failure. */
   retryMs: number;
   /** A load that takes longer than this counts as failed. */
   timeoutMs?: number;
@@ -27,7 +28,7 @@ type Options = {
  * while a fresh load catches up.
  *
  * `failed` holds the wanted ids whose load failed and that have no head yet;
- * they stay undefined in `heads` and keep retrying.
+ * they stay undefined in `heads` and keep retrying. Permanent failures resolve to null.
  */
 export const useEventHeads = (eventIds: readonly string[], { retryMs, timeoutMs }: Options) => {
   const [heads, setHeads] = useState<Record<string, EventHead>>({});
@@ -53,7 +54,7 @@ export const useEventHeads = (eventIds: readonly string[], { retryMs, timeoutMs 
     setFailedId(eventId, false);
   };
 
-  const load = async (eventId: string) => {
+  const load = async (eventId: string, attempt = 0) => {
     retries.current.delete(eventId);
     try {
       const res = await api.events[":eventId"].$get(
@@ -62,7 +63,7 @@ export const useEventHeads = (eventIds: readonly string[], { retryMs, timeoutMs 
       );
       // A late answer is still the newest known state of that event: keep it
       // even when the event is no longer wanted.
-      if (res.status === 404) return put(eventId, null);
+      if (isTerminal(res.status)) return put(eventId, null);
       if (res.status !== 200) throw new Error(`load failed (${res.status})`);
       put(eventId, await res.json());
     } catch {
@@ -71,7 +72,7 @@ export const useEventHeads = (eventIds: readonly string[], { retryMs, timeoutMs 
       if (known.current[eventId] === undefined) setFailedId(eventId, true);
       retries.current.set(
         eventId,
-        setTimeout(() => void load(eventId), retryMs),
+        setTimeout(() => void load(eventId, attempt + 1), retryDelay(attempt, retryMs)),
       );
     }
   };
