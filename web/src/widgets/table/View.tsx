@@ -3,6 +3,7 @@ import { IconMathFunction } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { DOC_STATUS_LABEL, useWidgetDocument } from "../../dashboard/useEventDocument.ts";
+import { documentSignature } from "../../dashboard/widgetDraft.tsx";
 import { WidgetHeaderAction } from "../../dashboard/WidgetHeaderSlot.tsx";
 import { ReferenceHelp } from "./ReferenceHelp.tsx";
 import { tableReferenceName } from "./references.ts";
@@ -40,24 +41,6 @@ type SpreadsheetProps = {
   /** `final` is only used while unmounting, when the debounce can no longer run. */
   onDocumentChange: (document: TableDoc, final?: boolean) => void;
   onShowReferenceHelp: () => void;
-};
-
-// Univer and JSON transport may enumerate otherwise identical object keys in
-// different orders. A canonical signature keeps our own SSE echo from looking
-// like a remote workbook revision (which would recreate the whole editor).
-const documentSignature = (document: unknown): string => {
-  const stringify = (value: unknown): string => {
-    if (Array.isArray(value)) return `[${value.map(stringify).join(",")}]`;
-    if (value && typeof value === "object") {
-      const record = value as Record<string, unknown>;
-      return `{${Object.keys(record)
-        .sort()
-        .map((key) => `${JSON.stringify(key)}:${stringify(record[key])}`)
-        .join(",")}}`;
-    }
-    return JSON.stringify(value);
-  };
-  return stringify(document);
 };
 
 /**

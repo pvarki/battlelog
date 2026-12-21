@@ -1,4 +1,4 @@
-import { Box, Drawer, Group, Stack, Text, UnstyledButton } from "@mantine/core";
+import { Anchor, Box, Drawer, Group, Stack, Text, UnstyledButton } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconMenu2 } from "@tabler/icons-react";
 import { useRouter } from "@tanstack/react-router";
@@ -7,9 +7,10 @@ import type { DashboardResponse, Widget } from "../api.ts";
 import { dashboardsApi } from "../api.ts";
 import { Placeholder } from "../components/Placeholder.tsx";
 import { DashboardWidgetsContext } from "./DashboardWidgetsContext.ts";
-import { mobileWidgets, withWidgetConfig } from "./mobile.ts";
+import { mergeDocumentLinks, mobileWidgets, withWidgetConfig } from "./mobile.ts";
 import { getWidget, type WidgetDescriptor } from "./registry.ts";
 import { configTitle } from "./widget-base.ts";
+import { WidgetActivity } from "./WidgetActivity.tsx";
 import { WidgetWrapper } from "./WidgetWrapper.tsx";
 
 const BAR_HEIGHT = 64;
@@ -41,22 +42,50 @@ export const MobileSwitcher = ({ dashboard }: { dashboard: DashboardResponse }) 
   const [menuOpen, setMenuOpen] = useState(false);
 
   const widgetsRef = useRef(dashboard.widgets);
-  const version = useRef(dashboard.version);
+  const server = useRef(dashboard);
   const chain = useRef(Promise.resolve());
 
-  // Serialized saves, always sending the latest widgets against the latest
-  // version. A 409 means the board changed on a desktop — reload it (the
-  // page keys this component by version, so state remounts fresh).
+  // Serialize config changes so the next save uses the previous response's version.
   const queueSave = () => {
     chain.current = chain.current.then(async () => {
       try {
-        const res = await dashboardsApi.dashboards[":dashboardId"].$patch({
-          param: { dashboardId: dashboard.id },
-          json: { version: version.current, widgets: widgetsRef.current },
+        const endpoint = dashboardsApi.dashboards[":dashboardId"];
+        const param = { dashboardId: dashboard.id };
+        const res = await endpoint.$patch({
+          param,
+          json: { version: server.current.version, widgets: widgetsRef.current },
         });
-        if (res.status === 200) version.current = (await res.json()).version;
-        else if (res.status === 409) router.invalidate();
-        else setTimeout(queueSave, 3000);
+        if (res.status === 200) {
+          server.current = await res.json();
+        } else if (res.status === 404) {
+          void router.invalidate();
+        } else if (res.status === 409) {
+          const head = await endpoint.$get({ param });
+          if (head.status === 404) return void router.invalidate();
+          if (head.status !== 200) throw new Error("Dashboard reload failed");
+          const latest = await head.json();
+          const { widgets, conflicts } = mergeDocumentLinks(
+            server.current.widgets,
+            widgetsRef.current,
+            latest.widgets,
+          );
+          for (const eventId of conflicts)
+            notifications.show({
+              color: "warning",
+              autoClose: false,
+              title: "The widget changed before it could link your document",
+              message: (
+                <Anchor size="sm" href={`/events?eventId=${encodeURIComponent(eventId)}`}>
+                  Open your saved document
+                </Anchor>
+              ),
+            });
+          // A route reload would unmount other widgets still saving their first edit.
+          server.current = latest;
+          widgetsRef.current = widgets;
+          setAllWidgets(widgets);
+          if (widgets !== latest.widgets) queueSave();
+        } else setTimeout(queueSave, 3000);
       } catch {
         // Network blip: the eventId must not be lost — retry until it lands.
         setTimeout(queueSave, 3000);
@@ -107,15 +136,18 @@ export const MobileSwitcher = ({ dashboard }: { dashboard: DashboardResponse }) 
   return (
     <DashboardWidgetsContext value={allWidgets}>
       <Box h="calc(100dvh - 48px)" style={{ display: "flex", flexDirection: "column" }}>
-        <Box flex={1} mih={0} p="xs">
-          <WidgetWrapper
-            key={active.id}
-            instance={active}
-            editMode={false}
-            onConfigure={explainConfigure}
-            onUpdateConfig={(config) => updateConfig(active.id, config)}
-          />
-        </Box>
+        {widgets.map((widget) => (
+          <WidgetActivity key={widget.id} active={widget.id === active.id}>
+            <Box hidden={widget.id !== active.id} flex={1} mih={0} p="xs">
+              <WidgetWrapper
+                instance={widget}
+                editMode={false}
+                onConfigure={explainConfigure}
+                onUpdateConfig={(config) => updateConfig(widget.id, config)}
+              />
+            </Box>
+          </WidgetActivity>
+        ))}
         <Group
           h={BAR_HEIGHT}
           gap={0}

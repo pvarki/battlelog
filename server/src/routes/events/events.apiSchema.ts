@@ -30,6 +30,8 @@ export const createEventRequestSchema = eventFieldsSchema
   .extend({
     /** Number the entry in the command post's diary; the number is kept by every later version. */
     diary: z.boolean().optional(),
+    /** Reusing this key as the same author returns the first event created with it. */
+    idempotencyKey: z.string().uuid().optional(),
   })
   .openapi("CreateEventRequest");
 export type CreateEventRequest = z.infer<typeof createEventRequestSchema>;
@@ -173,6 +175,7 @@ export const toCreateInput = (api: CreateEventRequest, createdBy: string): Creat
   type: api.type ?? null,
   data: api.data ?? null,
   diary: api.diary,
+  idempotencyKey: api.idempotencyKey,
 });
 
 /** Fields copied into the patch as-is (absent = keep, null = clear). */

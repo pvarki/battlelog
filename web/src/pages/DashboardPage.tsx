@@ -571,9 +571,11 @@ const DashboardGrid = ({
   };
 
   const updateWidgetConfig = (id: string, config: unknown) => {
+    // Two document IDs can arrive before React renders the first config change.
+    const current = pending.current?.widgets ?? widgets;
     // Config forms fire per keystroke — collapse them into one undo step.
     persist(
-      widgets.map((w) => (w.id === id ? { ...w, config } : w)),
+      current.map((w) => (w.id === id ? { ...w, config } : w)),
       `config:${id}`,
     );
   };

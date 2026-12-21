@@ -4,6 +4,8 @@ import { cacheEvents, loadCachedEventHead } from "../events/events-cache.ts";
 import { subscribeToEvents } from "../events/live-events.ts";
 import type { WidgetDocumentDescriptor, WidgetViewProps } from "./registry.ts";
 import { TEMPLATE_TAG } from "./transfer.ts";
+import { useDocumentActivity } from "./WidgetActivity.tsx";
+import { type DocumentVersion, offerDraft, sameData } from "./widgetDraft.tsx";
 
 export type DocStatus =
   "idle" | "loading" | "waiting" | "saving" | "saved" | "error" | "stale" | "unavailable";
@@ -15,7 +17,7 @@ export const DOC_STATUS_LABEL: Record<DocStatus, string> = {
   saving: "Saving…",
   saved: "Saved",
   error: "Save failed — retrying",
-  stale: "Updated elsewhere — reloaded",
+  stale: "Updated elsewhere",
   unavailable: "Load failed — retrying",
 };
 
@@ -58,10 +60,13 @@ export const useEventDocument = <T>(opts: Options<T>) => {
   // (A plain ref-equality guard breaks under StrictMode's double-run.)
   const selfCaptured = useRef<string | undefined>(undefined);
   const pending = useRef<T | null>(null);
+  const creating = useRef<ReturnType<typeof createPayload>>(undefined);
+  // Keep the draft's base separate from the newest live version until the save settles.
+  const baseId = useRef<string>(undefined);
+  const baseData = useRef<unknown>(undefined);
   const tags = useRef<string[] | null>(null);
-  // Version the shown document came from. Saves send it as `baseId`, so an
-  // edit of a superseded version gets a 409 instead of overwriting the newer one.
-  const baseId = useRef<string | undefined>(undefined);
+  const incoming = useRef<DocumentVersion>(undefined);
+  const unconfirmed = useRef<T | null>(null);
   // Bumped on every re-point, so a response for an earlier follow (even of
   // the same eventId, A→B→A) can't land on the current document.
   const followGeneration = useRef(0);
@@ -77,7 +82,10 @@ export const useEventDocument = <T>(opts: Options<T>) => {
   // document at another chain (dropping any unsent edits to the old one).
   const followedId = opts.eventId;
   useEffect(() => {
-    if (followedId && followedId === selfCaptured.current) return;
+    if (followedId && followedId === selfCaptured.current) {
+      selfCaptured.current = undefined;
+      return;
+    }
     selfCaptured.current = undefined;
     if (followedId !== eventId.current) {
       clearTimeout(timer.current);
@@ -85,10 +93,15 @@ export const useEventDocument = <T>(opts: Options<T>) => {
       eventId.current = followedId;
     }
     loaded.current = !followedId;
+    creating.current = undefined;
+    unconfirmed.current = null;
     baseId.current = undefined;
+    baseData.current = undefined;
+    tags.current = null;
+    incoming.current = undefined;
+    saving.current = false;
     followGeneration.current++;
     if (!followedId) {
-      tags.current = null;
       setValue(optsRef.current.empty);
       setStatus("idle");
       return;
@@ -104,9 +117,11 @@ export const useEventDocument = <T>(opts: Options<T>) => {
         // dashboard) or the event was deleted. Start empty and editable — the
         // next edit creates a fresh chain and rewrites the id into the config.
         if (res.status === 404) {
-          eventId.current = undefined;
+          if (!baseId.current) {
+            eventId.current = undefined;
+            setValue(optsRef.current.empty);
+          }
           loaded.current = true;
-          setValue(optsRef.current.empty);
           setStatus("idle");
           return;
         }
@@ -129,7 +144,7 @@ export const useEventDocument = <T>(opts: Options<T>) => {
         // `loaded` stays false on purpose — an edit of a stale copy could
         // overwrite a newer remote version the moment the link returns.
         const cached = await loadCachedEventHead(followedId);
-        if (!cancelled && cached) setValue(optsRef.current.parse(cached.data));
+        if (!cancelled && cached && !baseId.current) setValue(optsRef.current.parse(cached.data));
       }
     };
     void load();
@@ -139,13 +154,15 @@ export const useEventDocument = <T>(opts: Options<T>) => {
     };
   }, [followedId]);
 
-  // Live remote versions (another screen saved). Skipped while local edits
-  // are unsaved — if ours turn out stale, the 409 path reloads the head.
+  const buffer = (row: DocumentVersion) => {
+    if (!incoming.current || row.id > incoming.current.id) incoming.current = row;
+  };
+
   useEffect(
     () =>
       subscribeToEvents((row) => {
         if (!eventId.current || row.eventId !== eventId.current) return;
-        if (pending.current !== null || saving.current) return;
+        if (pending.current !== null || saving.current) return buffer(row);
         if (adoptVersion(row)) setValue(optsRef.current.parse(row.data));
       }),
     [],
@@ -153,17 +170,19 @@ export const useEventDocument = <T>(opts: Options<T>) => {
 
   // Only ever moves forward: a late GET or SSE echo of an older version must
   // not rewind `baseId` (UUIDv7 ids sort by time).
-  const adoptVersion = (row: { id: string; tags: string[] | null }) => {
+  const adoptVersion = (row: DocumentVersion) => {
     if (baseId.current && row.id <= baseId.current) return false;
     baseId.current = row.id;
+    baseData.current = row.data;
     tags.current = row.tags;
     return true;
   };
 
-  // Unmount with an unsent edit: flush keepalive. (A first-ever save can't
-  // persist its captured eventId after unmount; that narrow case is lost.)
+  // Widget switches leave dirty documents mounted. On removal a late create
+  // must not write an obsolete config back into the dashboard.
   const flushOnUnmount = useEffectEvent(() => {
     clearTimeout(timer.current);
+    if (!eventId.current || creating.current) followGeneration.current++;
     if (pending.current !== null && eventId.current && !saving.current) {
       fetch(`/api/v1/events/${eventId.current}`, {
         method: "PATCH",
@@ -193,31 +212,51 @@ export const useEventDocument = <T>(opts: Options<T>) => {
     };
   };
 
+  const createPayload = (doc: T) => ({
+    ...eventPayload(doc),
+    type: optsRef.current.eventType,
+    idempotencyKey: crypto.randomUUID(),
+  });
+
+  const reload = async (id: string) =>
+    api.events[":eventId"]
+      .$get({ param: { eventId: id } })
+      .then((head) => (head.status === 200 ? head.json() : undefined))
+      .catch(() => undefined);
+
   const runSave = async () => {
     if (saving.current) return;
     saving.current = true;
+    const savedGeneration = followGeneration.current;
+    const followsAnotherDocument = () => followGeneration.current !== savedGeneration;
+    let retried = false;
     try {
       while (pending.current !== null) {
         const doc = pending.current;
         pending.current = null;
-        const savedGeneration = followGeneration.current;
-        const followsAnotherDocument = () => followGeneration.current !== savedGeneration;
         setStatus("saving");
+        let rejected = false;
         try {
           if (!eventId.current) {
-            const res = await api.events.$post({
-              json: {
-                ...eventPayload(doc),
-                type: optsRef.current.eventType,
-              },
-            });
-            // Non-201 falls through to the catch: keep the edit, retry.
+            // A lost response may hide a committed create. Replay that exact
+            // request and append any subsequent typing to the returned chain.
+            const replay = !!creating.current;
+            const json = (creating.current ??= createPayload(doc));
+            if (doc !== json.data) pending.current = doc;
+            const res = await api.events.$post({ json });
+            if (followsAnotherDocument()) return;
+            if (res.status === 400 || res.status === 409) creating.current = undefined;
             if (res.status !== 201) throw new Error(`create failed (${res.status})`);
             const created = await res.json();
-            if (followsAnotherDocument()) continue;
-            tags.current = created.tags;
-            baseId.current = created.id;
+            if (followsAnotherDocument()) return;
             eventId.current = created.eventId;
+            if (replay) {
+              const head = await reload(created.eventId);
+              if (followsAnotherDocument()) return;
+              if (head) buffer(head);
+            }
+            creating.current = undefined;
+            adoptVersion(created);
             selfCaptured.current = created.eventId;
             optsRef.current.onEventIdCaptured(created.eventId);
             optsRef.current.templateDocument?.onSaved(created);
@@ -230,44 +269,67 @@ export const useEventDocument = <T>(opts: Options<T>) => {
             });
             if (res.status === 200) {
               const row = await res.json();
-              if (followsAnotherDocument()) continue;
+              if (followsAnotherDocument()) return;
               adoptVersion(row);
               optsRef.current.templateDocument?.onSaved(row);
               setStatus("saved");
             } else if (res.status === 409) {
-              // Someone else saved first: show theirs; this edit is dropped,
-              // with any typed during this save (same superseded version).
-              if (followsAnotherDocument()) continue;
-              pending.current = null;
-              clearTimeout(timer.current);
-              setStatus("stale");
-              loaded.current = false;
-              // A failed reload must not reach the catch, which would resurrect
-              // the edit; baseId stays stale, so the next edit 409s and retries this.
-              const row = await api.events[":eventId"]
-                .$get({ param: { eventId: savedEventId } })
-                .then((head) => (head.status === 200 ? head.json() : undefined))
-                .catch(() => undefined);
-              if (followsAnotherDocument()) continue;
-              loaded.current = true;
-              if (row && adoptVersion(row)) setValue(optsRef.current.parse(row.data));
+              if (followsAnotherDocument()) return;
+              rejected = true;
+              const head = await reload(savedEventId);
+              if (followsAnotherDocument()) return;
+              if (head) buffer(head);
             } else {
               // Non-2xx falls through to the catch: keep the edit, retry.
               throw new Error(`save failed (${res.status})`);
             }
           }
         } catch {
-          if (followsAnotherDocument()) continue;
+          if (followsAnotherDocument()) return;
+          if (eventId.current) unconfirmed.current = doc;
           // Network blip or server error: keep the newest unsaved value and
           // retry shortly. ponytail: retries forever, even on a permanent 4xx.
           pending.current ??= doc;
           setStatus("error");
+          clearTimeout(timer.current);
           timer.current = setTimeout(runSave, 3000);
           return;
         }
+
+        const previous = baseData.current;
+        const remote = incoming.current;
+        incoming.current = undefined;
+        const newer = remote && adoptVersion(remote) ? remote : undefined;
+        const lost = unconfirmed.current;
+        unconfirmed.current = null;
+        if (!rejected && !newer) continue;
+
+        const draft = pending.current ?? (rejected ? doc : null);
+        if (newer && (draft === null || sameData(newer.data, draft))) {
+          pending.current = null;
+          setValue(optsRef.current.parse(newer.data));
+          setStatus("saved");
+        } else if (
+          newer &&
+          !retried &&
+          (sameData(newer.data, previous) ||
+            (rejected &&
+              (sameData(newer.data, doc) || (lost !== null && sameData(newer.data, lost)))))
+        ) {
+          // Only metadata changed, or the previous write landed but its reply was lost.
+          retried = true;
+          pending.current = draft;
+        } else {
+          clearTimeout(timer.current);
+          pending.current = null;
+          if (draft !== null)
+            offerDraft(optsRef.current.headerFor(draft), optsRef.current.eventType, draft);
+          if (newer) setValue(optsRef.current.parse(newer.data));
+          setStatus("stale");
+        }
       }
     } finally {
-      saving.current = false;
+      if (!followsAnotherDocument()) saving.current = false;
     }
   };
 
@@ -285,6 +347,7 @@ export const useEventDocument = <T>(opts: Options<T>) => {
     void runSave();
   };
 
+  useDocumentActivity(status, flush);
   return { value, update, flush, status };
 };
 

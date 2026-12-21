@@ -49,3 +49,28 @@ export const withWidgetConfig = (widgets: Widget[], id: string, config: unknown)
     );
     return next === w.config ? w : { ...w, config: next };
   });
+
+/** After a dashboard 409, carry only newly captured event IDs onto the current layout. */
+export const mergeDocumentLinks = (before: Widget[], local: Widget[], remote: Widget[]) => {
+  const original = mobileWidgets(before);
+  const latest = mobileWidgets(remote);
+  const conflicts: string[] = [];
+  let widgets = remote;
+  for (const { id, type, config } of mobileWidgets(local)) {
+    if (!getWidget(type)?.document || !config?.eventId) continue;
+    const previous = original.find((w) => w.id === id && w.type === type);
+    if (!previous || previous.config?.eventId === config.eventId) continue;
+    const target = latest.find((w) => w.id === id && w.type === type);
+    if (target?.config?.eventId === config.eventId) continue;
+    if (
+      !target ||
+      target.config?.eventId !== previous.config?.eventId ||
+      !validateWidgetConfig(type, target.config).ok
+    ) {
+      conflicts.push(config.eventId);
+      continue;
+    }
+    widgets = withWidgetConfig(widgets, id, { ...target.config, eventId: config.eventId });
+  }
+  return { widgets, conflicts };
+};

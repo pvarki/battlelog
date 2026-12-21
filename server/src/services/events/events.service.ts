@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, getTableColumns, gt, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, gt, isNull, lt, sql } from "drizzle-orm";
 import { NIL, v7 as uuidv7 } from "uuid";
 import { db } from "../../db/client.ts";
 import {
@@ -21,7 +21,10 @@ export type CreateEventInput = Omit<
 };
 
 export type UpdateEventPatch = Partial<
-  Omit<EventInsert, "id" | "eventId" | "updateFor" | "createdAt" | "createdBy" | "diaryNumber">
+  Omit<
+    EventInsert,
+    "id" | "eventId" | "updateFor" | "createdAt" | "createdBy" | "diaryNumber" | "idempotencyKey"
+  >
 >;
 
 // Held to the end of the transaction, so diary numbers are given one at a time and without gaps.
@@ -55,13 +58,33 @@ export const createEventWithRules = async (
   connection.transaction(async (tx) => {
     const rules = await rulesForWrite(tx, input.type);
     const diaryNumber = diary ? await nextDiaryNumber(tx) : null;
-    const [row] = await tx
+    const [inserted] = await tx
       .insert(events)
       .values({ ...input, id, eventId: id, updateFor: null, diaryNumber })
+      .onConflictDoNothing({
+        target: [events.createdBy, events.idempotencyKey],
+        where: sql`update_for IS NULL AND idempotency_key IS NOT NULL`,
+      })
       .returning();
+    // The unique index also covers a retry arriving before the first transaction commits.
+    let row = inserted;
+    if (!row && input.idempotencyKey) {
+      [row] = await tx
+        .select()
+        .from(events)
+        .where(
+          and(
+            eq(events.createdBy, input.createdBy),
+            eq(events.idempotencyKey, input.idempotencyKey),
+            isNull(events.updateFor),
+          ),
+        );
+    }
     if (!row) throw new Error("createEvent: insert returned no row");
-    await linkEventImages(tx, row);
-    await applyRules(tx, rules, null, row, input.createdBy);
+    if (inserted) {
+      await linkEventImages(tx, row);
+      await applyRules(tx, rules, null, row, input.createdBy);
+    }
     const managedWriteBacks = rules
       .filter((r) => r.sourceType === row.type)
       .flatMap((r) => r.targets.map((t) => [t.reference, t.field]));
