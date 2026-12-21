@@ -8,6 +8,7 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node --import ./dist/instrumentation.js dist/index.js",
+    "openapi": "OPENDEFENCE_MODE=false USE_SWAGGER=true tsx scripts/export-openapi.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",

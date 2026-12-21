@@ -64,6 +64,8 @@ jobs:
         run: pnpm -C server exec drizzle-kit check
       - name: Migrate database
         run: pnpm -C server db:migrate
+      - name: Check OpenAPI export
+        run: pnpm -C server openapi "$RUNNER_TEMP/openapi.json" "$(jq -r .version package.json)"
       - name: Test
         run: pnpm test
 
