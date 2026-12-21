@@ -317,12 +317,38 @@ test("buildPatch clears emptied inputs and keeps data the form doesn't own", () 
     data: { "enemy-strength": 12, confirmed: true, team: "alpha", foreign: "keep" },
   });
   const patch = buildPatch(config, { h: "Contact at bridge", n: 20 }, event);
-  expect(patch.header).toBe("Contact at bridge");
+  expect(patch).not.toHaveProperty("header");
   expect(patch.eventTime).toBeNull();
   expect(patch.locationPoint).toBeNull();
   expect(patch.admiraltyReliability).toBeNull();
   expect(patch.tags).toEqual(["recon"]);
   expect(patch.data).toEqual({ "enemy-strength": 20, team: "alpha", foreign: "keep" });
+});
+
+test("editing another field leaves the full stored header alone", () => {
+  const event = stored({ header: "  " + "x".repeat(90) });
+  const values = { ...eventToValues(config, event), n: 20 };
+  expect(buildPatch(config, values, event)).not.toHaveProperty("header");
+  expect(buildPatch(config, { n: 20 }, event)).not.toHaveProperty("header");
+});
+
+test("a form without a header input only applies its default to new events", () => {
+  const form: FormConfig = {
+    ...config,
+    fields: [
+      { kind: "event", id: "l", field: "location" },
+      { kind: "fixed", id: "fh", target: "header", value: "New report" },
+    ],
+  };
+  const values = { l: "Harbour" };
+  expect(buildEvent(form, values).header).toBe("New report");
+  expect(buildPatch(form, values, stored({}))).not.toHaveProperty("header");
+});
+
+test("explicit headers keep all 90 characters on create and edit", () => {
+  const header = "x".repeat(90);
+  expect(buildPatch(config, { h: header }, stored({})).header).toBe(header);
+  expect(buildEvent(config, { h: header }).header).toBe(header);
 });
 
 test("buildPatch leaves columns the form has no input for untouched", () => {

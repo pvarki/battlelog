@@ -85,6 +85,7 @@ export const ImageEditor = ({
           if (mode !== "events") break;
         }
       }
+      if (controller.signal.aborted) return;
       if (failures.length) setError(failures.join(" · "));
       if (!added.length || (failures.length && mode !== "events")) return;
       add(added, replace);
