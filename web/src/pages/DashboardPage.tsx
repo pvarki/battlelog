@@ -20,7 +20,7 @@ import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { getCompactor, GridLayout, type Layout } from "react-grid-layout";
 import { absoluteStrategy } from "react-grid-layout/core";
-import type { DashboardResponse, Widget } from "../api.ts";
+import type { DashboardResponse, EventResponse, Widget } from "../api.ts";
 import { api, dashboardsApi } from "../api.ts";
 import { Placeholder } from "../components/Placeholder.tsx";
 import { AddWidgetPanel } from "../dashboard/AddWidgetPanel.tsx";
@@ -46,9 +46,18 @@ import { rememberOpened } from "../dashboard/recent.ts";
 import { finalizedConfig, getWidget, mapChildWidgets } from "../dashboard/registry.ts";
 import { SettingsMenu } from "../dashboard/SettingsMenu.tsx";
 import { SettingsHeaderSlot } from "../dashboard/SettingsSubview.tsx";
-import { TEMPLATE_TAG, templateEventFor, widgetEventPointers } from "../dashboard/transfer.ts";
+import {
+  currentTemplateEvents,
+  TEMPLATE_TAG,
+  templateEventsForWidgets,
+  widgetEventPointers,
+} from "../dashboard/transfer.ts";
 import { folderOf, joinPath, nameProblem, splitPath } from "../dashboard/tree.ts";
-import { DOC_STATUS_LABEL, type DocStatus } from "../dashboard/useEventDocument.ts";
+import {
+  DOC_STATUS_LABEL,
+  type DocStatus,
+  TemplateDocuments,
+} from "../dashboard/useEventDocument.ts";
 import { WidgetConfigPanel } from "../dashboard/WidgetConfigPanel.tsx";
 import { WidgetWrapper } from "../dashboard/WidgetWrapper.tsx";
 import { HelpButton } from "../guides/GuideHost.tsx";
@@ -104,6 +113,7 @@ const DashboardGrid = ({
 }) => {
   const router = useRouter();
   const [widgets, setWidgets] = useState<Widget[]>(dashboard.widgets);
+  const [templateEvents, setTemplateEvents] = useState(dashboard.templateEvents);
   const [name, setName] = useState(dashboard.name);
   const [renaming, setRenaming] = useState(false);
   // The group is context above the view's own name.
@@ -199,6 +209,7 @@ const DashboardGrid = ({
       return;
     }
     version.current = incoming;
+    setTemplateEvents(dashboard.templateEvents);
     setName(dashboard.name);
     // Undo must not bring back the old name.
     history.current.entries = history.current.entries.map((e) => ({ ...e, name: dashboard.name }));
@@ -266,21 +277,11 @@ const DashboardGrid = ({
     return () => window.removeEventListener("keydown", onEscape, { capture: true });
   }, []);
 
-  // One save in flight at a time: overlapping PATCHes would read a stale
-  // version ref and self-409, discarding the user's own newer edit. The loop
-  // drains `pending`, so edits made mid-save coalesce into the next PATCH.
   const withCurrentTemplateEvents = async (payload: PendingPatch): Promise<PendingPatch> => {
-    if (!dashboard.isTemplate) return payload;
-    const nextWidgets = payload.widgets ?? widgets;
-    const pointers = widgetEventPointers(nextWidgets);
-    if (pointers.length === 0) return { ...payload, templateEvents: [] };
-
-    const templateEvents = await Promise.all(
-      pointers.map(async (pointer) => {
-        const res = await api.events[":eventId"].$get({ param: { eventId: pointer.eventId } });
-        if (!res.ok) throw new Error(`event ${pointer.eventId}`);
-        return templateEventFor(pointer, await res.json());
-      }),
+    if (!dashboard.isTemplate || !payload.widgets) return payload;
+    const templateEvents = await currentTemplateEvents(
+      payload.widgets,
+      payload.templateEvents ?? [],
     );
     return { ...payload, templateEvents };
   };
@@ -307,6 +308,9 @@ const DashboardGrid = ({
     );
   };
 
+  // One save in flight at a time: overlapping PATCHes would read a stale
+  // version ref and self-409, discarding the user's own newer edit. The loop
+  // drains `pending`, so edits made mid-save coalesce into the next PATCH.
   const runSave = async () => {
     if (saving.current) return;
     saving.current = true;
@@ -326,6 +330,7 @@ const DashboardGrid = ({
             const saved = await res.json();
             version.current = saved.version;
             serverWidgets.current = saved.widgets;
+            if (dashboard.isTemplate && !pending.current) setTemplateEvents(saved.templateEvents);
             ownVersions.current.add(saved.version);
             // The panel renames and moves by version, so it needs this one.
             void router.invalidate();
@@ -371,15 +376,25 @@ const DashboardGrid = ({
     }
   };
 
-  const schedule = (patch: PendingPatch) => {
-    pending.current = { ...pending.current, ...patch };
+  const schedule = (patch: PendingPatch, saved?: EventResponse) => {
+    const next = { ...pending.current, ...patch };
+    // The keepalive flush sends the pending patch as-is, before the debounce runs.
+    if (dashboard.isTemplate && (next.widgets || saved)) {
+      next.templateEvents = templateEventsForWidgets(
+        next.widgets ?? widgets,
+        next.templateEvents ?? templateEvents,
+        widgets,
+        saved,
+      );
+      setTemplateEvents(next.templateEvents);
+    }
+    pending.current = next;
     setSaveState("waiting");
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(runSave, SAVE_DEBOUNCE_MS);
   };
 
   const onToggleEdit = () => {
-    if (editMode && dashboard.isTemplate) schedule({ widgets });
     setAdding(false);
     setAdded(null);
     setMaximizedSlot(null);
@@ -589,7 +604,7 @@ const DashboardGrid = ({
 
   const rowHeight = Math.max(8, (height - (GRID_ROWS - 1) * GRID_MARGIN) / GRID_ROWS);
 
-  return (
+  const grid = (
     <DashboardWidgetsContext value={widgets}>
       <Box
         px="xs"
@@ -863,5 +878,12 @@ const DashboardGrid = ({
         </Drawer>
       </Box>
     </DashboardWidgetsContext>
+  );
+  return dashboard.isTemplate ? (
+    <TemplateDocuments value={{ events: templateEvents, onSaved: (row) => schedule({}, row) }}>
+      {grid}
+    </TemplateDocuments>
+  ) : (
+    grid
   );
 };

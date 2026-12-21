@@ -8,7 +8,7 @@ import { db, pool } from "../../db/client.ts";
 import { dashboards, events } from "../../db/schema.ts";
 import { checkDbUp } from "../../db/test-helpers.ts";
 import { CHILD_WIDGET_KEYS } from "../../services/dashboards/dashboards.service.ts";
-import { dashboardResponseSchema } from "./dashboards.apiSchema.ts";
+import { dashboardResponseSchema, dashboardsBatchResponseSchema } from "./dashboards.apiSchema.ts";
 
 // Integration test: requires the local compose DB (docker compose up -d db).
 const dbUp = await checkDbUp("dashboards API round-trip test");
@@ -178,7 +178,7 @@ describe.runIf(dbUp)("dashboards HTTP contract", () => {
     });
   });
 
-  test("templateEvents fork documents of widgets inside tabs", async () => {
+  test("two views from a saved template get independent tab documents", async () => {
     const templateEventId = uuidv7();
     const tabs = {
       id: "tabs",
@@ -195,7 +195,8 @@ describe.runIf(dbUp)("dashboards HTTP contract", () => {
       method: "POST",
       headers: json,
       body: JSON.stringify({
-        name: "Tabs from template",
+        name: `Tabs ${runId}`,
+        isTemplate: true,
         widgets: [tabs],
         templateEvents: [
           { widgetId: "child-note", header: "Brief", type: "note", data: { text: "ready" } },
@@ -203,17 +204,52 @@ describe.runIf(dbUp)("dashboards HTTP contract", () => {
       }),
     });
     expect(post.status).toBe(201);
-    const dashboard = dashboardResponseSchema.parse(await post.json());
-    const parent = dashboard.widgets[0];
-    if (!parent) throw new Error("Missing tabs widget");
-    const [note, clock] = parent.config.tabs;
-    expect(note.config.title).toBe("Brief");
-    expect(note.config.eventId).toEqual(expect.any(String));
-    expect(note.config.eventId).not.toBe(templateEventId);
-    expect(clock).toEqual(tabs.config.tabs[1]);
-
-    const event = await app.request(`/api/v1/events/${note.config.eventId}`);
-    expect(await event.json()).toMatchObject({ header: "Brief", data: { text: "ready" } });
+    const template = dashboardResponseSchema.parse(await post.json());
+    const url = `/api/v1/dashboards/${template.id}`;
+    const saved = await app.request(url, {
+      method: "PATCH",
+      headers: json,
+      body: JSON.stringify({
+        version: template.version,
+        widgets: [tabs],
+        templateEvents: template.templateEvents,
+      }),
+    });
+    expect(saved.status).toBe(200);
+    const { widgets, templateEvents } = dashboardResponseSchema.parse(
+      await (await app.request(url)).json(),
+    );
+    const batch = await app.request("/api/v1/dashboards/batch", {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({
+        items: ["One", "Two"].map((name) => ({ name, widgets, templateEvents })),
+      }),
+    });
+    expect(batch.status).toBe(201);
+    const { created } = dashboardsBatchResponseSchema.parse(await batch.json());
+    expect(created).toHaveLength(2);
+    const ids = created.map((row) => {
+      const [note, clock] = row.widgets[0]!.config.tabs;
+      expect(note.config.title).toBe("Brief");
+      expect(note.config.eventId).toEqual(expect.any(String));
+      expect(note.config.eventId).not.toBe(templateEventId);
+      expect(clock).toEqual(tabs.config.tabs[1]);
+      return note.config.eventId;
+    });
+    expect(ids[0]).not.toBe(ids[1]);
+    const edited = await app.request(`/api/v1/events/${ids[0]}`, {
+      method: "PATCH",
+      headers: json,
+      body: JSON.stringify({ data: { text: "changed" } }),
+    });
+    expect(edited.status).toBe(200);
+    const other = await app.request(`/api/v1/events/${ids[1]}`);
+    expect(await other.json()).toMatchObject({ header: "Brief", data: { text: "ready" } });
+    expect(await (await app.request(url)).json()).toHaveProperty(
+      "templateEvents",
+      template.templateEvents,
+    );
   });
 
   test("templateEvents fork children of any container in CHILD_WIDGET_KEYS", async () => {

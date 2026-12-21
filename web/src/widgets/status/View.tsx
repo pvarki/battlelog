@@ -25,18 +25,9 @@ const boundCell = (bound: Bound, spec: ValueSpec, eventId: string, field: string
   />
 );
 
-const StatusView = ({
-  config,
-  dashboardIsTemplate,
-  updateConfig,
-  onConfigure,
-}: WidgetViewProps<StatusConfig>) => {
-  const { value, update, status } = useWidgetDocument({
-    config,
-    updateConfig,
-    dashboardIsTemplate,
-    document: widgetDocument,
-  });
+const StatusView = (props: WidgetViewProps<StatusConfig>) => {
+  const { config, onConfigure } = props;
+  const { value, update, status } = useWidgetDocument(props, widgetDocument);
 
   const bound = useBoundEvents(
     config.statuses.flatMap((r) => (r.source && !r.group ? [r.source.eventId.trim()] : [])),

@@ -5,6 +5,7 @@ import {
   exportFilename,
   forkWidgets,
   parseDashboardImport,
+  templateEventsForWidgets,
   toExportJson,
   widgetEventPointers,
 } from "./transfer.ts";
@@ -96,6 +97,32 @@ test("widgetEventPointers includes documents of widgets inside tabs", () => {
   expect(widgetEventPointers([tabs])).toEqual([
     { widgetId: "n", widgetType: "note", eventId: "e1" },
   ]);
+});
+
+test("removing a widget or tab drops only its own starter document", () => {
+  const snapshots = ["top", "removed", "kept"].map((widgetId) => ({
+    widgetId,
+    header: widgetId,
+    type: "note",
+    data: { text: widgetId },
+  }));
+  const tabs = {
+    id: "tabs",
+    type: "tabs",
+    layout: L,
+    config: { tabs: [{ id: "kept", type: "note", config: {} }] },
+  };
+  expect(templateEventsForWidgets([tabs], snapshots)).toEqual([snapshots[2]]);
+  expect(templateEventsForWidgets([], snapshots)).toEqual([]);
+});
+
+test("starting fresh clears a linked document, leaving pointerless starters alone", () => {
+  const linked = dashboard.widgets[0]!;
+  const starter = { ...linked, id: "starter", config: {} };
+  const previous = [linked, starter];
+  const snapshots = previous.map(({ id }) => ({ widgetId: id, header: id, type: "todo" }));
+  const fresh = [{ ...linked, config: {} }, starter];
+  expect(templateEventsForWidgets(fresh, snapshots, previous)).toEqual([snapshots[1]]);
 });
 
 test("forkWidgets clears eventIds of widgets inside tabs", () => {
