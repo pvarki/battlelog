@@ -117,19 +117,32 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
   const [offered, setOffered] = useState<EventResponse | null>(null);
   /** TAK item fields the user picked in, which the map selection no longer fills. */
   const [takTouched, setTakTouched] = useState<string[]>([]);
-  const dirty = useRef(false);
+  const edits = useRef(0);
   /** Bumped whenever the form starts over, so a late save response can tell it's stale. */
   const generation = useRef(0);
-  const editingId = useRef<string | undefined>(undefined);
-  editingId.current = editing?.eventId;
 
   const { event: selectedId, tak: selectedTak } = dashboardRoute.useSearch();
+  const selection = { selectedId, editingId: editing?.eventId, offered };
+  const latestSelection = useRef(selection);
+  latestSelection.current = selection;
   const navigate = dashboardRoute.useNavigate();
   const clearSelection = () =>
     navigate({ search: (prev) => ({ ...prev, event: undefined }), replace: true });
 
+  /** The field waiting for a map click; `inModal` when no map on screen could take it. */
+  const [picking, setPicking] = useState<{ fieldId: string; inModal: boolean }>();
+  const withdrawPick = useRef<() => void>(undefined);
+  useEffect(() => () => withdrawPick.current?.(), []);
+
+  const stopPicking = () => {
+    withdrawPick.current?.();
+    withdrawPick.current = undefined;
+    setPicking(undefined);
+  };
+
   const startOver = (event: EventResponse | null) => {
     generation.current++;
+    stopPicking();
     setEditing(event);
     setValues(event ? eventToValues(config, event) : {});
     setOffered(null);
@@ -137,14 +150,15 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
     setTakTouched([]);
     setProblem("");
     setStatus("idle");
-    dirty.current = false;
+    edits.current = 0;
   };
 
   const loadSelection = useEffectEvent(startOver);
   const eventType = formEventType(config);
   useEffect(() => {
     setOffered(null);
-    if (!config.allowEdit || !selectedId || selectedId === editingId.current) return;
+    if (!config.allowEdit || !selectedId || selectedId === latestSelection.current.editingId)
+      return;
     let alive = true;
     void (async () => {
       try {
@@ -152,7 +166,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
         if (!alive || res.status !== 200) return;
         const event = await res.json();
         if (!alive || event.type !== eventType) return;
-        if (dirty.current) setOffered(event);
+        if (edits.current || withdrawPick.current) setOffered(event);
         else loadSelection(event);
       } catch {
         if (!alive) return;
@@ -166,20 +180,10 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
   }, [selectedId, eventType, config.allowEdit]);
 
   const set = (id: string, v: unknown) => {
-    dirty.current = true;
+    edits.current++;
     setValues((prev) => ({ ...prev, [id]: v }));
     // Typing into a flagged field clears its error immediately.
     setMissingIds((ids) => ids.filter((x) => x !== id));
-  };
-
-  /** The field waiting for a map click; `inModal` when no map on screen could take it. */
-  const [picking, setPicking] = useState<{ fieldId: string; inModal: boolean }>();
-  const withdrawPick = useRef<() => void>(undefined);
-  useEffect(() => () => withdrawPick.current?.(), []);
-
-  const stopPicking = () => {
-    withdrawPick.current?.();
-    setPicking(undefined);
   };
 
   const pickOnMap = (field: VisibleField) => {
@@ -191,11 +195,11 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
     withdrawPick.current = requestPick({
       label: fieldLabel(field),
       onPick: ([lng, lat]) => {
-        setPicking(undefined);
         if (generation.current !== started) return;
+        stopPicking();
         set(field.id, { lat: toMicroDegrees(lat), lng: toMicroDegrees(lng) });
       },
-      onCancel: () => setPicking(undefined),
+      onCancel: stopPicking,
     });
     setPicking({ fieldId: field.id, inModal });
   };
@@ -219,7 +223,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
   const pickTak = (field: VisibleField, item: TakItem | undefined, byUser: boolean) => {
     if (field.kind !== "data") return;
     if (byUser) {
-      dirty.current = true;
+      edits.current++;
       setTakTouched((ids) => [...ids, field.id]);
       setMissingIds((ids) => ids.filter((x) => x !== field.id));
     }
@@ -234,17 +238,12 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
     clearSelection();
   };
 
-  /** Loads the current head over a stale edit, unless the user moved on since `started`. */
-  const reloadLatest = async (eventId: string, started: number): Promise<boolean> => {
+  const getLatest = async (eventId: string) => {
     try {
       const res = await api.events[":eventId"].$get({ param: { eventId } });
-      if (res.status !== 200) return false;
-      const latest = await res.json();
-      if (generation.current !== started) return false;
-      startOver(latest);
-      return true;
+      return res.status === 200 ? await res.json() : null;
     } catch {
-      return false;
+      return null;
     }
   };
 
@@ -265,6 +264,12 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
     return failed;
   };
 
+  useEffect(() => {
+    if (status !== "sent" && status !== "saved") return;
+    const timer = setTimeout(() => setStatus("idle"), 2000);
+    return () => clearTimeout(timer);
+  }, [status]);
+
   const submit = async () => {
     if (editingView) return pointToDone();
     if (uploads) return;
@@ -279,7 +284,8 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
     setProblem("");
     setMissingIds([]);
     const started = generation.current;
-    // Captured before startOver clears the values; edits don't re-run write-backs.
+    const submittedEdits = edits.current;
+    const hasNewInput = () => edits.current !== submittedEdits || !!withdrawPick.current;
     try {
       const res = editing
         ? await api.events[":eventId"].$patch({
@@ -289,33 +295,45 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
         : await api.events.$post({ json: buildEvent(config, values) });
       if (res.ok) {
         const saved = await res.json();
-        // The user may have loaded another event meanwhile; don't wipe it.
-        if (generation.current === started) {
-          startOver(null);
-          if (editing) clearSelection();
-        }
         const managed = "managedWriteBacks" in saved ? (saved.managedWriteBacks as string[][]) : [];
         const writeBacks = editing ? [] : pendingWriteBacks(config, values, managed);
         const failed = writeBacks.length
           ? await runWriteBacks(writeBacks, { eventId: saved.eventId, label: saved.header })
           : [];
+        if (generation.current !== started) return;
+        if (hasNewInput()) {
+          // Keep the draft, but base the next PATCH on the version we just saved.
+          if (editing) setEditing(saved);
+          setStatus("idle");
+          setProblem(
+            editing
+              ? "Saved the earlier version. Newer edits are pending."
+              : "Sent. Newer input kept for the next report.",
+          );
+        } else {
+          // A selection held back for unsaved input can now load.
+          const { selectedId, offered } = latestSelection.current;
+          const next = offered?.eventId === selectedId ? offered : null;
+          startOver(next);
+          if (editing && editing.eventId === selectedId) clearSelection();
+          if (!next) setStatus(editing ? "saved" : "sent");
+        }
         if (failed.length) {
           setStatus("error");
           setProblem(`Sent, but couldn't update ${failed.map((w) => w.label).join(", ")}`);
-          return;
         }
-        setStatus(editing ? "saved" : "sent");
-        setTimeout(() => setStatus("idle"), 2000);
       } else if (res.status === 409) {
-        if (generation.current !== started) return;
         const conflict = await res.json();
+        if (generation.current !== started) return;
         if (conflict.code === "rule_conflict" || !editing) {
           setStatus("error");
           setProblem(conflict.error);
           return;
         }
-        const reloaded = await reloadLatest(editing.eventId, started);
-        if (!reloaded && generation.current !== started) return;
+        const latest = hasNewInput() ? null : await getLatest(editing.eventId);
+        if (generation.current !== started) return;
+        const reloaded = latest && !hasNewInput();
+        if (reloaded) startOver(latest);
         setStatus("error");
         setProblem(
           reloaded
@@ -323,11 +341,13 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
             : "Someone else changed this event — select it again",
         );
       } else {
-        setStatus("error");
         const details = await res.json().catch(() => null);
+        if (generation.current !== started) return;
+        setStatus("error");
         setProblem(details?.error || (editing ? "Save failed" : "Send failed"));
       }
     } catch {
+      if (generation.current !== started) return;
       setStatus("error");
       setProblem("Send failed");
     }
@@ -446,7 +466,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
               <Stack key={`${editing?.eventId ?? "new"}-${f.id}`} gap={4}>
                 <FieldInput
                   onBusy={(busy) => {
-                    if (busy) dirty.current = true;
+                    if (busy) edits.current++;
                     setUploads((n) => n + (busy ? 1 : -1));
                   }}
                   field={f}

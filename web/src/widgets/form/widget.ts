@@ -168,7 +168,7 @@ export type FormEventPayload = {
 
 /** PATCH body: absent keeps the stored value, null clears it. */
 export type FormEventPatch = { [K in keyof FormEventPayload]?: FormEventPayload[K] | null } & {
-  header: string;
+  header?: string;
 };
 
 export type VisibleField = Exclude<FormField, { kind: "fixed" }>;
@@ -341,12 +341,7 @@ export const buildEvent = (config: FormConfig, values: FormValues): FormEventPay
   if (Object.keys(data).length) payload.data = data;
   // The API rejects an empty header, so a form without a header input still
   // gets one: the fixed header, else the widget title, else the report type.
-  payload.header = (
-    payload.header ||
-    fixedHeader.trim() ||
-    config.title?.trim() ||
-    reportType
-  ).slice(0, 80);
+  payload.header ||= fixedHeader.trim() || config.title?.trim() || reportType;
   return payload;
 };
 
@@ -522,6 +517,10 @@ export const buildPatch = (
   event: EventResponse,
 ): FormEventPatch => {
   const { data: formData, ...patch }: FormEventPatch = buildEvent(config, values);
+  // Only new reports get a default header. Compare before trimming the stored text.
+  const headerField = config.fields.find((f) => f.kind === "event" && f.field === "header");
+  const header = headerField && values[headerField.id];
+  if (!str(header) || header === event.header) delete patch.header;
   const data = isRecord(event.data) ? { ...event.data } : {};
   for (const f of config.fields) {
     if (f.kind === "event" && f.field !== "header" && patch[f.field] === undefined) {

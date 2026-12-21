@@ -585,8 +585,8 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
         />
         {!config.fields.some((f) => f.kind === "event" && f.field === "header") && (
           <Text fz="xs" c="dimmed">
-            No header input — every event is titled “{buildEvent(config, {}).header}”. Add an event
-            field “Header”, or a fixed value targeting Header, to change that.
+            New events use the header “{buildEvent(config, {}).header}”. Add an event field
+            “Header”, or a fixed value targeting Header, to change that.
           </Text>
         )}
         {removed && (
