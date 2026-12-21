@@ -54,6 +54,9 @@ jobs:
     if: github.event_name == 'push'
     needs: publish
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
     permissions:
       contents: write
     steps:
@@ -61,3 +64,39 @@ jobs:
         with:
           fetch-depth: 0
       - uses: pvarki/config-ci-library/.github/actions/tag-release@main
+        id: tag
+
+  release:
+    name: Publish GitHub release
+    needs: tag_version
+    if: needs.tag_version.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ needs.tag_version.outputs.tag }}
+          fetch-depth: 0
+      - uses: pvarki/config-ci-library/.github/actions/setup-typescript@34a3b5e35aa949208ddc3404affd15bafb1b94da # v0.16.0+261219
+        with:
+          node-version: "24"
+          pnpm-version: ""
+      - name: Export the tagged OpenAPI specification
+        env:
+          VERSION: ${{ needs.tag_version.outputs.version }}
+        run: pnpm -C server openapi "$RUNNER_TEMP/openapi.json" "$VERSION"
+      - uses: pvarki/config-ci-library/.github/actions/release-notes@34a3b5e35aa949208ddc3404affd15bafb1b94da # v0.16.0+261219
+        with:
+          ref: ${{ needs.tag_version.outputs.tag }}
+          release: ${{ needs.tag_version.outputs.version }}
+          product: battlelog
+          slides: ""
+          attach-to-release: "true"
+      - name: Attach the OpenAPI specification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.tag_version.outputs.tag }}
+        run: gh release upload "$TAG" "$RUNNER_TEMP/openapi.json" --clobber

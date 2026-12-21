@@ -1,6 +1,6 @@
 {
   "name": "server",
-  "version": "3.19.8+261221",
+  "version": "3.19.9+261222",
   "description": "BattleLog backend (Hono + Drizzle + TypeScript)",
   "type": "module",
   "main": "dist/index.js",
@@ -8,6 +8,7 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node --import ./dist/instrumentation.js dist/index.js",
+    "openapi": "OPENDEFENCE_MODE=false USE_SWAGGER=true tsx scripts/export-openapi.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",

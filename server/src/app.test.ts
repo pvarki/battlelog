@@ -37,6 +37,22 @@ test("event routes are registered in the OpenAPI spec", () => {
   expect(spec.paths?.["/events"]?.get?.parameters?.length).toBeGreaterThan(10);
 });
 
+test("the published OpenAPI 3.1 document uses a numeric exclusive minimum", async () => {
+  const res = await createApp().request("/openapi.json");
+  expect(res.status).toBe(200);
+  const spec = await res.json();
+  const radius = expect.objectContaining({
+    name: "radiusMeters",
+    schema: expect.objectContaining({ exclusiveMinimum: 0 }),
+  });
+  for (const path of ["/api/events", "/api/v1/events"]) {
+    expect(spec).toMatchObject({
+      openapi: "3.1.0",
+      paths: { [path]: { get: { parameters: expect.arrayContaining([radius]) } } },
+    });
+  }
+});
+
 test("unhandled errors return a generic 500 without internal details", async () => {
   const app = createApp();
   const res = await app.request("/api/v1/events/018f0000-0000-7000-8000-000000000000");
