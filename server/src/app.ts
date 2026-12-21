@@ -92,7 +92,7 @@ export const createApp = () => {
 
   if (ENV.USE_SWAGGER) {
     const openapiPath = joinBase("/openapi.json");
-    app.doc(openapiPath, {
+    app.doc31(openapiPath, {
       openapi: "3.1.0",
       info: { title: "BattleLog API", version: pkg.version },
     });
