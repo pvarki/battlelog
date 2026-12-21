@@ -22,7 +22,18 @@ export type WidgetEventPointer = {
 
 export const TEMPLATE_TAG = "template";
 
-const withoutEventId = (config: unknown): unknown => {
+export const loadWidgetDocument = async (
+  pointer: WidgetEventPointer,
+  fallback?: DashboardResponse["templateEvents"][number],
+) => {
+  const { eventId } = pointer;
+  const res = await api.events[":eventId"].$get({ param: { eventId } });
+  if (res.status === 404 && fallback) return fallback;
+  if (!res.ok) throw new Error(`event ${eventId}`);
+  return templateEventFor(pointer, await res.json());
+};
+
+export const withoutEventId = (config: unknown): unknown => {
   if (!config || typeof config !== "object") return config;
   const rest: Record<string, unknown> = { ...config };
   delete rest.eventId;

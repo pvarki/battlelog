@@ -25,6 +25,7 @@ import { api, dashboardsApi } from "../api.ts";
 import { Placeholder } from "../components/Placeholder.tsx";
 import { AddWidgetPanel } from "../dashboard/AddWidgetPanel.tsx";
 import { DashboardWidgetsContext } from "../dashboard/DashboardWidgetsContext.ts";
+import { duplicateWidget, isPendingCopy } from "../dashboard/duplicate.ts";
 import { canvasRows, GRID_COLS, GRID_MARGIN, GRID_ROWS } from "../dashboard/grid.ts";
 import {
   canRedo as historyCanRedo,
@@ -43,7 +44,7 @@ import { MobileSwitcher } from "../dashboard/MobileSwitcher.tsx";
 import { setEditMode, toggleEditMode, useDoneHint, useEditMode } from "../dashboard/panel-state.ts";
 import { placeAll } from "../dashboard/placement.ts";
 import { rememberOpened } from "../dashboard/recent.ts";
-import { finalizedConfig, getWidget, mapChildWidgets } from "../dashboard/registry.ts";
+import { finalizedConfig, getWidget } from "../dashboard/registry.ts";
 import { SettingsMenu } from "../dashboard/SettingsMenu.tsx";
 import { SettingsHeaderSlot } from "../dashboard/SettingsSubview.tsx";
 import {
@@ -197,6 +198,19 @@ const DashboardGrid = ({
   const serverWidgets = useRef(dashboard.widgets);
   const ownVersions = useRef(new Set<string>());
 
+  // A queued edit or a redo must reuse the saved chains instead of forking them again.
+  const settleCopies = (saved: Widget[]) => {
+    const resolve = (items: Widget[]) =>
+      items.map((w) => {
+        if (!isPendingCopy(w)) return w;
+        const copy = saved.find((item) => item.id === w.id);
+        return copy ? { ...copy, layout: w.layout } : w;
+      });
+    setWidgets(resolve);
+    if (pending.current?.widgets) pending.current.widgets = resolve(pending.current.widgets);
+    for (const entry of history.current.entries) entry.widgets = resolve(entry.widgets);
+  };
+
   // A new version arrives when the panel renames or moves this view: take in the
   // name and keep the widgets mounted, with whatever is typed in them. Only a
   // change to the widgets themselves starts over, as does a save that lost.
@@ -328,6 +342,7 @@ const DashboardGrid = ({
           });
           if (res.status === 200) {
             const saved = await res.json();
+            if (payload.widgets?.some(isPendingCopy)) settleCopies(saved.widgets);
             version.current = saved.version;
             serverWidgets.current = saved.widgets;
             if (dashboard.isTemplate && !pending.current) setTemplateEvents(saved.templateEvents);
@@ -540,14 +555,28 @@ const DashboardGrid = ({
     setAdded(null);
   };
 
-  const duplicateWidget = (w: Widget) => {
-    const slot = place([w.layout])?.slots[0];
-    if (!slot) return;
-    const id = crypto.randomUUID();
-    setEnteringIds([id]);
-    // Child ids key template documents and mobile entries, so a copy must not reuse them.
-    const config = mapChildWidgets(w, (child) => ({ ...child, id: crypto.randomUUID() }));
-    persist([...widgets, { ...w, id, config, layout: { ...w.layout, ...slot } }]);
+  // A document can take a moment to copy. Place it against the latest layout, if still mounted.
+  const addCopy = useRef<((copy: Widget) => void) | null>(null);
+  useEffect(() => {
+    addCopy.current = (copy) => {
+      const layout = place([copy.layout])?.slots[0];
+      if (!layout) return;
+      setEnteringIds([copy.id]);
+      persist([...widgets, { ...copy, layout }]);
+    };
+    return () => {
+      addCopy.current = null;
+    };
+  });
+
+  const duplicate = async (widget: Widget) => {
+    if (!place([widget.layout])) return;
+    try {
+      const copy = await duplicateWidget(widget, dashboard.templateEvents);
+      addCopy.current?.(copy);
+    } catch {
+      notifications.show({ color: "danger", message: "Couldn't duplicate widget — try again" });
+    }
   };
 
   const resetWidgetSize = (id: string) => {
@@ -783,22 +812,28 @@ const DashboardGrid = ({
                     className={w.id === maximized ? "widget-slot-maximized" : undefined}
                     style={{ scrollMarginBottom: 72 }}
                   >
-                    <WidgetWrapper
-                      instance={w}
-                      editMode={editMode}
-                      dashboardIsTemplate={dashboard.isTemplate}
-                      onConfigure={() => openSettings(w)}
-                      onRemove={() => removeWidget(w.id)}
-                      onDuplicate={() => duplicateWidget(w)}
-                      onResetSize={() => resetWidgetSize(w.id)}
-                      onResetConfig={() => resetWidgetConfig(w.id)}
-                      onUpdateConfig={(config) => updateWidgetConfig(w.id, config)}
-                      entering={enteringIds.includes(w.id)}
-                      isNew={editMode && newIds.includes(w.id) && !opened.includes(w.id)}
-                      settingsOpened={opened.includes(w.id)}
-                      maximized={w.id === maximized}
-                      onToggleMaximize={() => toggleMaximize(w.id)}
-                    />
+                    {isPendingCopy(w) ? (
+                      <Text role="status" p="xs">
+                        Copying widget…
+                      </Text>
+                    ) : (
+                      <WidgetWrapper
+                        instance={w}
+                        editMode={editMode}
+                        dashboardIsTemplate={dashboard.isTemplate}
+                        onConfigure={() => openSettings(w)}
+                        onRemove={() => removeWidget(w.id)}
+                        onDuplicate={() => duplicate(w)}
+                        onResetSize={() => resetWidgetSize(w.id)}
+                        onResetConfig={() => resetWidgetConfig(w.id)}
+                        onUpdateConfig={(config) => updateWidgetConfig(w.id, config)}
+                        entering={enteringIds.includes(w.id)}
+                        isNew={editMode && newIds.includes(w.id) && !opened.includes(w.id)}
+                        settingsOpened={opened.includes(w.id)}
+                        maximized={w.id === maximized}
+                        onToggleMaximize={() => toggleMaximize(w.id)}
+                      />
+                    )}
                   </div>
                 ))}
               </GridLayout>

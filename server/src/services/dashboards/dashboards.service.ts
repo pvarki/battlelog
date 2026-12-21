@@ -15,8 +15,10 @@ export type CreateDashboardInput = Omit<
   "id" | "version" | "createdAt" | "updatedAt"
 >;
 export type UpdateDashboardPatch = Partial<
-  Pick<DashboardInsert, "name" | "description" | "widgets" | "templateEvents">
->;
+  Pick<DashboardInsert, "name" | "description" | "templateEvents">
+> & {
+  widgets?: (DashboardWidget & { forkEvents?: DashboardTemplateEvent[] })[];
+};
 
 /**
  * Thrown when a template name is already taken. Template names are the seeding
@@ -199,11 +201,41 @@ export const updateDashboard = async (
   updatedBy: string,
   expectedVersion: string,
 ): Promise<DashboardRow | null> => {
-  const [row] = await db
-    .update(dashboards)
-    .set({ ...patch, updatedBy, updatedAt: new Date(), version: uuidv7() })
-    .where(and(eq(dashboards.id, id), eq(dashboards.version, expectedVersion)))
-    .returning();
+  const save = (connection: Pick<typeof db, "update">, changes: UpdateDashboardPatch) =>
+    connection
+      .update(dashboards)
+      .set({ ...changes, updatedBy, updatedAt: new Date(), version: uuidv7() })
+      .where(and(eq(dashboards.id, id), eq(dashboards.version, expectedVersion)))
+      .returning();
+  const widgets = patch.widgets;
+  const [row] = widgets?.some((widget) => widget.forkEvents)
+    ? await db.transaction(async (tx) => {
+        const eventRows: (typeof events.$inferInsert)[] = [];
+        const templateEvents = patch.templateEvents?.slice();
+        const next = widgets.flatMap(({ forkEvents, ...widget }) => {
+          if (!forkEvents) return [widget];
+          const forked = withForkedTemplateEvents([widget], forkEvents);
+          eventRows.push(...forked.eventRows);
+          templateEvents?.push(...forkEvents);
+          return forked.widgets;
+        });
+        const saved = await save(tx, {
+          ...patch,
+          widgets: next,
+          templateEvents,
+        });
+        // Check the version first. A retry or stale layout must never create stray events.
+        if (saved[0]) {
+          for (const event of eventRows) {
+            const tags = saved[0].isTemplate
+              ? event.tags
+              : event.tags?.filter((t) => t !== TEMPLATE_TAG);
+            await createEvent({ ...event, tags, createdBy: updatedBy }, tx, event.id);
+          }
+        }
+        return saved;
+      })
+    : await save(db, patch);
   if (row) return row;
   const exists = await getDashboard(id);
   if (!exists) return null;

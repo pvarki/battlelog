@@ -38,6 +38,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { Placeholder } from "../components/Placeholder.tsx";
 import { useStoredSetting } from "../stored-setting.ts";
 import { formatDateTime } from "../time.ts";
+import { duplicateWidgets } from "./duplicate.ts";
 import { LayoutThumbnail } from "./LayoutThumbnail.tsx";
 import { FOLDERS_KEY } from "./nav-prefs.ts";
 import {
@@ -358,12 +359,12 @@ export const useDashboardManager = (all: DashboardResponse[]) => {
     );
 
   const duplicate = (source: DashboardResponse) =>
-    mutate("Duplicate", () =>
+    mutate("Duplicate", async () =>
       dashboardsApi.dashboards.$post({
         json: {
           name: `${source.name} (copy)`,
           description: source.description,
-          widgets: source.widgets,
+          ...(await duplicateWidgets(source.widgets)),
         },
       }),
     );
