@@ -301,6 +301,61 @@ describe.runIf(dbUp)("dashboards HTTP contract", () => {
     expect(await res.json()).toEqual({ error: "Invalid input format" });
   });
 
+  test("a widget copy saves its documents with the layout or rolls them all back", async () => {
+    const url = "/api/v1/dashboards";
+    const res = await app.request(url, {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({ name: "Ops", widgets: [clockWidget] }),
+    });
+    const board = dashboardResponseSchema.parse(await res.json());
+    const copy = {
+      ...clockWidget,
+      id: "copy",
+      type: "tabs",
+      config: { tabs: ["first", "second"].map((id) => ({ id, type: "note", config: {} })) },
+    };
+    const patch = (data: unknown) =>
+      app.request(`${url}/${board.id}`, {
+        method: "PATCH",
+        headers: json,
+        body: JSON.stringify({
+          version: board.version,
+          widgets: [
+            clockWidget,
+            {
+              ...copy,
+              forkEvents: [
+                { widgetId: "first", header: "First", type: "note", data: { text: "One" } },
+                { widgetId: "second", header: "Second", type: "note", data },
+              ],
+            },
+          ],
+        }),
+      });
+    const count = async () =>
+      (await db.select({ id: events.id }).from(events).where(like(events.createdBy, runId))).length;
+    const before = await count();
+    expect((await patch({ kind: "battlelog-image" })).status).toBe(400);
+    expect(await count()).toBe(before);
+    const saved = await patch({ text: "Two" });
+    expect(saved.status).toBe(200);
+    const raw = await (await app.request(`${url}/${board.id}`)).json();
+    expect(raw).not.toHaveProperty("widgets[1].forkEvents");
+    const reloaded = dashboardResponseSchema.parse(raw);
+    const [first, second] = reloaded.widgets[1]!.config.tabs;
+    expect(first.config.eventId).not.toBe(second.config.eventId);
+    for (const [tab, text] of [
+      [first, "One"],
+      [second, "Two"],
+    ]) {
+      const event = await app.request(`/api/v1/events/${tab.config.eventId}`);
+      expect(await event.json()).toMatchObject({ createdBy: runId, data: { text } });
+    }
+    expect((await patch({ text: "Retry" })).status).toBe(409);
+    expect(await count()).toBe(before + 2);
+  });
+
   test("POST /dashboards/batch creates every item and forks their documents", async () => {
     const note = { id: "note", type: "note", config: {}, layout: { x: 0, y: 0, w: 6, h: 4 } };
     const res = await app.request("/api/v1/dashboards/batch", {

@@ -81,6 +81,13 @@ export const dashboardsBatchResponseSchema = z
   })
   .openapi("CreateDashboardsBatchResponse");
 
+// Only an unsaved widget copy carries snapshots. The response has the new event ids instead.
+const widgetPatchSchema = widgetSchema.extend({
+  forkEvents: z.array(templateEventSchema).min(1).max(8).optional(),
+});
+
+export type WidgetPatch = z.infer<typeof widgetPatchSchema>;
+
 export const updateDashboardRequestSchema = z
   .object({
     /** Version the client last saw; mismatch → 409 (edited elsewhere). */
@@ -88,8 +95,12 @@ export const updateDashboardRequestSchema = z
     name: z.string().min(1).max(100).optional(),
     /** `null` clears it — the list has to be able to go back to just a name. */
     description: z.string().max(280).nullish(),
-    widgets: z.array(widgetSchema).max(50).optional(),
+    widgets: z.array(widgetPatchSchema).max(50).optional(),
     templateEvents: z.array(templateEventSchema).max(MAX_TEMPLATE_EVENTS).optional(),
+  })
+  .refine(({ templateEvents, widgets }) => {
+    const copied = widgets?.reduce((sum, w) => sum + (w.forkEvents?.length ?? 0), 0) ?? 0;
+    return (templateEvents?.length ?? 0) + copied <= MAX_TEMPLATE_EVENTS;
   })
   .openapi("UpdateDashboardRequest");
 
