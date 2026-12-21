@@ -195,8 +195,13 @@ export const events = pgTable(
     data: jsonb("data"),
     /** The command post's diary number, given once when the entry is made and kept by every later version. */
     diaryNumber: integer("diary_number"),
+    /** A retry of the same create request must find the original chain. */
+    idempotencyKey: uuid("idempotency_key"),
   },
   (t) => ({
+    creationUnique: uniqueIndex("events_creation_unique")
+      .on(t.createdBy, t.idempotencyKey)
+      .where(sql`${t.updateFor} IS NULL AND ${t.idempotencyKey} IS NOT NULL`),
     diaryNumberUnique: uniqueIndex("events_diary_number_unique")
       .on(t.diaryNumber)
       .where(sql`${t.updateFor} IS NULL`),

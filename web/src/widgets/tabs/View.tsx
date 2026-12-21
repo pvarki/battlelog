@@ -3,6 +3,7 @@ import { useContext, useRef, useState } from "react";
 import { Placeholder } from "../../components/Placeholder.tsx";
 import { getWidget, type WidgetViewProps } from "../../dashboard/registry.ts";
 import { configTitle } from "../../dashboard/widget-base.ts";
+import { WidgetActivity } from "../../dashboard/WidgetActivity.tsx";
 import { WidgetHeaderSlotContext } from "../../dashboard/WidgetHeaderSlot.tsx";
 import { WidgetBody } from "../../dashboard/WidgetWrapper.tsx";
 import type { Tab, TabsConfig } from "./widget.ts";
@@ -39,18 +40,20 @@ const TabsView = ({
   const replaceTab = (id: string, next: Tab | null) => {
     const { config, updateConfig } = latest.current;
     if (!config.tabs.some((t) => t.id === id)) return;
-    updateConfig({
+    // Two children can capture their first IDs before the parent renders again.
+    latest.current.config = {
       ...config,
       tabs: config.tabs.flatMap((t) => (t.id !== id ? [t] : next ? [next] : [])),
-    });
+    };
+    updateConfig(latest.current.config);
   };
 
-  // Inactive panels stay mounted (Mantine's default): unmounting a note
-  // mid-debounce before its first save would drop the text.
+  // WidgetActivity decides when it is safe to suspend the hidden panel.
   return (
     <Tabs
       value={active?.id ?? null}
       onChange={setActiveId}
+      keepMountedMode="display-none"
       h="100%"
       style={{ display: "flex", flexDirection: "column" }}
     >
@@ -72,19 +75,21 @@ const TabsView = ({
           mih={0}
           data-active-child={tab.id === active?.id ? tab.id : undefined}
         >
-          <WidgetHeaderSlotContext.Provider value={tab.id === active?.id ? headerSlot : null}>
-            <WidgetBody
-              instance={tab}
-              editMode={editMode}
-              dashboardIsTemplate={dashboardIsTemplate}
-              onConfigure={onConfigure}
-              onRemove={() => replaceTab(tab.id, null)}
-              onResetConfig={() =>
-                replaceTab(tab.id, { ...tab, config: getWidget(tab.type)?.defaultConfig })
-              }
-              onUpdateConfig={(next) => replaceTab(tab.id, { ...tab, config: next })}
-            />
-          </WidgetHeaderSlotContext.Provider>
+          <WidgetActivity active={tab.id === active?.id} keepMounted>
+            <WidgetHeaderSlotContext.Provider value={tab.id === active?.id ? headerSlot : null}>
+              <WidgetBody
+                instance={tab}
+                editMode={editMode}
+                dashboardIsTemplate={dashboardIsTemplate}
+                onConfigure={onConfigure}
+                onRemove={() => replaceTab(tab.id, null)}
+                onResetConfig={() =>
+                  replaceTab(tab.id, { ...tab, config: getWidget(tab.type)?.defaultConfig })
+                }
+                onUpdateConfig={(next) => replaceTab(tab.id, { ...tab, config: next })}
+              />
+            </WidgetHeaderSlotContext.Provider>
+          </WidgetActivity>
         </Tabs.Panel>
       ))}
     </Tabs>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Widget } from "../api.ts";
-import { mobileWidgets, withWidgetConfig } from "./mobile.ts";
+import { mergeDocumentLinks, mobileWidgets, withWidgetConfig } from "./mobile.ts";
 
 const widget = (overrides: Partial<Widget>): Widget => ({
   id: crypto.randomUUID(),
@@ -73,5 +73,38 @@ describe("withWidgetConfig", () => {
   it("writes a top-level widget's config directly", () => {
     const w = widget({});
     expect(withWidgetConfig([w], w.id, { title: "x" })[0]?.config).toEqual({ title: "x" });
+  });
+});
+
+describe("mergeDocumentLinks", () => {
+  const eventId = crypto.randomUUID();
+  const todo = { type: "todo", id: "list", config: {} };
+  const tabs = widget({ type: "tabs", config: { tabs: [todo] } });
+  const local = withWidgetConfig([tabs], `${tabs.id}/list`, { eventId });
+
+  it("keeps the desktop layout and title when attaching a newly created list", () => {
+    const config = { title: "Renamed" };
+    const moved = {
+      ...tabs,
+      layout: { ...tabs.layout, x: 10 },
+      config: { tabs: [{ ...todo, config }] },
+    };
+    const remote = [widget({}), moved];
+    expect(mergeDocumentLinks([tabs], local, remote)).toEqual({
+      widgets: withWidgetConfig(remote, `${tabs.id}/list`, { ...config, eventId }),
+      conflicts: [],
+    });
+  });
+
+  it("does not override a different link, recreate a removed tab or resave an acknowledged link", () => {
+    const other = withWidgetConfig([tabs], `${tabs.id}/list`, { eventId: crypto.randomUUID() });
+    for (const remote of [other, []]) {
+      expect(mergeDocumentLinks([tabs], local, remote)).toEqual({
+        widgets: remote,
+        conflicts: [eventId],
+      });
+    }
+    expect(mergeDocumentLinks([tabs], local, local).widgets).toBe(local);
+    expect(mergeDocumentLinks(local, local, other).widgets).toBe(other);
   });
 });

@@ -5,7 +5,8 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { EventResponse } from "../api.ts";
 import { useEventDocument } from "./useEventDocument.ts";
 
-const { api, live } = vi.hoisted(() => ({
+const { api, live, notify } = vi.hoisted(() => ({
+  notify: vi.fn(),
   api: {
     events: {
       $post: vi.fn(),
@@ -15,6 +16,7 @@ const { api, live } = vi.hoisted(() => ({
   live: { emit: (() => {}) as (row: EventResponse) => void },
 }));
 vi.mock("../api.ts", () => ({ api }));
+vi.mock("@mantine/notifications", () => ({ notifications: { show: notify } }));
 vi.mock("../events/live-events.ts", () => ({
   subscribeToEvents: (listener: (row: EventResponse) => void) => {
     live.emit = listener;
@@ -44,22 +46,24 @@ const deferred = <T>() => {
   return { promise, resolve, reject };
 };
 
-const renderDoc = (eventId: string) => {
+const renderDoc = (eventId?: string) => {
+  const capture = vi.fn();
   let doc!: ReturnType<typeof useEventDocument<Doc>>;
-  const Host = ({ id }: { id: string }) => {
+  const Host = ({ id }: { id?: string }) => {
     doc = useEventDocument<Doc>({
       eventId: id,
       eventType: "note",
       headerFor: (d) => d.text,
       empty: { text: "" },
       parse: (data) => data as Doc,
-      onEventIdCaptured: () => {},
+      onEventIdCaptured: capture,
     });
     return null;
   };
   const root = createRoot(document.createElement("div"));
   act(() => root.render(createElement(Host, { id: eventId })));
   return {
+    capture,
     current: () => doc,
     repoint: (id: string) => act(() => root.render(createElement(Host, { id }))),
   };
@@ -71,6 +75,8 @@ const sentBaseIds = () => patch.mock.calls.map(([req]) => req.json.baseId);
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.useFakeTimers();
+  notify.mockReset();
+  api.events.$post.mockReset();
   get.mockReset().mockResolvedValue(reply(200, row("v1", "a")));
   patch.mockReset();
 });
@@ -114,7 +120,93 @@ test("a slow initial load can't rewind a newer live version", async () => {
   expect(sentBaseIds()).toEqual(["v2"]);
 });
 
-test("409 shows the other version and drops the edit, including keystrokes typed mid-save", async () => {
+test("a lost create reply retries the same request, then saves newer typing on that chain", async () => {
+  const post = api.events.$post;
+  post
+    .mockRejectedValueOnce(new Error("reply lost"))
+    .mockResolvedValueOnce(reply(201, row("v1", "first")));
+  patch.mockResolvedValueOnce(reply(200, row("v2", "second")));
+  const doc = renderDoc();
+  act(() => doc.current().update({ text: "first" }));
+  await settle(2000);
+  act(() => doc.current().update({ text: "second" }));
+  await settle(5000);
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(post.mock.calls[0]?.[0].json.idempotencyKey).toEqual(expect.any(String));
+  expect(post.mock.calls[1]).toEqual(post.mock.calls[0]);
+  expect(doc.capture).toHaveBeenCalledExactlyOnceWith("e1");
+  expect(patch.mock.calls[0]?.[0]).toMatchObject({
+    param: { eventId: "e1" },
+    json: { baseId: "v1", data: { text: "second" } },
+  });
+  expect(doc.current().value.text).toBe("second");
+});
+
+test("a delayed save reply cannot rewind a newer live version or its base", async () => {
+  const doc = renderDoc("e1");
+  await settle();
+  const save = deferred<ReturnType<typeof reply>>();
+  patch.mockReturnValueOnce(save.promise);
+  act(() => doc.current().update({ text: "mine" }));
+  await settle(2000);
+  act(() => live.emit(row("v3", "remote")));
+  act(() => live.emit(row("v2", "mine")));
+  save.resolve(reply(200, row("v2", "mine")));
+  await settle();
+  expect(doc.current().value.text).toBe("remote");
+  patch.mockResolvedValueOnce(reply(200, row("v4", "next")));
+  act(() => doc.current().update({ text: "next" }));
+  await settle(2000);
+  expect(sentBaseIds()).toEqual(["v1", "v3"]);
+});
+
+test("a stale base with unchanged content retries on the new version", async () => {
+  const doc = renderDoc("e1");
+  await settle();
+  patch.mockResolvedValueOnce(reply(409)).mockResolvedValueOnce(reply(200, row("v3", "mine")));
+  get.mockResolvedValueOnce(reply(200, { ...row("v2", "a"), tags: ["template", "keep"] }));
+  act(() => doc.current().update({ text: "mine" }));
+  await settle(2000);
+  expect(sentBaseIds()).toEqual(["v1", "v2"]);
+  expect(patch.mock.calls[1]?.[0].json).toMatchObject({ data: { text: "mine" }, tags: ["keep"] });
+  expect(doc.current().status).toBe("saved");
+  expect(notify).not.toHaveBeenCalled();
+});
+
+test("a lost PATCH reply can be confirmed without dropping the next edit", async () => {
+  const doc = renderDoc("e1");
+  await settle();
+  patch
+    .mockRejectedValueOnce(new Error("lost reply"))
+    .mockResolvedValueOnce(reply(409))
+    .mockResolvedValueOnce(reply(200, row("v3", "next")));
+  act(() => doc.current().update({ text: "first" }));
+  await settle(2000);
+  get.mockResolvedValueOnce(reply(200, row("v2", "first")));
+  act(() => doc.current().update({ text: "next" }));
+  await settle(5000);
+  expect(sentBaseIds()).toEqual(["v1", "v1", "v2"]);
+  expect(patch.mock.lastCall?.[0].json.data).toEqual({ text: "next" });
+  expect(notify).not.toHaveBeenCalled();
+});
+
+test("a newer live edit blocks replay of further typing after a successful save", async () => {
+  const doc = renderDoc("e1");
+  await settle();
+  const save = deferred<ReturnType<typeof reply>>();
+  patch.mockReturnValueOnce(save.promise);
+  act(() => doc.current().update({ text: "mine" }));
+  await settle(2000);
+  act(() => doc.current().update({ text: "unsaved" }));
+  act(() => live.emit(row("v3", "theirs")));
+  save.resolve(reply(200, row("v2", "mine")));
+  await settle(10_000);
+  expect(sentBaseIds()).toEqual(["v1"]);
+  expect(doc.current().value.text).toBe("theirs");
+  expect(decodeURIComponent(notify.mock.calls[0]?.[0].message.props.href)).toContain("unsaved");
+});
+
+test("409 shows the other version and offers the latest draft, including typing mid-save", async () => {
   const doc = renderDoc("e1");
   await settle();
   const save = deferred<ReturnType<typeof reply>>();
@@ -128,6 +220,10 @@ test("409 shows the other version and drops the edit, including keystrokes typed
   expect(patch).toHaveBeenCalledTimes(1);
   expect(doc.current().value).toEqual({ text: "theirs" });
   expect(doc.current().status).toBe("stale");
+  expect(notify).toHaveBeenCalledOnce();
+  const notice = notify.mock.calls[0]?.[0];
+  expect(notice.autoClose).toBe(false);
+  expect(decodeURIComponent(notice.message.props.href)).toContain("mine, typed during the save");
 });
 
 test("a failed reload after 409 doesn't resurrect the edit into a retry loop", async () => {
@@ -139,6 +235,26 @@ test("a failed reload after 409 doesn't resurrect the edit into a retry loop", a
   await settle(30_000);
   expect(patch).toHaveBeenCalledTimes(1);
   expect(doc.current().status).toBe("stale");
+  expect(doc.current().value.text).toBe("mine");
+  expect(notify).toHaveBeenCalledOnce();
+});
+
+test("a late create cannot relink a widget or block saves to its new document", async () => {
+  const create = deferred<ReturnType<typeof reply>>();
+  api.events.$post.mockReturnValueOnce(create.promise);
+  const doc = renderDoc();
+  act(() => doc.current().update({ text: "unlinked" }));
+  await settle(2000);
+  doc.repoint("e1");
+  await settle();
+  patch.mockResolvedValueOnce(reply(200, row("v2", "current")));
+  act(() => doc.current().update({ text: "current" }));
+  await settle(2000);
+  expect(sentBaseIds()).toEqual(["v1"]);
+  create.resolve(reply(201, row("v9", "unlinked", "other")));
+  await settle();
+  expect(doc.capture).not.toHaveBeenCalled();
+  expect(doc.current().value.text).toBe("current");
 });
 
 test("a save answering for a document the widget has moved away from is ignored", async () => {

@@ -54,6 +54,34 @@ describe.runIf(dbUp)("events HTTP contract", () => {
     expect(eventResponseSchema.parse(await patch.json()).diaryNumber).toBe(first.diaryNumber);
   });
 
+  test("concurrent retries of a document create return the same root for that author", async () => {
+    const body = JSON.stringify({
+      header: "Note",
+      type: "note",
+      data: { text: "first" },
+      idempotencyKey: crypto.randomUUID(),
+    });
+    const post = async (author = runId) => {
+      const res = await app.request("/api/v1/events", {
+        method: "POST",
+        headers: { ...json, [ENV.RM_MTLS_HEADER]: `CN=${author}` },
+        body,
+      });
+      expect(res.status).toBe(201);
+      return eventResponseSchema.parse(await res.json());
+    };
+    const [first, retry] = await Promise.all([post(), post()]);
+    expect(retry).toEqual(first);
+    const patch = await app.request(`/api/v1/events/${first.eventId}`, {
+      method: "PATCH",
+      headers: json,
+      body: JSON.stringify({ baseId: first.id, data: { text: "second" } }),
+    });
+    expect(patch.status).toBe(200);
+    expect(await post()).toEqual(first);
+    expect((await post(`${runId}-other`)).eventId).not.toBe(first.eventId);
+  });
+
   test("POST → GET → PATCH round-trip", async () => {
     const post = await app.request("/api/v1/events", {
       method: "POST",

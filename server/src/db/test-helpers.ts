@@ -24,6 +24,7 @@ export const makeEventRow = (id: string, streamPosition: bigint): StreamEvent =>
   streamPosition,
   eventId: id,
   diaryNumber: null,
+  idempotencyKey: null,
   updateFor: null,
   createdBy: "stream-test",
   updatedBy: null,
