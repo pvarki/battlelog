@@ -140,7 +140,7 @@ export const rangeBearingText = (
 ) =>
   `${bearing >= 180 ? "←" : "→"} ${formatBearingIn(bearing, units, from)}   ${formatRange(range, units.distance)}`;
 
-const samePosition = (a: Position, b: Position) => a[0] === b[0] && a[1] === b[1];
+export const samePosition = (a: Position, b: Position) => a[0] === b[0] && a[1] === b[1];
 
 /**
  * An R&B line drawn where its ends are now: ATAK keeps a dynamic line on the

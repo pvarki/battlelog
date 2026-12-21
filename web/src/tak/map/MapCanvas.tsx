@@ -29,7 +29,7 @@ import { addMgrsGridLayers, useMgrsGrid } from "./mgrs-grid-layer.ts";
 import { usePictureLayer } from "./picture-layer.ts";
 import { type Preview, PreviewLayer } from "./PreviewLayer.tsx";
 import { showRasters } from "./rasters.ts";
-import { dragSelectBox, followLasso, uidsAt, useItemSelection } from "./selection.ts";
+import { dragSelectBox, followLasso, uidsAt, useItemHover, useItemSelection } from "./selection.ts";
 import { serveMapImages } from "./symbols.ts";
 
 // MapLibre looks for its worker beside its own module, which a bundle doesn't ship:
@@ -152,10 +152,9 @@ export const MapCanvas = ({
   const now = replayAt ?? liveNow;
   const [bearing, setBearing] = useState(0);
   const [projection, setProjection] = useState<ProjectionSpecification["type"]>();
-  const itemsByUid = useRef(new Map<string, TakItem>());
-  itemsByUid.current = new Map(items.map((i) => [i.uid, i]));
-  const callbacks = useRef({ onPick, onMenu, onBoxSelect, onReady, passive, cursor });
-  callbacks.current = { onPick, onMenu, onBoxSelect, onReady, passive, cursor };
+  const hoverItem = useItemHover(items);
+  const callbacks = useRef({ onPick, onMenu, onBoxSelect, onReady, passive, cursor, hoverItem });
+  callbacks.current = { onPick, onMenu, onBoxSelect, onReady, passive, cursor, hoverItem };
   // The map is created once; pinning a new view applies on the next open.
   const startView = useRef(view);
   const remember = useRef(rememberView ?? !view);
@@ -191,6 +190,12 @@ export const MapCanvas = ({
     );
 
     const hover = new Popup({ closeButton: false, closeOnClick: false, offset: 14 });
+    const closeHover = () => {
+      if (!hover.isOpen()) return;
+      hover.remove();
+      const style = m.getCanvas().style;
+      if (style.cursor === "pointer") style.cursor = "";
+    };
 
     m.on("load", () => {
       addMgrsGridLayers(m);
@@ -245,7 +250,7 @@ export const MapCanvas = ({
       }
       callbacks.current.cursor.set([e.lngLat.lng, e.lngLat.lat]);
       const uid = callbacks.current.passive ? undefined : uidsAt(m, e.point)[0];
-      const item = uid ? itemsByUid.current.get(uid) : undefined;
+      const item = callbacks.current.hoverItem(uid, closeHover);
       const event = !item && !callbacks.current.passive ? eventsAt(m, e.point)[0] : undefined;
       m.getCanvas().style.cursor = item || event ? "pointer" : "";
       if (!item && !event) {
