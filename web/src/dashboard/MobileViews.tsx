@@ -21,7 +21,7 @@ import { HIDDEN_KEY, ORDER_KEY } from "./nav-prefs.ts";
 import { buildTree, splitPath, type TreeNode } from "./tree.ts";
 
 /**
- * The phone's views panel: the desktop side panel as a slide-in sheet, opened
+ * The phone's views panel: the desktop side panel as a full-screen sheet, opened
  * from Views in the top bar. A plain picker — whole row tappable, no
  * create/rename/delete/import/templates and no hiding: managing views is
  * desktop work, a phone is for getting to one.
@@ -105,7 +105,7 @@ export const MobileViews = ({
       onClose={close}
       title="Views"
       position="left"
-      size="85%"
+      size="100%"
       styles={{
         content: { display: "flex", flexDirection: "column" },
         body: { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" },
