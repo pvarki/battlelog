@@ -1,11 +1,11 @@
 import { notifications } from "@mantine/notifications";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { api, type EventResponse } from "../api.ts";
+import { isTerminal, retryDelay } from "../save-retry.ts";
 import { type BoundState, type BoundValue, resolveBound, setPath } from "./paths.ts";
 import { type EventHead, isNewerHead, useEventHeads } from "./useEventHeads.ts";
 
 export const WRITE_DEBOUNCE_MS = 600;
-const RETRY_MS = 3000;
 const LOAD_RETRY_MS = 5000;
 
 /** Reserved field key for the event's own `header` (a NUL can't occur in a data path). */
@@ -16,6 +16,7 @@ type Pending = {
   base: EventResponse;
   fields: Record<string, BoundValue>;
   timer?: ReturnType<typeof setTimeout>;
+  retries?: number;
 };
 
 /**
@@ -48,6 +49,7 @@ export const useBoundEvents = (eventIds: string[], seed: EventResponse[] = []) =
 
   /** eventId → field → value not yet confirmed by the server; shown over the head. */
   const [drafts, setDrafts] = useState<Record<string, Record<string, BoundValue>>>({});
+  const mounted = useRef(false);
   const pending = useRef(new Map<string, Pending>());
   const inFlight = useRef(new Set<string>());
   /** Versions this hook wrote: a base superseded only by our own save is rebased, not a conflict. */
@@ -73,7 +75,7 @@ export const useBoundEvents = (eventIds: string[], seed: EventResponse[] = []) =
     if (!edit) return;
     clearTimeout(edit.timer);
     if (inFlight.current.has(eventId)) {
-      edit.timer = setTimeout(() => flush(eventId), 200);
+      edit.timer = undefined;
       return;
     }
     pending.current.delete(eventId);
@@ -90,6 +92,7 @@ export const useBoundEvents = (eventIds: string[], seed: EventResponse[] = []) =
 
     inFlight.current.add(eventId);
     let retry = false;
+    let conflict = false;
     try {
       const res = await api.events[":eventId"].$patch({
         param: { eventId },
@@ -100,11 +103,19 @@ export const useBoundEvents = (eventIds: string[], seed: EventResponse[] = []) =
         ownVersions.current.add(row.id);
         putHead(eventId, row);
       } else if (res.status === 409) {
-        const problem = await res.json();
-        if (problem.code === "rule_conflict")
-          notifications.show({ color: "red", message: problem.error });
+        const problem = await res.json().catch(() => undefined);
+        conflict = problem?.code !== "rule_conflict";
+        notifications.show({
+          color: "red",
+          message:
+            problem?.code === "rule_conflict"
+              ? problem.error
+              : "Event changed elsewhere. Your edit was not saved.",
+        });
         // Someone else saved first: show theirs; these edits are dropped.
         await reload(eventId).catch(() => {});
+      } else if (isTerminal(res.status)) {
+        notifications.show({ color: "red", message: "Could not save this event." });
       } else {
         retry = true;
       }
@@ -113,24 +124,34 @@ export const useBoundEvents = (eventIds: string[], seed: EventResponse[] = []) =
     } finally {
       inFlight.current.delete(eventId);
     }
-    if (retry) {
-      // Transport or server error: keep the edits (still shown) and try again,
-      // merged with anything typed since. ponytail: retries forever, like
-      // useEventDocument — a permanent 4xx keeps retrying.
-      const newer = pending.current.get(eventId);
+    const newer = pending.current.get(eventId);
+    if (conflict && newer?.base.id === base.id) {
+      // Typing that started on the same stale version would only conflict again.
+      clearTimeout(newer.timer);
+      pending.current.delete(eventId);
+      clearDrafts(eventId, [...Object.keys(edit.fields), ...Object.keys(newer.fields)]);
+      return;
+    }
+    if (retry && mounted.current) {
       // A newer edit made on someone else's version: our batch would 409 on
       // retry anyway, and merging would drag the newer edit down with it.
       const supersededByOthers =
         newer && newer.base.id > edit.base.id && !ownVersions.current.has(newer.base.id);
       if (!supersededByOthers) {
         clearTimeout(newer?.timer);
-        const again: Pending = { base: edit.base, fields: { ...edit.fields, ...newer?.fields } };
-        again.timer = setTimeout(() => flush(eventId), RETRY_MS);
+        const retries = edit.retries ?? 0;
+        const again: Pending = {
+          base: edit.base,
+          fields: { ...edit.fields, ...newer?.fields },
+          retries: retries + 1,
+        };
+        again.timer = setTimeout(() => flush(eventId), retryDelay(retries));
         pending.current.set(eventId, again);
         return;
       }
     }
     clearDrafts(eventId, Object.keys(edit.fields));
+    if (newer && newer.timer === undefined) void flush(eventId);
   };
 
   /** Shows the value now; saves after `WRITE_DEBOUNCE_MS` of quiet on that event. */
@@ -153,7 +174,13 @@ export const useBoundEvents = (eventIds: string[], seed: EventResponse[] = []) =
   const flushPending = useEffectEvent(() => {
     for (const eventId of pending.current.keys()) void flush(eventId);
   });
-  useEffect(() => () => flushPending(), []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      flushPending();
+    };
+  }, []);
 
   /** The value to show: an unsaved edit over the head's. */
   const resolve = (eventId: string, field: string): BoundState => {

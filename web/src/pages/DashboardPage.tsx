@@ -21,7 +21,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { getCompactor, GridLayout, type Layout } from "react-grid-layout";
 import { absoluteStrategy } from "react-grid-layout/core";
 import type { DashboardResponse, EventResponse, Widget } from "../api.ts";
-import { api, dashboardsApi } from "../api.ts";
+import { dashboardsApi } from "../api.ts";
 import { Placeholder } from "../components/Placeholder.tsx";
 import { AddWidgetPanel } from "../dashboard/AddWidgetPanel.tsx";
 import { DashboardWidgetsContext } from "../dashboard/DashboardWidgetsContext.ts";
@@ -47,12 +47,7 @@ import { rememberOpened } from "../dashboard/recent.ts";
 import { finalizedConfig, getWidget } from "../dashboard/registry.ts";
 import { SettingsMenu } from "../dashboard/SettingsMenu.tsx";
 import { SettingsHeaderSlot } from "../dashboard/SettingsSubview.tsx";
-import {
-  currentTemplateEvents,
-  TEMPLATE_TAG,
-  templateEventsForWidgets,
-  widgetEventPointers,
-} from "../dashboard/transfer.ts";
+import { currentTemplateEvents, templateEventsForWidgets } from "../dashboard/transfer.ts";
 import { folderOf, joinPath, nameProblem, splitPath } from "../dashboard/tree.ts";
 import {
   DOC_STATUS_LABEL,
@@ -63,6 +58,7 @@ import { WidgetConfigPanel } from "../dashboard/WidgetConfigPanel.tsx";
 import { WidgetWrapper } from "../dashboard/WidgetWrapper.tsx";
 import { HelpButton } from "../guides/GuideHost.tsx";
 import { useAutoGuide } from "../guides/store.ts";
+import { isTerminal, retryDelay, SaveError } from "../save-retry.ts";
 import { useStoredSetting } from "../stored-setting.ts";
 import { useWakeLock } from "../use-wake-lock.ts";
 import { useIsMobile } from "../viewport.ts";
@@ -133,6 +129,7 @@ const DashboardGrid = ({
   // save read identically. `loading`/`unavailable` never occur here — the
   // router loader owns loading.
   const [saveState, setSaveState] = useState<DocStatus>("idle");
+  const saveFailed = saveState === "error" || saveState === "rejected";
   const editMode = useEditMode();
   const doneHint = useDoneHint();
   // The first time edit mode opens on this browser, its guide walks through it.
@@ -194,6 +191,9 @@ const DashboardGrid = ({
   const version = useRef(dashboard.version);
   const pending = useRef<PendingPatch | null>(null);
   const saving = useRef(false);
+  const mounted = useRef(false);
+  const rejected = useRef(false);
+  const retries = useRef(0);
   // What the server holds, as last seen, and the versions written from here.
   const serverWidgets = useRef(dashboard.widgets);
   const ownVersions = useRef(new Set<string>());
@@ -233,11 +233,13 @@ const DashboardGrid = ({
   // Unmount with an unsent edit: fire it keepalive so navigation (or tab
   // close) can't silently drop the last change. If a save is in flight, its
   // loop drains `pending` on its own.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
       clearTimeout(saveTimer.current);
       clearTimeout(savedTimer.current);
-      if (pending.current && !saving.current) {
+      if (pending.current && !saving.current && !rejected.current) {
         fetch(`/api/v1/dashboards/${dashboard.id}`, {
           method: "PATCH",
           headers: { "content-type": "application/json" },
@@ -248,9 +250,8 @@ const DashboardGrid = ({
           }),
         }).catch(() => {});
       }
-    },
-    [dashboard.id],
-  );
+    };
+  }, [dashboard.id]);
 
   const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
     if (!(e.metaKey || e.ctrlKey)) return;
@@ -300,28 +301,6 @@ const DashboardGrid = ({
     return { ...payload, templateEvents };
   };
 
-  const clearTemplateTags = async (payload: PendingPatch): Promise<void> => {
-    if (dashboard.isTemplate) return;
-    const nextWidgets = payload.widgets ?? widgets;
-    const pointers = widgetEventPointers(nextWidgets);
-    if (pointers.length === 0) return;
-
-    await Promise.all(
-      pointers.map(async ({ eventId }) => {
-        const res = await api.events[":eventId"].$get({ param: { eventId } });
-        if (!res.ok) throw new Error(`event ${eventId}`);
-        const event = await res.json();
-        if (!event.tags?.includes(TEMPLATE_TAG)) return;
-        const tags = event.tags.filter((tag) => tag !== TEMPLATE_TAG);
-        const patch = await api.events[":eventId"].$patch({
-          param: { eventId },
-          json: { tags: tags.length ? tags : null },
-        });
-        if (!patch.ok) throw new Error(`event ${eventId}`);
-      }),
-    );
-  };
-
   // One save in flight at a time: overlapping PATCHes would read a stale
   // version ref and self-409, discarding the user's own newer edit. The loop
   // drains `pending`, so edits made mid-save coalesce into the next PATCH.
@@ -334,7 +313,7 @@ const DashboardGrid = ({
         pending.current = null;
         setSaveState("saving");
         try {
-          await clearTemplateTags(payload);
+          // Only a versioned document edit can safely remove its template tag.
           const json = await withCurrentTemplateEvents(payload);
           const res = await dashboardsApi.dashboards[":dashboardId"].$patch({
             param: { dashboardId: dashboard.id },
@@ -343,10 +322,12 @@ const DashboardGrid = ({
           if (res.status === 200) {
             const saved = await res.json();
             if (payload.widgets?.some(isPendingCopy)) settleCopies(saved.widgets);
+            retries.current = 0;
             version.current = saved.version;
             serverWidgets.current = saved.widgets;
             if (dashboard.isTemplate && !pending.current) setTemplateEvents(saved.templateEvents);
             ownVersions.current.add(saved.version);
+            if (!mounted.current) continue;
             // The panel renames and moves by version, so it needs this one.
             void router.invalidate();
             setSaveState("saved");
@@ -356,33 +337,34 @@ const DashboardGrid = ({
               () => setSaveState((s) => (s === "saved" ? "idle" : s)),
               2000,
             );
-          } else if (res.status === 409) {
-            // Edited elsewhere: reload server state and start over from it.
-            setSaveState("stale");
-            void router.invalidate().then(onStale);
-            return;
-          } else if (res.status === 404) {
-            // Deleted while we were away — a cached offline copy can outlive
-            // its dashboard. Reloading routes to the not-found screen instead
-            // of retrying a save that can never land.
-            router.invalidate();
+          } else if (res.status === 409 || res.status === 404) {
+            // Queued edits use the same obsolete version. Never flush them on remount.
+            clearTimeout(saveTimer.current);
+            pending.current = null;
+            if (!mounted.current) return;
+            if (res.status === 409) {
+              setSaveState("stale");
+              void router.invalidate().then(onStale);
+            } else {
+              void router.invalidate();
+            }
             return;
           } else {
-            // HTTP error: keep the payload and retry on a timer. Waiting for the
-            // user's next keystroke instead would leave "Save failed — retrying"
-            // telling the truth only by accident.
-            // ponytail: retries forever, even on a permanent 4xx — same ceiling
-            // as useEventDocument. Cap it if a bad payload ever hot-loops.
-            pending.current = { ...payload, ...(pending.current ?? {}) };
-            setSaveState("error");
-            saveTimer.current = setTimeout(runSave, 3000);
+            throw new SaveError(res.status);
+          }
+        } catch (error) {
+          if (!mounted.current) return;
+          clearTimeout(saveTimer.current);
+          pending.current = { ...payload, ...(pending.current ?? {}) };
+          if (error instanceof SaveError && isTerminal(error.status)) {
+            // Keep the draft for the next edit, but don't replay it on a timer or on exit.
+            rejected.current = true;
+            retries.current = 0;
+            setSaveState("rejected");
             return;
           }
-        } catch {
-          // Network blip: keep the newest unsaved state and retry shortly.
-          pending.current = { ...payload, ...(pending.current ?? {}) };
           setSaveState("error");
-          saveTimer.current = setTimeout(runSave, 3000);
+          saveTimer.current = setTimeout(runSave, retryDelay(retries.current++));
           return;
         }
       }
@@ -404,6 +386,7 @@ const DashboardGrid = ({
       setTemplateEvents(next.templateEvents);
     }
     pending.current = next;
+    rejected.current = false;
     setSaveState("waiting");
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(runSave, SAVE_DEBOUNCE_MS);
@@ -682,10 +665,10 @@ const DashboardGrid = ({
               </Badge>
             )}
             <Text
-              c={saveState === "error" ? "danger.4" : "dimmed"}
+              c={saveFailed ? "danger.4" : "dimmed"}
               fz="xs"
               role="status"
-              data-error={saveState === "error" || undefined}
+              data-error={saveFailed || undefined}
             >
               {DOC_STATUS_LABEL[saveState]}
             </Text>

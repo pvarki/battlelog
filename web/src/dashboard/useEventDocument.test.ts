@@ -65,6 +65,7 @@ const renderDoc = (eventId?: string) => {
   return {
     capture,
     current: () => doc,
+    unmount: () => act(() => root.unmount()),
     repoint: (id: string) => act(() => root.render(createElement(Host, { id }))),
   };
 };
@@ -279,4 +280,92 @@ test("a save answering for a document the widget has moved away from is ignored"
     param: { eventId: "e2" },
     json: { baseId: "w5" },
   });
+});
+
+test("only a versioned edit removes the template tag and a concurrent tag change wins", async () => {
+  get.mockResolvedValueOnce(reply(200, { ...row("v1", "a"), tags: ["template", "old"] }));
+  const doc = renderDoc("e1");
+  await settle();
+  patch.mockResolvedValueOnce(reply(409));
+  get.mockResolvedValueOnce(reply(200, { ...row("v2", "remote"), tags: ["template", "new"] }));
+  act(() => doc.current().update({ text: "mine" }));
+  await settle(30_000);
+  expect(patch).toHaveBeenCalledTimes(1);
+  expect(patch.mock.calls[0]![0].json).toMatchObject({ baseId: "v1", tags: ["old"] });
+  patch.mockResolvedValueOnce(reply(200, row("v3", "next")));
+  act(() => doc.current().update({ text: "next" }));
+  await settle(2000);
+  expect(patch.mock.calls[1]![0].json).toMatchObject({ baseId: "v2", tags: ["new"] });
+});
+
+test.each([400, 403, 404])(
+  "a rejected edit (%i) stays visible without a retry on blur or teardown",
+  async (status) => {
+    const doc = renderDoc("e1");
+    await settle();
+    patch.mockResolvedValue(reply(status));
+    const send = vi.spyOn(globalThis, "fetch");
+    try {
+      act(() => doc.current().update({ text: "unsaved" }));
+      await settle(30_000);
+      act(() => doc.current().flush());
+      expect(doc.current().status).toBe("rejected");
+      expect(doc.current().value.text).toBe("unsaved");
+      doc.unmount();
+      expect(patch).toHaveBeenCalledTimes(1);
+      expect(send).not.toHaveBeenCalled();
+    } finally {
+      send.mockRestore();
+    }
+  },
+);
+
+test("a missing document is editable but a rejected create is never replayed", async () => {
+  get.mockResolvedValueOnce(reply(404));
+  api.events.$post.mockReset().mockResolvedValue(reply(409));
+  const doc = renderDoc("e1");
+  await settle();
+  act(() => doc.current().update({ text: "new" }));
+  await settle(30_000);
+  expect(doc.current().status).toBe("rejected");
+  expect(api.events.$post).toHaveBeenCalledTimes(1);
+});
+
+test("a document retries temporary failures with backoff and the same base", async () => {
+  patch
+    .mockResolvedValueOnce(reply(429))
+    .mockRejectedValueOnce(new Error("network"))
+    .mockResolvedValueOnce(reply(200, row("v2", "b")));
+  const doc = renderDoc("e1");
+  await settle();
+  act(() => doc.current().update({ text: "b" }));
+  await settle(10_999);
+  expect(sentBaseIds()).toEqual(["v1", "v1"]);
+  await settle(1);
+  expect(doc.current().status).toBe("saved");
+  expect(sentBaseIds()).toEqual(["v1", "v1", "v1"]);
+});
+
+test("a forbidden load stays read-only and stops retrying", async () => {
+  get.mockResolvedValue(reply(403));
+  const doc = renderDoc("e1");
+  await settle(30_000);
+  act(() => doc.current().update({ text: "ignored" }));
+  await settle(2000);
+  expect(get).toHaveBeenCalledTimes(1);
+  expect(doc.current().status).toBe("unavailable");
+  expect(patch).not.toHaveBeenCalled();
+});
+
+test("a transient response arriving after unmount never schedules a save", async () => {
+  const save = deferred<ReturnType<typeof reply>>();
+  patch.mockReturnValueOnce(save.promise);
+  const doc = renderDoc("e1");
+  await settle();
+  act(() => doc.current().update({ text: "mine" }));
+  await settle(2000);
+  doc.unmount();
+  save.resolve(reply(503));
+  await settle(30_000);
+  expect(patch).toHaveBeenCalledTimes(1);
 });

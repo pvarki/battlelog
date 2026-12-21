@@ -1,4 +1,5 @@
 import { api, type DashboardResponse, type EventResponse } from "../api.ts";
+import { SaveError } from "../save-retry.ts";
 import { type ChildWidget, childWidgetsOf, getWidget, mapChildWidgets } from "./registry.ts";
 
 /**
@@ -112,7 +113,7 @@ export const currentTemplateEvents = async (
       const { eventId, widgetId } = pointer;
       const res = await api.events[":eventId"].$get({ param: { eventId } });
       if (res.status === 404 && snapshots.some((doc) => doc.widgetId === widgetId)) return [];
-      if (!res.ok) throw new Error(`event ${eventId}`);
+      if (!res.ok) throw new SaveError(res.status, `event ${eventId}`);
       return [templateEventFor(pointer, await res.json())];
     }),
   );
