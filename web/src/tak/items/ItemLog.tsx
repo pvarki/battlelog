@@ -1,4 +1,5 @@
 import { Badge, Group, Stack, Text, UnstyledButton } from "@mantine/core";
+import { StaleNotice } from "../../components/StaleNotice.tsx";
 import { useLiveEvents } from "../../events/live-events.ts";
 import { formatShortDateTime } from "../../time.ts";
 import { linkedTo } from "../links.ts";
@@ -19,6 +20,7 @@ export const ItemLogEntries = ({
       <Text fz="xs" c="dimmed">
         Log entries
       </Text>
+      {failed && !!events?.length && <StaleNotice />}
       {failed && !events?.length && (
         <Text fz="xs" c="dimmed">
           Could not load log entries

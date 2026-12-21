@@ -18,7 +18,7 @@ export const useShownEventLayers = ({
   replayAt: number | undefined;
   selectedEventId: string | undefined;
 }) => {
-  const eventLayers = useEventLayers();
+  const { eventLayers, failed } = useEventLayers();
   const shownLayers = (eventLayers ?? []).filter((l) => shownLayerIds.has(l.eventId));
   const [layerEvents, setLayerEvents] = useState<ReadonlyMap<string, LayerEvents>>(new Map());
   const onLayerEvents = (layerId: string, events: LayerEvents | undefined) =>
@@ -69,6 +69,9 @@ export const useShownEventLayers = ({
   return {
     eventLayers,
     shownLayers,
+    staleLayers:
+      (failed && shownLayerIds.size > 0) ||
+      shownLayers.some((layer) => layerEvents.get(layer.eventId)?.failed),
     layerEvents,
     onLayerEvents,
     eventFeatures,

@@ -187,6 +187,27 @@ describe.runIf(dbUp)("events HTTP contract", () => {
     expect((await app.request(`/api/v1/events?types=${runId}&data=nope`)).status).toBe(400);
   });
 
+  test("filtered reads cover replay through the start of the query even when empty", async () => {
+    const type = `${runId}-versions`;
+    const edit = uuidv7();
+    const root = uuidv7();
+    const report = { eventId: root, createdBy: runId, type };
+    // Two writers can allocate UUIDs in a different order than their commits.
+    await db.insert(events).values({ ...report, id: root, header: "open" });
+    await db.insert(events).values({ ...report, id: edit, updateFor: root, header: "closed" });
+    const history = await app.request(`/api/v1/events?types=${type}&includeHistory=true`);
+    const [first, second] = eventResponseSchema.array().parse(await history.json());
+    expect(first?.id).toBe(root);
+    expect(second?.id).toBe(edit);
+    expect(BigInt(second!.streamPosition!)).toBeGreaterThan(BigInt(first!.streamPosition!));
+
+    const filtered = await app.request(`/api/v1/events?types=${type}&search=open`);
+    expect(await filtered.json()).toEqual([]);
+    expect(BigInt(filtered.headers.get("X-Event-Stream-Position")!)).toBeGreaterThanOrEqual(
+      BigInt(second!.streamPosition!),
+    );
+  });
+
   test("unknown eventId → 404", async () => {
     const res = await app.request(`/api/v1/events/${uuidv7()}`);
     expect(res.status).toBe(404);

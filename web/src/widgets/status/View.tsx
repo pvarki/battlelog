@@ -1,5 +1,6 @@
 import { Group, Loader, Stack, Text, Tooltip } from "@mantine/core";
 import { Placeholder } from "../../components/Placeholder.tsx";
+import { StaleNotice } from "../../components/StaleNotice.tsx";
 import type { WidgetViewProps } from "../../dashboard/registry.ts";
 import { DOC_STATUS_LABEL, useWidgetDocument } from "../../dashboard/useEventDocument.ts";
 import { ChoiceChip, CountChip, countOf, ValueCell } from "../../event-binding/cells.tsx";
@@ -195,8 +196,8 @@ const GroupRows = ({
     );
   }
   const sorted = [...events].sort((a, b) => a.header.localeCompare(b.header));
-  if (group.layout === "sections") {
-    return sorted.map((event) => (
+  const rows = sorted.map((event) =>
+    group.layout === "sections" ? (
       <Stack key={event.eventId} gap={4} pl={16}>
         <Text fz="sm" fw={600} truncate>
           {eventLabel(event, group.labelField)}
@@ -216,16 +217,21 @@ const GroupRows = ({
           </Group>
         ))}
       </Stack>
-    ));
-  }
-  return sorted.map((event) => (
-    <Group key={event.eventId} justify="space-between" wrap="nowrap" pl={16}>
-      <Text fz="sm" truncate>
-        {event.header}
-      </Text>
-      {boundCell(bound, row, event.eventId, group.field)}
-    </Group>
-  ));
+    ) : (
+      <Group key={event.eventId} justify="space-between" wrap="nowrap" pl={16}>
+        <Text fz="sm" truncate>
+          {event.header}
+        </Text>
+        {boundCell(bound, row, event.eventId, group.field)}
+      </Group>
+    ),
+  );
+  return (
+    <>
+      {failed && <StaleNotice />}
+      {rows}
+    </>
+  );
 };
 
 export default StatusView;

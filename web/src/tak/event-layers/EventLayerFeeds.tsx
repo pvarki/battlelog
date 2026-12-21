@@ -1,3 +1,4 @@
+import { Alert } from "@mantine/core";
 import { useEffect } from "react";
 import type { EventResponse } from "../../api.ts";
 import { queryFilter } from "../../event-binding/query.ts";
@@ -7,7 +8,7 @@ import { type EventLayer, layerFetch, MAX_LAYER_EVENTS } from "./layers.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
 
-export type LayerEvents = { events: EventResponse[]; truncated: boolean };
+export type LayerEvents = { events: EventResponse[]; truncated: boolean; failed: boolean };
 
 type FeedProps = {
   layer: EventLayer;
@@ -21,11 +22,14 @@ const LayerFeed = ({ layer, replayWindowMs, onEvents }: FeedProps) => {
   const now = useNow(HOUR_MS);
   const { query, windowHours } = layer.definition;
   const fetch = layerFetch(query, windowHours, now, replayWindowMs);
-  const { events } = useLiveEvents({ limit: MAX_LAYER_EVENTS, ...fetch });
+  const { events, failed } = useLiveEvents({ limit: MAX_LAYER_EVENTS, ...fetch });
   const id = layer.eventId;
   useEffect(() => {
-    onEvents(id, events ? { events, truncated: events.length >= MAX_LAYER_EVENTS } : undefined);
-  }, [id, events, onEvents]);
+    onEvents(
+      id,
+      events ? { events, truncated: events.length >= MAX_LAYER_EVENTS, failed } : undefined,
+    );
+  }, [id, events, failed, onEvents]);
   useEffect(() => () => onEvents(id, undefined), [id, onEvents]);
   return null;
 };
@@ -38,3 +42,9 @@ export const EventLayerFeeds = ({
   layers
     .filter((layer) => queryFilter(layer.definition.query))
     .map((layer) => <LayerFeed key={layer.rowId} layer={layer} {...rest} />);
+
+export const StaleLayersBanner = () => (
+  <Alert color="warning" variant="outline">
+    Couldn't refresh BattleLog layers. Events on the map may be missing or out of date.
+  </Alert>
+);

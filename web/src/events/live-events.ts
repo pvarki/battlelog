@@ -1,7 +1,14 @@
 import type { InferRequestType } from "hono/client";
 import { useEffect, useRef, useState } from "react";
 import { api, type EventResponse } from "../api.ts";
-import { cacheEvents, loadCachedEvents, loadCursor, saveCursor } from "./events-cache.ts";
+import {
+  cacheEvents,
+  loadCachedEvents,
+  loadCursor,
+  MAX_ROWS,
+  newerVersion,
+  saveCursor,
+} from "./events-cache.ts";
 
 type Listener = (row: EventResponse) => void;
 
@@ -153,20 +160,23 @@ export const useConnectionState = (): ConnectionState => {
   return current;
 };
 
-// Rows are versions of an append-only log: a row with the same eventId
-// supersedes older ones. UUIDv7 ids sort chronologically as strings, so the
-// result is newest-first like GET /events.
+// Resolve each chain first. Only matching heads compete for a place in the
+// list, which GET /events orders by row UUID, independently of commit order.
 export const mergeEvents = (
   current: EventResponse[],
   incoming: EventResponse[],
   limit: number,
+  match?: Match,
 ): EventResponse[] => {
   const latest = new Map<string, EventResponse>();
   for (const row of [...current, ...incoming]) {
     const seen = latest.get(row.eventId);
-    if (!seen || row.id > seen.id) latest.set(row.eventId, row);
+    if (!seen || newerVersion(row, seen)) latest.set(row.eventId, row);
   }
-  return [...latest.values()].sort((a, b) => (a.id < b.id ? 1 : -1)).slice(0, limit);
+  const heads = [...latest.values()];
+  return (match ? heads.filter(match) : heads)
+    .sort((a, b) => (a.id < b.id ? 1 : -1))
+    .slice(0, limit);
 };
 
 type EventsQuery = InferRequestType<typeof api.events.$get>["query"];
@@ -184,7 +194,7 @@ export type LiveEventsOptions = {
 export type LiveEvents = {
   /** Newest first. `null` until the first load settles. */
   events: EventResponse[] | null;
-  /** The initial fetch failed, so an empty list means "unknown", not "none". */
+  /** History could not be refreshed, so an empty list means "unknown", not "none". */
   failed: boolean;
   /**
    * Row ids that arrived on the live stream rather than in the initial fetch,
@@ -194,18 +204,6 @@ export type LiveEvents = {
    */
   arrived: ReadonlySet<string>;
 };
-
-// Rows worth merging: matches, plus new versions of events already shown —
-// merging those then re-filtering removes events that were updated out of the
-// filter, instead of leaving a stale row frozen in the list.
-export const relevantRows = (
-  current: EventResponse[],
-  incoming: EventResponse[],
-  match: Match | undefined,
-): EventResponse[] =>
-  match
-    ? incoming.filter((r) => match(r) || current.some((c) => c.eventId === r.eventId))
-    : incoming;
 
 // Ids to mark as newly arrived: the incoming rows plus whatever was already
 // marked, minus anything no longer listed. Pruning against the rendered list is
@@ -241,71 +239,135 @@ export const useLiveEvents = ({
   const queryKey = JSON.stringify([query, tableQuery]);
 
   useEffect(() => {
-    let alive = true;
     let current: EventResponse[] = [];
-    const apply = (rows: EventResponse[], live = false) => {
-      const m = matchRef.current;
-      current = mergeEvents(current, relevantRows(current, rows, m), limit);
-      if (m) current = current.filter(m);
-      setEvents(current);
-      if (!live) return;
-      // Captured: the updater can run after a later apply() has reassigned
-      // `current`, and this row set is the one being pruned against.
-      const listed = current;
-      setArrived((prev) => markArrived(prev, rows, listed));
+    let request: AbortController | undefined;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let needsRefresh = false;
+    let wasLive = false;
+    let allowCache = true;
+    let changedDuringRead = false;
+    let position = 0n;
+    // Keep version keys, never payloads, for heads that left the filter. A
+    // delayed read or a replay can still contain their matching predecessors.
+    const excluded = new Map<string, Pick<EventResponse, "id" | "streamPosition">>();
+    const matches = (row: EventResponse) => {
+      const prior = excluded.get(row.eventId);
+      if (prior && !newerVersion(row, prior)) return false;
+      if (!matchRef.current || matchRef.current(row)) return true;
+      // Between reads the stream position alone rejects older replays.
+      if (!request && row.streamPosition) return false;
+      excluded.delete(row.eventId);
+      excluded.set(row.eventId, { id: row.id, streamPosition: row.streamPosition });
+      if (excluded.size > MAX_ROWS) excluded.delete(excluded.keys().next().value!);
+      return false;
+    };
+    const publish = (listed: EventResponse[], arrivals: EventResponse[] = []) => {
+      current = listed;
+      setEvents(listed);
+      setArrived((prev) => markArrived(prev, arrivals, listed));
+    };
+
+    const load = async () => {
+      clearTimeout(retry);
+      request?.abort();
+      request = new AbortController();
+      changedDuringRead = false;
+      const { signal } = request;
+      const before = new Set(current.map((row) => row.id));
+      try {
+        const res = tableRef.current
+          ? await fetch("/api/v1/event-table/query", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(tableRef.current),
+              signal,
+            })
+          : await api.events.$get({ query: { ...queryRef.current, limit } }, { init: { signal } });
+        if (signal.aborted) return;
+        // Only a transport failure on the first read can seed cached history.
+        allowCache = false;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const rows: EventResponse[] = await res.json();
+        if (signal.aborted) return;
+        void cacheEvents(rows);
+        // A successful read replaces stale history, including events now
+        // absent. Only live changes racing this read can supplement it.
+        const through = BigInt(res.headers.get("X-Event-Stream-Position") ?? 0);
+        const raced = current.filter(
+          (row) =>
+            !before.has(row.id) && (!row.streamPosition || BigInt(row.streamPosition) > through),
+        );
+        if (through > position) position = through;
+        publish(mergeEvents(raced, rows, limit, matches));
+        const refill =
+          changedDuringRead &&
+          rows.length === limit &&
+          current.length < limit &&
+          rows.some((row) => {
+            const newer = excluded.get(row.eventId);
+            return newer && newerVersion(newer, row);
+          });
+        if (through) excluded.clear();
+        request = undefined;
+        needsRefresh = state === "down" || (wasLive && state !== "live");
+        setFailed(state === "down");
+        if (refill) void load();
+      } catch (err) {
+        if (signal.aborted) return;
+        console.error("Events fetch failed", err);
+        needsRefresh = true;
+        setFailed(true);
+        if (allowCache) {
+          const cached = await loadCachedEvents();
+          if (signal.aborted) return;
+          allowCache = false;
+          publish(mergeEvents(current, [...cached, ...pendingRows], limit, matches));
+        } else {
+          setEvents(current);
+        }
+        request = undefined;
+        retry = setTimeout(load, 30_000);
+      }
     };
 
     setFailed(false);
     setArrived(new Set());
-    // Subscribe before the fetch: merge dedupes rows that arrive on both paths.
+    setEvents(null);
     const unsubscribe = subscribeToEvents((row) => {
-      if (alive) apply([row], true);
+      if (row.streamPosition) {
+        const next = BigInt(row.streamPosition);
+        if (next <= position) return;
+        position = next;
+      }
+      changedDuringRead = true;
+      if (!current.some((event) => event.eventId === row.eventId) && !matches(row)) return;
+      const full = current.length === limit;
+      const listed = mergeEvents(current, [row], limit, matches);
+      publish(listed, [row]);
+      if (full && listed.length < limit && !request) void load();
     });
-    const controller = new AbortController();
-    const request = tableRef.current
-      ? fetch("/api/v1/event-table/query", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(tableRef.current),
-          signal: controller.signal,
-        })
-      : api.events.$get(
-          { query: { ...queryRef.current, limit } },
-          { init: { signal: controller.signal } },
-        );
-    request
-      .then(async (res) => {
-        if (!res.ok) {
-          // The server answered and refused: that's an error to show, not an
-          // offline moment — serving cached rows here would dress a 500 up as
-          // history. Keep going live-only, as before the cache existed.
-          console.error(`Initial events fetch failed (${res.status})`);
-          if (!alive) return;
-          setFailed(true);
-          setEvents(current);
-          return;
-        }
-        const rows = await res.json();
-        void cacheEvents(rows);
-        if (alive) apply(rows);
-      })
-      .catch(async (err: unknown) => {
-        // Transport failure (offline): fall back to last-known rows from the
-        // cache, funneled through the same `match` mirror and version merge
-        // the live stream uses. Callers get `failed` so views can mark the
-        // rows as stale instead of letting them read as live.
-        // ponytail: no refetch — the next query change retries. Add a retry if
-        // a long-lived dashboard losing its history turns out to matter.
-        if (!alive) return;
-        console.error("Initial events fetch failed", err);
-        setFailed(true);
-        const cached = await loadCachedEvents();
-        if (alive) apply(cached);
-      });
+    const recover = () => {
+      if (needsRefresh) void load();
+    };
+    const stopWatching = subscribeToConnectionState((connection) => {
+      if (connection === "live") {
+        wasLive = true;
+        recover();
+      } else if (wasLive || connection === "down") {
+        // OpenDefence renews healthy streams every minute. Recheck history
+        // after reconnecting, but don't flash a warning for routine renewals.
+        needsRefresh = true;
+        if (connection === "down") setFailed(true);
+      }
+    });
+    window.addEventListener("online", recover);
+    void load();
 
     return () => {
-      alive = false;
-      controller.abort();
+      request?.abort();
+      clearTimeout(retry);
+      window.removeEventListener("online", recover);
+      stopWatching();
       unsubscribe();
     };
   }, [limit, queryKey]);

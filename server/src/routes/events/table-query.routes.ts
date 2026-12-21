@@ -1,8 +1,8 @@
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { and, desc, inArray, or, type SQL, sql } from "drizzle-orm";
-import { db } from "../../db/client.ts";
 import { events } from "../../db/schema.ts";
 import { buildEventsWhere } from "../../services/events/events.filter.ts";
+import { eventRows, getStreamCursor } from "../../services/events/events.service.ts";
 import { eventResponseSchema, toApiEvent } from "./events.apiSchema.ts";
 import { type TableQuery, tableQuerySchema } from "./table-query.apiSchema.ts";
 
@@ -85,9 +85,7 @@ export async function tableRows(query: TableQuery) {
       );
     }
   });
-  return db
-    .select()
-    .from(events)
+  return eventRows()
     .where(and(...conditions))
     .orderBy(desc(events.id))
     .limit(query.limit);
@@ -105,6 +103,7 @@ const route = createRoute({
     },
   },
 });
-export const tableQueryRoutes = new OpenAPIHono().openapi(route, async (c) =>
-  c.json((await tableRows(c.req.valid("json"))).map(toApiEvent), 200),
-);
+export const tableQueryRoutes = new OpenAPIHono().openapi(route, async (c) => {
+  c.header("X-Event-Stream-Position", (await getStreamCursor()).position.toString());
+  return c.json((await tableRows(c.req.valid("json"))).map(toApiEvent), 200);
+});

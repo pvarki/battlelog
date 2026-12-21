@@ -10,7 +10,7 @@ const DB_NAME = "battlelog-events-cache";
 const STORE = "events";
 const CURSOR_KEY = "battlelog.eventsCursor";
 
-const MAX_ROWS = 10_000;
+export const MAX_ROWS = 10_000;
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 // Cache retention is not a sane replay window: resuming a 30-day-old cursor
 // would page through weeks of rows at REPLAY_LIMIT per reconnect. Past this,
@@ -95,14 +95,22 @@ export const cacheEvents = async (rows: EventResponse[]): Promise<boolean> => {
   }
 };
 
-// Version rows share an eventId; the highest row id is the chain's head.
+type Version = Pick<EventResponse, "id" | "streamPosition">;
+
+// Older caches and servers only have UUIDv7s. Writers can allocate those out
+// of commit order, so prefer the durable position whenever both rows have it.
+export const newerVersion = (row: Version, previous: Version): boolean =>
+  row.streamPosition && previous.streamPosition
+    ? BigInt(row.streamPosition) > BigInt(previous.streamPosition)
+    : row.id > previous.id;
+
 export const newestVersion = (
   rows: EventResponse[],
   eventId: string,
 ): EventResponse | undefined => {
   let head: EventResponse | undefined;
   for (const row of rows) {
-    if (row.eventId === eventId && (!head || row.id > head.id)) head = row;
+    if (row.eventId === eventId && (!head || newerVersion(row, head))) head = row;
   }
   return head;
 };
