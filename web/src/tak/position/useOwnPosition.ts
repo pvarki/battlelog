@@ -2,13 +2,14 @@ import { notifications } from "@mantine/notifications";
 import { type Map as MapLibreMap, Marker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import type { Position } from "../cot.ts";
-import { sendCot, withdrawPosition } from "../session.ts";
+import { sendPosition, withdrawPosition } from "../session.ts";
 import {
   type Fix,
   IDLE_INTERVAL_MS,
+  isCurrentFix,
   isSendDue,
   manualFix,
-  newSelfSaEvent,
+  MAX_FIX_AGE_MS,
   type SelfIdentity,
 } from "./self-sa.ts";
 
@@ -44,8 +45,8 @@ const selfMarkerElement = () => {
 /**
  * Where this browser is. Watched while the user shares it (then sent to TAK
  * as their position report) or asks to see it ("Locate me", kept local).
- * Nothing is sent while the page is hidden: the report then goes stale on
- * TAK, as a silent ATAK's does.
+ * The map pauses updates while hidden. The session can repeat a shared
+ * GPS fix until it expires.
  */
 export const useOwnPosition = (
   map: MapLibreMap | undefined,
@@ -73,7 +74,7 @@ export const useOwnPosition = (
   const [lastKnown, setLastKnown] = useState<Fix>();
   const [attempt, setAttempt] = useState(0);
   const flyPending = useRef(false);
-  const lastSent = useRef<{ position: Position; time: number }>(undefined);
+  const lastSent = useRef<{ position: Position; time: number; manual?: boolean }>(undefined);
   const watching = !!self || locating || watch;
 
   useEffect(() => {
@@ -81,13 +82,12 @@ export const useOwnPosition = (
     const id = navigator.geolocation.watchPosition(
       (p) => {
         const next = fixOf(p);
-        setFix(next);
+        setFix(isCurrentFix(next, Date.now()) ? next : undefined);
         setLastKnown(next);
         setLastFixAt(p.timestamp);
         setError(undefined);
       },
       (e) => {
-        // Lost position: stop reporting the last one as current; TAK lets it go stale.
         setFix(undefined);
         if (e.code === e.PERMISSION_DENIED) setLastKnown(undefined);
         setError(
@@ -105,8 +105,23 @@ export const useOwnPosition = (
     };
   }, [watching, attempt]);
 
+  // A watch can go silent without an error, and background tabs can miss the deadline.
+  useEffect(() => {
+    if (!gpsFix) return;
+    const expire = () => {
+      const now = Date.now();
+      setFix((current) => (current && isCurrentFix(current, now) ? current : undefined));
+    };
+    const timer = setTimeout(expire, gpsFix.time + MAX_FIX_AGE_MS - Date.now());
+    document.addEventListener("visibilitychange", expire);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", expire);
+    };
+  }, [gpsFix]);
+
   // Keep the last known point on the local map after signal loss. Only a current fix is shared.
-  const markerFix = fix ?? (watching && error ? lastKnown : undefined);
+  const markerFix = fix ?? (watching ? lastKnown : undefined);
   const markerTitle = fix?.manual ? "Manual position" : !fix ? "Last known position" : "";
   useEffect(() => {
     if (!map || !markerFix) return;
@@ -135,14 +150,12 @@ export const useOwnPosition = (
   }, [map, markerFix, markerTitle, onMarkerClick]);
 
   useEffect(() => {
-    if (!self || !hidden) return;
-    withdrawPosition();
-    // Shown again: the next fix goes out at once, not at the next heartbeat.
-    lastSent.current = undefined;
-  }, [self, hidden]);
-
-  useEffect(() => {
-    if (!self || !fix || hidden) return;
+    if (!self || !fix || hidden) {
+      if (self) withdrawPosition();
+      lastSent.current = undefined;
+      return;
+    }
+    if (lastSent.current?.manual !== fix.manual) lastSent.current = undefined;
     // Sharing switched off (or a newer fix) while the battery was read: send nothing.
     let current = true;
     const send = async (force: boolean) => {
@@ -150,8 +163,8 @@ export const useOwnPosition = (
       if (document.hidden || (!force && !isSendDue(lastSent.current, fix.position, now))) return;
       const battery = await batteryPercent();
       if (!current || document.hidden) return;
-      const event = newSelfSaEvent(fix, self, { os: navigator.platform, battery });
-      if (sendCot(event)) lastSent.current = { position: fix.position, time: now };
+      if (sendPosition(self, fix, battery))
+        lastSent.current = { position: fix.position, time: Date.now(), manual: fix.manual };
     };
     void send(false);
     const heartbeat = setInterval(() => void send(true), IDLE_INTERVAL_MS);

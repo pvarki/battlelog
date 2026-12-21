@@ -10,9 +10,10 @@ import {
   savingEnabled,
 } from "./picture-cache.ts";
 import {
-  MAX_FIX_AGE_MS,
+  type Fix,
+  isCurrentFix,
   newPresenceEvent,
-  SELF_TYPE,
+  newSelfSaEvent,
   type SelfIdentity,
 } from "./position/self-sa.ts";
 import { decodeTakMessages, encodeTakMessage } from "./protocol/takproto.ts";
@@ -82,8 +83,7 @@ let scope: string | undefined;
 /** TAK's history is in the store up to here; the next backfill starts from it. */
 let syncedThrough: number | undefined;
 let presence: SelfIdentity | undefined;
-/** The latest report with a real position, while the user shares it. */
-let positionReport: CotEvent | undefined;
+let positionReport: { fix: Fix; battery?: number } | undefined;
 let lastReportAt = 0;
 let presenceTimer: ReturnType<typeof setInterval> | undefined;
 /** History is caught up and the socket has stayed open since: the stream keeps the picture current. */
@@ -274,31 +274,44 @@ export const refetchTakHistory = () => {
 /**
  * Tells TAK this connection is the user: TAK routes mission updates by the uid
  * a connection reports as. Sent on connect, then whenever nothing else has
- * reported for a while; with the latest shared position, or none.
+ * reported for a while. Returns true only if a position went out.
  */
 const announce = (force: boolean) => {
   const now = Date.now();
-  if (!presence || socket?.readyState !== WebSocket.OPEN) return;
-  if (!force && now - lastReportAt < PRESENCE_INTERVAL_MS) return;
-  // An old fix re-dated now would show a position the device no longer has as current.
-  const last =
-    positionReport && now - positionReport.time < MAX_FIX_AGE_MS ? positionReport : undefined;
-  const report = last
-    ? { ...last, time: now, start: now, stale: now + (last.stale - last.time) }
+  if (!presence || socket?.readyState !== WebSocket.OPEN) return false;
+  if (!force && now - lastReportAt < PRESENCE_INTERVAL_MS) return false;
+  // A reconnect or a delayed heartbeat can run before the map's expiry timer.
+  if (positionReport && !isCurrentFix(positionReport.fix, now)) positionReport = undefined;
+  const report = positionReport
+    ? newSelfSaEvent(
+        positionReport.fix,
+        presence,
+        { os: navigator.platform, battery: positionReport.battery },
+        now,
+      )
     : newPresenceEvent(presence, navigator.platform, now);
-  sendCot(report);
-  // The re-dated copy only repeats the fix: kept as the fix, it would stay fresh forever.
-  if (last) positionReport = last;
+  if (!sendCot(report)) return false;
+  lastReportAt = now;
+  return !!positionReport;
 };
 
 /** Who this tab is on TAK. */
 export const setTakPresence = (self: SelfIdentity | undefined) => {
   const known = presence?.uid === self?.uid;
   presence = self;
-  if (!known) announce(true);
+  if (!known) {
+    positionReport = undefined;
+    announce(true);
+  }
 };
 
 let sharers = 0;
+
+export const sendPosition = (self: SelfIdentity, fix: Fix, battery?: number) => {
+  if (!sharers || self.uid !== presence?.uid) return false;
+  positionReport = { fix, battery };
+  return announce(true);
+};
 
 /**
  * Held by each map that shares the user's position: only then is the latest
@@ -308,9 +321,7 @@ let sharers = 0;
 export const holdPositionSharing = (): (() => void) => {
   sharers++;
   return () => {
-    if (--sharers > 0 || !positionReport) return;
-    positionReport = undefined;
-    announce(true);
+    if (--sharers === 0) withdrawPosition();
   };
 };
 
@@ -431,10 +442,6 @@ export const loadTrack = async (uid: string) => {
 export const sendCot = (event: CotEvent, { local = true } = {}): boolean => {
   if (socket?.readyState !== WebSocket.OPEN) return false;
   socket.send(encodeTakMessage(event));
-  if (event.uid === presence?.uid && event.type === SELF_TYPE) {
-    lastReportAt = Date.now();
-    if (sharers > 0 && (event.lat !== 0 || event.lon !== 0)) positionReport = event;
-  }
   if (local) applyEvent(event);
   return true;
 };

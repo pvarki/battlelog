@@ -22,7 +22,7 @@ export type Fix = {
   /** Placed on the map by the user, for a device without GPS (ATAK's `SpecifySelfLocationTool`). */
   manual?: boolean;
   /** When the fix was taken (or set by hand), in ms. */
-  time?: number;
+  time: number;
 };
 
 export type SelfIdentity = Sender & { team: string; role: string };
@@ -50,6 +50,10 @@ export const MAX_FIX_AGE_MS = STALE_MS;
 const MOVED_M = 10;
 const UNKNOWN = 9_999_999;
 
+/** A manual placement stays valid until the user clears it. */
+export const isCurrentFix = (fix: Fix, now: number) =>
+  fix.manual || (fix.time <= now && now - fix.time < MAX_FIX_AGE_MS);
+
 const geopointSource = (fix: Fix) =>
   fix.manual ? "USER" : fix.accuracy >= UNKNOWN ? "???" : "GPS";
 
@@ -68,6 +72,7 @@ export const newSelfSaEvent = (
   now = Date.now(),
 ): CotEvent => {
   const [lon, lat] = fix.position;
+  const time = fix.manual ? now : fix.time;
   const callsign = escapeXml(self.callsign);
   const detail = [
     `<takv device="browser" platform="BattleLog" os="${escapeXml(device.os)}"/>`,
@@ -83,9 +88,9 @@ export const newSelfSaEvent = (
     type: SELF_TYPE,
     // ATAK's self SA without a location provider: human-estimated.
     how: fix.manual ? "h-e" : "m-g",
-    time: now,
-    start: now,
-    stale: now + STALE_MS,
+    time,
+    start: time,
+    stale: time + STALE_MS,
     lat,
     lon,
     hae: fix.hae ?? UNKNOWN,
@@ -101,7 +106,7 @@ export const newSelfSaEvent = (
  * without putting them anywhere on the map.
  */
 export const newPresenceEvent = (self: SelfIdentity, os: string, now = Date.now()): CotEvent =>
-  newSelfSaEvent({ position: [0, 0], accuracy: UNKNOWN }, self, { os }, now);
+  newSelfSaEvent({ position: [0, 0], accuracy: UNKNOWN, time: now }, self, { os }, now);
 
 /** ATAK's pacing: often while moving, a heartbeat while still. */
 export const isSendDue = (
