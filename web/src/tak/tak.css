@@ -1640,6 +1640,7 @@ body:has(.tak-workspace[data-mobile] .tak-sos-own)
 }
 
 .tak-draw-finish {
+  pointer-events: auto;
   padding: 4px;
   border: 1px solid var(--tak-chrome-bd);
   border-radius: var(--tak-chrome-radius);
