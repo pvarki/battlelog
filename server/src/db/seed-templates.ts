@@ -31,9 +31,8 @@ const templateFileSchema = z.object({
 });
 
 /**
- * Deployment-provided templates: every *.json in `dir` is upserted as a
- * template keyed by name — redeploys update the template in place but never
- * touch dashboards instantiated from it. Pre-start templates must not carry
+ * Seed system templates by name from *.json in `dir`. Redeploys leave user
+ * templates and instantiated dashboards alone. Pre-start templates must not carry
  * eventIds (the events don't exist yet); each instance forks fresh state.
  * Missing dir means nothing to seed.
  */
@@ -89,10 +88,15 @@ export const seedTemplates = async (
             eq(dashboards.name, previousName),
             notExists(destination),
           ),
-        );
+        )
+        .catch((err) => {
+          // A concurrent insert can win after NOT EXISTS. Let the upsert check its owner.
+          if (err?.code !== "23505" || err.constraint !== "dashboards_template_name_unique")
+            throw err;
+        });
     }
     // Upsert against the partial unique index — safe under concurrent boots.
-    await db
+    const [seeded] = await db
       .insert(dashboards)
       .values({
         id: uuidv7(),
@@ -107,6 +111,7 @@ export const seedTemplates = async (
       .onConflictDoUpdate({
         target: dashboards.name,
         targetWhere: sql`${dashboards.isTemplate}`,
+        setWhere: eq(dashboards.createdBy, "system"),
         set: {
           description,
           widgets,
@@ -115,9 +120,13 @@ export const seedTemplates = async (
           updatedAt: new Date(),
           updatedBy: "system",
         },
-      });
-    // The rename above is skipped when the new name already exists (an earlier boot seeded
-    // it): drop the old copy, so the template is not listed twice.
+      })
+      .returning({ id: dashboards.id });
+    if (!seeded) {
+      logger.warn({ file, name }, "skipping seed because a user owns the template name");
+      continue;
+    }
+    // Drop the old copy only after the new system template is in place.
     if (previousName && previousName !== name) {
       await db
         .delete(dashboards)
