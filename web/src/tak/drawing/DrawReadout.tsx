@@ -8,7 +8,7 @@ import { useUnits } from "../settings.ts";
 import { sketchReadout } from "./measure.ts";
 import type { Drawn, Sketch, Tool } from "./useDrawing.ts";
 
-/** Holds `children` on the map at `at`, following pans and zooms. */
+/** Holds `children` on the map at `at`, following pans and zooms; clicks pass through to the map. */
 const OnMap = ({
   map,
   at,
@@ -22,7 +22,11 @@ const OnMap = ({
   offset: [number, number];
   children: ReactNode;
 }) => {
-  const [element] = useState(() => document.createElement("div"));
+  const [element] = useState(() => {
+    const div = document.createElement("div");
+    div.style.pointerEvents = "none";
+    return div;
+  });
   const [marker] = useState(() => new Marker({ element, anchor, offset }).setLngLat(at));
   useEffect(() => {
     marker.addTo(map);
