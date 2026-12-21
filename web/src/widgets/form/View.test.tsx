@@ -88,7 +88,8 @@ const open = async (event?: typeof original) => {
     expect(node.textContent).toContain("Uploading");
     return uploaded;
   };
-  return { node, select, delay, header, type, click, body, request, upload };
+  const leave = () => act(() => root.render(null));
+  return { node, select, delay, header, type, click, body, request, upload, leave };
 };
 
 test.each(["POST", "PATCH"])("typing during a %s survives and can be submitted", async (method) => {
@@ -173,6 +174,18 @@ test("saving the current edit leaves the next selection intact", async () => {
   form.click("Save changes");
   await form.select({ ...original, eventId: "b", header: "Other" });
   expect(form.node.textContent).toContain("Load it?");
+  await finish(saved);
+  expect(form.header().value).toBe("Other");
+  expect(navigate).not.toHaveBeenCalled();
+});
+
+test("a save from a closed mobile form cannot clear the new selection", async () => {
+  const form = await open(original);
+  form.type("First");
+  const finish = form.delay();
+  form.click("Save changes");
+  form.leave();
+  await form.select({ ...original, eventId: "b", header: "Other" });
   await finish(saved);
   expect(form.header().value).toBe("Other");
   expect(navigate).not.toHaveBeenCalled();

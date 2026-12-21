@@ -132,7 +132,15 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
   /** The field waiting for a map click; `inModal` when no map on screen could take it. */
   const [picking, setPicking] = useState<{ fieldId: string; inModal: boolean }>();
   const withdrawPick = useRef<() => void>(undefined);
-  useEffect(() => () => withdrawPick.current?.(), []);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      withdrawPick.current?.();
+      withdrawPick.current = undefined;
+    };
+  }, []);
 
   const stopPicking = () => {
     withdrawPick.current?.();
@@ -315,7 +323,8 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
           const { selectedId, offered } = latestSelection.current;
           const next = offered?.eventId === selectedId ? offered : null;
           startOver(next);
-          if (editing && editing.eventId === selectedId) clearSelection();
+          // On mobile, switching to the feed unmounts this form before the next selection.
+          if (mounted.current && editing && editing.eventId === selectedId) clearSelection();
           if (!next) setStatus(editing ? "saved" : "sent");
         }
         if (failed.length) {
