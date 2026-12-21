@@ -48,8 +48,11 @@ describe.runIf(await checkDbUp("table cell search"))("table cell search", () => 
           ],
         }),
       });
-    expect(eventResponseSchema.array().parse(await (await query("NEKOSKI 0")).json())[0]?.id).toBe(
-      rows[0]!.id,
+    const response = await query("NEKOSKI 0");
+    const [match] = eventResponseSchema.array().parse(await response.json());
+    expect(match?.id).toBe(rows[0]!.id);
+    expect(BigInt(response.headers.get("X-Event-Stream-Position")!)).toBeGreaterThanOrEqual(
+      BigInt(match!.streamPosition!),
     );
     expect(await (await query("NEKOSKI 0", "1")).json()).toEqual([]);
     expect(eventResponseSchema.array().parse(await (await query("%_0")).json())[0]?.id).toBe(

@@ -77,6 +77,11 @@ describe("GET /events/stream", () => {
 
     const { text } = await readStream(reader, (t) => sentIds(t).length >= 3);
     expect(sentIds(text)).toEqual([r1.id, r2.id, r3.id]);
+    expect([...text.matchAll(/"streamPosition":"(\d+)"/g)].map((m) => m[1])).toEqual([
+      "3",
+      "4",
+      "5",
+    ]);
 
     // A feed transaction can commit after replay with a UUID older than the replay cursor.
     const late = makeEventRow(uid(0), 6n);

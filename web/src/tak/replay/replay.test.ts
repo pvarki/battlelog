@@ -99,10 +99,10 @@ test("trails reach only up to the moment shown", () => {
 
 test("observations and messages become scrubber marks placed along the span", () => {
   const event = { eventTime: null, createdAt: new Date(5000).toISOString() } as EventResponse;
-  const marks = replayMarks(new Map([["l", { events: [event], truncated: false }]]), [
-    { time: 2000 } as ChatMessage,
-    { time: 99_000 } as ChatMessage,
-  ]);
+  const marks = replayMarks(
+    new Map([["l", { events: [event], truncated: false, failed: false }]]),
+    [{ time: 2000 } as ChatMessage, { time: 99_000 } as ChatMessage],
+  );
   expect(marksInSpan(marks, { start: 0, end: 10_000 })).toEqual([
     { time: 2000, kind: "message", at: 0.2 },
     { time: 5000, kind: "observation", at: 0.5 },

@@ -47,6 +47,8 @@ export const eventResponseSchema = z
   .object({
     id: z.string().uuid(),
     eventId: z.string().uuid(),
+    /** Commit order for list and stream rows. Encoded as text to preserve bigint precision. */
+    streamPosition: z.string().regex(/^\d+$/).optional(),
     createdBy: z.string(),
     updatedBy: z.string().nullable(),
     createdAt: z.string().datetime(),
@@ -200,9 +202,10 @@ export const toUpdatePatch = (api: UpdateEventRequest): UpdateEventPatch => {
   return patch;
 };
 
-export const toApiEvent = (row: EventRow): EventResponse => ({
+export const toApiEvent = (row: EventRow & { streamPosition?: bigint | null }): EventResponse => ({
   id: row.id,
   eventId: row.eventId,
+  streamPosition: row.streamPosition?.toString(),
   createdBy: row.createdBy,
   updatedBy: row.updatedBy,
   createdAt: row.createdAt.toISOString(),

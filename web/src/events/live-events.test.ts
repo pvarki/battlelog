@@ -1,6 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EventResponse } from "../api.ts";
-import { markArrived, mergeEvents, relevantRows } from "./live-events.ts";
+import * as cache from "./events-cache.ts";
+import { type LiveEvents, markArrived, mergeEvents, useLiveEvents } from "./live-events.ts";
 
 const row = (id: string, eventId: string): EventResponse =>
   ({ id, eventId, header: `h-${id}` }) as EventResponse;
@@ -23,14 +27,13 @@ describe("mergeEvents", () => {
   });
 });
 
-describe("relevantRows", () => {
-  it("keeps matches and new versions of shown events, drops the rest", () => {
-    const current = [row("01a", "e1")];
-    const incoming = [row("01b", "e1"), row("01c", "e2"), row("01d", "e3")];
-    const match = (e: EventResponse) => e.eventId === "e3";
-    // e1's new version passes (already shown), e2 is dropped, e3 matches.
-    expect(relevantRows(current, incoming, match).map((e) => e.id)).toEqual(["01b", "01d"]);
-    expect(relevantRows(current, incoming, undefined)).toEqual(incoming);
+describe("version order", () => {
+  it("uses commit order within a chain and logged order between events", () => {
+    const first = { ...row("03", "e1"), streamPosition: "9" };
+    const next = { ...row("01", "e1"), streamPosition: "10" };
+    const other = { ...row("02", "e2"), streamPosition: "8" };
+    expect(mergeEvents([next, other], [first], 2)).toEqual([other, next]);
+    expect(cache.newestVersion([first, other, next], "e1")).toEqual(next);
   });
 });
 
@@ -78,6 +81,209 @@ class FakeEventSource {
     for (const fn of this.handlers.get(type) ?? []) fn({ data });
   }
 }
+
+describe("filtered live events", () => {
+  const open = { ...row("02", "report"), header: "open" };
+  const closed = { ...row("03", "report"), header: "closed" };
+  const other = { ...open, eventId: "other", id: "01" };
+  const request = vi.fn<typeof fetch>();
+  const roots: ReturnType<typeof createRoot>[] = [];
+  const mount = (limit = 2, table = false) => {
+    let result!: LiveEvents;
+    const Host = () => {
+      result = useLiveEvents({
+        limit,
+        query: table ? undefined : { search: "open" },
+        tableQuery: table
+          ? {
+              types: ["report"],
+              limit,
+              search: "open",
+              columns: [{ source: "header", field: "", kind: "text" }],
+              timeZone: "UTC",
+            }
+          : undefined,
+        match: (r) => r.header === "open",
+      });
+      return null;
+    };
+    const root = createRoot(document.createElement("div"));
+    roots.push(root);
+    act(() => root.render(createElement(Host)));
+    return () => result;
+  };
+  const emit = (event: EventResponse) =>
+    act(() => FakeEventSource.instances[0]!.emit("event", JSON.stringify(event)));
+  const settle = () => act(() => vi.advanceTimersByTimeAsync(0));
+  const page = (events: EventResponse[], through: string) =>
+    Response.json(events, { headers: { "X-Event-Stream-Position": through } });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    FakeEventSource.instances = [];
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("EventSource", FakeEventSource);
+    vi.stubGlobal("fetch", request.mockReset());
+    vi.spyOn(cache, "cacheEvents").mockResolvedValue(false);
+    vi.spyOn(cache, "loadCachedEvents").mockResolvedValue([]);
+  });
+  afterEach(() => {
+    act(() => roots.splice(0).forEach((root) => root.unmount()));
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    [open, closed],
+    [closed, open],
+  ])("selects cached heads before filtering and limiting (%s first)", async (first, second) => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    request.mockRejectedValueOnce(new TypeError("offline"));
+    vi.mocked(cache.loadCachedEvents).mockResolvedValue([first, other, second]);
+    const current = mount(1);
+    act(() => FakeEventSource.instances[0]!.emit("open"));
+    await settle();
+    expect(current()).toMatchObject({ events: [other], failed: true });
+    emit(open);
+    expect(current().events).toEqual([other]);
+  });
+
+  it("merges live arrivals with cached history even if the request fails late", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    request.mockRejectedValueOnce(new TypeError("offline"));
+    vi.mocked(cache.loadCachedEvents).mockResolvedValue([open, other]);
+    const current = mount();
+    emit(closed);
+    const fresh = { ...open, eventId: "fresh", id: "04" };
+    emit(fresh);
+    await settle();
+    expect(current()).toMatchObject({ events: [fresh, other], failed: true });
+  });
+
+  it("shares one stream and ignores replay covered by an empty GET or table query", async () => {
+    request.mockResolvedValueOnce(page([], "10")).mockResolvedValueOnce(page([], "10"));
+    const feed = mount();
+    const table = mount(2, true);
+    await settle();
+    expect(FakeEventSource.instances).toHaveLength(1);
+    expect(request.mock.calls[1]?.[0]).toBe("/api/v1/event-table/query");
+    emit({ ...open, streamPosition: "9" });
+    expect(feed().events).toEqual([]);
+    expect(table().events).toEqual([]);
+    const latest = { ...open, streamPosition: "11" };
+    emit(latest);
+    expect(feed().events).toEqual([latest]);
+    expect(table().events).toEqual([latest]);
+    emit({ ...closed, id: "00", streamPosition: "12" });
+    emit(latest);
+    expect(feed().events).toEqual([]);
+    expect(table().events).toEqual([]);
+    expect(table().arrived.size).toBe(0);
+  });
+
+  it("keeps a closure received before a delayed GET through replay, then accepts a reopen", async () => {
+    request.mockResolvedValueOnce(Response.json([open]));
+    const current = mount();
+    emit(closed);
+    await settle();
+    expect(current().events).toEqual([]);
+    emit(open);
+    expect(current().events).toEqual([]);
+    expect(current().arrived.size).toBe(0);
+    const reopened = { ...open, id: "04" };
+    emit(reopened);
+    emit(closed);
+    expect(current().events).toEqual([reopened]);
+    expect([...current().arrived]).toEqual(["04"]);
+  });
+
+  it("refills a full page when a live update removes a row", async () => {
+    const older = { ...other, id: "00", eventId: "older" };
+    request.mockResolvedValueOnce(Response.json([open, other]));
+    const current = mount();
+    await settle();
+    request.mockResolvedValueOnce(Response.json([other, older]));
+    emit(closed);
+    expect(current().events).toEqual([other]);
+    await settle();
+    expect(current().events).toEqual([other, older]);
+    emit(open);
+    expect(current().events).toEqual([other, older]);
+  });
+
+  it("refills a delayed full page if a later commit already excluded its only row", async () => {
+    request
+      .mockResolvedValueOnce(page([{ ...open, streamPosition: "20" }], "20"))
+      .mockResolvedValueOnce(page([other], "21"));
+    const current = mount(1);
+    emit({ ...closed, id: "00", streamPosition: "21" });
+    await settle();
+    expect(current().events).toEqual([other]);
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it("ignores an offline read that finishes after online revalidation", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    let finish!: (rows: EventResponse[]) => void;
+    vi.mocked(cache.loadCachedEvents).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    request.mockRejectedValueOnce(new TypeError("offline")).mockResolvedValueOnce(page([], "30"));
+    const current = mount();
+    await settle();
+    expect(current().failed).toBe(true);
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await settle();
+    finish([open]);
+    await settle();
+    expect(current()).toMatchObject({ events: [], failed: false });
+  });
+
+  it("replaces a stale cache on recovery, keeping edits that race the refresh", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    request.mockRejectedValueOnce(new TypeError("offline"));
+    vi.mocked(cache.loadCachedEvents).mockResolvedValue([open, other]);
+    const current = mount();
+    await settle();
+    expect(current()).toMatchObject({ events: [open, other], failed: true });
+    request.mockResolvedValueOnce(Response.json([]));
+    act(() => FakeEventSource.instances[0]!.emit("open"));
+    expect(current().failed).toBe(true);
+    const fresh = { ...other, id: "05" };
+    emit(fresh);
+    await settle();
+    expect(current()).toMatchObject({ events: [fresh], failed: false });
+    expect(FakeEventSource.instances).toHaveLength(1);
+  });
+
+  it("warns on a failed refresh, skips warnings for routine renewals and retries while live", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    request
+      .mockResolvedValueOnce(page([open], "7"))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(page([], "10"));
+    const current = mount();
+    const source = FakeEventSource.instances[0]!;
+    act(() => source.emit("open"));
+    await settle();
+    act(() => source.emit("error"));
+    expect(current()).toMatchObject({ events: [open], failed: false });
+    act(() => source.emit("open"));
+    await settle();
+    expect(cache.loadCachedEvents).not.toHaveBeenCalled();
+    expect(current()).toMatchObject({ events: [open], failed: true });
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    expect(current()).toMatchObject({ events: [], failed: false });
+    emit({ ...open, streamPosition: "7" });
+    expect(current().events).toEqual([]);
+    expect(request).toHaveBeenCalledTimes(3);
+  });
+});
 
 describe("connection state", () => {
   it("goes live on open, reconnects a stalled stream, and reports down once EventSource quits", async () => {

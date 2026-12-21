@@ -163,6 +163,14 @@ export const listEventsSince = async (
 /** When an event happened: its event time, else when it was logged. Indexed as `events_happened_id_idx`. */
 const happened = sql`COALESCE(${events.eventTime}, ${events.createdAt})`;
 
+// UUIDs order the list, but only the stream orders versions across writers.
+// The deferred trigger hasn't assigned a position yet inside a writing transaction.
+export const eventRows = (connection: Pick<typeof db, "select"> = db) =>
+  connection
+    .select({ ...getTableColumns(events), streamPosition: eventStream.position })
+    .from(events)
+    .leftJoin(eventStream, eq(events.id, eventStream.eventRowId));
+
 // Ordered by id, not createdAt: ids are UUIDv7 (same chronology), but unique —
 // createdAt ties made offset page boundaries able to duplicate or skip rows.
 // By happened time, id breaks ties, and the cursor row (any version, so a newer
@@ -170,7 +178,7 @@ const happened = sql`COALESCE(${events.eventTime}, ${events.createdAt})`;
 export const listEvents = async (
   filter: EventsFilter,
   connection: Pick<typeof db, "select"> = db,
-): Promise<EventRow[]> => {
+) => {
   const where = buildEventsWhere(filter);
   const byHappened = filter.sort === "happened";
   const after = !filter.cursor
@@ -180,9 +188,7 @@ export const listEvents = async (
           SELECT COALESCE(c.event_time, c.created_at), c.id FROM ${events} c WHERE c.id = ${filter.cursor}
         )`
       : lt(events.id, filter.cursor);
-  return connection
-    .select()
-    .from(events)
+  return eventRows(connection)
     .where(after ? and(after, where) : where)
     .orderBy(...(byHappened ? [desc(happened), desc(events.id)] : [desc(events.id)]))
     .limit(filter.limit)

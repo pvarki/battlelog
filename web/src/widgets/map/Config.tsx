@@ -107,7 +107,7 @@ const MapConfigForm = ({ config, onChange }: WidgetConfigProps<MapConfig>) => {
       ...(follow.callsigns ?? []),
     ]),
   ].sort();
-  const layers = useEventLayers() ?? [];
+  const layers = useEventLayers().eventLayers ?? [];
   const effective = effectiveMap(config);
   const set = (patch: Partial<MapConfig>) => onChange({ ...config, ...patch });
   const setFollow = (patch: Follow) => set({ follow: followOf({ ...follow, ...patch }) });

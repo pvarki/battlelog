@@ -75,6 +75,8 @@ export const listEventsHandler: RouteHandler<typeof listEventsRoute> = async (c)
   const query = c.req.valid("query");
   if (dataFilterWithoutTypes(query)) return c.json({ error: DATA_NEEDS_TYPES }, 400);
   const filter = queryToFilter(query);
+  // Even an empty filtered page supersedes replay up to the start of this read.
+  c.header("X-Event-Stream-Position", (await getStreamCursor()).position.toString());
   const rows = await listEvents(filter);
   return c.json(rows.map(toApiEvent), 200);
 };

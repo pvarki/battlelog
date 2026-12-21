@@ -59,7 +59,7 @@ import {
   useRaiseEmergency,
 } from "./emergency/RaiseEmergency.tsx";
 import { EventDetails } from "./event-layers/EventDetails.tsx";
-import { EventLayerFeeds } from "./event-layers/EventLayerFeeds.tsx";
+import { EventLayerFeeds, StaleLayersBanner } from "./event-layers/EventLayerFeeds.tsx";
 import { useShownEventLayers } from "./event-layers/useShownEventLayers.ts";
 import { breachEvent } from "./geofence/geofence.ts";
 import { GeofenceBanner } from "./geofence/GeofenceBanner.tsx";
@@ -267,6 +267,7 @@ const AccountWorkspace = ({
   const {
     eventLayers,
     shownLayers,
+    staleLayers,
     layerEvents,
     onLayerEvents,
     eventFeatures,
@@ -1540,6 +1541,7 @@ const AccountWorkspace = ({
             />
             {replaying && <ReplayBanner replay={replay} />}
             <ConnectionBanner status={status} />
+            {staleLayers && <StaleLayersBanner />}
           </div>
           <VideoDock
             items={liveItems}

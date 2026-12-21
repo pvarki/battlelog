@@ -11,14 +11,14 @@ import {
 const LAYER_QUERY = { types: LAYER_EVENT_TYPE };
 const isLayerRow = (row: { type: string | null }) => row.type === LAYER_EVENT_TYPE;
 
-/** Every shared BattleLog layer, kept live. `null` until loaded. */
-export const useEventLayers = (): EventLayer[] | null => {
-  const { events } = useLiveEvents({
+/** Every shared BattleLog layer, kept live. `eventLayers` is null until loaded. */
+export const useEventLayers = () => {
+  const { events, failed } = useLiveEvents({
     limit: MAX_LAYER_EVENTS,
     query: LAYER_QUERY,
     match: isLayerRow,
   });
-  return events && layersOf(events);
+  return { eventLayers: events && layersOf(events), failed };
 };
 
 const failure = (res: { status: number }) => {

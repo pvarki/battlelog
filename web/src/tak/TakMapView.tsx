@@ -15,7 +15,7 @@ import { useTakSession } from "./connect.ts";
 import type { Position, TakItem } from "./cot.ts";
 import type { Brightness } from "./display.ts";
 import { EmergencyBanner } from "./emergency/EmergencyBanner.tsx";
-import { EventLayerFeeds } from "./event-layers/EventLayerFeeds.tsx";
+import { EventLayerFeeds, StaleLayersBanner } from "./event-layers/EventLayerFeeds.tsx";
 import { useShownEventLayers } from "./event-layers/useShownEventLayers.ts";
 import { takSender, useCallsign } from "./identity.ts";
 import { hasPosition } from "./items.ts";
@@ -150,7 +150,7 @@ export const TakMapView = ({
 
   const { selectedUid, selectedEventId, selectedOutside, selectUid, selectEvent, pendingCentre } =
     useSelection({ selection, onSelect, centreOnSelection });
-  const { eventLayers, shownLayers, onLayerEvents, eventFeatures, selectedEvent } =
+  const { eventLayers, shownLayers, staleLayers, onLayerEvents, eventFeatures, selectedEvent } =
     useShownEventLayers({ shownLayerIds, replayAt: undefined, selectedEventId });
   const { items, currentItem } = workspacePicture({
     replaying: false,
@@ -358,6 +358,7 @@ export const TakMapView = ({
         )}
         <div className="tak-banners">
           <EmergencyBanner items={liveItems} map={map} onCenter={passive ? undefined : pick} />
+          {staleLayers && <StaleLayersBanner />}
           {pickRequest && (
             <Alert variant="filled" icon={<IconCrosshair size={18} />}>
               <Group justify="space-between" wrap="nowrap">
