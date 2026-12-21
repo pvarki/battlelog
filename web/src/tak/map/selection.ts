@@ -1,8 +1,10 @@
 import type { FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
-import { useEffect } from "react";
-import type { Position } from "../cot.ts";
+import { useEffect, useRef } from "react";
+import type { Position, TakItem } from "../cot.ts";
+import { hasPosition } from "../items.ts";
 import { boundsOf } from "./follow.ts";
 import { type ScreenPoint, uidsInOutline } from "./lasso.ts";
+import { samePosition } from "./layers.ts";
 
 const CLICK_SLACK_PX = 4;
 const INTERACTIVE_LAYERS = [
@@ -31,6 +33,29 @@ export const slackBox = ({ x, y }: { x: number; y: number }): ScreenBox => [
 ];
 export const uidsAt = (map: MapLibreMap, point: { x: number; y: number }) =>
   uidsIn(map, slackBox(point));
+
+export const useItemHover = (items: TakItem[]) => {
+  const byUid = new Map<string, TakItem>();
+  for (const item of items) if (hasPosition(item)) byUid.set(item.uid, item);
+  const hovered = useRef<{ uid: string; at: Position; close: () => void }>(undefined);
+  // GPS can drop out or switch to a manual position without a mouse move.
+  useEffect(() => {
+    const active = hovered.current;
+    if (!active) return;
+    const next = byUid.get(active.uid)?.geometry;
+    if (next?.type === "Point" && samePosition(active.at, next.coordinates)) return;
+    hovered.current = undefined;
+    active.close();
+  });
+  return (uid: string | undefined, close: () => void) => {
+    const item = uid ? byUid.get(uid) : undefined;
+    hovered.current =
+      item?.geometry.type === "Point"
+        ? { uid: item.uid, at: item.geometry.coordinates, close }
+        : undefined;
+    return item;
+  };
+};
 
 /** Draws a box from `start` while the pointer drags, then hands over the items inside it. */
 export const dragSelectBox = (
