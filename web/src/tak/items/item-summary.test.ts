@@ -20,6 +20,13 @@ test("a TAK user's type line names team and role", () => {
   expect(typeLine(item())).toBe("Hostile ground unit");
 });
 
+test("a corridor's type line ends in its height, when it has one", () => {
+  const corridor = { unit: "k", t0: 1, t1: 2, by: "HQ", mod: 1, type: "air" as const };
+  const shape = { type: "u-d-f" };
+  expect(typeLine(item({ ...shape, corridor: { ...corridor, hgt: 60 } }))).toMatch(/ · 60 m$/);
+  expect(typeLine(item({ ...shape, corridor }))).not.toContain(" m");
+});
+
 const trueDegrees: Units = { northRef: "T", angle: "degrees", distance: "metric" };
 
 test("distance and bearing follow the age only when both ends are known", () => {

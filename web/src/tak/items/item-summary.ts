@@ -8,7 +8,9 @@ import { formatBearingIn, formatRange, type Units } from "../units.ts";
 /** "TAK user · Cyan · Team Lead", or the type in words for anything else. */
 export const typeLine = (item: TakItem) => {
   const route = routeOf(item);
-  return [describeType(item), item.team, item.role, route?.method, route?.direction]
+  // A corridor's height is BattleLog's own (`hgt`): phones don't show it.
+  const height = item.corridor?.hgt === undefined ? undefined : `${item.corridor.hgt} m`;
+  return [describeType(item), item.team, item.role, route?.method, route?.direction, height]
     .filter(Boolean)
     .join(" · ");
 };

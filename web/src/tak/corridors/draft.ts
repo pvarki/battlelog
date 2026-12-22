@@ -2,9 +2,12 @@ import type { Position, TakItem } from "../cot.ts";
 import {
   type CorridorType,
   hhmm,
+  isHeight,
   isZone,
+  MAX_HEIGHT_M,
   MAX_NAME,
   MAX_PERIODS,
+  MIN_HEIGHT_M,
   periodsProblem,
 } from "../protocol/corridor-card.ts";
 import { isText } from "../protocol/corridor-text.ts";
@@ -26,10 +29,12 @@ export type CorridorDraft = {
   /** The zone the daily hours are in. */
   zone: string;
   feed?: string;
+  /** Height in metres as typed, air only; empty for none. */
+  height: string;
 };
 
 export type DraftErrors = Partial<
-  Record<"name" | "unit" | "from" | "until" | "periods" | "feed" | "area", string>
+  Record<"name" | "unit" | "from" | "until" | "periods" | "height" | "feed" | "area", string>
 >;
 
 const STEP_MS = 5 * 60_000;
@@ -79,6 +84,7 @@ export const newDraft = ({
   daily: false,
   periods: [],
   zone: browserZone(zone),
+  height: "",
 });
 
 /** The corridor as a draft; reopening gives it a fresh validity and keeps the rest. */
@@ -98,6 +104,7 @@ export const draftOfCorridor = (item: TakItem, now: number, reopen: boolean): Co
       to: hhmm(to),
     })),
     zone: corridor.daily?.zone ?? browserZone(),
+    height: corridor.hgt === undefined ? "" : String(corridor.hgt),
   };
 };
 
@@ -111,6 +118,14 @@ const nameProblem = (name: string) => {
   if (!name) return "Enter a name";
   if (name.length > MAX_NAME) return `Use at most ${MAX_NAME} characters`;
   if (!isText(name, MAX_NAME)) return "Use ordinary characters only: no | or emoji";
+};
+
+/** The height typed, in metres: undefined for none, NaN for one the format can't carry. */
+const readHeight = (text: string): number | undefined => {
+  const trimmed = text.trim();
+  if (!trimmed) return undefined;
+  const n = /^\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN;
+  return isHeight(n) ? n : Number.NaN;
 };
 
 const fromProblem = (from: Date | undefined, now: number) => {
@@ -174,6 +189,8 @@ export const checkDraft = (
   const { type, unit, from, until } = draft;
   const knownUnit = !!unit && (unit === heldUnit || units?.some((u) => u.id === unit));
   const hours = draft.daily ? readPeriods(draft) : undefined;
+  // Only an air corridor has a height; another type's is kept in the draft but not sent.
+  const height = type === "air" ? readHeight(draft.height) : undefined;
   const errors: DraftErrors = Object.fromEntries(
     Object.entries({
       name: nameProblem(name),
@@ -181,6 +198,10 @@ export const checkDraft = (
       from: fromProblem(from, now),
       until: untilProblem(from, until, now),
       periods: hours?.problem,
+      height:
+        height !== undefined && Number.isNaN(height)
+          ? `Enter whole metres, ${MIN_HEIGHT_M} to ${MAX_HEIGHT_M}`
+          : undefined,
       feed: needsFeed && !draft.feed ? "Choose a feed" : undefined,
       area: areaProblem(points),
     }).filter(([, problem]) => problem),
@@ -188,5 +209,6 @@ export const checkDraft = (
   if (Object.keys(errors).length > 0 || !unit || !from || !until) return { errors };
   const fields: CorridorFields = { name, type, unit, t0: seconds(from), t1: seconds(until) };
   if (hours?.periods) fields.daily = { periods: hours.periods, zone: draft.zone };
+  if (height !== undefined) fields.hgt = height;
   return { fields, errors };
 };

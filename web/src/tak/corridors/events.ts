@@ -25,6 +25,8 @@ export type CorridorFields = {
   t0: number;
   t1: number;
   daily?: DailyHours;
+  /** Height in metres, air only: BattleLog's own, which phones don't show. */
+  hgt?: number;
 };
 
 export const CORRIDOR_COLOR: Record<CorridorType, string> = {
@@ -100,7 +102,7 @@ export const changesVersion = (before: Kind, after: Kind): boolean =>
 const two = (n: number) => String(n).padStart(2, "0");
 
 // As the plugin's WireTime.dtg: "171205ZDEC26", always UTC.
-const dtg = (ms: number) => {
+export const dtg = (ms: number) => {
   const d = new Date(ms);
   return `${two(d.getUTCDate())}${two(d.getUTCHours())}${two(d.getUTCMinutes())}Z${MONTHS[d.getUTCMonth()]}${two(d.getUTCFullYear() % 100)}`;
 };
@@ -153,6 +155,7 @@ const corridorOf = (fields: CorridorFields, sender: Sender, mod: number): Corrid
   mod,
   type: fields.type,
   daily: fields.daily,
+  ...(fields.type === "air" && fields.hgt !== undefined ? { hgt: fields.hgt } : {}),
 });
 
 /** How a corridor is drawn, for the map's preview too. */
@@ -231,7 +234,8 @@ const rewrite = (
       if (fields.type !== before.type) setColour(detail, fields.type);
       const element = ensureChild(detail, "__uavops");
       // Only what the format knows goes back, as the phones write it: another writer's extra attributes
-      // could push the element past the 28 they take, and a v1 copy must not carry typ, day or tz.
+      // could push the element past the 28 they take, and a v1 copy must not carry typ, day or tz. The
+      // height is BattleLog's own and goes back from the fields.
       for (const { name } of Array.from(element.attributes)) element.removeAttribute(name);
       // editEvent raises the mod past every copy it knows.
       for (const [name, value] of Object.entries(encodeCorridor(corridorOf(fields, sender, mod)))) {
@@ -268,6 +272,7 @@ export const endCorridorEvent = (
       t0: c.t0,
       t1: c.t1,
       daily: c.daily,
+      hgt: c.hgt,
     },
     sender,
     unitName,
