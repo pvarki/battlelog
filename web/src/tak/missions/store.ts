@@ -290,6 +290,22 @@ const dropOvertakenAdds = (mission: Mission, before: number) => {
 };
 
 /**
+ * Reads the item `uid` of the loaded feed `name` again from TAK, as a write under a uid the feed already holds changes
+ * none of the feed's uids and so no reconcile fetches it. Nothing happens to a feed that is not loaded here. It is
+ * tracked as an add notice is, so a removal or a later add that overtakes it wins.
+ */
+export const refreshFeedItem = async (name: string, uid: string): Promise<void> => {
+  if (state.contents.get(name)?.kind !== "loaded") return;
+  const key = addKey(name, uid);
+  const started = ++addCount;
+  pendingAdds.set(key, started);
+  const { items: fetched, complete } = await fetchItems([uid]);
+  if (pendingAdds.get(key) !== started) return;
+  pendingAdds.delete(key);
+  updateItems(name, (items) => [...items.filter((i) => i.uid !== uid), ...fetched], complete);
+};
+
+/**
  * TAK's change notice for a subscribed mission; true when `event` was one.
  * Item adds and removals apply at once; anything else (files, the mission
  * itself) refreshes the list, which reconciles the rest.

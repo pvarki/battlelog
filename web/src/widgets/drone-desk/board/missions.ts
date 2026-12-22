@@ -24,7 +24,7 @@ import {
 const DAY_S = 86_400;
 
 /** `Missions.KEEP_DAYS`: a mission stays on the board until its window ended more than this long ago. */
-const KEEP_S = 7 * DAY_S;
+export const KEEP_S = 7 * DAY_S;
 
 /** `MissionCard.WEEK_S`: the week the numbers line counts, by the window's start. */
 const WEEK_S = 7 * DAY_S;
