@@ -842,3 +842,50 @@ test("reopening an ended corridor gives it a new validity", async () => {
   expect(corridorAttr(sentEvents()[0] as CotEvent, "t0")).toBe(String(t0));
   expect(corridorAttr(sentEvents()[0] as CotEvent, "t1")).toBe(String(t0 + 43_200));
 });
+
+test("a new air corridor's height goes out as hgt; none sends none", async () => {
+  await open();
+  expect(field("Height (m)").value).toBe("");
+  expect(text()).toContain("ATAK phones don't show it, and an edit on a phone clears it.");
+  await press(button("Send"));
+  expect(corridorAttr(sentEvents()[0] as CotEvent, "hgt")).toBeNull();
+
+  submitAll.mockClear();
+  await open();
+  await type("Height (m)", "60");
+  await press(button("Send"));
+  expect(corridorAttr(sentEvents()[0] as CotEvent, "hgt")).toBe("60");
+});
+
+test("a height that isn't whole metres from 1 to 9999 keeps Send off, and says why", async () => {
+  await open();
+  for (const bad of ["0", "12.5", "abc"]) {
+    await type("Height (m)", bad);
+    expect(errorOf(field("Height (m)")), bad).toContain("Enter whole metres, 1 to 9999");
+    expect(button("Send").disabled, bad).toBe(true);
+  }
+  await type("Height (m)", " 120 ");
+  expect(button("Send").disabled).toBe(false);
+});
+
+test("an edit keeps the height it has, and clearing it sends none", async () => {
+  const item = corridorItem({ hgt: 80 });
+  expect(item.corridor?.hgt).toBe(80);
+  await open({ item }, heldIn(item, "UAV"));
+  expect(field("Height (m)").value).toBe("80");
+  await type("Name", "K2");
+  await press(button("Send"));
+  expect(corridorAttr(sentEvents()[0] as CotEvent, "hgt")).toBe("80");
+
+  submitAll.mockClear();
+  await open({ item }, heldIn(item, "UAV"));
+  await type("Height (m)", "");
+  await press(button("Send"));
+  expect(corridorAttr(sentEvents()[0] as CotEvent, "hgt")).toBeNull();
+});
+
+test("a corridor of another type has no height field", async () => {
+  const item = corridorItem(road);
+  await open({ item }, heldIn(item, "UAV"));
+  expect(() => field("Height (m)")).toThrow();
+});

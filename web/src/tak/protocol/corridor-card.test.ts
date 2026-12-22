@@ -293,3 +293,80 @@ test("a v2 air card without hours has the text a phone writes for it", () => {
   const corridor = parseCorridor(v2, UID, "u-d-f", 1797509100) as Corridor;
   expect(canonicalOf(corridor)).toBe(canonicalOf(air));
 });
+
+test("BattleLog's height: read and written back on an air corridor, v1 and v2", () => {
+  const v1 = attributesOf(
+    "v=1;k=cor;on=k;t0=1797509100;t1=1797768300;by=HQ-1;mod=1797509100;hgt=60",
+  );
+  const corridor = parseCorridor(v1, UID, "u-d-f", 1797509100) as Corridor;
+  expect(corridor.hgt).toBe(60);
+  expect(encodeCorridor(corridor)).toEqual(v1);
+  const v2 = attributesOf(
+    "v=2;k=cor;on=k;t0=1797509100;t1=1797768300;by=HQ-1;mod=1797509100;typ=air;day=0600-1000;tz=Europe/Helsinki;hgt=9999",
+  );
+  const hourly = parseCorridor(v2, UID, "u-d-f", 1797509100) as Corridor;
+  expect(hourly.hgt).toBe(9999);
+  expect(encodeCorridor(hourly)).toEqual(v2);
+  expect(Object.keys(encodeCorridor(hourly)).at(-1)).toBe("hgt");
+});
+
+test("a card without a height reads and writes as before", () => {
+  const ok = attributesOf("v=1;k=cor;on=k;t0=1797509100;t1=1797552300;by=HQ-1;mod=1797509100");
+  const corridor = parseCorridor(ok, UID, "u-d-f", 1797509100) as Corridor;
+  expect("hgt" in corridor).toBe(false);
+  expect(encodeCorridor(corridor)).toEqual(ok);
+  expect(encodeCorridor(air)).not.toHaveProperty("hgt");
+});
+
+test("a malformed height is ignored, the card kept", () => {
+  const ok = "v=1;k=cor;on=k;t0=1797509100;t1=1797552300;by=HQ-1;mod=1797509100";
+  for (const bad of ["0", "-5", "60.5", "060", "10000", "", "x", " 60"]) {
+    const corridor = parseCorridor({ ...attributesOf(ok), hgt: bad }, UID, "u-d-f", 1797509100);
+    expect(corridor, bad).toBeDefined();
+    expect(corridor?.hgt, bad).toBeUndefined();
+  }
+});
+
+test("only air corridors have a height", () => {
+  const road = attributesOf(
+    "v=2;k=cor;on=k;t0=1797509100;t1=1797768300;by=HQ-1;mod=1797509100;typ=road;hgt=60",
+  );
+  const corridor = parseCorridor(road, UID, "u-d-f", 1797509100) as Corridor;
+  expect(corridor.hgt).toBeUndefined();
+  expect(encodeCorridor({ ...air, type: "road", hgt: 60 })).not.toHaveProperty("hgt");
+  // A height that isn't one is never written.
+  expect(encodeCorridor({ ...air, hgt: 0 })).not.toHaveProperty("hgt");
+  expect(encodeCorridor({ ...air, hgt: 12.5 })).not.toHaveProperty("hgt");
+});
+
+test("the height keeps the element well within the plugin's 28 attributes and 64 characters", () => {
+  const wire = encodeCorridor({
+    ...daily,
+    hgt: 9999,
+    daily: {
+      periods: [
+        [0, 100],
+        [200, 300],
+        [400, 500],
+        [600, 700],
+        [800, 900],
+        [1000, 1100],
+      ],
+      zone: "America/Argentina/ComodRivadavia",
+    },
+  });
+  expect(Object.keys(wire).length).toBeLessThanOrEqual(28);
+  expect(Object.values(wire).every((v) => v.length <= 64)).toBe(true);
+  // A phone would ignore it: `hgt` isn't one of UavopsDetail.KEYS.
+  expect(wire.hgt).toBe("9999");
+});
+
+test("the canonical text leaves out the height, as the phones' does: on one mod they are the same card", () => {
+  const a = { ...air, hgt: 60 };
+  expect(canonicalOf(a)).toBe(canonicalOf(air));
+  expect(canonicalOf(a)).not.toContain("hgt");
+  expect(compareCards(a, air)).toBe(0);
+  expect(compareCards(air, a)).toBe(0);
+  // A later mod still wins, height or not.
+  expect(compareCards({ ...air, mod: air.mod + 1 }, a)).toBeGreaterThan(0);
+});

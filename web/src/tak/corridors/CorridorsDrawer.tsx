@@ -43,9 +43,11 @@ const Row = ({
 }) => {
   const { item, corridor, state, note } = row;
   // The phones' line under the name: the unit, the type when it is not for the air, then where it stands.
+  // BattleLog's height, which phones don't show, comes after the unit.
   const caption = [
     unit,
     ...(corridor.type === "air" ? [] : [CORRIDOR_TYPE_LABEL[corridor.type]]),
+    ...(corridor.hgt === undefined ? [] : [`${corridor.hgt} m`]),
     note,
   ];
   return (

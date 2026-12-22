@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { imageUrl } from "../../media/images.ts";
-import { fieldLabel, type FormConfig, type VisibleField } from "./widget.ts";
+import { fieldLabel, type FormConfig, isMgrsField, type VisibleField } from "./widget.ts";
 
 // NATO Admiralty Code meanings, so a paper form is fillable without a cheat sheet.
 const RELIABILITY_MEANINGS = [
@@ -112,6 +112,17 @@ const blank = (field: VisibleField): { surface: ReactNode; wide: boolean } => {
     case "admiraltyAccuracy":
       return { surface: <Choices options={CREDIBILITY_MEANINGS} />, wide: true };
     case "locationPoint":
+      if (isMgrsField(field)) {
+        return {
+          surface: (
+            <div className="print-split">
+              <span>MGRS</span>
+              <div className="print-line" />
+            </div>
+          ),
+          wide: true,
+        };
+      }
       return {
         surface: (
           <div className="print-split">

@@ -1,0 +1,546 @@
+{
+  "name": "Hallinta/Droonit ja tiimit",
+  "description": "Droonien, kuitukelojen, panosten, sytyttimien, käytävien ja tiimien rekisteröinti.",
+  "widgets": [
+    {
+      "id": "kalusto",
+      "type": "tabs",
+      "config": {
+        "title": "Kalusto",
+        "tabs": [
+          {
+            "id": "kalusto-droonit",
+            "type": "form",
+            "config": {
+              "title": "Droonit",
+              "reportType": "drone",
+              "submitLabel": "Lisää droonityyppi",
+              "fields": [
+                {
+                  "id": "nimi",
+                  "kind": "event",
+                  "field": "header",
+                  "label": "Nimi",
+                  "required": true,
+                  "description": "1–10 kirjainta tai numeroa, välilyönnit yksittäin, esim. Mavic 3T."
+                },
+                {
+                  "id": "runko",
+                  "kind": "data",
+                  "label": "Runko",
+                  "key": "runko",
+                  "input": "select",
+                  "options": ["Kiinteäsiipinen", "VTOL", "Multiroottori"],
+                  "required": true
+                },
+                {
+                  "id": "tehtavalaji",
+                  "kind": "data",
+                  "label": "Tehtävä",
+                  "key": "tehtavalaji",
+                  "input": "select",
+                  "options": [
+                    "Tiedustelu",
+                    "Isku",
+                    "Pudotus",
+                    "Monitoimi",
+                    "Häirintä",
+                    "Välitys",
+                    "Rahti"
+                  ],
+                  "required": true
+                },
+                {
+                  "id": "aseistettu",
+                  "kind": "data",
+                  "label": "Aseistettu",
+                  "key": "aseistettu",
+                  "input": "checkbox",
+                  "options": []
+                },
+                {
+                  "id": "linkki",
+                  "kind": "data",
+                  "label": "Linkki",
+                  "key": "linkki",
+                  "input": "select",
+                  "options": ["Radio", "Kuitu"],
+                  "required": true
+                },
+                {
+                  "id": "linkki_km",
+                  "kind": "data",
+                  "label": "Linkin kantama, km",
+                  "key": "linkki_km",
+                  "input": "number",
+                  "options": []
+                },
+                {
+                  "id": "taajuus_alku",
+                  "kind": "data",
+                  "label": "Taajuusväli alku, MHz",
+                  "key": "taajuus_alku",
+                  "input": "number",
+                  "options": [],
+                  "description": "Vain radiolinkille, esim. 5725."
+                },
+                {
+                  "id": "taajuus_loppu",
+                  "kind": "data",
+                  "label": "Taajuusväli loppu, MHz",
+                  "key": "taajuus_loppu",
+                  "input": "number",
+                  "options": [],
+                  "description": "Vain radiolinkille, esim. 5875."
+                },
+                {
+                  "id": "kantama_km",
+                  "kind": "data",
+                  "label": "Kantama, km",
+                  "key": "kantama_km",
+                  "input": "number",
+                  "options": []
+                },
+                {
+                  "id": "lentoaika_min",
+                  "kind": "data",
+                  "label": "Lentoaika, min",
+                  "key": "lentoaika_min",
+                  "input": "number",
+                  "options": []
+                },
+                {
+                  "id": "nopeus_ms",
+                  "kind": "data",
+                  "label": "Nopeus, m/s",
+                  "key": "nopeus_ms",
+                  "input": "number",
+                  "options": []
+                },
+                {
+                  "id": "tuuliraja_ms",
+                  "kind": "data",
+                  "label": "Tuuliraja, m/s",
+                  "key": "tuuliraja_ms",
+                  "input": "number",
+                  "options": []
+                },
+                {
+                  "id": "pakkasraja_c",
+                  "kind": "data",
+                  "label": "Pakkasraja, °C",
+                  "key": "pakkasraja_c",
+                  "input": "number",
+                  "options": []
+                },
+                {
+                  "id": "korkeus_m",
+                  "kind": "data",
+                  "label": "Korkeus, m",
+                  "key": "korkeus_m",
+                  "input": "number",
+                  "options": []
+                },
+                {
+                  "id": "kuvakulma_vaaka",
+                  "kind": "data",
+                  "label": "Kuvakulma vaaka, °",
+                  "key": "kuvakulma_vaaka",
+                  "input": "number",
+                  "options": []
+                },
+                {
+                  "id": "kuvakulma_pysty",
+                  "kind": "data",
+                  "label": "Kuvakulma pysty, °",
+                  "key": "kuvakulma_pysty",
+                  "input": "number",
+                  "options": []
+                },
+                {
+                  "id": "linssi",
+                  "kind": "data",
+                  "label": "Linssi",
+                  "key": "linssi",
+                  "input": "select",
+                  "options": ["Tavallinen", "Kalansilmä"]
+                },
+                {
+                  "id": "kallistus_ylos",
+                  "kind": "data",
+                  "label": "Kiinteän kameran kallistus ylös, °",
+                  "key": "kallistus_ylos",
+                  "input": "number",
+                  "options": []
+                },
+                {
+                  "id": "poistettu",
+                  "kind": "fixed",
+                  "target": "data",
+                  "key": "poistettu",
+                  "value": "Ei"
+                }
+              ]
+            }
+          },
+          {
+            "id": "kalusto-kuitukelat",
+            "type": "form",
+            "config": {
+              "title": "Kuitukelat",
+              "reportType": "drone-spool",
+              "submitLabel": "Lisää kuitukela",
+              "fields": [
+                {
+                  "id": "otsikko",
+                  "kind": "fixed",
+                  "target": "header",
+                  "value": "Kuitukela"
+                },
+                {
+                  "id": "pituus_km",
+                  "kind": "data",
+                  "label": "Pituus (km)",
+                  "key": "pituus_km",
+                  "input": "number",
+                  "options": [],
+                  "description": "Kelan pituus, esim. 10 tai 2,5.",
+                  "required": true
+                },
+                {
+                  "id": "poistettu",
+                  "kind": "fixed",
+                  "target": "data",
+                  "key": "poistettu",
+                  "value": "Ei"
+                }
+              ]
+            }
+          },
+          {
+            "id": "kalusto-panokset",
+            "type": "form",
+            "config": {
+              "title": "Panokset",
+              "reportType": "drone-munition",
+              "submitLabel": "Lisää panos",
+              "fields": [
+                {
+                  "id": "nimi",
+                  "kind": "event",
+                  "field": "header",
+                  "label": "Nimi",
+                  "required": true
+                },
+                {
+                  "id": "poistettu",
+                  "kind": "fixed",
+                  "target": "data",
+                  "key": "poistettu",
+                  "value": "Ei"
+                }
+              ]
+            }
+          },
+          {
+            "id": "kalusto-sytyttimet",
+            "type": "form",
+            "config": {
+              "title": "Sytyttimet",
+              "reportType": "drone-fuze",
+              "submitLabel": "Lisää sytytin",
+              "fields": [
+                {
+                  "id": "nimi",
+                  "kind": "event",
+                  "field": "header",
+                  "label": "Nimi",
+                  "required": true
+                },
+                {
+                  "id": "poistettu",
+                  "kind": "fixed",
+                  "target": "data",
+                  "key": "poistettu",
+                  "value": "Ei"
+                }
+              ]
+            }
+          },
+          {
+            "id": "kalusto-lista",
+            "type": "eventtable",
+            "config": {
+              "title": "Kalustolista",
+              "types": "form-drone,form-drone-spool,form-drone-munition,form-drone-fuze",
+              "tags": "",
+              "dataFilters": [],
+              "columns": [
+                {
+                  "id": "tyyppi",
+                  "label": "Tyyppi",
+                  "source": "type",
+                  "field": "",
+                  "kind": "text",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "nimi",
+                  "label": "Nimi",
+                  "source": "header",
+                  "field": "",
+                  "kind": "text",
+                  "options": [],
+                  "editable": true
+                },
+                {
+                  "id": "runko",
+                  "label": "Runko",
+                  "source": "data",
+                  "field": "runko",
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "value": "Kiinteäsiipinen",
+                      "color": "gray"
+                    },
+                    {
+                      "value": "VTOL",
+                      "color": "gray"
+                    },
+                    {
+                      "value": "Multiroottori",
+                      "color": "gray"
+                    }
+                  ],
+                  "editable": true
+                },
+                {
+                  "id": "tehtavalaji",
+                  "label": "Tehtävä",
+                  "source": "data",
+                  "field": "tehtavalaji",
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "value": "Tiedustelu",
+                      "color": "gray"
+                    },
+                    {
+                      "value": "Isku",
+                      "color": "gray"
+                    },
+                    {
+                      "value": "Pudotus",
+                      "color": "gray"
+                    },
+                    {
+                      "value": "Monitoimi",
+                      "color": "gray"
+                    },
+                    {
+                      "value": "Häirintä",
+                      "color": "gray"
+                    },
+                    {
+                      "value": "Välitys",
+                      "color": "gray"
+                    },
+                    {
+                      "value": "Rahti",
+                      "color": "gray"
+                    }
+                  ],
+                  "editable": true
+                },
+                {
+                  "id": "linkki",
+                  "label": "Linkki",
+                  "source": "data",
+                  "field": "linkki",
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "value": "Radio",
+                      "color": "gray"
+                    },
+                    {
+                      "value": "Kuitu",
+                      "color": "gray"
+                    }
+                  ],
+                  "editable": true
+                },
+                {
+                  "id": "pituus",
+                  "label": "Pituus (km)",
+                  "source": "data",
+                  "field": "pituus_km",
+                  "kind": "text",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "poistettu",
+                  "label": "Poistettu",
+                  "source": "data",
+                  "field": "poistettu",
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "value": "Ei",
+                      "color": "gray"
+                    },
+                    {
+                      "value": "Kyllä",
+                      "color": "red"
+                    }
+                  ],
+                  "editable": true
+                }
+              ],
+              "sortBy": "tyyppi",
+              "sortDir": "asc",
+              "rowLimit": 500,
+              "allowSorting": true,
+              "allowFiltering": true
+            }
+          },
+          {
+            "id": "kalusto-kaytavat",
+            "type": "form",
+            "config": {
+              "title": "Käytävät",
+              "reportType": "corridor-slot",
+              "submitLabel": "Lisää käytävä",
+              "fields": [
+                {
+                  "id": "kaytava",
+                  "kind": "data",
+                  "label": "Käytävä",
+                  "key": "kaytava",
+                  "input": "text",
+                  "options": [],
+                  "required": true,
+                  "description": "Esim. K1. Kohdistus näyttää paikan muodossa K1 · 60 m."
+                },
+                {
+                  "id": "korkeus",
+                  "kind": "data",
+                  "label": "Korkeus (m)",
+                  "key": "korkeus",
+                  "input": "number",
+                  "options": [],
+                  "required": true
+                },
+                {
+                  "id": "otsikko",
+                  "kind": "fixed",
+                  "target": "header",
+                  "value": "Käytävä"
+                },
+                {
+                  "id": "tila",
+                  "kind": "fixed",
+                  "target": "data",
+                  "key": "tila",
+                  "value": "Vapaa"
+                },
+                {
+                  "id": "poistettu",
+                  "kind": "fixed",
+                  "target": "data",
+                  "key": "poistettu",
+                  "value": "Ei"
+                }
+              ]
+            }
+          },
+          {
+            "id": "kalusto-kaytavalista",
+            "type": "eventtable",
+            "config": {
+              "title": "Käytävälista",
+              "types": "form-corridor-slot",
+              "tags": "",
+              "dataFilters": [],
+              "columns": [
+                {
+                  "id": "kaytava",
+                  "label": "Käytävä",
+                  "source": "data",
+                  "field": "kaytava",
+                  "kind": "text",
+                  "options": [],
+                  "editable": true
+                },
+                {
+                  "id": "korkeus",
+                  "label": "Korkeus (m)",
+                  "source": "data",
+                  "field": "korkeus",
+                  "kind": "text",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "tila",
+                  "label": "Tila",
+                  "source": "data",
+                  "field": "tila",
+                  "kind": "text",
+                  "options": [],
+                  "editable": false
+                },
+                {
+                  "id": "poistettu",
+                  "label": "Poistettu",
+                  "source": "data",
+                  "field": "poistettu",
+                  "kind": "choice",
+                  "options": [
+                    {
+                      "value": "Ei",
+                      "color": "gray"
+                    },
+                    {
+                      "value": "Kyllä",
+                      "color": "red"
+                    }
+                  ],
+                  "editable": true
+                }
+              ],
+              "sortBy": "kaytava",
+              "sortDir": "asc",
+              "rowLimit": 500,
+              "allowSorting": true,
+              "allowFiltering": true
+            }
+          }
+        ]
+      },
+      "layout": {
+        "h": 24,
+        "w": 32,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "tiimit",
+      "type": "drone-teams",
+      "config": {
+        "title": "Tiimit"
+      },
+      "layout": {
+        "h": 24,
+        "w": 16,
+        "x": 32,
+        "y": 0
+      }
+    }
+  ],
+  "templateEvents": []
+}

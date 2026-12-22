@@ -9,7 +9,12 @@ import { db } from "./client.ts";
 import { dashboards } from "./schema.ts";
 
 /** Built-in templates that were removed: a boot deletes them from servers that seeded them. */
-export const RETIRED_TEMPLATES: readonly string[] = ["Air alerts"];
+export const RETIRED_TEMPLATES: readonly string[] = [
+  "Air alerts",
+  "Rekisterit/Kalusto",
+  "Rekisterit/Lentäjät",
+  "Rekisterit/Tehtävät",
+];
 
 const templateFileSchema = z.object({
   name: z.string().min(1).max(100),

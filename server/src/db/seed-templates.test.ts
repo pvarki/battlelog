@@ -1,5 +1,5 @@
 import "varlock/auto-load";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { eq, like } from "drizzle-orm";
@@ -7,10 +7,24 @@ import { v7 as uuidv7 } from "uuid";
 import { afterAll, describe, expect, onTestFinished, test } from "vitest";
 import { db, pool } from "./client.ts";
 import { dashboards } from "./schema.ts";
-import { seedTemplates } from "./seed-templates.ts";
+import { RETIRED_TEMPLATES, seedTemplates } from "./seed-templates.ts";
 import { checkDbUp } from "./test-helpers.ts";
 
 const dbUp = await checkDbUp("template seeding test");
+
+// A shipped template under a retired name would be deleted and seeded again on every boot.
+test("no shipped template carries a retired name", async () => {
+  const dir = path.join(import.meta.dirname, "../../templates");
+  const files = (await readdir(dir)).filter((f) => f.endsWith(".json"));
+  expect(files.length).toBeGreaterThan(0);
+  const names = await Promise.all(
+    files.map(
+      async (f) => (JSON.parse(await readFile(path.join(dir, f), "utf8")) as { name: string }).name,
+    ),
+  );
+  expect(names.filter((n) => RETIRED_TEMPLATES.includes(n))).toEqual([]);
+});
+
 const runPrefix = `seed-test-${uuidv7()}`;
 const clock = { id: "c1", type: "clock", config: {}, layout: { x: 0, y: 0, w: 8, h: 6 } };
 const templateEvents = [

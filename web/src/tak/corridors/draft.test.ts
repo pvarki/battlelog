@@ -260,5 +260,26 @@ test("reopening gives a fresh 12 hours and keeps type, unit, daily hours and the
     daily: true,
     periods: [{ from: "0600", to: "1000" }],
     zone: "America/New_York",
+    height: "",
   });
+});
+
+test("a height is whole metres, 1 to 9999, or none", () => {
+  expect(fresh().height).toBe("");
+  expect(check().fields).not.toHaveProperty("hgt");
+  expect(check({ height: " 60 " }).fields?.hgt).toBe(60);
+  expect(check({ height: "9999" }).fields?.hgt).toBe(9999);
+  for (const bad of ["0", "10000", "1.5", "1,5", "-1", "6O"])
+    expect(onlyError({ height: bad }), bad).toEqual(["height", "Enter whole metres, 1 to 9999"]);
+});
+
+test("a height on another type is kept in the draft but not sent", () => {
+  expect(check({ type: "road", height: "60" }).fields).not.toHaveProperty("hgt");
+  expect(check({ type: "road", height: "bad" }).errors).not.toHaveProperty("height");
+});
+
+test("an edit's draft holds the corridor's height, and reopening keeps it", () => {
+  const item = corridorItem({ hgt: 120 });
+  expect(draftOfCorridor(item, NOW, false).height).toBe("120");
+  expect(draftOfCorridor(item, NOW, true).height).toBe("120");
 });

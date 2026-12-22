@@ -2,6 +2,8 @@ import { isText } from "./corridor-text.ts";
 
 // The `<__uavops k="cor">` element on a u-d-f drawing, shared with the UAVOps ATAK plugin
 // (UavopsDetail.kt). Unknown attributes are ignored; a malformed known one refuses the element.
+// `hgt`, an air corridor's height in whole metres, is BattleLog's own: the plugin doesn't know it, so phones
+// don't show it and a phone that edits the corridor drops it. A malformed one is ignored, not refused.
 
 export const CORRIDOR_TYPES = ["air", "road", "water", "under"] as const;
 export type CorridorType = (typeof CORRIDOR_TYPES)[number];
@@ -17,6 +19,8 @@ export type Corridor = {
   mod: number;
   type: CorridorType;
   daily?: DailyHours;
+  /** Height in whole metres, air corridors only; BattleLog's own (`hgt`), unknown to the phones. */
+  hgt?: number;
 };
 
 export const CORRIDOR_UID = /^uavops\.cor\.[0-9a-f]{32}$/;
@@ -26,6 +30,8 @@ export const MAX_CORNERS = 200;
 export const MIN_CORNERS = 3;
 export const MAX_PERIODS = 6;
 export const MAX_CALLSIGN = 24;
+export const MIN_HEIGHT_M = 1;
+export const MAX_HEIGHT_M = 9999;
 const MAX_ATTRIBUTES = 28;
 const MAX_VALUE = 64;
 const WINDOW_S = 30 * 86_400;
@@ -37,6 +43,7 @@ const DAY_S = 86_400;
 const EPOCH = /^[1-9][0-9]{0,15}$/;
 const UNIT = /^[A-Za-z0-9._-]{1,32}$/;
 const ZONE = /^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)*$/;
+const HEIGHT = /^[1-9][0-9]{0,3}$/;
 const PERIOD = /^([01]\d|2[0-3])([0-5]\d)-([01]\d|2[0-3])([0-5]\d)$/;
 
 export const versionOf = (c: Pick<Corridor, "type" | "daily">): 1 | 2 =>
@@ -151,6 +158,13 @@ const parseDay = (day: string): [number, number][] | undefined => {
   return periodsProblem(periods) ? undefined : periods;
 };
 
+const withHeight = (c: Corridor, height: number | undefined): Corridor =>
+  c.type === "air" && height !== undefined ? { ...c, hgt: height } : c;
+
+/** Whether `n` is a height a corridor can carry: whole metres, 1 to 9999. */
+export const isHeight = (n: number): boolean =>
+  Number.isInteger(n) && n >= MIN_HEIGHT_M && n <= MAX_HEIGHT_M;
+
 /**
  * Reads the element on an event whose uid, CoT type and time (epoch seconds) are given. `nowS`, when known,
  * limits a change stamped ahead of this clock. Never throws; undefined for anything that isn't a valid corridor.
@@ -194,7 +208,12 @@ export const parseCorridor = (
   if (by === undefined || !isText(by, MAX_CALLSIGN)) return undefined;
   if (nowS !== undefined && mod > nowS + MAX_AHEAD_S) return undefined;
   const corridor: Corridor = { unit: on, t0, t1, by, mod, type: "air" };
-  if (version === "1") return corridor;
+  // Only air corridors have a height; a bad one is dropped, the card kept.
+  const height =
+    attributes.hgt !== undefined && HEIGHT.test(attributes.hgt)
+      ? Number(attributes.hgt)
+      : undefined;
+  if (version === "1") return withHeight(corridor, height);
 
   const typ = CORRIDOR_TYPES.find((t) => t === attributes.typ);
   if (!typ) return undefined;
@@ -206,7 +225,7 @@ export const parseCorridor = (
     if (!periods || !isZone(tz)) return undefined;
     corridor.daily = { periods, zone: tz };
   }
-  return corridor;
+  return withHeight(corridor, height);
 };
 
 /** The attributes in wire order. */
@@ -220,12 +239,14 @@ export const encodeCorridor = (c: Corridor): Record<string, string> => {
     by: c.by,
     mod: String(c.mod),
   };
-  if (versionOf(c) === 1) return wire;
-  wire.typ = c.type;
-  if (c.daily) {
-    wire.day = c.daily.periods.map(([from, to]) => `${hhmm(from)}-${hhmm(to)}`).join(",");
-    wire.tz = c.daily.zone;
+  if (versionOf(c) === 2) {
+    wire.typ = c.type;
+    if (c.daily) {
+      wire.day = c.daily.periods.map(([from, to]) => `${hhmm(from)}-${hhmm(to)}`).join(",");
+      wire.tz = c.daily.zone;
+    }
   }
+  if (c.type === "air" && c.hgt !== undefined && isHeight(c.hgt)) wire.hgt = String(c.hgt);
   return wire;
 };
 
@@ -276,9 +297,13 @@ export const nextChange = (c: Corridor, atS: number): number | undefined => {
   return candidates.sort((a, b) => a - b).find((at) => stateAt(c, at) !== state) ?? end;
 };
 
-/** The known attributes sorted by key, as `k=v` joined by `|`: one text for one card on every phone. */
+/**
+ * The known attributes sorted by key, as `k=v` joined by `|`: one text for one card on every phone. BattleLog's own
+ * `hgt` is left out, as the phones' text knows no such key: copies that differ only in height are the same card to
+ * them, and so to BattleLog, which then keeps the copy it holds as they do.
+ */
 export const canonicalOf = (c: Corridor): string =>
-  Object.entries(encodeCorridor(c))
+  Object.entries(encodeCorridor({ ...c, hgt: undefined }))
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([key, value]) => `${key}=${value}`)
     .join("|");

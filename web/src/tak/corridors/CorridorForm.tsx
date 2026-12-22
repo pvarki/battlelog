@@ -169,7 +169,7 @@ export const CorridorForm = ({
   );
   // An existing corridor's fields were all filled in once: what's wrong with them shows at once.
   const [touched, setTouched] = useState<ReadonlySet<Field>>(
-    new Set<Field>(opened ? ["name", "unit", "from", "until", "periods"] : []),
+    new Set<Field>(opened ? ["name", "unit", "from", "until", "periods", "height"] : []),
   );
   const touch = (...fields: Field[]) =>
     setTouched((before) =>
@@ -409,6 +409,22 @@ export const CorridorForm = ({
                 ))}
               </Group>
             </Radio.Group>
+            {draft.type === "air" && (
+              <TextInput
+                size="xs"
+                label="Height (m)"
+                description="ATAK phones don't show it, and an edit on a phone clears it."
+                inputMode="numeric"
+                placeholder="None"
+                value={draft.height}
+                error={shown("height")}
+                onChange={(e) => {
+                  change({ height: e.currentTarget.value });
+                  touch("height");
+                }}
+                onBlur={() => touch("height")}
+              />
+            )}
             <div>
               <Select
                 size="xs"

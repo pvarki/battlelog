@@ -5,6 +5,7 @@ import { notifications } from "@mantine/notifications";
 import { IconArrowUp, IconBook } from "@tabler/icons-react";
 import { type Driver, driver, type DriveStep } from "driver.js";
 import { useEffect } from "react";
+import { useIsMobile } from "../viewport.ts";
 import { DIM_OPACITY } from "./dim.ts";
 import { visible } from "./dom.ts";
 import { type Guide, type GuideId, GUIDES, type GuideStep } from "./guides.ts";
@@ -181,13 +182,14 @@ export const GuideHost = () => {
 };
 
 /**
- * The round help button in the bottom-right corner (the Deploy App's "review
- * onboarding" button). Each page points it at its own guide.
- */
-/**
- * The book in the corner. On a view (`movable`) edit mode puts a small arrow beside
- * it that moves it into the Settings menu, out of the way of the widgets. Moved, it
- * leaves nothing in the corner; the menu holds the way back.
+ * The book (the Deploy App's "review onboarding" button). Each page points it at
+ * its own guide. On a desktop it sits bottom-left, over the empty foot of the views
+ * panel or its rail and above the panel's hide/show button there: bottom-right it
+ * covered widgets' footer buttons. Phones keep it bottom-right, clear of the text
+ * that starts each card. On a view (`movable`)
+ * edit mode puts a small arrow beside it that moves it into the Settings menu, out
+ * of the way of the widgets. Moved, it leaves nothing in the corner; the menu holds
+ * the way back.
  */
 export const HelpButton = ({
   guide,
@@ -199,10 +201,15 @@ export const HelpButton = ({
   editing?: boolean;
 }) => {
   const [inMenu, setInMenu] = useBookInMenu();
+  const isMobile = useIsMobile();
   if (movable && inMenu) return null;
   const label = `Guide: ${GUIDES[guide].title}`;
   return (
-    <Affix position={{ bottom: 24, right: 24 }} className="screen-only" zIndex={150}>
+    <Affix
+      position={isMobile ? { bottom: 24, right: 24 } : { bottom: 56, left: 8 }}
+      className="screen-only"
+      zIndex={150}
+    >
       <Group gap="xs" wrap="nowrap" data-tour="book">
         {movable && editing && (
           <Tooltip label="Move the book under Settings" position="top">

@@ -47,13 +47,13 @@ import {
 /** The provider ODMain addresses UAVOps by: `Fires.kt` refuses any other. */
 const PROVIDER = "fi.opendefence.atak.uavops";
 /** `Requests.LAPSE_S`: an untaken request lapses two hours after it was asked. */
-const LAPSE_S = 120 * 60;
+export const LAPSE_S = 120 * 60;
 /** `RequestLine.LAPSE_WARN_S`: in the last 20 minutes before it, the row says so. */
 const LAPSE_WARN_S = 20 * 60;
 /** `Requests.OLD_MARK_S`: how much older than its request the mark may be before the row says when it was seen. */
 const OLD_MARK_S = 120;
 /** `DeclineCards.KEEP_AFTER_S`: a decline card is kept two days after its `mod`. */
-const DECLINE_KEEP_S = 2 * 86_400;
+export const DECLINE_KEEP_S = 2 * 86_400;
 /** `OnTarget.SAME_PLACE_M`, `LAPSED_S` and `MAX`. */
 const SAME_PLACE_M = 50;
 const BUSY_GRACE_S = 900;
@@ -205,7 +205,7 @@ export const askedOf = ({ item, time }: Held<OdmainRequest>, nowS: number): Aske
 });
 
 /** `Fires.request` and `Request.withMark`: the request as UAVOps's phone holds it, from the feeds. `nowS` is epoch seconds. */
-const fireRequest = (
+export const fireRequest = (
   held: Held<OdmainRequest>,
   mark: OdmainMark | undefined,
   declined: string | undefined,
@@ -264,7 +264,7 @@ export const usedToday = (
 ): number => requests.filter((r) => r.ts >= todayStart && speaks(r, to, isAtOrUnder)).length;
 
 /** The mission that took request `id`: planned from it, neither cancelled nor aborted; the newest change wins. */
-const takenBy = (s: Scene, id: string): UavopsMission | undefined =>
+export const takenBy = (s: Pick<Scene, "missions">, id: string): UavopsMission | undefined =>
   newest(
     s.missions.filter((m) => m.requestId === id && m.state !== "cancel" && m.state !== "abort"),
   );

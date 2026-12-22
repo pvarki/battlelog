@@ -9,6 +9,7 @@ import { eventQueryShape } from "../../event-binding/query.ts";
 import type { CREDIBILITY, RELIABILITY } from "../../events/admiralty.ts";
 import { imageItem, readImages } from "../../media/images.ts";
 import { parseTakLink, type TakLink } from "../../tak/links.ts";
+import { mgrsAt, readMgrs } from "../../tak/mgrs.ts";
 
 /** Built-in event columns the form can expose, with their input labels. */
 export const EVENT_FIELDS = {
@@ -37,6 +38,8 @@ const eventFieldSchema = z.object({
   required: z.boolean().optional(),
   /** Hides the quick-fill button for an event-time field. */
   hideNowButton: z.boolean().optional(),
+  /** How a Coordinates field is entered: one MGRS reference, or latitude and longitude when unset. */
+  format: z.literal("mgrs").optional(),
 });
 
 /** A field set on the selected event after a successful submit. */
@@ -175,6 +178,13 @@ export type VisibleField = Exclude<FormField, { kind: "fixed" }>;
 
 type DataField = Extract<FormField, { kind: "data" }>;
 
+/** A Coordinates field entered as MGRS: its value is the reference as typed or picked. */
+export const isMgrsField = (f: FormField): boolean =>
+  f.kind === "event" && f.field === "locationPoint" && f.format === "mgrs";
+
+/** The error an MGRS field shows for text that isn't MGRS. */
+export const MGRS_INVALID = "Invalid MGRS";
+
 /**
  * Data-blob key of a custom field: its explicit key, else the slugified label.
  * A TAK item defaults to `tak`, where the server's `takUid` filter looks.
@@ -273,6 +283,11 @@ const point = (v: unknown): { lat: number; lng: number } | undefined => {
     : undefined;
 };
 
+const mgrsPoint = (v: unknown): { lat: number; lng: number } | undefined => {
+  const text = str(v);
+  return text ? readMgrs(text)?.point : undefined;
+};
+
 const padDatePart = (value: number): string => value.toString().padStart(2, "0");
 
 export const datetimeLocalValue = (date = new Date()): string =>
@@ -329,7 +344,7 @@ export const buildEvent = (config: FormConfig, values: FormValues): FormEventPay
         payload.location = str(v);
         break;
       case "locationPoint":
-        payload.locationPoint = point(v);
+        payload.locationPoint = isMgrsField(f) ? mgrsPoint(v) : point(v);
         break;
       case "sourceUri":
         payload.sourceUri = str(v);
@@ -470,6 +485,13 @@ const loadEvent = (config: FormConfig, event: EventResponse): Record<string, Fit
       loaded[f.id] = fitData(f, data[dataKey(f)]);
       continue;
     }
+    if (isMgrsField(f)) {
+      // Beyond MGRS's reach (the poles) the stored point can't be shown.
+      const p = point(event.locationPoint);
+      const text = p && mgrsAt(p);
+      loaded[f.id] = p && !text ? notShown : shown(text);
+      continue;
+    }
     const v =
       f.field === "eventTime"
         ? event.eventTime && datetimeLocalValue(new Date(event.eventTime))
@@ -534,6 +556,12 @@ export const buildPatch = (
   if (timeField && values[timeField.id] === eventToValues(config, event)[timeField.id]) {
     delete patch.eventTime;
   }
+  // MGRS is a 1 m cell: untouched, the field keeps the stored point instead of
+  // moving it to the cell's centre.
+  const mgrsField = config.fields.find(isMgrsField);
+  if (mgrsField && values[mgrsField.id] === eventToValues(config, event)[mgrsField.id]) {
+    delete patch.locationPoint;
+  }
   Object.assign(data, formData);
   // A value the input couldn't fully show survives an edit that leaves its field alone.
   const kept = unshownValues(config, values, event).filter((u) => u.kept);
@@ -554,9 +582,22 @@ export const takPickValues = (
   const values: FormValues = { [field.id]: link };
   const coordinates = config.fields.find((f) => f.kind === "event" && f.field === "locationPoint");
   // An item without a position clears it: the last item's position would be a false one.
-  if (field.takSetsLocation && coordinates && link) values[coordinates.id] = point;
+  if (field.takSetsLocation && coordinates && link) {
+    values[coordinates.id] = isMgrsField(coordinates) ? point && mgrsAt(point) : point;
+  }
   return values;
 };
+
+/** MGRS fields holding text that isn't MGRS (id for marking, label for the summary). */
+export const invalidMgrs = (
+  config: FormConfig,
+  values: FormValues,
+): { id: string; label: string }[] =>
+  config.fields.flatMap((f) =>
+    f.kind === "event" && isMgrsField(f) && str(values[f.id]) && !mgrsPoint(values[f.id])
+      ? [{ id: f.id, label: fieldLabel(f) }]
+      : [],
+  );
 
 /** Required fields the user hasn't filled in (id for marking, label for the summary). */
 export const missingRequired = (
@@ -567,8 +608,11 @@ export const missingRequired = (
   for (const f of config.fields) {
     if (!("required" in f) || !f.required) continue;
     const v = values[f.id];
-    const empty =
-      f.kind === "event" && f.field === "locationPoint" ? point(v) === undefined : isEmpty(v);
+    const empty = isMgrsField(f)
+      ? !str(v)
+      : f.kind === "event" && f.field === "locationPoint"
+        ? point(v) === undefined
+        : isEmpty(v);
     if (empty) missing.push({ id: f.id, label: fieldLabel(f) });
   }
   return missing;
