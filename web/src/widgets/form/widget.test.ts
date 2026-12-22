@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { EventResponse } from "../../api.ts";
+import { mgrsAt, readMgrs } from "../../tak/mgrs.ts";
 import descriptor, {
   buildEvent,
   buildPatch,
@@ -7,6 +8,8 @@ import descriptor, {
   eventToValues,
   type FormConfig,
   type FormField,
+  invalidMgrs,
+  isMgrsField,
   missingRequired,
   pendingWriteBacks,
   takPickValues,
@@ -560,4 +563,72 @@ describe("a stored value of the wrong type", () => {
       );
     },
   );
+});
+
+describe("Coordinates entered as MGRS", () => {
+  const coordinates = { id: "p", kind: "event" as const, field: "locationPoint" as const };
+  const mgrs = { ...coordinates, format: "mgrs" as const };
+  const mgrsForm: FormConfig = { reportType: "task", fields: [mgrs] };
+  const A = "35VLG 85432 72291";
+  const B = "35VLH 4444 3333";
+  const pointOf = (text: string) => readMgrs(text)!.point;
+
+  test("is off unless set: the default stays latitude and longitude", () => {
+    const parsed = descriptor.configSchema.parse({ fields: [coordinates] });
+    expect(parsed.fields[0]).not.toHaveProperty("format");
+    expect(isMgrsField(parsed.fields[0]!)).toBe(false);
+    expect(isMgrsField(mgrs)).toBe(true);
+    expect(descriptor.configSchema.safeParse(mgrsForm).success).toBe(true);
+    expect(
+      descriptor.configSchema.safeParse({ fields: [{ ...mgrs, format: "utm" }] }).success,
+    ).toBe(false);
+    // A latitude/longitude form is untouched by MGRS rules.
+    const latLng: FormConfig = { reportType: "task", fields: [coordinates] };
+    expect(buildEvent(latLng, { p: { lat: 1, lng: 2 } }).locationPoint).toEqual({ lat: 1, lng: 2 });
+    expect(invalidMgrs(latLng, { p: { lat: 1, lng: 2 } })).toEqual([]);
+  });
+
+  test("stores the reference's point, and refuses text that isn't MGRS", () => {
+    expect(buildEvent(mgrsForm, { p: " 35v lg 8543272291" }).locationPoint).toEqual(pointOf(A));
+    expect(buildEvent(mgrsForm, {}).locationPoint).toBeUndefined();
+    expect(invalidMgrs(mgrsForm, { p: "sillan pohjoispää" })).toEqual([
+      { id: "p", label: "Coordinates" },
+    ]);
+    expect(invalidMgrs(mgrsForm, { p: "35V LH 444 333" })).toHaveLength(1); // coarser than 10 m
+    expect(invalidMgrs(mgrsForm, { p: "60.17, 24.94" })).toHaveLength(1); // not MGRS
+    expect(invalidMgrs(mgrsForm, { p: A })).toEqual([]);
+    expect(invalidMgrs(mgrsForm, { p: "  " })).toEqual([]);
+    const required = { ...mgrsForm, fields: [{ ...mgrs, required: true }] };
+    expect(missingRequired(required, { p: " " })).toEqual([{ id: "p", label: "Coordinates" }]);
+    expect(missingRequired(required, { p: A })).toEqual([]);
+  });
+
+  test("an event loads as its 1 m reference, and an untouched field keeps the stored point", () => {
+    const event = stored({ type: "form-task", locationPoint: { lat: 60.17, lng: 24.94 } });
+    const loaded = eventToValues(mgrsForm, event);
+    expect(loaded).toEqual({ p: mgrsAt({ lat: 60.17, lng: 24.94 }) });
+    expect(unshownValues(mgrsForm, loaded, event)).toEqual([]);
+    expect(buildPatch(mgrsForm, loaded, event)).not.toHaveProperty("locationPoint");
+    expect(buildPatch(mgrsForm, { p: B }, event).locationPoint).toEqual(pointOf(B));
+    expect(buildPatch(mgrsForm, {}, event).locationPoint).toBeNull();
+    // An event without a point loads empty and gets one when given.
+    const unplaced = stored({ type: "form-task" });
+    expect(eventToValues(mgrsForm, unplaced)).toEqual({});
+    expect(buildPatch(mgrsForm, {}, unplaced)).not.toHaveProperty("locationPoint");
+    expect(buildPatch(mgrsForm, { p: A }, unplaced).locationPoint).toEqual(pointOf(A));
+  });
+
+  test("a point MGRS can't write is not shown, and kept while the field is left alone", () => {
+    const polar = stored({ type: "form-task", locationPoint: { lat: 89, lng: 0 } });
+    expect(eventToValues(mgrsForm, polar)).toEqual({});
+    expect(unshownValues(mgrsForm, {}, polar)).toEqual([{ id: "p", kept: true }]);
+    expect(buildPatch(mgrsForm, {}, polar)).not.toHaveProperty("locationPoint");
+  });
+
+  test("a TAK item pick fills it in as MGRS", () => {
+    const form: FormConfig = { ...takForm, fields: [takField, mgrs] };
+    const at = { lat: 60.17, lng: 24.94 };
+    expect(takPickValues(form, takField, link, at)).toEqual({ i: link, p: mgrsAt(at) });
+    expect(takPickValues(form, takField, link, undefined)).toEqual({ i: link, p: undefined });
+  });
 });

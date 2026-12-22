@@ -311,6 +311,17 @@ const FormConfigForm = ({ config, onChange }: WidgetConfigProps<FormConfig>) => 
                 }
               />
             )}
+            {field.field === "locationPoint" && (
+              <Checkbox
+                size="xs"
+                label="Enter as MGRS"
+                description="One MGRS reference instead of latitude and longitude; other text is refused"
+                checked={field.format === "mgrs"}
+                onChange={(e) =>
+                  setField(field.id, { format: e.currentTarget.checked ? "mgrs" : undefined })
+                }
+              />
+            )}
           </>
         )}
 

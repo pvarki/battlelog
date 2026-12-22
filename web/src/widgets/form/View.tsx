@@ -21,7 +21,16 @@ import { DateTimePicker } from "@mantine/dates";
 import { notifications } from "@mantine/notifications";
 import { IconCurrentLocation, IconMapPin } from "@tabler/icons-react";
 import { getRouteApi } from "@tanstack/react-router";
-import { lazy, Suspense, useContext, useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { api, type EventResponse } from "../../api.ts";
 import { Placeholder } from "../../components/Placeholder.tsx";
 import { EditingContext } from "../../dashboard/editing-context.ts";
@@ -37,6 +46,7 @@ import { useTakSession } from "../../tak/connect.ts";
 import type { TakItem } from "../../tak/cot.ts";
 import { anchorOf, hasPosition, labelOf } from "../../tak/items.ts";
 import { parseTakLink, type TakLink, takLinkOf } from "../../tak/links.ts";
+import { mgrsAt } from "../../tak/mgrs.ts";
 import { useTakItems } from "../../tak/session.ts";
 import { useIsMobile } from "../../viewport.ts";
 import { FormPrint } from "./Print.tsx";
@@ -51,7 +61,10 @@ import {
   type FormConfig,
   formEventType,
   type FormValues,
+  invalidMgrs,
+  isMgrsField,
   isReference,
+  MGRS_INVALID,
   missingRequired,
   type PendingWriteBack,
   pendingWriteBacks,
@@ -106,7 +119,8 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
   const [values, setValues] = useState<FormValues>({});
   const [status, setStatus] = useState<Status>("idle");
   const [problem, setProblem] = useState("");
-  const [missingIds, setMissingIds] = useState<string[]>([]);
+  /** Per field id: the error it shows ("Required", "Invalid MGRS"). */
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   /** The event being edited; null while composing a new one. */
   const [editing, setEditing] = useState<EventResponse | null>(null);
   /** Unresolved write-backs per saved submission, kept until retried successfully or dismissed. */
@@ -154,7 +168,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
     setEditing(event);
     setValues(event ? eventToValues(config, event) : {});
     setOffered(null);
-    setMissingIds([]);
+    setFieldErrors({});
     setTakTouched([]);
     setProblem("");
     setStatus("idle");
@@ -187,11 +201,16 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
     };
   }, [selectedId, eventType, config.allowEdit]);
 
+  /** Typing into a flagged field clears its error immediately. */
+  const clearError = (id: string) =>
+    setFieldErrors((errors) =>
+      id in errors ? Object.fromEntries(Object.entries(errors).filter(([x]) => x !== id)) : errors,
+    );
+
   const set = (id: string, v: unknown) => {
     edits.current++;
     setValues((prev) => ({ ...prev, [id]: v }));
-    // Typing into a flagged field clears its error immediately.
-    setMissingIds((ids) => ids.filter((x) => x !== id));
+    clearError(id);
   };
 
   const pickOnMap = (field: VisibleField) => {
@@ -205,7 +224,14 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
       onPick: ([lng, lat]) => {
         if (generation.current !== started) return;
         stopPicking();
-        set(field.id, { lat: toMicroDegrees(lat), lng: toMicroDegrees(lng) });
+        if (!isMgrsField(field)) {
+          set(field.id, { lat: toMicroDegrees(lat), lng: toMicroDegrees(lng) });
+          return;
+        }
+        // 1 m precision, written as readMgrs normalises typed MGRS.
+        const mgrs = mgrsAt({ lat, lng });
+        if (mgrs) set(field.id, mgrs);
+        else notifications.show({ color: "danger", message: "No MGRS reference there" });
       },
       onCancel: stopPicking,
     });
@@ -233,7 +259,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
     if (byUser) {
       edits.current++;
       setTakTouched((ids) => [...ids, field.id]);
-      setMissingIds((ids) => ids.filter((x) => x !== field.id));
+      clearError(field.id);
     }
     const anchor = item && hasPosition(item) ? anchorOf(item) : undefined;
     const point = anchor && { lat: anchor[1], lng: anchor[0] };
@@ -282,15 +308,28 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
     if (editingView) return pointToDone();
     if (uploads) return;
     const missing = missingRequired(config, values);
-    if (missing.length) {
+    const invalid = invalidMgrs(config, values);
+    if (missing.length || invalid.length) {
       setStatus("error");
-      setProblem(`Required: ${missing.map((m) => m.label).join(", ")}`);
-      setMissingIds(missing.map((m) => m.id));
+      setProblem(
+        [
+          missing.length ? `Required: ${missing.map((m) => m.label).join(", ")}` : "",
+          invalid.length ? `${MGRS_INVALID}: ${invalid.map((m) => m.label).join(", ")}` : "",
+        ]
+          .filter(Boolean)
+          .join(". "),
+      );
+      setFieldErrors(
+        Object.fromEntries([
+          ...missing.map((m) => [m.id, "Required"]),
+          ...invalid.map((m) => [m.id, MGRS_INVALID]),
+        ]),
+      );
       return;
     }
     setStatus("sending");
     setProblem("");
-    setMissingIds([]);
+    setFieldErrors({});
     const started = generation.current;
     const submittedEdits = edits.current;
     const hasNewInput = () => edits.current !== submittedEdits || !!withdrawPick.current;
@@ -480,7 +519,7 @@ const FormView = ({ config, onConfigure }: WidgetViewProps<FormConfig>) => {
                   }}
                   field={f}
                   value={values[f.id]}
-                  error={missingIds.includes(f.id) ? "Required" : undefined}
+                  error={fieldErrors[f.id]}
                   onChange={(v) => set(f.id, v)}
                   picking={picking?.fieldId === f.id}
                   onPickOnMap={() => pickOnMap(f)}
@@ -736,6 +775,17 @@ const FieldInput = ({
         />
       );
     case "locationPoint": {
+      if (isMgrsField(field)) {
+        return (
+          <MgrsInput
+            common={common}
+            value={typeof value === "string" ? value : ""}
+            onChange={onChange}
+            picking={picking}
+            onPickOnMap={onPickOnMap}
+          />
+        );
+      }
       const p = (value as { lat?: number | string; lng?: number | string }) ?? {};
       return (
         <Input.Wrapper {...common}>
@@ -764,21 +814,58 @@ const FieldInput = ({
               value={p.lng ?? ""}
               onChange={(v) => onChange({ ...p, lng: v === "" ? undefined : v })}
             />
-            <ActionIcon
-              size="input-xs"
-              variant={picking ? "filled" : "default"}
-              aria-label="Pick on map"
-              aria-pressed={picking}
-              title="Pick on map"
-              onClick={onPickOnMap}
-            >
-              <IconMapPin size={16} />
-            </ActionIcon>
+            <PickButton picking={picking} onClick={onPickOnMap} />
           </Group>
         </Input.Wrapper>
       );
     }
   }
+};
+
+const PickButton = ({ picking, onClick }: { picking: boolean; onClick: () => void }) => (
+  <ActionIcon
+    size="input-xs"
+    variant={picking ? "filled" : "default"}
+    aria-label="Pick on map"
+    aria-pressed={picking}
+    title="Pick on map"
+    onClick={onClick}
+  >
+    <IconMapPin size={16} />
+  </ActionIcon>
+);
+
+/** Coordinates as one MGRS reference, typed or picked on the map. */
+const MgrsInput = ({
+  common,
+  value,
+  onChange,
+  picking,
+  onPickOnMap,
+}: {
+  common: CommonProps;
+  value: string;
+  onChange: (v: string) => void;
+  picking: boolean;
+  onPickOnMap: () => void;
+}) => {
+  const id = useId();
+  return (
+    <Input.Wrapper {...common} id={id}>
+      <Group gap="xs" wrap="nowrap">
+        <TextInput
+          id={id}
+          style={{ flex: 1 }}
+          size="xs"
+          placeholder="MGRS, e.g. 35VLG 8543 7229"
+          error={!!common.error}
+          value={value}
+          onChange={(e) => onChange(e.currentTarget.value)}
+        />
+        <PickButton picking={picking} onClick={onPickOnMap} />
+      </Group>
+    </Input.Wrapper>
+  );
 };
 
 /** Under a field whose stored value the input can't fully show: what saving will do with it. */

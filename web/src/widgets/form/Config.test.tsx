@@ -392,3 +392,23 @@ test("the data key input can't produce an over-long key", () => {
   settings.type(settings.input("Data key"), "");
   expect(keyOf(settings.stored())).toBe("a".repeat(60));
 });
+
+test("Coordinates can be set to MGRS, and back to latitude and longitude", () => {
+  const settings = openSettings({
+    reportType: "task",
+    fields: [{ id: "p", kind: "event", field: "locationPoint" }],
+  });
+  const toggle = () => settings.input("Enter as MGRS");
+  expect(toggle().checked).toBe(false);
+  flushSync(() => toggle().click());
+  expect(settings.stored().fields[0]).toMatchObject({ format: "mgrs" });
+  flushSync(() => toggle().click());
+  expect(settings.stored().fields[0]).toMatchObject({ format: undefined });
+});
+
+test("only a Coordinates field offers MGRS", () => {
+  openSettings(unkeyed).open(0);
+  expect([...document.querySelectorAll("label")].map((l) => l.textContent)).not.toContain(
+    "Enter as MGRS",
+  );
+});
